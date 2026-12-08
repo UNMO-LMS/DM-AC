@@ -18,6 +18,7 @@ import {
   type CertificationCostMode,
 } from "../../lib/certificationCostMode";
 import { AdjustmentAmountCell } from "./AdjustmentAmountCell";
+import { SpotlightButton } from "../ui/button-2";
 import { QuotationAnchoredMenu } from "./QuotationAnchoredMenu";
 import { CardIcon } from "./design/CardIcon";
 import {
@@ -185,18 +186,18 @@ export const QuotationSummaryCard: React.FC<Props> = ({
           <div className="flex flex-wrap items-center gap-2">
             {/* + Add adjustment Dropdown */}
             <div className="relative" ref={adjustmentMenuRef}>
-              <button
+              <SpotlightButton
                 type="button"
+                variant="secondary"
                 onClick={() => {
                   setAdjustmentMenuOpen(!adjustmentMenuOpen);
                   setAddItemMenuOpen(false);
                 }}
-                className={`q-action-btn-secondary px-3 py-1 bg-[#F1F5F9] border border-[#cbd5e1] rounded hover:bg-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs ${adjustmentMenuOpen ? "ring-2 ring-[#a00000]/20 border-[#a00000]/40" : ""
-                  }`}
+                className={`q-action-btn-secondary px-3 py-1 bg-[#F1F5F9] border border-[#cbd5e1] rounded hover:bg-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs ${adjustmentMenuOpen ? "ring-2 ring-[#a00000]/20 border-[#a00000]/40" : ""}`}
               >
                 <Plus className="w-3 h-3 shrink-0 text-slate-600" />
                 <span>Add adjustment</span>
-              </button>
+              </SpotlightButton>
 
               <QuotationAnchoredMenu
                 anchorRef={adjustmentMenuRef}
@@ -275,22 +276,21 @@ export const QuotationSummaryCard: React.FC<Props> = ({
             </div>
 
             <div className="relative" ref={addItemMenuRef}>
-              <button
+              <SpotlightButton
                 type="button"
+                variant="primary"
                 onClick={() => {
                   setAddItemMenuOpen(!addItemMenuOpen);
                   setAdjustmentMenuOpen(false);
                 }}
-                className={`q-action-btn-primary px-3 py-1 text-white bg-[#a00000] rounded hover:bg-[#8a0000] transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5 ${addItemMenuOpen ? "ring-2 ring-white/30" : ""
-                  }`}
+                className={`q-action-btn-primary px-3 py-1 text-white bg-[#a00000] rounded hover:bg-[#8a0000] transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5 ${addItemMenuOpen ? "ring-2 ring-white/30" : ""}`}
               >
                 <Plus className="w-3 h-3 shrink-0" />
                 <span>Add Item</span>
                 <ChevronDown
-                  className={`w-3 h-3 shrink-0 opacity-90 q-add-item-chevron ${addItemMenuOpen ? "q-add-item-chevron--open" : ""
-                    }`}
+                  className={`w-3 h-3 shrink-0 opacity-90 q-add-item-chevron ${addItemMenuOpen ? "q-add-item-chevron--open" : ""}`}
                 />
-              </button>
+              </SpotlightButton>
 
               <QuotationAnchoredMenu
                 anchorRef={addItemMenuRef}

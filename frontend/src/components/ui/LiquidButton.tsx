@@ -51,7 +51,7 @@ export const LiquidButton: React.FC<LiquidButtonProps> = ({
         off ? 'opacity-60' : ''
       } ${className}`}
     >
-      <div className='absolute w-[112.81%] h-[128.57%] top-[8.57%] left-1/2 -translate-x-1/2 filter blur-[19px] opacity-60 pointer-events-none'>
+      <div className='absolute w-[112.81%] h-[128.57%] top-[8.57%] left-1/2 -translate-x-1/2 filter blur-[19px] opacity-20 pointer-events-none'>
         <span className='absolute inset-0 rounded-lg bg-[#d9d9d9] filter blur-[6.5px]'></span>
         <div className='relative w-full h-full overflow-hidden rounded-lg'>
           <Liquid isHovered={isHovered} colors={AMPRA_LIQUID_COLORS} />
@@ -62,6 +62,8 @@ export const LiquidButton: React.FC<LiquidButtonProps> = ({
         <span className='absolute inset-0 rounded-lg bg-[#d9d9d9]'></span>
         <span className='absolute inset-0 rounded-lg bg-black'></span>
         <Liquid isHovered={isHovered} colors={AMPRA_LIQUID_COLORS} />
+        {/* liquid-soften: effect ko bahut halka rakhta ha */}
+        <span className='absolute inset-0 rounded-lg bg-black/45 pointer-events-none'></span>
         {[1, 2, 3, 4, 5].map((i) => (
           <span
             key={i}

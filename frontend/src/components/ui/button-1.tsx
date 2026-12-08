@@ -151,11 +151,11 @@ const GradientSvg: React.FC<GradientSvgProps> = ({
   const variants = {
     hovered: {
       gradientTransform,
-      transition: { duration: 50, repeat: Infinity, ease: 'linear' as const },
+      transition: { duration: 240, repeat: Infinity, ease: 'linear' as const },
     },
     notHovered: {
       gradientTransform,
-      transition: { duration: 10, repeat: Infinity, ease: 'linear' as const },
+      transition: { duration: 120, repeat: Infinity, ease: 'linear' as const },
     },
   };
 
