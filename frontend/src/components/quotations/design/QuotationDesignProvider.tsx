@@ -7,7 +7,7 @@ import "./fields.css";
 import "./layout.css";
 
 export const QuotationDesignProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <ConfigProvider theme={antdTheme}>
+  <ConfigProvider theme={antdTheme} select={{ classNames: { popup: { root: "q-select-popup" } } }}>
     <QuotationDesignContext.Provider value={true}>
       <div className="contents" style={cssVars}>
         {children}

@@ -140,6 +140,32 @@ import { QuotationFlow } from "../../components/quotations/design/QuotationFlow"
 const ADDITIONAL_COST_SENTINEL = "__ADDITIONAL_COST__";
 const PROMPT_CREATE_SO_KEY = "quotationPromptCreateSO";
 
+const readPromptCreateSo = (): string | null => {
+  try {
+    return sessionStorage.getItem(PROMPT_CREATE_SO_KEY);
+  } catch {
+    return null;
+  }
+};
+const clearPromptCreateSo = () => {
+  try {
+    sessionStorage.removeItem(PROMPT_CREATE_SO_KEY);
+  } catch {
+    /* storage blocked - ignore */
+  }
+};
+const queuePromptCreateSo = (savedId: number | string) => {
+  try {
+    sessionStorage.setItem(PROMPT_CREATE_SO_KEY, String(savedId));
+  } catch {
+    /* storage blocked - ignore */
+  }
+};
+/** Debug logger for the quotation -> sales order flow. Silent in production builds. */
+const qoSoDebug = (...args: unknown[]) => {
+  if (import.meta.env.DEV) console.log(...args);
+};
+
 const QUOTATION_SECTION_LABELS: Record<string, string> = {
   quotation_information: "Quotation Information",
   timeline_commercial_terms: "Timeline & Commercial Terms",
@@ -667,7 +693,7 @@ const QuotationFormScreen: React.FC = () => {
           qty: it.quantity,
           price: it.price,
         }));
-      console.log("[QO→SO][ui] createDraftSalesOrder:start", {
+      qoSoDebug("[QO→SO][ui] createDraftSalesOrder:start", {
         quotationId,
         reason,
         skipIfLinked: opts?.skipIfLinked !== false,
@@ -685,7 +711,7 @@ const QuotationFormScreen: React.FC = () => {
       const skipIfLinked = opts?.skipIfLinked !== false;
       try {
         if (skipIfLinked && salesOrder?.id) {
-          console.log("[QO→SO][ui] path=append-local-so", {
+          qoSoDebug("[QO→SO][ui] path=append-local-so", {
             quotationId,
             salesOrderId: salesOrder.id,
             reason,
@@ -697,7 +723,7 @@ const QuotationFormScreen: React.FC = () => {
               undefined,
               false
             );
-            console.log("[QO→SO][ui] append-local-so:result", {
+            qoSoDebug("[QO→SO][ui] append-local-so:result", {
               quotationId,
               message: data?.message,
               soId: data?.salesOrder?.id,
@@ -718,7 +744,7 @@ const QuotationFormScreen: React.FC = () => {
           return;
         }
         const q = await quotationService.getById(quotationId);
-        console.log("[QO→SO][ui] loaded-quote", {
+        qoSoDebug("[QO→SO][ui] loaded-quote", {
           quotationId,
           status: q.status,
           sales_order_id: q.sales_order_id ?? q.salesOrder?.id ?? null,
@@ -733,10 +759,10 @@ const QuotationFormScreen: React.FC = () => {
         if (q.salesOrder?.id || q.sales_order_id) {
           const soId = Number(q.salesOrder?.id || q.sales_order_id);
           setSalesOrder(q.salesOrder || ({ id: soId } as any));
-          console.log("[QO→SO][ui] path=append-linked-so", { quotationId, soId, reason });
+          qoSoDebug("[QO→SO][ui] path=append-linked-so", { quotationId, soId, reason });
           try {
             const data = await salesOrderService.addItemsFromQuotation(soId, quotationId, undefined, false);
-            console.log("[QO→SO][ui] append-linked-so:result", {
+            qoSoDebug("[QO→SO][ui] append-linked-so:result", {
               quotationId,
               message: data?.message,
               soId: data?.salesOrder?.id,
@@ -757,7 +783,7 @@ const QuotationFormScreen: React.FC = () => {
           return;
         }
         const promptItems = mapQuotationApiLinesForMaterializePrompt(q.items as any[]);
-        console.log("[QO→SO][ui] path=create-new-so", {
+        qoSoDebug("[QO→SO][ui] path=create-new-so", {
           quotationId,
           reason,
           promptItemCount: promptItems.length,
@@ -768,11 +794,11 @@ const QuotationFormScreen: React.FC = () => {
           skipQuotationPrompts: true,
           onProceed: async () => {
             try {
-              console.log("[QO→SO][ui] calling POST /sales-orders/from-quotation", { quotationId });
+              qoSoDebug("[QO→SO][ui] calling POST /sales-orders/from-quotation", { quotationId });
               const so = await salesOrderService.createFromQuotation(quotationId);
               const label = so?.sales_order_number || so?.id;
               const appended = Boolean((so as { appended?: boolean } | null)?.appended);
-              console.log("[QO→SO][ui] create-from-quotation:result", {
+              qoSoDebug("[QO→SO][ui] create-from-quotation:result", {
                 quotationId,
                 soId: so?.id,
                 number: label,
@@ -807,7 +833,7 @@ const QuotationFormScreen: React.FC = () => {
         toast.error(err?.response?.data?.message || "Could not start sales order creation.");
       } finally {
         creatingSalesOrderRef.current = false;
-        console.log("[QO→SO][ui] createDraftSalesOrder:done", { quotationId, reason });
+        qoSoDebug("[QO→SO][ui] createDraftSalesOrder:done", { quotationId, reason });
       }
     },
     [salesOrder?.id, bumpAssociatedRecords, status]
@@ -1818,10 +1844,10 @@ const QuotationFormScreen: React.FC = () => {
   // After first save on /quotations/add, we redirect to edit and show the SO prompt there.
   useEffect(() => {
     if (!isEdit || !id || initialLoading) return;
-    const pendingSo = sessionStorage.getItem(PROMPT_CREATE_SO_KEY);
+    const pendingSo = readPromptCreateSo();
     if (!pendingSo || Number(pendingSo) !== Number(id) || salesOrder) return;
-    sessionStorage.removeItem(PROMPT_CREATE_SO_KEY);
-    console.log("[QO→SO][ui] session PROMPT_CREATE_SO firing", { id, pendingSo });
+    clearPromptCreateSo();
+    qoSoDebug("[QO→SO][ui] session PROMPT_CREATE_SO firing", { id, pendingSo });
     const timer = setTimeout(
       () => void createDraftSalesOrderOnQuotation(Number(id), { reason: "session:prompt_create_so" }),
       100
@@ -2365,15 +2391,15 @@ const QuotationFormScreen: React.FC = () => {
 
       if (!isEdit) {
         if (shouldPromptSo) {
-          sessionStorage.setItem(PROMPT_CREATE_SO_KEY, String(savedId));
-          console.log("[QO→SO][ui] queued SO create via session after navigate", { savedId });
+          queuePromptCreateSo(savedId);
+          qoSoDebug("[QO→SO][ui] queued SO create via session after navigate", { savedId });
         }
         navigate(`/quotations/edit/${savedId}`, { replace: true });
         return;
       }
 
       if (shouldPromptSo && !movingPartiallyWonToWon) {
-        console.log("[QO→SO][ui] handleSave triggering SO create", {
+        qoSoDebug("[QO→SO][ui] handleSave triggering SO create", {
           savedId,
           movingToWon,
           movingPartiallyWonToWon,

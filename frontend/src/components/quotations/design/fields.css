@@ -118,26 +118,56 @@
   color: #64748b;
 }
 
-/* q-fade-through-in: dropdown khulte hi options ka text fade-in (Ant select + anchored menu) */
-@keyframes q-fade-through-in {
-  from { opacity: 0; transform: translateY(6px); filter: blur(2px); }
-  to   { opacity: 1; transform: translateY(0);   filter: blur(0); }
+/* q-select-motion: Create Quotation dropdowns open slowly, option text fades in light -> dark,
+   and close smoothly (panel + text fade out). Scoped to .q-select-popup (set in QuotationDesignProvider). */
+@keyframes q-opt-fade-in {
+  from { opacity: 0; color: #cbd5e1; }
+  to   { opacity: 1; }
 }
 
-.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option-content,
+@keyframes q-opt-fade-out {
+  from { opacity: 1; }
+  to   { opacity: 0; color: #cbd5e1; }
+}
+
+/* panel: slower than Ant default (0.2s) */
+.q-select-popup.ant-slide-up-enter,
+.q-select-popup.ant-slide-up-appear {
+  animation-duration: 0.4s !important;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.q-select-popup.ant-slide-up-leave {
+  animation-duration: 0.32s !important;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* option text: light -> dark fade-in on open */
+.q-select-popup:not(.ant-select-dropdown-hidden) .ant-select-item-option-content,
 .q-anchored-menu__option-label {
-  animation: q-fade-through-in 0.42s cubic-bezier(0.2, 0, 0, 1) both;
+  animation: q-opt-fade-in 0.55s ease-out both;
 }
 
-.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option:nth-child(2) .ant-select-item-option-content { animation-delay: 0.03s; }
-.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option:nth-child(3) .ant-select-item-option-content { animation-delay: 0.06s; }
-.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option:nth-child(4) .ant-select-item-option-content { animation-delay: 0.09s; }
-.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option:nth-child(5) .ant-select-item-option-content { animation-delay: 0.12s; }
-.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option:nth-child(n+6) .ant-select-item-option-content { animation-delay: 0.15s; }
+.q-select-popup:not(.ant-select-dropdown-hidden) .ant-select-item-option:nth-child(2) .ant-select-item-option-content { animation-delay: 0.04s; }
+.q-select-popup:not(.ant-select-dropdown-hidden) .ant-select-item-option:nth-child(3) .ant-select-item-option-content { animation-delay: 0.08s; }
+.q-select-popup:not(.ant-select-dropdown-hidden) .ant-select-item-option:nth-child(4) .ant-select-item-option-content { animation-delay: 0.12s; }
+.q-select-popup:not(.ant-select-dropdown-hidden) .ant-select-item-option:nth-child(5) .ant-select-item-option-content { animation-delay: 0.16s; }
+.q-select-popup:not(.ant-select-dropdown-hidden) .ant-select-item-option:nth-child(n+6) .ant-select-item-option-content { animation-delay: 0.2s; }
+
+/* option text: dark -> light fade-out on close */
+.q-select-popup.ant-slide-up-leave .ant-select-item-option-content {
+  animation: q-opt-fade-out 0.28s ease-in both;
+  animation-delay: 0s !important;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .ant-select-dropdown .ant-select-item-option-content,
+  .q-select-popup.ant-slide-up-enter,
+  .q-select-popup.ant-slide-up-appear,
+  .q-select-popup.ant-slide-up-leave {
+    animation-duration: 0.01s !important;
+  }
+  .q-select-popup .ant-select-item-option-content,
   .q-anchored-menu__option-label {
-    animation: none;
+    animation: none !important;
   }
 }

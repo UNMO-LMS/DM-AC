@@ -25,7 +25,7 @@ type Props = {
   error?: string;
 };
 
-/** Quotation field select â€” delegates to `AppAnchoredSelect`. */
+/** Quotation field select — delegates to `AppAnchoredSelect`. */
 export const QuotationFieldSelect: React.FC<Props> = (props) => {
   // Ant Design only inside the quotation form; other modules keep the old dropdown.
   const useAnt = React.useContext(QuotationDesignContext);

@@ -44,7 +44,7 @@ export const QuotationTextField: React.FC<Props> = ({
         label={label}
         required={required}
         type={type}
-        value={locked ? value || "â€”" : value}
+        value={locked ? value || "—" : value}
         readOnly={locked}
         disabled={disabled}
         error={error}
@@ -62,7 +62,7 @@ export const QuotationTextField: React.FC<Props> = ({
       >
         <span className="q-field-label">{label}</span>
         <span className="q-field-input block w-full truncate" tabIndex={-1}>
-          {value || "â€”"}
+          {value || "—"}
         </span>
       </div>
     );
