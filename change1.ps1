@@ -1,1329 +1,431 @@
-# change2.ps1 - Quotation form: one consistent field system (Ant Design)
-# Step 1/4  theme tokens (font 15 / label 13 / hint 12, control 48px, one border + focus colour)
-# Step 2/4  shared QField + antd Select / Customer search (same label, size, arrow icon)
-# Step 3/4  Details + Billing cards use the shared fields (Sales Order form unchanged)
-# Step 4/4  bridge CSS so cards not yet migrated use the same type scale
-# Run from Code2:  powershell -ExecutionPolicy Bypass -File .\change2.ps1
+# change9.ps1 - Quotation page: top-right "Create Quotation" button -> animated Liquid button (theme red)
+# Step 1/3  ui/button-1.tsx      : Liquid animation component (motion/react; unique gradient ids)
+# Step 2/3  ui/LiquidButton.tsx  : Ampracore red-themed wrapper (submit/form/disabled/loading supported)
+# Step 3/3  QuotationHeaderTabs  : use LiquidButton on the quotation design page (Sales Order unchanged)
+# Run from Code2:  powershell -ExecutionPolicy Bypass -File .\change9.ps1
 $ErrorActionPreference = "Stop"
 $root = (Get-Location).Path
 $utf8 = New-Object System.Text.UTF8Encoding($false)
-$q = Join-Path $root "frontend/src/components/quotations"
-if (-not (Test-Path (Join-Path $q "design/QuotationFlow.tsx"))) { throw "Code2 folder se chalao." }
+$ui   = Join-Path $root "frontend/src/components/ui"
+$hdr  = Join-Path $root "frontend/src/components/quotations/QuotationHeaderTabs.tsx"
+if (-not (Test-Path $hdr)) { throw "Code2 folder se chalao (QuotationHeaderTabs.tsx nahi mili)." }
+if (-not (Test-Path $ui))  { throw "frontend/src/components/ui folder nahi mila." }
 
-$bk = Join-Path $root ("_backup/change2-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
+$bk = Join-Path $root ("_backup/change9-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
 New-Item -ItemType Directory -Force -Path $bk | Out-Null
-function Save($rel, $text) {
-  $path = Join-Path $q $rel
+function Backup($path) {
   if (Test-Path $path) {
+    $rel  = $path.Substring($root.Length).TrimStart('\','/')
     $dest = Join-Path $bk $rel
     New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
     Copy-Item $path $dest
   }
-  New-Item -ItemType Directory -Force -Path (Split-Path $path) | Out-Null
+}
+function Save($path, $text) {
+  Backup $path
   [IO.File]::WriteAllText($path, $text.Replace("`r`n", "`n"), $utf8)
 }
 
-Write-Host "Step 1/4: design/tokens.ts (theme)" -ForegroundColor Cyan
-Save "design/tokens.ts" @'
-import type { ThemeConfig } from "antd";
+Write-Host "Step 1/3: ui/button-1.tsx (Liquid)" -ForegroundColor Cyan
+Save (Join-Path $ui "button-1.tsx") @'
+import React from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 
-/** Single source of truth for the quotation design. */
-export const tokens = {
-  color: {
-    primary: "#A00000",
-    primarySoft: "#FDF0F0",
-    bg: "#F8FAFC",
-    surface: "#FFFFFF",
-    border: "#CBD5E1",
-    borderHover: "#94A3B8",
-    text: "#0F172A",
-    textMuted: "#475569",
-    placeholder: "#64748B",
-    disabledBg: "#F1F5F9",
-    error: "#DC2626",
-  },
-  radius: { sm: 8, md: 10, lg: 14 },
-  space: { sm: 8, md: 16, lg: 24 },
-  font: "Inter, sans-serif",
-  /** One size for every control: label 13, value 15, hint 12. */
-  size: { control: 48, value: 15, label: 13, hint: 12, option: 40 },
-} as const;
+type ColorKey =
+  | 'color1'
+  | 'color2'
+  | 'color3'
+  | 'color4'
+  | 'color5'
+  | 'color6'
+  | 'color7'
+  | 'color8'
+  | 'color9'
+  | 'color10'
+  | 'color11'
+  | 'color12'
+  | 'color13'
+  | 'color14'
+  | 'color15'
+  | 'color16'
+  | 'color17';
 
-export const antdTheme: ThemeConfig = {
-  token: {
-    colorPrimary: tokens.color.primary,
-    colorError: tokens.color.error,
-    colorBgLayout: tokens.color.bg,
-    colorBgContainer: tokens.color.surface,
-    colorBorder: tokens.color.border,
-    colorText: tokens.color.text,
-    colorTextSecondary: tokens.color.textMuted,
-    colorTextPlaceholder: tokens.color.placeholder,
-    colorBgContainerDisabled: tokens.color.disabledBg,
-    colorTextDisabled: tokens.color.textMuted,
-    borderRadius: tokens.radius.md,
-    fontFamily: tokens.font,
-    fontSize: tokens.size.value,
-    controlHeight: tokens.size.control,
-    controlHeightLG: tokens.size.control,
-    controlOutlineWidth: 3,
-  },
-  components: {
-    Input: {
-      paddingInline: 14,
-      hoverBorderColor: tokens.color.borderHover,
-      activeBorderColor: tokens.color.primary,
-      activeShadow: "0 0 0 3px rgba(160, 0, 0, 0.12)",
-    },
-    Select: {
-      optionHeight: tokens.size.option,
-      optionFontSize: tokens.size.value,
-      optionSelectedBg: tokens.color.primarySoft,
-      optionSelectedColor: tokens.color.primary,
-      optionSelectedFontWeight: 600,
-      hoverBorderColor: tokens.color.borderHover,
-      activeBorderColor: tokens.color.primary,
-      activeOutlineColor: "rgba(160, 0, 0, 0.12)",
-    },
-    DatePicker: {
-      hoverBorderColor: tokens.color.borderHover,
-      activeBorderColor: tokens.color.primary,
-      activeShadow: "0 0 0 3px rgba(160, 0, 0, 0.12)",
-    },
-  },
+export type Colors = Record<ColorKey, string>;
+
+const svgOrder = ['svg1', 'svg2', 'svg3', 'svg4', 'svg3', 'svg2', 'svg1'] as const;
+
+type SvgKey = (typeof svgOrder)[number];
+
+type Stop = {
+  offset: number;
+  stopColor: string;
 };
 
-export const cssVars = {
-  "--q-primary": tokens.color.primary,
-  "--q-primary-soft": tokens.color.primarySoft,
-  "--q-bg": tokens.color.bg,
-  "--q-surface": tokens.color.surface,
-  "--q-border": tokens.color.border,
-  "--q-text-muted": tokens.color.textMuted,
-  "--q-radius": `${tokens.radius.lg}px`,
-} as Record<string, string>;
-'@
-
-Write-Host "Step 2/4: shared fields" -ForegroundColor Cyan
-Save "design/QField.tsx" @'
-import React from "react";
-import { Input } from "antd";
-import type { InputProps } from "antd";
-import "./fields.css";
-
-type ShellProps = {
-  id?: string;
-  label: React.ReactNode;
-  required?: boolean;
-  error?: string;
-  hint?: string;
-  children: React.ReactNode;
+type SvgState = {
+  gradientTransform: string;
+  stops: Stop[];
 };
 
-/** Label above, control, one line of hint or error below. Same for every field. */
-export const QFieldShell: React.FC<ShellProps> = ({ id, label, required, error, hint, children }) => (
-  <div className="q-f">
-    <label className="q-f__label" htmlFor={id}>
-      {label}
-      {required ? <span className="q-f__req" aria-hidden> *</span> : null}
-    </label>
-    {children}
-    {error ? (
-      <div className="q-f__msg q-f__msg--error" role="alert">
-        {error}
-      </div>
-    ) : hint ? (
-      <div className="q-f__msg">{hint}</div>
-    ) : null}
-  </div>
-);
+type SvgStates = Record<SvgKey, SvgState>;
 
-type QInputProps = Omit<InputProps, "onChange" | "status" | "size"> & {
-  label: React.ReactNode;
-  id: string;
-  required?: boolean;
-  error?: string;
-  hint?: string;
-  onChange?: (value: string) => void;
+const createStopsArray = (
+  svgStates: SvgStates,
+  order: readonly SvgKey[],
+  maxStops: number
+): Stop[][] => {
+  const stopsArray: Stop[][] = [];
+  for (let i = 0; i < maxStops; i++) {
+    const stopConfigurations = order.map((svgKey) => {
+      const svg = svgStates[svgKey];
+      return svg.stops[i] || svg.stops[svg.stops.length - 1];
+    });
+    stopsArray.push(stopConfigurations);
+  }
+  return stopsArray;
 };
 
-export const QInput: React.FC<QInputProps> = ({ label, id, required, error, hint, onChange, ...rest }) => (
-  <QFieldShell id={id} label={label} required={required} error={error} hint={hint}>
-    <Input
-      {...rest}
-      id={id}
-      size="large"
-      status={error ? "error" : undefined}
-      onChange={(e) => onChange?.(e.target.value)}
-    />
-  </QFieldShell>
-);
-'@
-
-Save "design/QuotationTextField.tsx" @'
-import React, { useContext } from "react";
-import { QuotationDesignContext } from "./designContext";
-import { QInput } from "./QField";
-import {
-  focusQuotationFieldControl,
-  getQuotationFieldFillClass,
-} from "../quotationFieldUtils";
-
-type Props = {
-  id: string;
-  label: string;
-  value: string;
-  onChange?: (value: string) => void;
-  type?: string;
-  required?: boolean;
-  disabled?: boolean;
-  /** Read-only display (e.g. Sales Owner on an existing quotation). */
-  locked?: boolean;
-  error?: string;
+type GradientSvgProps = {
+  className: string;
+  isHovered: boolean;
+  colors: Colors;
+  gradientId: string;
 };
 
-/**
- * Text field for the Details / Billing cards.
- * Inside the quotation design (Ant Design) it is a plain antd Input; the
- * Sales Order form, which has no design provider, keeps the old markup.
- */
-export const QuotationTextField: React.FC<Props> = ({
-  id,
-  label,
-  value,
-  onChange,
-  type = "text",
-  required,
-  disabled,
-  locked,
-  error,
+const GradientSvg: React.FC<GradientSvgProps> = ({
+  className,
+  isHovered,
+  colors,
+  gradientId,
 }) => {
-  const design = useContext(QuotationDesignContext);
+  const svgStates: SvgStates = {
+    svg1: {
+      gradientTransform: 'translate(287.5 280) rotate(-29.0546) scale(689.807 1000)',
+      stops: [
+        { offset: 0, stopColor: colors.color1 },
+        { offset: 0.188423, stopColor: colors.color2 },
+        { offset: 0.260417, stopColor: colors.color3 },
+        { offset: 0.328792, stopColor: colors.color4 },
+        { offset: 0.328892, stopColor: colors.color5 },
+        { offset: 0.328992, stopColor: colors.color1 },
+        { offset: 0.442708, stopColor: colors.color6 },
+        { offset: 0.537556, stopColor: colors.color7 },
+        { offset: 0.631738, stopColor: colors.color1 },
+        { offset: 0.725645, stopColor: colors.color8 },
+        { offset: 0.817779, stopColor: colors.color9 },
+        { offset: 0.84375, stopColor: colors.color10 },
+        { offset: 0.90569, stopColor: colors.color1 },
+        { offset: 1, stopColor: colors.color11 },
+      ],
+    },
+    svg2: {
+      gradientTransform: 'translate(126.5 418.5) rotate(-64.756) scale(533.444 773.324)',
+      stops: [
+        { offset: 0, stopColor: colors.color1 },
+        { offset: 0.104167, stopColor: colors.color12 },
+        { offset: 0.182292, stopColor: colors.color13 },
+        { offset: 0.28125, stopColor: colors.color1 },
+        { offset: 0.328792, stopColor: colors.color4 },
+        { offset: 0.328892, stopColor: colors.color5 },
+        { offset: 0.453125, stopColor: colors.color6 },
+        { offset: 0.515625, stopColor: colors.color7 },
+        { offset: 0.631738, stopColor: colors.color1 },
+        { offset: 0.692708, stopColor: colors.color8 },
+        { offset: 0.75, stopColor: colors.color14 },
+        { offset: 0.817708, stopColor: colors.color9 },
+        { offset: 0.869792, stopColor: colors.color10 },
+        { offset: 1, stopColor: colors.color1 },
+      ],
+    },
+    svg3: {
+      gradientTransform: 'translate(264.5 339.5) rotate(-42.3022) scale(946.451 1372.05)',
+      stops: [
+        { offset: 0, stopColor: colors.color1 },
+        { offset: 0.188423, stopColor: colors.color2 },
+        { offset: 0.307292, stopColor: colors.color1 },
+        { offset: 0.328792, stopColor: colors.color4 },
+        { offset: 0.328892, stopColor: colors.color5 },
+        { offset: 0.442708, stopColor: colors.color15 },
+        { offset: 0.537556, stopColor: colors.color16 },
+        { offset: 0.631738, stopColor: colors.color1 },
+        { offset: 0.725645, stopColor: colors.color17 },
+        { offset: 0.817779, stopColor: colors.color9 },
+        { offset: 0.84375, stopColor: colors.color10 },
+        { offset: 0.90569, stopColor: colors.color1 },
+        { offset: 1, stopColor: colors.color11 },
+      ],
+    },
+    svg4: {
+      gradientTransform: 'translate(860.5 420) rotate(-153.984) scale(957.528 1388.11)',
+      stops: [
+        { offset: 0.109375, stopColor: colors.color11 },
+        { offset: 0.171875, stopColor: colors.color2 },
+        { offset: 0.260417, stopColor: colors.color13 },
+        { offset: 0.328792, stopColor: colors.color4 },
+        { offset: 0.328892, stopColor: colors.color5 },
+        { offset: 0.328992, stopColor: colors.color1 },
+        { offset: 0.442708, stopColor: colors.color6 },
+        { offset: 0.515625, stopColor: colors.color7 },
+        { offset: 0.631738, stopColor: colors.color1 },
+        { offset: 0.692708, stopColor: colors.color8 },
+        { offset: 0.817708, stopColor: colors.color9 },
+        { offset: 0.869792, stopColor: colors.color10 },
+        { offset: 1, stopColor: colors.color11 },
+      ],
+    },
+  };
 
-  if (design) {
-    return (
-      <QInput
-        id={id}
-        label={label}
-        required={required}
-        type={type}
-        value={locked ? value || "—" : value}
-        readOnly={locked}
-        disabled={disabled}
-        error={error}
-        onChange={onChange}
-        autoComplete="off"
-      />
-    );
-  }
+  const maxStops = Math.max(...Object.values(svgStates).map((svg) => svg.stops.length));
+  const stopsAnimationArray = createStopsArray(svgStates, svgOrder, maxStops);
+  const gradientTransform = svgOrder.map((svgKey) => svgStates[svgKey].gradientTransform);
 
-  if (locked) {
-    return (
-      <div
-        className={`q-field-box q-field-box--readonly relative ${getQuotationFieldFillClass(value)}`}
-        aria-readonly="true"
-      >
-        <span className="q-field-label">{label}</span>
-        <span className="q-field-input block w-full truncate" tabIndex={-1}>
-          {value || "—"}
-        </span>
-      </div>
-    );
-  }
+  const variants = {
+    hovered: {
+      gradientTransform,
+      transition: { duration: 50, repeat: Infinity, ease: 'linear' as const },
+    },
+    notHovered: {
+      gradientTransform,
+      transition: { duration: 10, repeat: Infinity, ease: 'linear' as const },
+    },
+  };
 
   return (
-    <div>
-      <div
-        className={`q-field-box relative ${getQuotationFieldFillClass(value)} ${
-          error ? "q-field-box--error" : ""
-        }`}
-        onClick={(e) => focusQuotationFieldControl(e.currentTarget, e.target)}
-      >
-        <label className="q-field-label" htmlFor={id}>
-          {label}
-          {required ? <span className="text-red-500"> *</span> : null}
-        </label>
-        <input
-          id={id}
-          type={type}
-          disabled={disabled}
-          value={value}
-          onChange={(e) => onChange?.(e.target.value)}
-          placeholder=" "
-          className="w-full q-field-input bg-transparent outline-none"
-        />
-      </div>
-    </div>
-  );
-};
-'@
-
-Save "design/fields.css" @'
-/* One look for every quotation field: label above, 48px control, 15px value. */
-.q-f {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.q-f__label {
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 600;
-  color: #334155;
-}
-
-.q-f__req {
-  color: #dc2626;
-}
-
-.q-f__msg {
-  font-size: 12px;
-  line-height: 16px;
-  color: #475569;
-}
-
-.q-f__msg--error {
-  color: #dc2626;
-  font-weight: 500;
-}
-
-/* same value text everywhere: input, select value, placeholder */
-.q-f .ant-input,
-.q-f .ant-select .ant-select-content,
-.q-f .ant-select .ant-select-selection-item,
-.q-f .ant-select .ant-select-selection-placeholder,
-.q-f .ant-select .ant-select-selection-search-input {
-  font-size: 15px;
-  font-weight: 500;
-}
-
-.q-f .ant-input::placeholder,
-.q-f .ant-select .ant-select-selection-placeholder {
-  font-weight: 400;
-}
-
-/* disabled / read-only: readable, not washed out */
-.q-f .ant-input[disabled],
-.q-f .ant-select-disabled .ant-select-content,
-.q-f .ant-select-disabled .ant-select-selection-item {
-  color: #334155;
-  -webkit-text-fill-color: #334155;
-}
-
-/* every dropdown arrow and prefix icon: one size, one colour */
-.q-f .ant-select .ant-select-suffix,
-.q-f .ant-select .ant-select-prefix {
-  font-size: 14px;
-  color: #64748b;
-}
-
-.q-f .ant-select .ant-select-suffix .anticon {
-  font-size: 14px;
-}
-
-.q-f .ant-select-focused .ant-select-suffix {
-  color: #a00000;
-}
-
-/* priority / status / currency inside the select value */
-.q-f .ant-select .ant-tag {
-  margin: 0;
-  font-size: 13px;
-  line-height: 22px;
-}
-
-.q-opt {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.q-opt__dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 9999px;
-  flex: none;
-}
-
-.q-opt__sym {
-  display: inline-block;
-  min-width: 22px;
-  color: #475569;
-}
-
-.q-opt-customer {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.q-opt-customer__avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  flex: none;
-  border-radius: 9999px;
-  background: #fdf0f0;
-  color: #a00000;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.q-opt-customer__sub {
-  font-size: 12px;
-  color: #64748b;
-}
-'@
-
-Save "design/QuotationAntSelect.tsx" @'
-import React from "react";
-import { Select, Tag } from "antd";
-import { QFieldShell } from "./QField";
-
-type Option = { value: string; label: string; disabled?: boolean };
-
-type Props = {
-  label: React.ReactNode;
-  value: string;
-  options: Option[];
-  onChange: (value: string) => void;
-  disabled?: boolean;
-  placeholder?: string;
-  fieldBoxClassName?: string;
-  inputClassName?: string;
-  labelClassName?: string;
-  tierField?: boolean;
-  statusPartial?: boolean;
-  statusField?: boolean;
-  error?: string;
-};
-
-const STATUS_DOT: Record<string, string> = {
-  draft: "#F59E0B",
-  ready: "#0EA5E9",
-  pending: "#F97316",
-  sent: "#3B82F6",
-  issued: "#3B82F6",
-  ordered: "#6366F1",
-  "in progress": "#0EA5E9",
-  approved: "#16A34A",
-  won: "#16A34A",
-  "partially won": "#F19B13",
-  completed: "#15803D",
-  rejected: "#DC2626",
-  lost: "#DC2626",
-  cancelled: "#DC2626",
-};
-
-const PRIORITY_COLOR: Record<string, string> = {
-  Low: "green",
-  Medium: "gold",
-  High: "volcano",
-  Urgent: "red",
-};
-
-const CURRENCY_SYMBOL: Record<string, string> = {
-  GBP: "\u00a3",
-  EUR: "\u20ac",
-  USD: "$",
-  CAD: "C$",
-  AUD: "A$",
-};
-
-function renderOption(value: string, label: string, status: boolean): React.ReactNode {
-  if (status) {
-    return (
-      <span className="q-opt">
-        <span
-          className="q-opt__dot"
-          style={{ background: STATUS_DOT[value.toLowerCase()] ?? "#94A3B8" }}
-        />
-        {label}
-      </span>
-    );
-  }
-  if (PRIORITY_COLOR[value]) return <Tag color={PRIORITY_COLOR[value]}>{label}</Tag>;
-  if (CURRENCY_SYMBOL[value]) {
-    return (
-      <span className="q-opt">
-        <span className="q-opt__sym">{CURRENCY_SYMBOL[value]}</span>
-        {label}
-      </span>
-    );
-  }
-  return label;
-}
-
-/** Ant Design Select with the shared label / size / arrow of every quotation field. */
-export const QuotationAntSelect: React.FC<Props> = ({
-  label,
-  value,
-  options,
-  onChange,
-  disabled = false,
-  placeholder = "Select",
-  statusField = false,
-  error,
-}) => {
-  const items = options.filter((o) => o.value !== "" && !o.disabled);
-  const searchable = items.length > 6 && !statusField;
-  const labelText = typeof label === "string" ? label : undefined;
-
-  return (
-    <QFieldShell label={label} error={error}>
-      <Select<string>
-        size="large"
-        className="w-full"
-        aria-label={labelText ?? "Select"}
-        value={value || undefined}
-        placeholder={placeholder}
-        disabled={disabled}
-        status={error ? "error" : undefined}
-        showSearch={searchable ? { optionFilterProp: "label" } : false}
-        onChange={onChange}
-        options={items.map((o) => ({ value: o.value, label: o.label }))}
-        optionRender={(o) => renderOption(String(o.value), String(o.label), statusField)}
-        labelRender={(o) => renderOption(String(o.value), String(o.label), statusField)}
-      />
-    </QFieldShell>
-  );
-};
-'@
-
-Save "design/CustomerSearchField.tsx" @'
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Select } from "antd";
-import { Search } from "lucide-react";
-import { api } from "../../../lib/api";
-import { quotationService } from "../../../api/quotationService";
-import type { QuotationCustomerLite } from "../../../types/quotation.types";
-import { QFieldShell } from "./QField";
-
-type Props = {
-  customerName: string;
-  selectedId?: number;
-  disabled?: boolean;
-  hasError?: boolean;
-  onSelect: (customer: QuotationCustomerLite) => void;
-};
-
-async function loadCustomers(term: string): Promise<QuotationCustomerLite[]> {
-  if (term) return quotationService.searchCustomers(term);
-  const res = await api.get("/api/customers/search?q=&recent=1");
-  return Array.isArray(res.data) ? res.data : [];
-}
-
-/** Customer picker: antd Select with remote search, same look as every other field. */
-export const CustomerSearchField: React.FC<Props> = ({
-  customerName,
-  selectedId,
-  disabled = false,
-  hasError = false,
-  onSelect,
-}) => {
-  const [open, setOpen] = useState(false);
-  const [term, setTerm] = useState("");
-  const [list, setList] = useState<QuotationCustomerLite[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const seq = useRef(0);
-
-  useEffect(() => {
-    if (!open) return;
-    const run = ++seq.current;
-    setLoading(true);
-    setFailed(false);
-    const timer = window.setTimeout(
-      () => {
-        loadCustomers(term.trim())
-          .then((res) => run === seq.current && setList(res))
-          .catch(() => {
-            if (run !== seq.current) return;
-            setList([]);
-            setFailed(true);
-          })
-          .finally(() => run === seq.current && setLoading(false));
-      },
-      term.trim() ? 250 : 0,
-    );
-    return () => window.clearTimeout(timer);
-  }, [open, term]);
-
-  const currentKey = selectedId != null ? String(selectedId) : customerName || undefined;
-
-  const options = useMemo(() => {
-    const rows = list.map((c) => ({
-      value: String(c.id),
-      label: c.customerName,
-      customer: c,
-    }));
-    // keep the chosen customer visible even when it is not in the current result list
-    if (currentKey && customerName && !rows.some((r) => r.value === currentKey)) {
-      rows.unshift({ value: currentKey, label: customerName, customer: undefined as never });
-    }
-    return rows;
-  }, [list, currentKey, customerName]);
-
-  return (
-    <QFieldShell
-      id="q-details-customer"
-      label="Customer"
-      error={hasError ? "Missing field" : undefined}
+    <svg
+      className={className}
+      width='1030'
+      height='280'
+      viewBox='0 0 1030 280'
+      fill='none'
+      xmlns='http://www.w3.org/2000/svg'
     >
-      <Select<string>
-        id="q-details-customer"
-        size="large"
-        className="w-full"
-        showSearch={{
-          filterOption: false,
-          searchValue: term,
-          onSearch: setTerm,
-        }}
-        open={open}
-        onOpenChange={(o) => {
-          setOpen(o);
-          if (!o) setTerm("");
-        }}
-        value={currentKey}
-        placeholder="Search customer"
-        disabled={disabled}
-        status={hasError ? "error" : undefined}
-        loading={loading}
-        prefix={<Search size={14} aria-hidden />}
-        notFoundContent={
-          loading
-            ? "Loading customers..."
-            : failed
-              ? "Could not load customers"
-              : term.trim()
-                ? `No customers found matching "${term.trim()}"`
-                : "No customers yet"
-        }
-        options={options}
-        optionRender={(o) => {
-          const c = (o.data as { customer?: QuotationCustomerLite }).customer;
-          if (!c) return o.label;
-          return (
-            <div className="q-opt-customer">
-              <span className="q-opt-customer__avatar">
-                {(c.customerName || "?").charAt(0).toUpperCase()}
-              </span>
-              <div className="min-w-0">
-                <div>{c.customerName}</div>
-                {c.company || c.emailAddress ? (
-                  <div className="q-opt-customer__sub">{c.company || c.emailAddress}</div>
-                ) : null}
-              </div>
-            </div>
-          );
-        }}
-        onSelect={(_, o) => {
-          const c = (o as { customer?: QuotationCustomerLite }).customer;
-          if (c) onSelect(c);
-        }}
-      />
-    </QFieldShell>
-  );
-};
-'@
-
-Save "design/QuotationDesignProvider.tsx" @'
-import React from "react";
-import { ConfigProvider } from "antd";
-import { antdTheme, cssVars } from "./tokens";
-import { QuotationDesignContext } from "./designContext";
-import "./design.css";
-import "./fields.css";
-import "./layout.css";
-
-export const QuotationDesignProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <ConfigProvider theme={antdTheme}>
-    <QuotationDesignContext.Provider value={true}>
-      <div className="contents" style={cssVars}>
-        {children}
-      </div>
-    </QuotationDesignContext.Provider>
-  </ConfigProvider>
-);
-'@
-
-Write-Host "Step 3/4: Details + Billing cards" -ForegroundColor Cyan
-Save "QuotationDetailsCard.tsx" @'
-import React, { useContext, useEffect, useRef, useState } from "react";
-import { Search, Check, Loader2 } from "lucide-react";
-import { QuotationCollapsibleCardHeader } from "./QuotationCollapsibleCardHeader";
-import { CardIcon } from "./design/CardIcon";
-import { QuotationDesignContext } from "./design/designContext";
-import { CustomerSearchField } from "./design/CustomerSearchField";
-import { QuotationTextField } from "./design/QuotationTextField";
-import { FocusBeam } from "./design/FocusBeam";
-import type { QuotationCustomerLite } from "../../types/quotation.types";
-import { quotationService } from "../../api/quotationService";
-import { QUOTATION_STATUSES } from "../../types/quotation.types";
-import { QuotationAnchoredMenu } from "./QuotationAnchoredMenu";
-import { QuotationFieldSelect } from "./QuotationFieldSelect";
-import {
-  focusQuotationFieldControl,
-  getQuotationFieldFillClass,
-  getQuotationStatusValueClass,
-} from "./quotationFieldUtils";
-
-interface Props {
-  customer: QuotationCustomerLite | null;
-  customerName: string;
-  customerPhone: string;
-  customerEmail: string;
-  currencyCode: string;
-  paymentTerms: string;
-  status: string;
-  salesOwner: string;
-  priority: string;
-  customerTier: string;
-  pointOfContact: string;
-  pocList?: { fullName: string; phoneNumber?: string; email?: string }[];
-  isEdit?: boolean;
-  readOnly?: boolean;
-  fieldErrors?: Record<string, string>;
-  defaultCollapsed?: boolean;
-  onCustomerSelect: (customer: QuotationCustomerLite) => void;
-  onPhoneChange: (val: string) => void;
-  onEmailChange: (val: string) => void;
-  onCurrencyChange: (val: string) => void;
-  onPaymentTermsChange: (val: string) => void;
-  onStatusChange: (val: string) => void;
-  onSalesOwnerChange: (val: string) => void;
-  onPriorityChange: (val: string) => void;
-  onCustomerTierChange?: (val: string) => void;
-  onPointOfContactChange: (val: string) => void;
-  /** Override status options (e.g. sales order statuses). */
-  statusOptions?: { value: string; label: string }[];
-  /** Override customer tier options (e.g. includes VIP on SO). */
-  tierOptions?: { value: string; label: string }[];
-  /** Sales order: swap payment terms for PO + payment/shipping status. */
-  detailsVariant?: "quotation" | "sales_order";
-  paymentStatus?: string;
-  paymentStatusOptions?: { value: string; label: string }[];
-  shippedStatus?: string;
-  shippedStatusOptions?: { value: string; label: string }[];
-  shippedLocked?: boolean;
-  customerPo?: string;
-  onCustomerPoChange?: (val: string) => void;
-  onShippedStatusChange?: (val: string) => void;
-}
-
-const CURRENCIES = ["GBP", "EUR", "USD", "CAD", "AUD"];
-const PRIORITIES = ["Low", "Medium", "High", "Urgent"];
-const TIERS = ["Bronze", "Silver", "Gold", "Platinum"];
-
-export const QuotationDetailsCard: React.FC<Props> = ({
-  customer,
-  customerName,
-  customerPhone,
-  customerEmail,
-  currencyCode,
-  paymentTerms,
-  status,
-  salesOwner,
-  priority,
-  customerTier,
-  pointOfContact,
-  pocList = [],
-  isEdit = false,
-  readOnly = false,
-  fieldErrors = {},
-  defaultCollapsed = false,
-  onCustomerSelect,
-  onPhoneChange,
-  onEmailChange,
-  onCurrencyChange,
-  onPaymentTermsChange,
-  onStatusChange,
-  onSalesOwnerChange,
-  onPriorityChange,
-  onCustomerTierChange,
-  onPointOfContactChange,
-  statusOptions,
-  tierOptions: tierOptionsProp,
-  detailsVariant = "quotation",
-  paymentStatus = "",
-  paymentStatusOptions = [],
-  shippedStatus = "",
-  shippedStatusOptions = [],
-  shippedLocked = false,
-  customerPo = "",
-  onCustomerPoChange,
-  onShippedStatusChange,
-}) => {
-  const [collapsed, setCollapsed] = useState(defaultCollapsed);
-
-  const [customerSearchOpen, setCustomerSearchOpen] = useState(false);
-  const [customerSearchQuery, setCustomerSearchQuery] = useState("");
-  const [customerSearchTyping, setCustomerSearchTyping] = useState(false);
-  const [customerOptions, setCustomerOptions] = useState<QuotationCustomerLite[]>([]);
-  const [loadingCustomers, setLoadingCustomers] = useState(false);
-  const customerFieldRef = useRef<HTMLDivElement>(null);
-
-  const isPartiallyWon = status.toLowerCase() === "partially won";
-  const displayCustomerName = customerName || (customer as any)?.customerName || "";
-  const customerSearchTerm = customerSearchTyping
-    ? customerSearchQuery
-    : displayCustomerName;
-
-  useEffect(() => {
-    let active = true;
-    if (customerSearchOpen) {
-      setLoadingCustomers(true);
-      quotationService
-        .searchCustomers(customerSearchTerm.trim())
-        .then((res) => {
-          if (active) setCustomerOptions(res || []);
-        })
-        .catch(() => {
-          if (active) setCustomerOptions([]);
-        })
-        .finally(() => {
-          if (active) setLoadingCustomers(false);
-        });
-    }
-    return () => {
-      active = false;
-    };
-  }, [customerSearchOpen, customerSearchTerm]);
-
-  const closeCustomerMenu = () => {
-    setCustomerSearchOpen(false);
-    setCustomerSearchTyping(false);
-    setCustomerSearchQuery("");
-  };
-
-  const handleSelectCustomer = (c: QuotationCustomerLite) => {
-    onCustomerSelect(c);
-    closeCustomerMenu();
-  };
-
-  const tierOptions = tierOptionsProp ?? TIERS.map((t) => ({ value: t, label: t }));
-  const resolvedStatusOptions =
-    statusOptions ??
-    QUOTATION_STATUSES.map((st) => ({ value: st, label: st }));
-  const pocOptions = pocList.map((poc) => ({
-    value: poc.fullName,
-    label: `${poc.fullName}${poc.email ? ` (${poc.email})` : ""}`,
-  }));
-
-  const hidePaymentTerms = useContext(QuotationDesignContext);
-  const err = (key: string) => fieldErrors[key];
-  const salesOwnerLocked = isEdit;
-  const pocField = pocList.length > 0 ? (
-                  <QuotationFieldSelect
-                    label="Point Of Contact"
-                    value={pointOfContact}
-                    options={pocOptions}
-                    onChange={onPointOfContactChange}
-                    disabled={readOnly}
-                    placeholder="Select point of contact"
-                  />
-                ) : (
-                  <QuotationTextField
-                    id="q-details-poc"
-                    label="Point Of Contact"
-                    value={pointOfContact}
-                    disabled={readOnly}
-                    error={err("selectedPoc")}
-                    onChange={onPointOfContactChange}
-                  />
-                );
-
-  return (
-    <div className="q-quotation-card">
-      <FocusBeam />
-      <QuotationCollapsibleCardHeader
-        collapsed={collapsed}
-        onToggle={() => setCollapsed(!collapsed)}
-        ariaLabel={collapsed ? "Expand details" : "Collapse details"}
-      >
-        <h2 className="q-card-title"><CardIcon name="details" />Details</h2>
-      </QuotationCollapsibleCardHeader>
-
-      <div
-        className={`q-quotation-card__body-wrap ${collapsed ? "q-quotation-card__body-wrap--collapsed" : ""}`}
-      >
-        <div className="q-quotation-card__body-inner">
-          <div className="q-quotation-card__body">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-[9px] sm:gap-3">
-              <div className="space-y-[9px]">
-                {hidePaymentTerms ? (
-                  <CustomerSearchField
-                    customerName={displayCustomerName}
-                    selectedId={customer?.id}
-                    disabled={readOnly}
-                    hasError={Boolean(err("customer"))}
-                    onSelect={onCustomerSelect}
-                  />
-                ) : (
-                <div>
-                  <div
-                    ref={customerFieldRef}
-                    className={`q-field-box relative ${getQuotationFieldFillClass(
-                      customerSearchTyping ? customerSearchQuery : displayCustomerName
-                    )} ${
-                      customerSearchOpen ? "q-field-box--open" : ""
-                    } ${err("customer") ? "q-field-box--error" : ""}`}
-                    onClick={(e) => focusQuotationFieldControl(e.currentTarget, e.target)}
-                  >
-                    <label className="q-field-label" htmlFor="q-details-customer">
-                      Customer
-                    </label>
-                    <input
-                      id="q-details-customer"
-                      type="text"
-                      disabled={readOnly}
-                      value={
-                        customerSearchOpen && customerSearchTyping
-                          ? customerSearchQuery
-                          : displayCustomerName
-                      }
-                      onChange={(e) => {
-                        setCustomerSearchTyping(true);
-                        setCustomerSearchQuery(e.target.value);
-                        if (!customerSearchOpen) setCustomerSearchOpen(true);
-                      }}
-                      onFocus={() => {
-                        if (!readOnly) {
-                          setCustomerSearchOpen(true);
-                        }
-                      }}
-                      placeholder=" "
-                      className="w-full q-field-input q-field-input--lg bg-transparent outline-none pr-6"
-                    />
-                    <Search
-                      data-q-field-affordance
-                      className="q-field-search cursor-pointer"
-                      strokeWidth={2}
-                      onClick={() => !readOnly && setCustomerSearchOpen(true)}
-                    />
-                  </div>
-
-                  <QuotationAnchoredMenu
-                    anchorRef={customerFieldRef}
-                    isOpen={customerSearchOpen && !readOnly}
-                    onClose={closeCustomerMenu}
-                    maxHeight={224}
-                  >
-                    {loadingCustomers ? (
-                      <div className="q-anchored-menu__state flex items-center justify-center gap-2">
-                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#8B0000]" />
-                        <span>Searching customers...</span>
-                      </div>
-                    ) : customerOptions.length > 0 ? (
-                      <div className="q-anchored-menu__list">
-                        {customerOptions.map((c) => {
-                          const selected =
-                            customer?.id === c.id || customerName === c.customerName;
-                          return (
-                            <button
-                              key={c.id}
-                              type="button"
-                              className={`q-anchored-menu__option q-anchored-menu__option--multiline ${
-                                selected ? "q-anchored-menu__option--selected" : ""
-                              }`}
-                              onClick={() => handleSelectCustomer(c)}
-                            >
-                              <span className="q-anchored-menu__option-stack">
-                                <span className="q-anchored-menu__option-title">{c.customerName}</span>
-                                {c.company ? (
-                                  <span className="q-anchored-menu__option-sub">{c.company}</span>
-                                ) : null}
-                              </span>
-                              {selected ? (
-                                <Check className="q-anchored-menu__option-check" aria-hidden />
-                              ) : null}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <div className="q-anchored-menu__state">
-                        {customerSearchTerm.trim()
-                          ? `No customers found matching "${customerSearchTerm}"`
-                          : "Type to search customers"}
-                      </div>
-                    )}
-                  </QuotationAnchoredMenu>
-                </div>
-                )}
-
-                <QuotationTextField
-                  id="q-details-phone"
-                  label="Phone Number"
-                  required
-                  value={customerPhone}
-                  disabled={readOnly}
-                  error={err("customerPhone")}
-                  onChange={onPhoneChange}
-                />
-
-                <QuotationTextField
-                  id="q-details-email"
-                  label="Email Address"
-                  type="email"
-                  required
-                  value={customerEmail}
-                  disabled={readOnly}
-                  error={err("customerEmail")}
-                  onChange={onEmailChange}
-                />
-
-                <QuotationFieldSelect
-                  label="Currency"
-                  value={currencyCode || "GBP"}
-                  options={CURRENCIES.map((c) => ({ value: c, label: c }))}
-                  onChange={onCurrencyChange}
-                  disabled={readOnly}
-                />
-
-                {detailsVariant === "sales_order" ? (
-                  <>
-                    <QuotationFieldSelect
-                      label="Payment Status"
-                      value={paymentStatus}
-                      options={paymentStatusOptions}
-                      onChange={() => {}}
-                      disabled
-                    />
-                    <QuotationFieldSelect
-                      label="Shipping Status"
-                      value={shippedStatus}
-                      options={shippedStatusOptions}
-                      onChange={onShippedStatusChange ?? (() => {})}
-                      disabled={readOnly || shippedLocked || String(shippedStatus).toLowerCase() === "shipped"}
-                    />
-                  </>
-                ) : hidePaymentTerms ? pocField : (
-                  <QuotationTextField
-                    id="q-details-payment-terms"
-                    label="Payment Terms"
-                    value={paymentTerms}
-                    disabled={readOnly}
-                    error={err("paymentTerms")}
-                    onChange={onPaymentTermsChange}
-                  />
-                )}
-              </div>
-
-              <div className="space-y-[9px]">
-                <QuotationFieldSelect
-                  label={
-                    <span className={isPartiallyWon ? "!text-[#f19b13]" : ""}>Status</span>
-                  }
-                  labelClassName={isPartiallyWon ? "!text-[#f19b13]" : ""}
-                  value={status}
-                  options={resolvedStatusOptions}
-                  onChange={onStatusChange}
-                  disabled={readOnly}
-                  statusField
-                  statusPartial={isPartiallyWon}
-                  inputClassName={getQuotationStatusValueClass(status)}
-                />
-
-                <QuotationTextField
-                  id="q-details-sales-owner"
-                  label="Sales Owner"
-                  value={salesOwner}
-                  locked={salesOwnerLocked || readOnly}
-                  onChange={onSalesOwnerChange}
-                />
-
-                <QuotationFieldSelect
-                  label="Priority"
-                  value={priority || "Medium"}
-                  options={PRIORITIES.map((p) => ({ value: p, label: p }))}
-                  onChange={onPriorityChange}
-                  disabled={readOnly}
-                />
-
-                <div>
-                  <QuotationFieldSelect
-                    label="Customer Tier"
-                    value={customerTier}
-                    options={tierOptions}
-                    onChange={(v) => onCustomerTierChange?.(v)}
-                    disabled={readOnly}
-                    tierField
-                    placeholder="Select tier"
-                    fieldBoxClassName={err("customerTier") ? "q-field-box--error" : ""}
-                    error={hidePaymentTerms ? err("customerTier") : undefined}
-                  />
-                </div>
-
-                {hidePaymentTerms ? null : pocField}
-
-                {detailsVariant === "sales_order" ? (
-                  <QuotationTextField
-                    id="q-details-customer-po"
-                    label="Customer PO"
-                    value={customerPo}
-                    disabled={readOnly}
-                    onChange={(v) => onCustomerPoChange?.(v)}
-                  />
-                ) : null}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-'@
-
-Save "QuotationBillingInfoCard.tsx" @'
-import React, { useContext, useEffect, useMemo, useState } from "react";
-import { AlertCircle } from "lucide-react";
-import { QuotationCollapsibleCardHeader } from "./QuotationCollapsibleCardHeader";
-import { CardIcon } from "./design/CardIcon";
-import { QuotationFieldSelect } from "./QuotationFieldSelect";
-import { QuotationTextField } from "./design/QuotationTextField";
-import { QuotationDesignContext } from "./design/designContext";
-
-interface Props {
-  paymentTerms: string;
-  billingAddress: string;
-  rfq: string;
-  shippingMethod: string;
-  readOnly?: boolean;
-  fieldErrors?: Record<string, string>;
-  defaultCollapsed?: boolean;
-  /** When true, expand the card so missing fields are visible. */
-  emphasizeMissing?: boolean;
-  onPaymentTermsChange?: (val: string) => void;
-  onBillingAddressChange?: (val: string) => void;
-  onRfqChange?: (val: string) => void;
-  onShippingMethodChange?: (val: string) => void;
-  /** Hide RFQ row when captured elsewhere (e.g. sales order Details). */
-  showRfq?: boolean;
-}
-
-const COMMON_SHIPPING_METHODS = [
-  "Standard Delivery",
-  "Express Courier",
-  "Customer Collection",
-  "Freight / Pallet",
-  "Next Day Air",
-  "Royal Mail Special",
-  "CIP - Customer Site",
-  "Ex Works (EXW)",
-  "FOB",
-  "DAP",
-  "DDP",
-];
-
-export const QuotationBillingInfoCard: React.FC<Props> = ({
-  paymentTerms,
-  billingAddress,
-  rfq,
-  shippingMethod,
-  readOnly = false,
-  fieldErrors = {},
-  defaultCollapsed = true,
-  emphasizeMissing = false,
-  onPaymentTermsChange,
-  onBillingAddressChange,
-  onRfqChange,
-  onShippingMethodChange,
-  showRfq = true,
-}) => {
-  const design = useContext(QuotationDesignContext);
-  const [collapsed, setCollapsed] = useState(defaultCollapsed);
-  const isFilled = (key: string) => {
-    if (key === "paymentTerms") return Boolean(paymentTerms?.trim());
-    if (key === "billingAddress") return Boolean(billingAddress?.trim());
-    if (key === "customerPo") return Boolean(rfq?.trim());
-    if (key === "shippingMethod") return Boolean(shippingMethod?.trim());
-    return false;
-  };
-  const err = (key: string) =>
-    isFilled(key) && fieldErrors[key] === "Missing field" ? undefined : fieldErrors[key];
-  const missingCount = ["paymentTerms", "billingAddress", "customerPo", "shippingMethod"].filter(
-    (k) => Boolean(err(k))
-  ).length;
-  const hasMissing = missingCount > 0;
-
-  const shippingOptions = useMemo(() => {
-    const list = [...COMMON_SHIPPING_METHODS];
-    const trimmed = (shippingMethod || "").trim();
-    if (trimmed && !list.includes(trimmed)) {
-      list.unshift(trimmed);
-    }
-    return list.map((m) => ({ value: m, label: m }));
-  }, [shippingMethod]);
-
-  useEffect(() => {
-    if (emphasizeMissing && hasMissing) setCollapsed(false);
-  }, [emphasizeMissing, hasMissing]);
-
-  return (
-    <div className={`q-quotation-card${hasMissing ? " q-quotation-card--missing" : ""}`}>
-      <QuotationCollapsibleCardHeader
-        collapsed={collapsed}
-        onToggle={() => setCollapsed(!collapsed)}
-        ariaLabel={collapsed ? "Expand Billing Info" : "Collapse Billing Info"}
-      >
-        <h2 className="q-card-title"><CardIcon name="billing" />
-          Billing Info
-          {hasMissing ? (
-            <span className="q-quotation-card__missing-pill">
-              <AlertCircle className="w-3 h-3" aria-hidden />
-              {missingCount} missing
-            </span>
-          ) : null}
-        </h2>
-      </QuotationCollapsibleCardHeader>
-
-      <div
-        className={`q-quotation-card__body-wrap ${collapsed ? "q-quotation-card__body-wrap--collapsed" : ""}`}
-      >
-        <div className="q-quotation-card__body-inner">
-          <div className="q-quotation-card__body pt-0">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-[9px]">
-              <QuotationTextField
-                id="q-billing-payment-terms"
-                label="Payment Terms"
-                value={paymentTerms}
-                disabled={readOnly}
-                error={err("paymentTerms")}
-                onChange={(v) => onPaymentTermsChange?.(v)}
+      <rect width='1030' height='280' rx='140' fill={`url(#${gradientId})`} />
+      <defs>
+        <motion.radialGradient
+          id={gradientId}
+          cx='0'
+          cy='0'
+          r='1'
+          gradientUnits='userSpaceOnUse'
+          animate={isHovered ? variants.hovered : variants.notHovered}
+        >
+          {stopsAnimationArray.map((stopConfigs, index) => (
+            <AnimatePresence key={index}>
+              <motion.stop
+                initial={{
+                  offset: stopConfigs[0].offset,
+                  stopColor: stopConfigs[0].stopColor,
+                }}
+                animate={{
+                  offset: stopConfigs.map((config) => config.offset),
+                  stopColor: stopConfigs.map((config) => config.stopColor),
+                }}
+                transition={{ duration: 0, ease: 'linear', repeat: Infinity }}
               />
-
-              <QuotationTextField
-                id="q-billing-address"
-                label="Billing Address"
-                value={billingAddress}
-                disabled={readOnly}
-                error={err("billingAddress")}
-                onChange={(v) => onBillingAddressChange?.(v)}
-              />
-
-              {showRfq ? (
-                <QuotationTextField
-                  id="q-billing-rfq"
-                  label="RFQ"
-                  value={rfq}
-                  disabled={readOnly}
-                  error={err("customerPo")}
-                  onChange={(v) => onRfqChange?.(v)}
-                />
-              ) : null}
-
-              <div>
-                <QuotationFieldSelect
-                  label="Shipping Method"
-                  value={shippingMethod}
-                  options={shippingOptions}
-                  onChange={(val) => onShippingMethodChange?.(val)}
-                  disabled={readOnly}
-                  fieldBoxClassName={err("shippingMethod") ? "q-field-box--error" : ""}
-                  error={design ? err("shippingMethod") : undefined}
-                />
-                {!design && err("shippingMethod") ? (
-                  <span className="q-field-helper">{err("shippingMethod")}</span>
-                ) : null}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+            </AnimatePresence>
+          ))}
+        </motion.radialGradient>
+      </defs>
+    </svg>
   );
 };
+
+type LiquidProps = {
+  isHovered: boolean;
+  colors: Colors;
+};
+
+export const Liquid: React.FC<LiquidProps> = ({ isHovered, colors }) => {
+  // Unique gradient ids so several Liquid buttons on one page never clash.
+  const uid = React.useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  return (
+    <>
+      {Array.from({ length: 7 }).map((_, index) => (
+        <div
+          key={index}
+          className={`absolute ${
+            index < 3 ? 'w-[443px] h-[121px]' : 'w-[756px] h-[207px]'
+          } ${
+            index === 0
+              ? 'top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 mix-blend-difference'
+              : index === 1
+                ? 'top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rotate-[164.971deg] mix-blend-difference'
+                : index === 2
+                  ? 'top-1/2 left-1/2 -translate-x-[53%] -translate-y-[53%] rotate-[-11.61deg] mix-blend-difference'
+                  : index === 3
+                    ? 'top-1/2 left-1/2 -translate-x-1/2 -translate-y-[57%] rotate-[-179.012deg] mix-blend-difference'
+                    : index === 4
+                      ? 'top-1/2 left-1/2 -translate-x-[57%] -translate-y-1/2 rotate-[-29.722deg] mix-blend-difference'
+                      : index === 5
+                        ? 'top-1/2 left-1/2 -translate-x-[62%] -translate-y-[24%] rotate-[160.227deg] mix-blend-difference'
+                        : 'top-1/2 left-1/2 -translate-x-[67%] -translate-y-[29%] rotate-180 mix-blend-hard-light'
+          }`}
+        >
+          <GradientSvg
+            className='w-full h-full'
+            isHovered={isHovered}
+            colors={colors}
+            gradientId={`liquid-${uid}-${index}`}
+          />
+        </div>
+      ))}
+    </>
+  );
+};
+
 '@
 
-Save "QuotationFieldSelect.tsx" @'
-import React from "react";
-import {
-  AppAnchoredSelect,
-  type AppAnchoredSelectOption,
-} from "../ui/anchored-select";
-import { QuotationDesignContext } from "./design/designContext";
-import { QuotationAntSelect } from "./design/QuotationAntSelect";
+Write-Host "Step 2/3: ui/LiquidButton.tsx (theme red wrapper)" -ForegroundColor Cyan
+Save (Join-Path $ui "LiquidButton.tsx") @'
+import React, { useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import { Liquid, type Colors } from './button-1';
 
-export type QuotationSelectOption = AppAnchoredSelectOption;
+/** Original blue palette with R/B swapped -> Ampracore red theme (#A00000 family). */
+export const AMPRA_LIQUID_COLORS: Colors = {
+  color1: '#FFFFFF',
+  color2: '#C5101E',
+  color3: '#E28990',
+  color4: '#FCFCFE',
+  color5: '#FDF9F9',
+  color6: '#E7B8B2',
+  color7: '#CB2D0E',
+  color8: '#E91700',
+  color9: '#EF4347',
+  color10: '#F47B7D',
+  color11: '#FC060B',
+  color12: '#EAC1C5',
+  color13: '#DE0314',
+  color14: '#F6BAB6',
+  color15: '#EBBEC1',
+  color16: '#CB0E29',
+  color17: '#C04C3F',
+};
 
-type Props = {
-  label: React.ReactNode;
-  value: string;
-  options: QuotationSelectOption[];
-  onChange: (value: string) => void;
+interface LiquidButtonProps {
+  children: React.ReactNode;
+  type?: 'button' | 'submit' | 'reset';
+  form?: string;
   disabled?: boolean;
-  placeholder?: string;
-  fieldBoxClassName?: string;
-  inputClassName?: string;
-  labelClassName?: string;
-  tierField?: boolean;
-  statusPartial?: boolean;
-  statusField?: boolean;
-  /** Shown under the field inside the Ant Design quotation form. */
-  error?: string;
-};
+  loading?: boolean;
+  onClick?: React.MouseEventHandler<HTMLButtonElement>;
+  className?: string;
+}
 
-/** Quotation field select — delegates to `AppAnchoredSelect`. */
-export const QuotationFieldSelect: React.FC<Props> = (props) => {
-  // Ant Design only inside the quotation form; other modules keep the old dropdown.
-  const useAnt = React.useContext(QuotationDesignContext);
-  if (useAnt) return <QuotationAntSelect {...props} />;
-  const { statusField, error: _error, ...rest } = props;
+export const LiquidButton: React.FC<LiquidButtonProps> = ({
+  children,
+  type = 'button',
+  form,
+  disabled = false,
+  loading = false,
+  onClick,
+  className = '',
+}) => {
+  const [isHovered, setIsHovered] = useState(false);
+  const off = disabled || loading;
+
   return (
-    <AppAnchoredSelect
-      {...rest}
-      statusField={statusField}
-      variant={statusField ? "status" : "default"}
-    />
+    <div
+      className={`relative inline-block h-[52px] min-w-[210px] border-2 border-[#A00000] bg-white rounded-lg ${
+        off ? 'opacity-60' : ''
+      } ${className}`}
+    >
+      <div className='absolute w-[112.81%] h-[128.57%] top-[8.57%] left-1/2 -translate-x-1/2 filter blur-[19px] opacity-60 pointer-events-none'>
+        <span className='absolute inset-0 rounded-lg bg-[#d9d9d9] filter blur-[6.5px]'></span>
+        <div className='relative w-full h-full overflow-hidden rounded-lg'>
+          <Liquid isHovered={isHovered} colors={AMPRA_LIQUID_COLORS} />
+        </div>
+      </div>
+      <div className='absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[40%] w-[92.23%] h-[112.85%] rounded-lg bg-[#280101] filter blur-[7.3px] pointer-events-none'></div>
+      <div className='relative w-full h-full overflow-hidden rounded-lg pointer-events-none'>
+        <span className='absolute inset-0 rounded-lg bg-[#d9d9d9]'></span>
+        <span className='absolute inset-0 rounded-lg bg-black'></span>
+        <Liquid isHovered={isHovered} colors={AMPRA_LIQUID_COLORS} />
+        {[1, 2, 3, 4, 5].map((i) => (
+          <span
+            key={i}
+            className={`absolute inset-0 rounded-lg border-solid border-[3px] mix-blend-overlay filter ${
+              i <= 2 ? 'blur-[3px]' : i === 3 ? 'blur-[5px]' : 'blur-[4px]'
+            }`}
+          ></span>
+        ))}
+        <span className='absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[40%] w-[70.8%] h-[42.85%] rounded-lg filter blur-[15px] bg-[#600]'></span>
+      </div>
+      <button
+        type={type}
+        form={form}
+        disabled={off}
+        onClick={onClick}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+        className={`absolute inset-0 z-10 rounded-lg bg-transparent flex items-center justify-center gap-2 px-6 text-white text-sm font-bold tracking-wide whitespace-nowrap ${
+          off ? 'cursor-not-allowed' : 'cursor-pointer'
+        }`}
+      >
+        {loading ? <Loader2 className='w-4 h-4 animate-spin' /> : null}
+        <span>{children}</span>
+      </button>
+    </div>
   );
 };
+
 '@
 
-Write-Host "Step 4/4: layout.css bridge" -ForegroundColor Cyan
-$layout = Join-Path $q "design/layout.css"
-$cur = [IO.File]::ReadAllText($layout)
-if ($cur -notmatch "bridge: cards not yet moved to antd") {
-  Copy-Item $layout (Join-Path $bk "layout.css")
-  $add = @'
+Write-Host "Step 3/3: QuotationHeaderTabs.tsx" -ForegroundColor Cyan
+Backup $hdr
+$t = [IO.File]::ReadAllText($hdr)
+$crlf = $t.Contains("`r`n")
+$t = $t.Replace("`r`n", "`n")
 
+if ($t.Contains("LiquidButton")) {
+  Write-Host "Header already patched, skip." -ForegroundColor Yellow
+} else {
+  $a1 = 'import { QuotationDesignContext } from "./design/designContext";'
+  $b1 = $a1 + "`n" + 'import { LiquidButton } from "../ui/LiquidButton";'
 
-/* ---- bridge: cards not yet moved to antd use the same type scale ---- */
-#quotation-form#quotation-form .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) {
-  height: 48px;
-  min-height: 48px;
-}
+  $a2 = 'const hideHint = React.useContext(QuotationDesignContext) && !isEdit;'
+  $b2 = 'const designOn = React.useContext(QuotationDesignContext);' + "`n  " + 'const hideHint = designOn && !isEdit;'
 
-#quotation-form#quotation-form .q-field-input,
-#quotation-form#quotation-form .q-app-select {
-  font-size: 15px;
-  font-weight: 500;
-  color: #0f172a;
-}
-
-#quotation-form#quotation-form .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) .q-field-label {
-  font-size: 12px !important;
-  font-weight: 600;
-  color: #475569;
-}
-
-/* the Details / Billing grids get a little more air for the bigger controls */
-#quotation-form#quotation-form .q-quotation-card__body .grid {
-  row-gap: 18px;
-}
-
-#quotation-form#quotation-form .q-quotation-card__body .space-y-\[9px\] > * + * {
-  margin-top: 18px;
-}
+  $a3 = @'
+          <button
+            type="submit"
+            form={formId}
+            disabled={disabled || saving}
+            className="q-create-btn w-full sm:w-auto min-h-[38px] px-6 py-2 text-xs font-bold text-white bg-[#8B0000] hover:bg-[#730000] rounded-lg transition-colors cursor-pointer shadow-2xs flex items-center justify-center gap-2 disabled:opacity-50"
+          >
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+            <span>{createActionLabel}</span>
+          </button>
 '@
-  [IO.File]::WriteAllText($layout, $cur.TrimEnd() + "`n" + $add.Replace("`r`n", "`n") + "`n", $utf8)
+  $b3 = @'
+          {designOn ? (
+            <LiquidButton
+              type="submit"
+              form={formId}
+              disabled={disabled}
+              loading={saving}
+              className="w-full sm:w-auto"
+            >
+              {createActionLabel}
+            </LiquidButton>
+          ) : (
+            <button
+              type="submit"
+              form={formId}
+              disabled={disabled || saving}
+              className="q-create-btn w-full sm:w-auto min-h-[38px] px-6 py-2 text-xs font-bold text-white bg-[#8B0000] hover:bg-[#730000] rounded-lg transition-colors cursor-pointer shadow-2xs flex items-center justify-center gap-2 disabled:opacity-50"
+            >
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+              <span>{createActionLabel}</span>
+            </button>
+          )}
+'@
+  foreach ($p in @(@($a1,$b1), @($a2,$b2), @($a3,$b3))) {
+    if (-not $t.Contains($p[0])) { throw "Expected code nahi mila, header file badal chuki hai:`n$($p[0])" }
+    $t = $t.Replace($p[0], $p[1])
+  }
+  if ($crlf) { $t = $t.Replace("`n", "`r`n") }
+  [IO.File]::WriteAllText($hdr, $t, $utf8)
 }
 
-Write-Host "Done. Backup: $bk" -ForegroundColor Green
-Write-Host "Ab frontend build karo: npm run build:frontend  (ya npm run dev)" -ForegroundColor Green
+Write-Host "Done. Browser refresh karo: /app/quotations/add" -ForegroundColor Green
+Write-Host "Backup: $bk" -ForegroundColor DarkGray

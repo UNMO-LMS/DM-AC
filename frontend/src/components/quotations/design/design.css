@@ -1,6 +1,6 @@
 .q-anim-icon {
   color: var(--q-primary);
-  background: var(--q-primary-soft);
+  background: transparent;
 }
 
 .q-anim-icon svg * {

@@ -1,6 +1,7 @@
 import React from "react";
 import { Loader2 } from "lucide-react";
 import { QuotationDesignContext } from "./design/designContext";
+import { LiquidButton } from "../ui/LiquidButton";
 import {
   FormAutosaveInline,
   type FormAutosaveInlineState,
@@ -48,7 +49,8 @@ export const QuotationHeaderTabs: React.FC<Props> = ({
     : createTitle || "Create Quotation";
   const subtitle = createSubtitle || "Fill in details to create a new quotation";
 
-  const hideHint = React.useContext(QuotationDesignContext) && !isEdit;
+  const designOn = React.useContext(QuotationDesignContext);
+  const hideHint = designOn && !isEdit;
   const modifiedName = lastModifiedBy?.trim() || "—";
   const modifiedDate = lastModifiedDateLabel?.trim() || "—";
 
@@ -116,15 +118,27 @@ export const QuotationHeaderTabs: React.FC<Props> = ({
         </nav>
       ) : (
         <div className="flex items-center justify-start sm:justify-end w-full sm:w-auto">
-          <button
-            type="submit"
-            form={formId}
-            disabled={disabled || saving}
-            className="q-create-btn w-full sm:w-auto min-h-[38px] px-6 py-2 text-xs font-bold text-white bg-[#8B0000] hover:bg-[#730000] rounded-lg transition-colors cursor-pointer shadow-2xs flex items-center justify-center gap-2 disabled:opacity-50"
-          >
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-            <span>{createActionLabel}</span>
-          </button>
+          {designOn ? (
+            <LiquidButton
+              type="submit"
+              form={formId}
+              disabled={disabled}
+              loading={saving}
+              className="w-full sm:w-auto"
+            >
+              {createActionLabel}
+            </LiquidButton>
+          ) : (
+            <button
+              type="submit"
+              form={formId}
+              disabled={disabled || saving}
+              className="q-create-btn w-full sm:w-auto min-h-[38px] px-6 py-2 text-xs font-bold text-white bg-[#8B0000] hover:bg-[#730000] rounded-lg transition-colors cursor-pointer shadow-2xs flex items-center justify-center gap-2 disabled:opacity-50"
+            >
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+              <span>{createActionLabel}</span>
+            </button>
+          )}
         </div>
       )}
     </div>
