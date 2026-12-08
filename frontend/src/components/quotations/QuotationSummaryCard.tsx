@@ -19,6 +19,7 @@ import {
 } from "../../lib/certificationCostMode";
 import { AdjustmentAmountCell } from "./AdjustmentAmountCell";
 import { QuotationAnchoredMenu } from "./QuotationAnchoredMenu";
+import { CardIcon } from "./design/CardIcon";
 import {
   isCatalogQuotationLine,
   isManualQuotationLine,
@@ -178,7 +179,7 @@ export const QuotationSummaryCard: React.FC<Props> = ({
     <div className="q-quotation-card q-quotation-card--flush space-y-4" data-q-keep-item-selection>
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h2 className="q-card-title-lg">Summary</h2>
+        <h2 className="q-card-title-lg"><CardIcon name="summary" />Summary</h2>
 
         {!readOnly && (
           <div className="flex flex-wrap items-center gap-2">

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { AlertCircle, Loader2, Pencil, User } from "lucide-react";
 import { QuotationCollapsibleCardHeader } from "./QuotationCollapsibleCardHeader";
+import { CardIcon } from "./design/CardIcon";
 import toast from "react-hot-toast";
 import { quotationService } from "../../api/quotationService";
 import {
@@ -169,7 +170,7 @@ export const QuotationInternalNotesCard: React.FC<Props> = ({
         ariaLabel={collapsed ? "Expand Internal Notes" : "Collapse Internal Notes"}
       >
         <div className="flex items-center gap-2">
-          <h2 className="q-card-title">
+          <h2 className="q-card-title"><CardIcon name="notes" />
             Internal Notes
             {hasMissing ? (
               <span className="q-quotation-card__missing-pill">

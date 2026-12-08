@@ -1,0 +1,17 @@
+.q-anim-icon {
+  color: var(--q-primary);
+  background: var(--q-primary-soft);
+}
+
+.q-anim-icon svg * {
+  animation: q-icon-draw 0.9s ease-out var(--q-delay, 0s) backwards;
+}
+
+@keyframes q-icon-draw {
+  from { stroke-dasharray: 70; stroke-dashoffset: 70; }
+  to   { stroke-dasharray: 70; stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .q-anim-icon svg * { animation: none; }
+}

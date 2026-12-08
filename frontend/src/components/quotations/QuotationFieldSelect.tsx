@@ -3,6 +3,8 @@ import {
   AppAnchoredSelect,
   type AppAnchoredSelectOption,
 } from "../ui/anchored-select";
+import { QuotationDesignContext } from "./design/designContext";
+import { QuotationAntSelect } from "./design/QuotationAntSelect";
 
 export type QuotationSelectOption = AppAnchoredSelectOption;
 
@@ -23,6 +25,9 @@ type Props = {
 
 /** Quotation field select — delegates to `AppAnchoredSelect`. */
 export const QuotationFieldSelect: React.FC<Props> = (props) => {
+  // Ant Design only inside the quotation form; other modules keep the old dropdown.
+  const useAnt = React.useContext(QuotationDesignContext);
+  if (useAnt) return <QuotationAntSelect {...props} />;
   const { statusField, ...rest } = props;
   return (
     <AppAnchoredSelect

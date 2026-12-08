@@ -132,6 +132,10 @@ import { QuotationDeliverablesTimelineCard } from "../../components/quotations/Q
 import { QuotationFileAttachmentsCard } from "../../components/quotations/QuotationFileAttachmentsCard";
 import { QuotationInternalNotesCard } from "../../components/quotations/QuotationInternalNotesCard";
 import { QuotationAssociatedRecordsCard } from "../../components/quotations/QuotationAssociatedRecordsCard";
+import { QuotationDesignProvider } from "../../components/quotations/design/QuotationDesignProvider";
+import { StickyWhenFits } from "../../components/quotations/design/StickyWhenFits";
+import { QuotationFormSkeleton } from "../../components/quotations/design/QuotationFormSkeleton";
+import { QuotationFlow } from "../../components/quotations/design/QuotationFlow";
 
 const ADDITIONAL_COST_SENTINEL = "__ADDITIONAL_COST__";
 const PROMPT_CREATE_SO_KEY = "quotationPromptCreateSO";
@@ -320,7 +324,7 @@ const CustomerAvatarWithFallback: React.FC<{ path?: string | null; name: string;
   return <span className="text-[11px] font-bold tracking-tight">{emblem}</span>;
 };
 
-export const QuotationForm: React.FC = () => {
+const QuotationFormScreen: React.FC = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -3558,9 +3562,7 @@ export const QuotationForm: React.FC = () => {
   if (initialLoading) {
     return (
       <DashboardLayout hideHeader>
-        <div className="flex items-center justify-center min-h-[60vh]">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#A00000]" />
-        </div>
+        <QuotationFormSkeleton />
       </DashboardLayout>
     );
   }
@@ -3623,6 +3625,13 @@ export const QuotationForm: React.FC = () => {
             disabled={isRestricted}
           />
 
+          {activeTab === "details" ? (
+            <QuotationFlow
+              missingKeys={getAllUnfilledFields().map((f) => f.key)}
+              itemCount={items.length}
+            />
+          ) : null}
+
           {activeTab === "email" && isEdit && id ? (
             <QuotationEmailScreen
               quotationId={Number(id)}
@@ -3672,7 +3681,7 @@ export const QuotationForm: React.FC = () => {
               />
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start w-full max-w-full">
                 {/* Left Column: Details Card & Summary Card */}
-                <div className="space-y-6 min-w-0">
+                <div className="q-left-col space-y-6 min-w-0">
                   <div id="q-missing-anchor-details" className="scroll-mt-24">
                     <QuotationDetailsCard
                       customer={customer}
@@ -3727,6 +3736,7 @@ export const QuotationForm: React.FC = () => {
                     />
                   </div>
 
+                  <StickyWhenFits>
                   <QuotationSummaryCard
                     items={items}
                     currencyCode={currencyCode}
@@ -3940,6 +3950,7 @@ export const QuotationForm: React.FC = () => {
                         />
                       </div>
                     )}
+                  </StickyWhenFits>
                 </div>
 
                 {/* Right Column */}
@@ -4282,4 +4293,8 @@ const round2 = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
 const capitalize = (s: string) =>
   s ? s.split(" ").map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ") : s;
 
-
+export const QuotationForm: React.FC = () => (
+  <QuotationDesignProvider>
+    <QuotationFormScreen />
+  </QuotationDesignProvider>
+);

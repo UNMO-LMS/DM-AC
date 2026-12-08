@@ -1,5 +1,6 @@
 import React from "react";
 import { Loader2 } from "lucide-react";
+import { QuotationDesignContext } from "./design/designContext";
 import {
   FormAutosaveInline,
   type FormAutosaveInlineState,
@@ -47,6 +48,7 @@ export const QuotationHeaderTabs: React.FC<Props> = ({
     : createTitle || "Create Quotation";
   const subtitle = createSubtitle || "Fill in details to create a new quotation";
 
+  const hideHint = React.useContext(QuotationDesignContext) && !isEdit;
   const modifiedName = lastModifiedBy?.trim() || "—";
   const modifiedDate = lastModifiedDateLabel?.trim() || "—";
 
@@ -61,7 +63,7 @@ export const QuotationHeaderTabs: React.FC<Props> = ({
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-[#e2e8f0]">
       <div>
         <h1 className="q-page-title">{title}</h1>
-        <p className="q-page-subtitle mt-0.5 flex flex-wrap items-center gap-x-1 gap-y-0.5">
+        {hideHint ? null : (<p className="q-page-subtitle mt-0.5 flex flex-wrap items-center gap-x-1 gap-y-0.5">
           {isEdit ? (
             editSubtitle !== undefined ? (
               editSubtitle
@@ -88,7 +90,7 @@ export const QuotationHeaderTabs: React.FC<Props> = ({
               </span>
             </>
           )}
-        </p>
+        </p>)}
       </div>
 
       {isEdit ? (
@@ -118,7 +120,7 @@ export const QuotationHeaderTabs: React.FC<Props> = ({
             type="submit"
             form={formId}
             disabled={disabled || saving}
-            className="w-full sm:w-auto min-h-[38px] px-6 py-2 text-xs font-bold text-white bg-[#8B0000] hover:bg-[#730000] rounded-lg transition-colors cursor-pointer shadow-2xs flex items-center justify-center gap-2 disabled:opacity-50"
+            className="q-create-btn w-full sm:w-auto min-h-[38px] px-6 py-2 text-xs font-bold text-white bg-[#8B0000] hover:bg-[#730000] rounded-lg transition-colors cursor-pointer shadow-2xs flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
             <span>{createActionLabel}</span>

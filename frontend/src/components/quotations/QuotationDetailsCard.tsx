@@ -1,6 +1,10 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import { Search, Check, Loader2 } from "lucide-react";
 import { QuotationCollapsibleCardHeader } from "./QuotationCollapsibleCardHeader";
+import { CardIcon } from "./design/CardIcon";
+import { QuotationDesignContext } from "./design/designContext";
+import { CustomerSearchField } from "./design/CustomerSearchField";
+import { FocusBeam } from "./design/FocusBeam";
 import type { QuotationCustomerLite } from "../../types/quotation.types";
 import { quotationService } from "../../api/quotationService";
 import { QUOTATION_STATUSES } from "../../types/quotation.types";
@@ -154,17 +158,51 @@ export const QuotationDetailsCard: React.FC<Props> = ({
     label: `${poc.fullName}${poc.email ? ` (${poc.email})` : ""}`,
   }));
 
+  const hidePaymentTerms = useContext(QuotationDesignContext);
   const err = (key: string) => fieldErrors[key];
   const salesOwnerLocked = isEdit;
+  const pocField = pocList.length > 0 ? (
+                  <QuotationFieldSelect
+                    label="Point Of Contact"
+                    value={pointOfContact}
+                    options={pocOptions}
+                    onChange={onPointOfContactChange}
+                    disabled={readOnly}
+                    placeholder="Select point of contact"
+                  />
+                ) : (
+                  <div>
+                    <div
+                      className={`q-field-box relative ${getQuotationFieldFillClass(pointOfContact)} ${
+                        err("selectedPoc") ? "q-field-box--error" : ""
+                      }`}
+                      onClick={(e) => focusQuotationFieldControl(e.currentTarget, e.target)}
+                    >
+                      <label className="q-field-label" htmlFor="q-details-poc">
+                        Point Of Contact
+                      </label>
+                      <input
+                        id="q-details-poc"
+                        type="text"
+                        disabled={readOnly}
+                        value={pointOfContact}
+                        onChange={(e) => onPointOfContactChange(e.target.value)}
+                        placeholder=" "
+                        className="w-full q-field-input bg-transparent outline-none"
+                      />
+                    </div>
+                  </div>
+                );
 
   return (
     <div className="q-quotation-card">
+      <FocusBeam />
       <QuotationCollapsibleCardHeader
         collapsed={collapsed}
         onToggle={() => setCollapsed(!collapsed)}
         ariaLabel={collapsed ? "Expand details" : "Collapse details"}
       >
-        <h2 className="q-card-title">Details</h2>
+        <h2 className="q-card-title"><CardIcon name="details" />Details</h2>
       </QuotationCollapsibleCardHeader>
 
       <div
@@ -174,6 +212,15 @@ export const QuotationDetailsCard: React.FC<Props> = ({
           <div className="q-quotation-card__body">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-[9px] sm:gap-3">
               <div className="space-y-[9px]">
+                {hidePaymentTerms ? (
+                  <CustomerSearchField
+                    customerName={displayCustomerName}
+                    selectedId={customer?.id}
+                    disabled={readOnly}
+                    hasError={Boolean(err("customer"))}
+                    onSelect={onCustomerSelect}
+                  />
+                ) : (
                 <div>
                   <div
                     ref={customerFieldRef}
@@ -264,6 +311,7 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                     )}
                   </QuotationAnchoredMenu>
                 </div>
+                )}
 
                 <div>
                   <div
@@ -334,7 +382,7 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                       disabled={readOnly || shippedLocked || String(shippedStatus).toLowerCase() === "shipped"}
                     />
                   </>
-                ) : (
+                ) : hidePaymentTerms ? pocField : (
                   <div>
                     <div
                       className={`q-field-box relative ${getQuotationFieldFillClass(paymentTerms)} ${
@@ -424,38 +472,7 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                   />
                 </div>
 
-                {pocList.length > 0 ? (
-                  <QuotationFieldSelect
-                    label="Point Of Contact"
-                    value={pointOfContact}
-                    options={pocOptions}
-                    onChange={onPointOfContactChange}
-                    disabled={readOnly}
-                    placeholder="Select point of contact"
-                  />
-                ) : (
-                  <div>
-                    <div
-                      className={`q-field-box relative ${getQuotationFieldFillClass(pointOfContact)} ${
-                        err("selectedPoc") ? "q-field-box--error" : ""
-                      }`}
-                      onClick={(e) => focusQuotationFieldControl(e.currentTarget, e.target)}
-                    >
-                      <label className="q-field-label" htmlFor="q-details-poc">
-                        Point Of Contact
-                      </label>
-                      <input
-                        id="q-details-poc"
-                        type="text"
-                        disabled={readOnly}
-                        value={pointOfContact}
-                        onChange={(e) => onPointOfContactChange(e.target.value)}
-                        placeholder=" "
-                        className="w-full q-field-input bg-transparent outline-none"
-                      />
-                    </div>
-                  </div>
-                )}
+                {hidePaymentTerms ? null : pocField}
 
                 {detailsVariant === "sales_order" ? (
                   <div>
