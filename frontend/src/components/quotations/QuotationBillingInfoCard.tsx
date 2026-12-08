@@ -1,12 +1,10 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useContext, useEffect, useMemo, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { QuotationCollapsibleCardHeader } from "./QuotationCollapsibleCardHeader";
 import { CardIcon } from "./design/CardIcon";
-import {
-  focusQuotationFieldControl,
-  getQuotationFieldFillClass,
-} from "./quotationFieldUtils";
 import { QuotationFieldSelect } from "./QuotationFieldSelect";
+import { QuotationTextField } from "./design/QuotationTextField";
+import { QuotationDesignContext } from "./design/designContext";
 
 interface Props {
   paymentTerms: string;
@@ -55,6 +53,7 @@ export const QuotationBillingInfoCard: React.FC<Props> = ({
   onShippingMethodChange,
   showRfq = true,
 }) => {
+  const design = useContext(QuotationDesignContext);
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const isFilled = (key: string) => {
     if (key === "paymentTerms") return Boolean(paymentTerms?.trim());
@@ -107,69 +106,33 @@ export const QuotationBillingInfoCard: React.FC<Props> = ({
         <div className="q-quotation-card__body-inner">
           <div className="q-quotation-card__body pt-0">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-[9px]">
-              <div>
-                <div
-                  className={`q-field-box relative ${getQuotationFieldFillClass(paymentTerms)} ${
-                    err("paymentTerms") ? "q-field-box--error" : ""
-                  }`}
-                  onClick={(e) => focusQuotationFieldControl(e.currentTarget, e.target)}
-                >
-                  <label className="q-field-label" htmlFor="q-billing-payment-terms">
-                    Payment Terms
-                  </label>
-                  <input
-                    id="q-billing-payment-terms"
-                    type="text"
-                    disabled={readOnly}
-                    value={paymentTerms}
-                    onChange={(e) => onPaymentTermsChange?.(e.target.value)}
-                    className="w-full q-field-input bg-transparent outline-none"
-                  />
-                </div>
-              </div>
+              <QuotationTextField
+                id="q-billing-payment-terms"
+                label="Payment Terms"
+                value={paymentTerms}
+                disabled={readOnly}
+                error={err("paymentTerms")}
+                onChange={(v) => onPaymentTermsChange?.(v)}
+              />
 
-              <div>
-                <div
-                  className={`q-field-box relative ${getQuotationFieldFillClass(billingAddress)} ${
-                    err("billingAddress") ? "q-field-box--error" : ""
-                  }`}
-                  onClick={(e) => focusQuotationFieldControl(e.currentTarget, e.target)}
-                >
-                  <label className="q-field-label" htmlFor="q-billing-address">
-                    Billing Address
-                  </label>
-                  <input
-                    id="q-billing-address"
-                    type="text"
-                    disabled={readOnly}
-                    value={billingAddress}
-                    onChange={(e) => onBillingAddressChange?.(e.target.value)}
-                    className="w-full q-field-input bg-transparent outline-none"
-                  />
-                </div>
-              </div>
+              <QuotationTextField
+                id="q-billing-address"
+                label="Billing Address"
+                value={billingAddress}
+                disabled={readOnly}
+                error={err("billingAddress")}
+                onChange={(v) => onBillingAddressChange?.(v)}
+              />
 
               {showRfq ? (
-                <div>
-                  <div
-                    className={`q-field-box relative ${getQuotationFieldFillClass(rfq)} ${
-                      err("customerPo") ? "q-field-box--error" : ""
-                    }`}
-                    onClick={(e) => focusQuotationFieldControl(e.currentTarget, e.target)}
-                  >
-                    <label className="q-field-label" htmlFor="q-billing-rfq">
-                      RFQ
-                    </label>
-                    <input
-                      id="q-billing-rfq"
-                      type="text"
-                      disabled={readOnly}
-                      value={rfq}
-                      onChange={(e) => onRfqChange?.(e.target.value)}
-                      className="w-full q-field-input bg-transparent outline-none"
-                    />
-                  </div>
-                </div>
+                <QuotationTextField
+                  id="q-billing-rfq"
+                  label="RFQ"
+                  value={rfq}
+                  disabled={readOnly}
+                  error={err("customerPo")}
+                  onChange={(v) => onRfqChange?.(v)}
+                />
               ) : null}
 
               <div>
@@ -180,8 +143,9 @@ export const QuotationBillingInfoCard: React.FC<Props> = ({
                   onChange={(val) => onShippingMethodChange?.(val)}
                   disabled={readOnly}
                   fieldBoxClassName={err("shippingMethod") ? "q-field-box--error" : ""}
+                  error={design ? err("shippingMethod") : undefined}
                 />
-                {err("shippingMethod") ? (
+                {!design && err("shippingMethod") ? (
                   <span className="q-field-helper">{err("shippingMethod")}</span>
                 ) : null}
               </div>

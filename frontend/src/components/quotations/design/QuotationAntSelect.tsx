@@ -1,12 +1,6 @@
 import React from "react";
-import { Tag } from "antd";
-import { AppCombobox } from "../../ui/app-combobox";
-import {
-  getQuotationFieldFillClass,
-  getQuotationStatusFieldBoxClass,
-  getQuotationStatusValueClass,
-} from "../quotationFieldUtils";
-import "./select.css";
+import { Select, Tag } from "antd";
+import { QFieldShell } from "./QField";
 
 type Option = { value: string; label: string; disabled?: boolean };
 
@@ -23,6 +17,7 @@ type Props = {
   tierField?: boolean;
   statusPartial?: boolean;
   statusField?: boolean;
+  error?: string;
 };
 
 const STATUS_DOT: Record<string, string> = {
@@ -30,11 +25,16 @@ const STATUS_DOT: Record<string, string> = {
   ready: "#0EA5E9",
   pending: "#F97316",
   sent: "#3B82F6",
+  issued: "#3B82F6",
+  ordered: "#6366F1",
+  "in progress": "#0EA5E9",
   approved: "#16A34A",
   won: "#16A34A",
   "partially won": "#F19B13",
   completed: "#15803D",
   rejected: "#DC2626",
+  lost: "#DC2626",
+  cancelled: "#DC2626",
 };
 
 const PRIORITY_COLOR: Record<string, string> = {
@@ -52,25 +52,23 @@ const CURRENCY_SYMBOL: Record<string, string> = {
   AUD: "A$",
 };
 
-function renderOption(value: string, label: string, status: boolean) {
+function renderOption(value: string, label: string, status: boolean): React.ReactNode {
   if (status) {
     return (
-      <span className="flex items-center gap-2">
+      <span className="q-opt">
         <span
-          className="h-2 w-2 shrink-0 rounded-full"
+          className="q-opt__dot"
           style={{ background: STATUS_DOT[value.toLowerCase()] ?? "#94A3B8" }}
         />
         {label}
       </span>
     );
   }
-  if (PRIORITY_COLOR[value]) {
-    return <Tag color={PRIORITY_COLOR[value]}>{label}</Tag>;
-  }
+  if (PRIORITY_COLOR[value]) return <Tag color={PRIORITY_COLOR[value]}>{label}</Tag>;
   if (CURRENCY_SYMBOL[value]) {
     return (
-      <span className="flex items-center gap-2">
-        <span className="inline-block w-6 text-slate-500">{CURRENCY_SYMBOL[value]}</span>
+      <span className="q-opt">
+        <span className="q-opt__sym">{CURRENCY_SYMBOL[value]}</span>
         {label}
       </span>
     );
@@ -78,43 +76,37 @@ function renderOption(value: string, label: string, status: boolean) {
   return label;
 }
 
+/** Ant Design Select with the shared label / size / arrow of every quotation field. */
 export const QuotationAntSelect: React.FC<Props> = ({
   label,
   value,
   options,
   onChange,
   disabled = false,
-  fieldBoxClassName = "",
-  inputClassName = "",
-  labelClassName = "",
-  tierField = false,
-  statusPartial = false,
+  placeholder = "Select",
   statusField = false,
+  error,
 }) => {
   const items = options.filter((o) => o.value !== "" && !o.disabled);
-  const fill = getQuotationFieldFillClass(value, { tier: tierField });
-  const statusBox = statusField
-    ? getQuotationStatusFieldBoxClass(value) || (statusPartial ? "q-field-box--status" : "")
-    : "";
-  const valueClass = statusField ? getQuotationStatusValueClass(value) : "";
-  const searchable = items.length > 4 && !statusField;
+  const searchable = items.length > 6 && !statusField;
+  const labelText = typeof label === "string" ? label : undefined;
 
   return (
-    <div
-      className={`q-field-box q-ant-field relative ${fill} ${statusBox} ${
-        disabled ? "q-field-box--readonly" : ""
-      } ${fieldBoxClassName}`}
-    >
-      <span className={`q-field-label q-ant-field__label ${labelClassName}`}>{label}</span>
-      <AppCombobox
-        className={`q-app-select ${valueClass} ${inputClassName}`}
-        aria-label={typeof label === "string" ? label : "Status"}
-        value={value}
+    <QFieldShell label={label} error={error}>
+      <Select<string>
+        size="large"
+        className="w-full"
+        aria-label={labelText ?? "Select"}
+        value={value || undefined}
+        placeholder={placeholder}
         disabled={disabled}
+        status={error ? "error" : undefined}
+        showSearch={searchable ? { optionFilterProp: "label" } : false}
         onChange={onChange}
-        searchable={searchable}
-        options={items.map((o) => ({ value: o.value, label: o.label, node: renderOption(o.value, o.label, statusField) }))}
+        options={items.map((o) => ({ value: o.value, label: o.label }))}
+        optionRender={(o) => renderOption(String(o.value), String(o.label), statusField)}
+        labelRender={(o) => renderOption(String(o.value), String(o.label), statusField)}
       />
-    </div>
+    </QFieldShell>
   );
 };

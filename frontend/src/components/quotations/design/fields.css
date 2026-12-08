@@ -1,0 +1,119 @@
+/* One look for every quotation field: label above, 48px control, 15px value. */
+.q-f {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.q-f__label {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.q-f__req {
+  color: #dc2626;
+}
+
+.q-f__msg {
+  font-size: 12px;
+  line-height: 16px;
+  color: #475569;
+}
+
+.q-f__msg--error {
+  color: #dc2626;
+  font-weight: 500;
+}
+
+/* same value text everywhere: input, select value, placeholder */
+.q-f .ant-input,
+.q-f .ant-select .ant-select-content,
+.q-f .ant-select .ant-select-selection-item,
+.q-f .ant-select .ant-select-selection-placeholder,
+.q-f .ant-select .ant-select-selection-search-input {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.q-f .ant-input::placeholder,
+.q-f .ant-select .ant-select-selection-placeholder {
+  font-weight: 400;
+}
+
+/* disabled / read-only: readable, not washed out */
+.q-f .ant-input[disabled],
+.q-f .ant-select-disabled .ant-select-content,
+.q-f .ant-select-disabled .ant-select-selection-item {
+  color: #334155;
+  -webkit-text-fill-color: #334155;
+}
+
+/* every dropdown arrow and prefix icon: one size, one colour */
+.q-f .ant-select .ant-select-suffix,
+.q-f .ant-select .ant-select-prefix {
+  font-size: 14px;
+  color: #64748b;
+}
+
+.q-f .ant-select .ant-select-suffix .anticon {
+  font-size: 14px;
+}
+
+.q-f .ant-select-focused .ant-select-suffix {
+  color: #a00000;
+}
+
+/* priority / status / currency inside the select value */
+.q-f .ant-select .ant-tag {
+  margin: 0;
+  font-size: 13px;
+  line-height: 22px;
+}
+
+.q-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.q-opt__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  flex: none;
+}
+
+.q-opt__sym {
+  display: inline-block;
+  min-width: 22px;
+  color: #475569;
+}
+
+.q-opt-customer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.q-opt-customer__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 9999px;
+  background: #fdf0f0;
+  color: #a00000;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.q-opt-customer__sub {
+  font-size: 12px;
+  color: #64748b;
+}

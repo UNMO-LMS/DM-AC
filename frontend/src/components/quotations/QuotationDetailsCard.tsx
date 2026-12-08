@@ -4,6 +4,7 @@ import { QuotationCollapsibleCardHeader } from "./QuotationCollapsibleCardHeader
 import { CardIcon } from "./design/CardIcon";
 import { QuotationDesignContext } from "./design/designContext";
 import { CustomerSearchField } from "./design/CustomerSearchField";
+import { QuotationTextField } from "./design/QuotationTextField";
 import { FocusBeam } from "./design/FocusBeam";
 import type { QuotationCustomerLite } from "../../types/quotation.types";
 import { quotationService } from "../../api/quotationService";
@@ -171,27 +172,14 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                     placeholder="Select point of contact"
                   />
                 ) : (
-                  <div>
-                    <div
-                      className={`q-field-box relative ${getQuotationFieldFillClass(pointOfContact)} ${
-                        err("selectedPoc") ? "q-field-box--error" : ""
-                      }`}
-                      onClick={(e) => focusQuotationFieldControl(e.currentTarget, e.target)}
-                    >
-                      <label className="q-field-label" htmlFor="q-details-poc">
-                        Point Of Contact
-                      </label>
-                      <input
-                        id="q-details-poc"
-                        type="text"
-                        disabled={readOnly}
-                        value={pointOfContact}
-                        onChange={(e) => onPointOfContactChange(e.target.value)}
-                        placeholder=" "
-                        className="w-full q-field-input bg-transparent outline-none"
-                      />
-                    </div>
-                  </div>
+                  <QuotationTextField
+                    id="q-details-poc"
+                    label="Point Of Contact"
+                    value={pointOfContact}
+                    disabled={readOnly}
+                    error={err("selectedPoc")}
+                    onChange={onPointOfContactChange}
+                  />
                 );
 
   return (
@@ -313,49 +301,26 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                 </div>
                 )}
 
-                <div>
-                  <div
-                    className={`q-field-box relative ${getQuotationFieldFillClass(customerPhone)} ${
-                      err("customerPhone") ? "q-field-box--error" : ""
-                    }`}
-                    onClick={(e) => focusQuotationFieldControl(e.currentTarget, e.target)}
-                  >
-                    <label className="q-field-label" htmlFor="q-details-phone">
-                      Phone Number <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      id="q-details-phone"
-                      type="text"
-                      disabled={readOnly}
-                      value={customerPhone}
-                      onChange={(e) => onPhoneChange(e.target.value)}
-                      placeholder=" "
-                      className="w-full q-field-input bg-transparent outline-none"
-                    />
-                  </div>
-                </div>
+                <QuotationTextField
+                  id="q-details-phone"
+                  label="Phone Number"
+                  required
+                  value={customerPhone}
+                  disabled={readOnly}
+                  error={err("customerPhone")}
+                  onChange={onPhoneChange}
+                />
 
-                <div>
-                  <div
-                    className={`q-field-box relative ${getQuotationFieldFillClass(customerEmail)} ${
-                      err("customerEmail") ? "q-field-box--error" : ""
-                    }`}
-                    onClick={(e) => focusQuotationFieldControl(e.currentTarget, e.target)}
-                  >
-                    <label className="q-field-label" htmlFor="q-details-email">
-                      Email Address <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      id="q-details-email"
-                      type="email"
-                      disabled={readOnly}
-                      value={customerEmail}
-                      onChange={(e) => onEmailChange(e.target.value)}
-                      placeholder=" "
-                      className="w-full q-field-input bg-transparent outline-none"
-                    />
-                  </div>
-                </div>
+                <QuotationTextField
+                  id="q-details-email"
+                  label="Email Address"
+                  type="email"
+                  required
+                  value={customerEmail}
+                  disabled={readOnly}
+                  error={err("customerEmail")}
+                  onChange={onEmailChange}
+                />
 
                 <QuotationFieldSelect
                   label="Currency"
@@ -383,27 +348,14 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                     />
                   </>
                 ) : hidePaymentTerms ? pocField : (
-                  <div>
-                    <div
-                      className={`q-field-box relative ${getQuotationFieldFillClass(paymentTerms)} ${
-                        err("paymentTerms") ? "q-field-box--error" : ""
-                      }`}
-                      onClick={(e) => focusQuotationFieldControl(e.currentTarget, e.target)}
-                    >
-                      <label className="q-field-label" htmlFor="q-details-payment-terms">
-                        Payment Terms
-                      </label>
-                      <input
-                        id="q-details-payment-terms"
-                        type="text"
-                        disabled={readOnly}
-                        value={paymentTerms}
-                        onChange={(e) => onPaymentTermsChange(e.target.value)}
-                        placeholder=" "
-                        className="w-full q-field-input bg-transparent outline-none"
-                      />
-                    </div>
-                  </div>
+                  <QuotationTextField
+                    id="q-details-payment-terms"
+                    label="Payment Terms"
+                    value={paymentTerms}
+                    disabled={readOnly}
+                    error={err("paymentTerms")}
+                    onChange={onPaymentTermsChange}
+                  />
                 )}
               </div>
 
@@ -422,34 +374,13 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                   inputClassName={getQuotationStatusValueClass(status)}
                 />
 
-                {salesOwnerLocked || readOnly ? (
-                  <div
-                    className={`q-field-box q-field-box--readonly relative ${getQuotationFieldFillClass(salesOwner)}`}
-                    aria-readonly="true"
-                  >
-                    <span className="q-field-label">Sales Owner</span>
-                    <span className="q-field-input block w-full truncate" tabIndex={-1}>
-                      {salesOwner || "—"}
-                    </span>
-                  </div>
-                ) : (
-                  <div
-                    className={`q-field-box relative ${getQuotationFieldFillClass(salesOwner)}`}
-                    onClick={(e) => focusQuotationFieldControl(e.currentTarget, e.target)}
-                  >
-                    <label className="q-field-label" htmlFor="q-details-sales-owner">
-                      Sales Owner
-                    </label>
-                    <input
-                      id="q-details-sales-owner"
-                      type="text"
-                      value={salesOwner}
-                      onChange={(e) => onSalesOwnerChange(e.target.value)}
-                      placeholder=" "
-                      className="w-full q-field-input bg-transparent outline-none"
-                    />
-                  </div>
-                )}
+                <QuotationTextField
+                  id="q-details-sales-owner"
+                  label="Sales Owner"
+                  value={salesOwner}
+                  locked={salesOwnerLocked || readOnly}
+                  onChange={onSalesOwnerChange}
+                />
 
                 <QuotationFieldSelect
                   label="Priority"
@@ -469,31 +400,20 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                     tierField
                     placeholder="Select tier"
                     fieldBoxClassName={err("customerTier") ? "q-field-box--error" : ""}
+                    error={hidePaymentTerms ? err("customerTier") : undefined}
                   />
                 </div>
 
                 {hidePaymentTerms ? null : pocField}
 
                 {detailsVariant === "sales_order" ? (
-                  <div>
-                    <div
-                      className={`q-field-box relative ${getQuotationFieldFillClass(customerPo)}`}
-                      onClick={(e) => focusQuotationFieldControl(e.currentTarget, e.target)}
-                    >
-                      <label className="q-field-label" htmlFor="q-details-customer-po">
-                        Customer PO
-                      </label>
-                      <input
-                        id="q-details-customer-po"
-                        type="text"
-                        disabled={readOnly}
-                        value={customerPo}
-                        onChange={(e) => onCustomerPoChange?.(e.target.value)}
-                        placeholder=" "
-                        className="w-full q-field-input bg-transparent outline-none"
-                      />
-                    </div>
-                  </div>
+                  <QuotationTextField
+                    id="q-details-customer-po"
+                    label="Customer PO"
+                    value={customerPo}
+                    disabled={readOnly}
+                    onChange={(v) => onCustomerPoChange?.(v)}
+                  />
                 ) : null}
               </div>
             </div>

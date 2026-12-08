@@ -107,3 +107,32 @@
 #quotation-form#quotation-form .q-quotation-card {
   position: relative;
 }
+
+
+/* ---- bridge: cards not yet moved to antd use the same type scale ---- */
+#quotation-form#quotation-form .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) {
+  height: 48px;
+  min-height: 48px;
+}
+
+#quotation-form#quotation-form .q-field-input,
+#quotation-form#quotation-form .q-app-select {
+  font-size: 15px;
+  font-weight: 500;
+  color: #0f172a;
+}
+
+#quotation-form#quotation-form .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) .q-field-label {
+  font-size: 12px !important;
+  font-weight: 600;
+  color: #475569;
+}
+
+/* the Details / Billing grids get a little more air for the bigger controls */
+#quotation-form#quotation-form .q-quotation-card__body .grid {
+  row-gap: 18px;
+}
+
+#quotation-form#quotation-form .q-quotation-card__body .space-y-\[9px\] > * + * {
+  margin-top: 18px;
+}
