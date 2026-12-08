@@ -1,5 +1,6 @@
 import type { ReactNode, KeyboardEvent } from "react";
 import { ChevronUp } from "lucide-react";
+import FadeInText from "@/components/ui/fade-in-text";
 
 type Props = {
   collapsed: boolean;
@@ -36,7 +37,7 @@ export function QuotationCollapsibleCardHeader({
       onClick={onToggle}
       onKeyDown={onKeyDown}
     >
-      <div className="q-quotation-card__header-main min-w-0 flex-1">{children}</div>
+      <FadeInText className="q-quotation-card__header-main min-w-0 flex-1">{children}</FadeInText>
       <div className="q-quotation-card__header-trail flex items-center gap-2 shrink-0">
         {trailing ? (
           <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
