@@ -1939,7 +1939,7 @@ export const PurchaseOrderForm: React.FC = () => {
         onDragOver={preventFormFileDrop}
         onDrop={preventFormFileDrop}
       >
-        <div className="w-full px-3 sm:px-6 pt-3 pb-4 sm:pt-4 sm:pb-5 max-w-full overflow-x-hidden">
+        <div className="w-full px-3 sm:px-6 pt-3 pb-4 sm:pt-4 sm:pb-5 max-w-full overflow-x-clip">
           <QuotationHeaderTabs
             formId="purchase-order-form"
             quotationNumber={poNumber}

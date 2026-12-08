@@ -136,3 +136,20 @@
 #quotation-form#quotation-form .q-quotation-card__body .space-y-\[9px\] > * + * {
   margin-top: 18px;
 }
+
+/* card-header-tint: card headers ko halka theme (red) color */
+#quotation-form#quotation-form .q-quotation-card__header {
+  background: linear-gradient(90deg, rgba(160, 0, 0, 0.09) 0%, rgba(160, 0, 0, 0.03) 100%);
+  border-bottom: 1px solid rgba(160, 0, 0, 0.12);
+  border-radius: calc(var(--q-radius) - 1px) calc(var(--q-radius) - 1px) 0 0;
+}
+
+/* card collapse ho to header ke neeche ke corners bhi round */
+#quotation-form#quotation-form .q-quotation-card__header:has(+ .q-quotation-card__body-wrap--collapsed) {
+  border-bottom-color: transparent;
+  border-radius: calc(var(--q-radius) - 1px);
+}
+
+#quotation-form#quotation-form .q-quotation-card__collapse {
+  color: #A00000;
+}

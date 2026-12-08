@@ -978,7 +978,7 @@ export const Header: React.FC = () => {
   if (isFullScreen) return null;
 
   return (
-    <header className="sticky top-0 left-0 right-0 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 px-3.5 sm:px-6 py-3 shrink-0 bg-white shadow-[0px_2px_10px_rgba(0,0,0,0.04)] z-50">
+    <header className="sticky top-0 left-0 right-0 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 px-3.5 sm:px-6 py-3 shrink-0 bg-white/50 backdrop-blur-lg shadow-[0px_2px_10px_rgba(0,0,0,0.04)] z-50">
       {/* Top Header Row: Title & Mobile Header Controls */}
       <div className="flex items-center justify-between gap-3 w-full sm:w-auto flex-1 min-w-0">
         {/* Left Title Area */}

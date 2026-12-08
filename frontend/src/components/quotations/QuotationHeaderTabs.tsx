@@ -1,5 +1,5 @@
 import React from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, Plus } from "lucide-react";
 import { QuotationDesignContext } from "./design/designContext";
 import { LiquidButton } from "../ui/LiquidButton";
 import {
@@ -62,7 +62,7 @@ export const QuotationHeaderTabs: React.FC<Props> = ({
   ];
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-[#e2e8f0]">
+    <div className="sticky top-0 z-30 -mx-3 sm:-mx-6 px-3 sm:px-6 pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-[#e2e8f0] bg-[#F8FAFC]/95 backdrop-blur-sm">
       <div>
         <h1 className="q-page-title">{title}</h1>
         {hideHint ? null : (<p className="q-page-subtitle mt-0.5 flex flex-wrap items-center gap-x-1 gap-y-0.5">
@@ -124,6 +124,7 @@ export const QuotationHeaderTabs: React.FC<Props> = ({
               form={formId}
               disabled={disabled}
               loading={saving}
+              plusIcon
               className="w-full sm:w-auto"
             >
               {createActionLabel}
@@ -133,9 +134,9 @@ export const QuotationHeaderTabs: React.FC<Props> = ({
               type="submit"
               form={formId}
               disabled={disabled || saving}
-              className="q-create-btn w-full sm:w-auto min-h-[38px] px-6 py-2 text-xs font-bold text-white bg-[#8B0000] hover:bg-[#730000] rounded-lg transition-colors cursor-pointer shadow-2xs flex items-center justify-center gap-2 disabled:opacity-50"
+              className="group q-create-btn w-full sm:w-auto min-h-[38px] px-6 py-2 text-xs font-bold text-white bg-[#8B0000] hover:bg-[#730000] rounded-lg transition-colors cursor-pointer shadow-2xs flex items-center justify-center gap-2 disabled:opacity-50"
             >
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-5 h-5 transition-transform duration-500 group-hover:rotate-180 group-hover:scale-110" strokeWidth={3} />}
               <span>{createActionLabel}</span>
             </button>
           )}
