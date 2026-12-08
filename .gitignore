@@ -8,3 +8,8 @@ output/
 *.log
 
 *.pdf
+
+code-export.txt
+push-to-github.ps1
+change.ps1
+export-code.ps1
