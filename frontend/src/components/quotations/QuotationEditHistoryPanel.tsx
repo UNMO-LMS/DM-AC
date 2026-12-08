@@ -1,3 +1,4 @@
+import { AppSelect } from "../ui/app-combobox";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { History, Loader2, RotateCcw } from "lucide-react";
 import toast from "react-hot-toast";
@@ -256,14 +257,14 @@ export const QuotationEditHistoryPanel: React.FC<Props> = ({
     <div className="flex flex-col h-full min-h-0">
       <div className="flex items-center justify-between gap-2 px-5 py-3 shrink-0">
         <h3 className="text-sm font-semibold text-gray-900 m-0">Activity</h3>
-        <select
+        <AppSelect
           value={sort}
           onChange={(e) => setSort(e.target.value as "newest" | "oldest")}
           className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white text-gray-700 focus:outline-none focus:border-[#A00000]"
         >
           <option value="newest">Newest first</option>
           <option value="oldest">Oldest first</option>
-        </select>
+        </AppSelect>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-6">

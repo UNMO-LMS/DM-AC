@@ -4,28 +4,19 @@
   pointer-events: none;
 }
 
-.q-ant-field .q-ant-select.ant-select {
+.q-ant-field .q-app-select {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   padding: 14px 11px 0;
   background: transparent;
-  box-shadow: none;
-  font-size: inherit;
-}
-
-.q-ant-field .q-ant-select.ant-select .ant-select-content {
   font-size: 12px;
   font-weight: 500;
 }
 
-.q-ant-field .q-ant-select.ant-select .ant-select-content .ant-tag {
+.q-ant-field .q-app-select .ant-tag {
   margin: 0;
   font-size: 10px;
   line-height: 16px;
-}
-
-.q-ant-field .q-ant-select.ant-select .ant-select-suffix {
-  margin-top: -14px;
 }

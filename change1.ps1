@@ -1,349 +1,323 @@
-# change7.ps1 - Connected progress flow with animated beams (run change1-6 first)
-# Run from the project root (Code2):  powershell -ExecutionPolicy Bypass -File .\change7.ps1
+# change9.ps1 - Quotation dropdowns -> combobox + thin gray scrollbar
+# Run from Code2:  powershell -ExecutionPolicy Bypass -File .\change9.ps1
 $ErrorActionPreference = "Stop"
 $root = (Get-Location).Path
 $utf8 = New-Object System.Text.UTF8Encoding($false)
+if (-not (Test-Path (Join-Path $root "frontend/src/components/quotations"))) { throw "Code2 folder se chalao." }
+$backup = Join-Path $root ("_backup/change9-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
+$pending = [ordered]@{}
 
-$design = "frontend/src/components/quotations/design"
-$ui = "frontend/src/components/ui"
-$form = "frontend/src/pages/quotations/QuotationForm.tsx"
+function Read-File($rel) { [IO.File]::ReadAllText((Join-Path $root $rel), $utf8) }
 
-if (-not (Test-Path (Join-Path $root "$design/FocusBeam.tsx"))) { throw "Pehle change1 se change6 tak chalao (Code2 folder se)." }
-
-function Swap([string]$content, [string]$pattern, [string]$replacement, [string]$file) {
-    $rx = New-Object System.Text.RegularExpressions.Regex($pattern)
-    if (-not $rx.IsMatch($content)) { throw "Anchor nahi mila: $file -> $pattern (koi file change nahi hui)" }
-    return $rx.Replace($content, $replacement, 1)
-}
-
-$updated = $null
-$c = [IO.File]::ReadAllText((Join-Path $root $form), $utf8)
-if ($c.Contains("QuotationFlow")) {
-    Write-Host "Skip (pehle se applied): QuotationForm.tsx"
-} else {
-    $nl = "`n"; if ($c.Contains("`r`n")) { $nl = "`r`n" }
-    $c = Swap $c '(import \{ QuotationFormSkeleton \} from [^\r\n]+;)' "`$1${nl}import { QuotationFlow } from `"../../components/quotations/design/QuotationFlow`";" $form
-    $flowTag = @(
-        '{activeTab === "details" ? (',
-        '            <QuotationFlow',
-        '              missingKeys={getAllUnfilledFields().map((f) => f.key)}',
-        '              itemCount={items.length}',
-        '            />',
-        '          ) : null}',
-        '',
-        '          '
-    ) -join $nl
-    $c = Swap $c '(?=\{activeTab === "email" && isEdit && id \? \()' $flowTag $form
-    if (-not $c.Contains("const getAllUnfilledFields")) { throw "getAllUnfilledFields nahi mila (koi file change nahi hui)" }
-    $updated = $c
-}
-
-$newFiles = [ordered]@{}
-
-$newFiles["$ui/honest-animated-beam.tsx"] = @'
-import { useEffect, useState, type CSSProperties, type RefObject } from "react";
-
+Write-Host "Step 1/4: combobox component" -ForegroundColor Cyan
+$pending["frontend/src/components/ui/app-combobox.tsx"] = @'
+import { Combobox as Base } from "@base-ui/react/combobox";
+import { Check, ChevronDown } from "lucide-react";
+import { motion } from "motion/react";
+import React, { useId, useState } from "react";
 import { cn } from "@/lib/utils";
 
-export interface AnimatedBeamProps {
-  /** The positioned element both nodes sit inside. The beam is drawn over it. */
-  containerRef: RefObject<HTMLElement | null>;
-  /** Element the beam starts from. */
-  fromRef: RefObject<HTMLElement | null>;
-  /** Element the beam ends at. */
-  toRef: RefObject<HTMLElement | null>;
-  /** Lifts the middle of the path by this many px. Negative values push it down. */
-  curvature?: number;
-  /** Run the pulse from `toRef` back to `fromRef`. */
-  reverse?: boolean;
-  /** Seconds for the pulse to travel the path. */
-  duration?: number;
-  /** Seconds before the first pulse. Use different delays to stagger beams. */
-  delay?: number;
-  /** Length of the pulse, including its fading tail, as a fraction of the path from 0 to 1. */
-  pulseLength?: number;
-  /** Color of the resting path. */
-  pathColor?: string;
-  /** Stroke width of the path and pulse, in px. */
-  pathWidth?: number;
-  /** Opacity of the resting path. */
-  pathOpacity?: number;
-  /** Color of the pulse's head. */
-  gradientStartColor?: string;
-  /** Color the tail fades to. */
-  gradientStopColor?: string;
-  startXOffset?: number;
-  startYOffset?: number;
-  endXOffset?: number;
-  endYOffset?: number;
-  className?: string;
-}
-
-type Geometry = {
-  width: number;
-  height: number;
-  d: string;
-};
-
-/** Number of stacked strokes that build the pulse's fading tail. */
-const PULSE_LAYERS = 6;
-
-/**
- * Draws a curved line between two elements and sends a light pulse along it.
- * Both nodes and the beam share a `relative` container; the path is measured
- * from their boxes and recomputed whenever the container or a node resizes.
- *
- * The path is a cubic curve that leaves and arrives horizontally, so several
- * beams into one node fan out cleanly. The pulse is a comet: a bright head
- * with a tail that fades out behind it.
- */
-export function AnimatedBeam({
-  containerRef,
-  fromRef,
-  toRef,
-  curvature = 0,
-  reverse = false,
-  duration = 4,
-  delay = 0,
-  pulseLength = 0.25,
-  pathColor = "var(--muted-foreground)",
-  pathWidth = 1.5,
-  pathOpacity = 0.2,
-  gradientStartColor = "var(--foreground)",
-  gradientStopColor = "color-mix(in oklch, var(--foreground) 15%, transparent)",
-  startXOffset = 0,
-  startYOffset = 0,
-  endXOffset = 0,
-  endYOffset = 0,
-  className,
-}: AnimatedBeamProps) {
-  const [geometry, setGeometry] = useState<Geometry | null>(null);
-
-  useEffect(() => {
-    const container = containerRef.current;
-    const from = fromRef.current;
-    const to = toRef.current;
-    if (!container || !from || !to) return;
-
-    const measure = () => {
-      const box = container.getBoundingClientRect();
-      const a = from.getBoundingClientRect();
-      const b = to.getBoundingClientRect();
-      const x1 = a.left - box.left + a.width / 2 + startXOffset;
-      const y1 = a.top - box.top + a.height / 2 + startYOffset;
-      const x2 = b.left - box.left + b.width / 2 + endXOffset;
-      const y2 = b.top - box.top + b.height / 2 + endYOffset;
-      // Control points sit halfway along the x axis at each end's height, so
-      // the curve leaves and arrives level. `curvature` lifts both of them.
-      const reach = (x2 - x1) / 2;
-      setGeometry({
-        width: box.width,
-        height: box.height,
-        d: `M ${x1},${y1} C ${x1 + reach},${y1 - curvature} ${x2 - reach},${y2 - curvature} ${x2},${y2}`,
-      });
-    };
-
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(container);
-    observer.observe(from);
-    observer.observe(to);
-    return () => observer.disconnect();
-  }, [containerRef, fromRef, toRef, curvature, startXOffset, startYOffset, endXOffset, endYOffset]);
-
-  if (!geometry) return null;
-
-  const tail = Math.min(Math.max(pulseLength, 0.02), 1);
-  // Paths are normalised to a length of 1. Each layer is a single dash whose
-  // head sits at the same point, so the overlapping layers are brightest at
-  // the head and fade toward the end of the tail. The head travels from the
-  // start of the path to past its end, carrying the whole tail off the path.
-  const layers = Array.from({ length: PULSE_LAYERS }, (_, index) => {
-    const share = (PULSE_LAYERS - index) / PULSE_LAYERS;
-    const length = tail * share;
-    const headStart = reverse ? 1 : 0;
-    const headEnd = reverse ? -tail : 1 + tail;
-    // A dash of `length` starting at -offset ends at its head, so
-    // offset = length - head going forward. Going backward the head leads,
-    // so offset = -head.
-    const offset = (head: number) => (reverse ? -head : length - head);
-    return {
-      length,
-      from: offset(headStart),
-      to: offset(headEnd),
-      color: `color-mix(in oklch, ${gradientStartColor} ${Math.round((1 - share) * 100)}%, ${gradientStopColor})`,
-    };
-  });
-
-  return (
-    <>
-      <style>
-        {`@keyframes beui-animated-beam{from{stroke-dashoffset:var(--beam-from)}to{stroke-dashoffset:var(--beam-to)}}.beui-animated-beam{animation:beui-animated-beam var(--beam-duration) linear infinite;animation-delay:var(--beam-delay);animation-fill-mode:backwards}@media(prefers-reduced-motion:reduce){.beui-animated-beam{display:none}}`}
-      </style>
-      <svg
-        aria-hidden
-        fill="none"
-        width={geometry.width}
-        height={geometry.height}
-        viewBox={`0 0 ${geometry.width} ${geometry.height}`}
-        className={cn("pointer-events-none absolute top-0 left-0 overflow-visible", className)}
-      >
-        <path
-          d={geometry.d}
-          stroke={pathColor}
-          strokeWidth={pathWidth}
-          strokeOpacity={pathOpacity}
-          strokeLinecap="round"
-        />
-        {layers.map((layer, index) => (
-          <path
-            key={index}
-            d={geometry.d}
-            pathLength={1}
-            className="beui-animated-beam"
-            stroke={layer.color}
-            strokeOpacity={0.45}
-            strokeWidth={pathWidth}
-            strokeLinecap="round"
-            strokeDasharray={`${layer.length} ${3 + tail}`}
-            strokeDashoffset={layer.from}
-            style={
-              {
-                "--beam-from": layer.from,
-                "--beam-to": layer.to,
-                "--beam-duration": `${duration}s`,
-                "--beam-delay": `${delay}s`,
-              } as CSSProperties
-            }
-          />
-        ))}
-      </svg>
-    </>
-  );
-}
-
-export default AnimatedBeam;
-'@
-
-$newFiles["$design/QuotationFlow.tsx"] = @'
-import React, { createRef, useContext, useMemo, useRef } from "react";
-import { CalendarClock, Calculator, Check, CreditCard, FileText, MessageSquare, Paperclip } from "lucide-react";
-import { AnimatedBeam } from "@/components/ui/honest-animated-beam";
-import { cn } from "@/lib/utils";
-import { QuotationDesignContext } from "./designContext";
+export type ComboOption = { value: string; label: string; node?: React.ReactNode; disabled?: boolean };
 
 type Props = {
-  /** Keys of unfilled fields, from the same check the Create button uses. */
-  missingKeys: string[];
-  itemCount: number;
+  value: string;
+  options: ComboOption[];
+  onChange: (value: string) => void;
+  disabled?: boolean;
+  placeholder?: string;
+  className?: string;
+  searchable?: boolean;
+  "aria-label"?: string;
+  title?: string;
+  id?: string;
 };
 
-// Order follows the form's own unlock rule: information and timeline first, then items.
-const STEPS = [
-  { id: "details", label: "Details", Icon: FileText, color: "#A00000", target: "#q-missing-anchor-details",
-    keys: ["customer", "customerEmail", "customerPhone", "customerTier", "selectedPoc"] },
-  { id: "billing", label: "Billing", Icon: CreditCard, color: "#EA580C", target: "#q-missing-anchor-billing",
-    keys: ["paymentTerms", "billingAddress", "customerPo", "shippingMethod"] },
-  { id: "timeline", label: "Timeline", Icon: CalendarClock, color: "#CA8A04", target: "#q-missing-anchor-timeline",
-    keys: ["quotedDate", "expirationDate", "lowPriorityDate", "moderatePriorityDate", "highPriorityDate"] },
-  { id: "items", label: "Items", Icon: Calculator, color: "#16A34A", target: "#quotation-form [data-q-keep-item-selection]",
-    keys: ["subconVendor"] },
-  { id: "documents", label: "Files", Icon: Paperclip, color: "#0284C7", target: "#q-missing-anchor-documents",
-    keys: ["documents"] },
-  { id: "notes", label: "Notes", Icon: MessageSquare, color: "#7C3AED", target: "#q-missing-anchor-notes",
-    keys: ["notes"] },
-];
-
-function goTo(selector: string) {
-  const el = document.querySelector<HTMLElement>(selector);
-  if (!el) return;
-  el.querySelector<HTMLElement>('.q-quotation-card__header[aria-expanded="false"]')?.click();
-  el.scrollIntoView({ behavior: "smooth", block: "start" });
-}
-
-export const QuotationFlow: React.FC<Props> = ({ missingKeys, itemCount }) => {
-  const enabled = useContext(QuotationDesignContext);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const nodes = useMemo(() => STEPS.map(() => createRef<HTMLButtonElement>()), []);
-  if (!enabled) return null;
-
-  const done = STEPS.map(
-    (step) => !step.keys.some((k) => missingKeys.includes(k)) && (step.id !== "items" || itemCount > 0),
-  );
-  const current = done.indexOf(false);
-  const count = done.filter(Boolean).length;
+export function AppCombobox({ value, options, onChange, placeholder = "Select", className, searchable, ...rest }: Props) {
+  const highlightId = useId();
+  const [active, setActive] = useState<string>();
+  const selected = options.find((o) => o.value === value) ?? null;
+  const showSearch = searchable ?? options.length > 4;
 
   return (
-    <nav aria-label="Quotation progress" className="mb-5 rounded-xl border border-slate-200 bg-white px-3 py-3 shadow-sm sm:px-6">
-      <div ref={containerRef} className="relative flex items-start justify-between">
-        {STEPS.slice(1).map((step, i) => (
-          <AnimatedBeam
-            key={step.id}
-            containerRef={containerRef}
-            fromRef={nodes[i]}
-            toRef={nodes[i + 1]}
-            duration={3}
-            pulseLength={0.45}
-            pathWidth={done[i] ? 3 : 2}
-            pathColor={done[i] ? STEPS[i].color : "#CBD5E1"}
-            pathOpacity={done[i] ? 0.45 : 0.7}
-            gradientStartColor={done[i] ? STEPS[i].color : "transparent"}
-            gradientStopColor="transparent"
-          />
-        ))}
-
-        {STEPS.map(({ id, label, Icon, color, target }, i) => (
-          <div key={id} className="z-10 flex w-11 flex-col items-center gap-1">
-            <button
-              ref={nodes[i]}
-              type="button"
-              onClick={() => goTo(target)}
-              aria-label={`${label}: ${done[i] ? "complete" : "incomplete"}`}
-              aria-current={i === current ? "step" : undefined}
-              className={cn(
-                "relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-2 bg-white text-slate-400 transition-colors duration-500",
-                !done[i] && "border-slate-200",
-                i === current && "border-[#A00000] text-[#A00000] ring-4 ring-[#A00000]/10",
+    <Base.Root<ComboOption>
+      items={options}
+      value={selected}
+      onValueChange={(o) => o && onChange(o.value)}
+      onItemHighlighted={(o) => setActive(o?.value)}
+      isItemEqualToValue={(a, b) => a.value === b.value}
+      itemToStringLabel={(o) => o.label}
+      disabled={rest.disabled}
+    >
+      <Base.Trigger {...rest} className={cn("group flex items-center justify-between gap-2 text-left outline-none disabled:cursor-not-allowed disabled:opacity-60", className)}>
+        <span className="min-w-0 flex-1 truncate">
+          {selected ? (selected.node ?? selected.label) : <span className="text-slate-400">{placeholder}</span>}
+        </span>
+        <ChevronDown className="size-3.5 shrink-0 text-slate-400 transition-transform duration-200 group-data-[popup-open]:rotate-180" />
+      </Base.Trigger>
+      <Base.Portal>
+        <Base.Positioner sideOffset={4} align="start" className="z-[100000] outline-none">
+          <Base.Popup className="min-w-[max(var(--anchor-width),160px)] max-w-[var(--available-width)] origin-[var(--transform-origin)] overflow-hidden rounded-lg border border-slate-200 bg-white text-xs text-slate-900 shadow-xl transition duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0 motion-reduce:transition-none">
+            {showSearch ? (
+              <Base.Input placeholder="Search..." className="w-full border-b border-slate-100 px-3 py-2 outline-none placeholder:text-slate-400" />
+            ) : null}
+            <Base.Empty className="px-3 py-4 text-center text-slate-500 empty:hidden">No results found.</Base.Empty>
+            <Base.List className="app-scroll max-h-60 overflow-y-auto overscroll-contain p-1 empty:p-0">
+              {(o: ComboOption) => (
+                <Base.Item key={o.value} value={o} disabled={o.disabled} className="relative flex cursor-pointer select-none items-center gap-2 rounded-md px-2.5 py-2 data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
+                  {active === o.value ? (
+                    <motion.span layoutId={highlightId} className="absolute inset-0 rounded-md bg-slate-100" transition={{ type: "spring", stiffness: 460, damping: 40 }} />
+                  ) : null}
+                  <span className="relative flex-1">{o.node ?? o.label}</span>
+                  <span className="relative flex size-3.5 items-center justify-center text-primary">
+                    <Base.ItemIndicator render={<motion.span initial={{ scale: 0.5, rotate: -90 }} animate={{ scale: 1, rotate: 0 }} />}>
+                      <Check className="size-3.5" strokeWidth={3} />
+                    </Base.ItemIndicator>
+                  </span>
+                </Base.Item>
               )}
-              style={done[i] ? { background: color, borderColor: color, color: "#fff" } : undefined}
-            >
-              <Icon size={18} aria-hidden />
-              {done[i] ? (
-                <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full border border-white bg-emerald-600 text-white">
-                  <Check size={10} strokeWidth={3} aria-hidden />
-                </span>
-              ) : null}
-            </button>
-            <span
-              className={cn("hidden whitespace-nowrap text-[11px] font-semibold sm:block", !done[i] && "text-slate-400", i === current && "text-[#A00000]")}
-              style={done[i] ? { color } : undefined}
-            >
-              {label}
-            </span>
-          </div>
-        ))}
-      </div>
-      <p className="mt-2 text-center text-[11px] text-slate-500">
-        {count} / {STEPS.length} complete
-        {current >= 0 ? ` - Next: ${STEPS[current].label}` : " - All sections ready"}
-      </p>
-    </nav>
+            </Base.List>
+          </Base.Popup>
+        </Base.Positioner>
+      </Base.Portal>
+    </Base.Root>
+  );
+}
+
+function textOf(node: React.ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join("");
+  if (React.isValidElement<{ children?: React.ReactNode }>(node)) return textOf(node.props.children);
+  return "";
+}
+
+function readOptions(children: React.ReactNode): ComboOption[] {
+  return React.Children.toArray(children).flatMap((child) => {
+    if (!React.isValidElement<React.OptionHTMLAttributes<HTMLOptionElement>>(child)) return [];
+    if (child.type !== "option") return readOptions(child.props.children);
+    const label = textOf(child.props.children);
+    return [{ value: String(child.props.value ?? label), label, disabled: child.props.disabled }];
+  });
+}
+
+type AppSelectProps = {
+  value?: string | number | readonly string[];
+  onChange?: (e: { target: { value: string } }) => void;
+  onClick?: (e: React.MouseEvent) => void;
+  children?: React.ReactNode;
+  disabled?: boolean;
+  className?: string;
+  "aria-label"?: string;
+  title?: string;
+  id?: string;
+};
+
+/** Drop-in replacement for a controlled native <select> with <option> children. */
+export function AppSelect({ value, onChange, onClick, children, ...rest }: AppSelectProps) {
+  return (
+    <span className="contents" onClick={onClick}>
+      <AppCombobox {...rest} value={String(value ?? "")} options={readOptions(children)} onChange={(v) => onChange?.({ target: { value: v } })} />
+    </span>
+  );
+}
+'@
+
+Write-Host "Step 2/4: Quotation form fields" -ForegroundColor Cyan
+$pending["frontend/src/components/quotations/design/QuotationAntSelect.tsx"] = @'
+import React from "react";
+import { Tag } from "antd";
+import { AppCombobox } from "../../ui/app-combobox";
+import {
+  getQuotationFieldFillClass,
+  getQuotationStatusFieldBoxClass,
+  getQuotationStatusValueClass,
+} from "../quotationFieldUtils";
+import "./select.css";
+
+type Option = { value: string; label: string; disabled?: boolean };
+
+type Props = {
+  label: React.ReactNode;
+  value: string;
+  options: Option[];
+  onChange: (value: string) => void;
+  disabled?: boolean;
+  placeholder?: string;
+  fieldBoxClassName?: string;
+  inputClassName?: string;
+  labelClassName?: string;
+  tierField?: boolean;
+  statusPartial?: boolean;
+  statusField?: boolean;
+};
+
+const STATUS_DOT: Record<string, string> = {
+  draft: "#F59E0B",
+  ready: "#0EA5E9",
+  pending: "#F97316",
+  sent: "#3B82F6",
+  approved: "#16A34A",
+  won: "#16A34A",
+  "partially won": "#F19B13",
+  completed: "#15803D",
+  rejected: "#DC2626",
+};
+
+const PRIORITY_COLOR: Record<string, string> = {
+  Low: "green",
+  Medium: "gold",
+  High: "volcano",
+  Urgent: "red",
+};
+
+const CURRENCY_SYMBOL: Record<string, string> = {
+  GBP: "\u00a3",
+  EUR: "\u20ac",
+  USD: "$",
+  CAD: "C$",
+  AUD: "A$",
+};
+
+function renderOption(value: string, label: string, status: boolean) {
+  if (status) {
+    return (
+      <span className="flex items-center gap-2">
+        <span
+          className="h-2 w-2 shrink-0 rounded-full"
+          style={{ background: STATUS_DOT[value.toLowerCase()] ?? "#94A3B8" }}
+        />
+        {label}
+      </span>
+    );
+  }
+  if (PRIORITY_COLOR[value]) {
+    return <Tag color={PRIORITY_COLOR[value]}>{label}</Tag>;
+  }
+  if (CURRENCY_SYMBOL[value]) {
+    return (
+      <span className="flex items-center gap-2">
+        <span className="inline-block w-6 text-slate-500">{CURRENCY_SYMBOL[value]}</span>
+        {label}
+      </span>
+    );
+  }
+  return label;
+}
+
+export const QuotationAntSelect: React.FC<Props> = ({
+  label,
+  value,
+  options,
+  onChange,
+  disabled = false,
+  fieldBoxClassName = "",
+  inputClassName = "",
+  labelClassName = "",
+  tierField = false,
+  statusPartial = false,
+  statusField = false,
+}) => {
+  const items = options.filter((o) => o.value !== "" && !o.disabled);
+  const fill = getQuotationFieldFillClass(value, { tier: tierField });
+  const statusBox = statusField
+    ? getQuotationStatusFieldBoxClass(value) || (statusPartial ? "q-field-box--status" : "")
+    : "";
+  const valueClass = statusField ? getQuotationStatusValueClass(value) : "";
+  const searchable = items.length > 4 && !statusField;
+
+  return (
+    <div
+      className={`q-field-box q-ant-field relative ${fill} ${statusBox} ${
+        disabled ? "q-field-box--readonly" : ""
+      } ${fieldBoxClassName}`}
+    >
+      <span className={`q-field-label q-ant-field__label ${labelClassName}`}>{label}</span>
+      <AppCombobox
+        className={`q-app-select ${valueClass} ${inputClassName}`}
+        aria-label={typeof label === "string" ? label : "Status"}
+        value={value}
+        disabled={disabled}
+        onChange={onChange}
+        searchable={searchable}
+        options={items.map((o) => ({ value: o.value, label: o.label, node: renderOption(o.value, o.label, statusField) }))}
+      />
+    </div>
   );
 };
 '@
 
-$backup = Join-Path $root ("_backup/change7-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
-if ($updated) {
-    $dst = Join-Path $backup $form
-    New-Item -ItemType Directory -Force -Path (Split-Path $dst) | Out-Null
-    Copy-Item (Join-Path $root $form) $dst
-    [IO.File]::WriteAllText((Join-Path $root $form), $updated, $utf8)
-    Write-Host "Updated: $form" -ForegroundColor Green
+$pending["frontend/src/components/quotations/design/select.css"] = @'
+.q-ant-field .q-ant-field__label {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
 }
-foreach ($rel in $newFiles.Keys) {
-    [IO.File]::WriteAllText((Join-Path $root $rel), $newFiles[$rel] + "`n", $utf8)
+
+.q-ant-field .q-app-select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 14px 11px 0;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.q-ant-field .q-app-select .ant-tag {
+  margin: 0;
+  font-size: 10px;
+  line-height: 16px;
+}
+'@
+
+Write-Host "Step 3/4: native selects (items table, drawer, routing, history)" -ForegroundColor Cyan
+$targets = @{
+    "frontend/src/pages/quotations/QuotationItemsCanvas.tsx" = "../../components/ui/app-combobox"
+    "frontend/src/components/quotations/CreateManualItemDrawer.tsx" = "../ui/app-combobox"
+    "frontend/src/components/quotations/QuotationEditHistoryPanel.tsx" = "../ui/app-combobox"
+    "frontend/src/components/quotations/QuotationRoutingOperationDetailPanel.tsx" = "../ui/app-combobox"
+}
+foreach ($rel in $targets.Keys) {
+    $c = Read-File $rel
+    if ($c.Contains("AppSelect")) { Write-Host "Skip (applied): $rel"; continue }
+    if ($c -notmatch '<select\b') { throw "select nahi mila: $rel (koi file change nahi hui)" }
+    $c = [regex]::Replace($c, '<select\b', '<AppSelect')
+    $c = $c.Replace('</select>', '</AppSelect>')
+    $pending[$rel] = "import { AppSelect } from `"$($targets[$rel])`";`n" + $c
+}
+
+Write-Host "Step 4/4: thin gray scrollbar" -ForegroundColor Cyan
+$cssRel = "frontend/src/styles/dropdown-tokens.css"
+$css = Read-File $cssRel
+if (-not $css.Contains("app-thin-scroll")) {
+    $pending[$cssRel] = $css + @'
+
+/* app-thin-scroll: thin gray scrollbar for dropdowns */
+.app-scroll,
+[role="listbox"],
+[class*="q-anchored-menu"],
+.ant-select-dropdown * {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+.ant-select-dropdown .ant-select-item-option-content { min-width: 0; }
+.ant-select-dropdown [class*="scrollbar-thumb"] { background: #cbd5e1 !important; }
+'@
+}
+
+foreach ($rel in $pending.Keys) {
+    $path = Join-Path $root $rel
+    if (Test-Path $path) {
+        $copy = Join-Path $backup $rel
+        New-Item -ItemType Directory -Force (Split-Path $copy) | Out-Null
+        Copy-Item $path $copy
+    }
+    [IO.File]::WriteAllText($path, $pending[$rel], $utf8)
     Write-Host "Written: $rel" -ForegroundColor Green
 }
-Write-Host ""
-Write-Host "change7 complete. Browser refresh karo." -ForegroundColor Cyan
-if ($updated) { Write-Host "Backup: $backup" }
+
+if (-not (Read-File "frontend/package.json").Contains("@base-ui/react")) {
+    npm install "@base-ui/react" --workspace=frontend
+    if ($LASTEXITCODE -ne 0) { throw "npm install fail hua." }
+}
+Write-Host "change9 done. Ab .\run-dev.ps1 chalao." -ForegroundColor Green

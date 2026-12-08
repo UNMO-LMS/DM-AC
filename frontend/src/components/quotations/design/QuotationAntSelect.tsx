@@ -1,5 +1,6 @@
 import React from "react";
-import { ConfigProvider, Select, Tag } from "antd";
+import { Tag } from "antd";
+import { AppCombobox } from "../../ui/app-combobox";
 import {
   getQuotationFieldFillClass,
   getQuotationStatusFieldBoxClass,
@@ -105,30 +106,15 @@ export const QuotationAntSelect: React.FC<Props> = ({
       } ${fieldBoxClassName}`}
     >
       <span className={`q-field-label q-ant-field__label ${labelClassName}`}>{label}</span>
-      <ConfigProvider
-        theme={{
-          token: { zIndexPopupBase: 100000, controlItemBgActive: "#FDF0F0", controlItemBgActiveHover: "#FBE4E4" },
-          components: { Select: { optionSelectedBg: "#FDF0F0", optionActiveBg: "#F8FAFC", optionHeight: 34 } },
-        }}
-      >
-        <Select
-          variant="borderless"
-          className={`q-ant-select ${valueClass} ${inputClassName}`}
-          aria-label={typeof label === "string" ? label : "Status"}
-          value={value || undefined}
-          disabled={disabled}
-          onChange={onChange}
-          showSearch={
-            searchable
-              ? {
-                  filterOption: (input, option) =>
-                    `${option?.value} ${option?.text}`.toLowerCase().includes(input.toLowerCase()),
-                }
-              : false
-          }
-          options={items.map((o) => ({ value: o.value, text: o.label, label: renderOption(o.value, o.label, statusField) }))}
-        />
-      </ConfigProvider>
+      <AppCombobox
+        className={`q-app-select ${valueClass} ${inputClassName}`}
+        aria-label={typeof label === "string" ? label : "Status"}
+        value={value}
+        disabled={disabled}
+        onChange={onChange}
+        searchable={searchable}
+        options={items.map((o) => ({ value: o.value, label: o.label, node: renderOption(o.value, o.label, statusField) }))}
+      />
     </div>
   );
 };

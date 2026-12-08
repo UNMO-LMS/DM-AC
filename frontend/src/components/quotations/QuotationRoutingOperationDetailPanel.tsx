@@ -1,3 +1,4 @@
+import { AppSelect } from "../ui/app-combobox";
 import React, { useMemo } from "react";
 import { formatMoney } from "../../lib/quotationMath";
 
@@ -121,7 +122,7 @@ export const QuotationRoutingOperationDetailPanel: React.FC<Props> = ({
         </label>
         <label className="q-bom-routing-overlay__operation-detail-field">
           <span className="q-bom-routing-overlay__operation-detail-label">Operation Sequence</span>
-          <select
+          <AppSelect
             className="q-bom-routing-overlay__operation-detail-select"
             value={resourceValue(op) || options[0]?.value || ""}
             disabled={readOnly || Boolean(op.isSubcontracted)}
@@ -132,7 +133,7 @@ export const QuotationRoutingOperationDetailPanel: React.FC<Props> = ({
                 {o.label}
               </option>
             ))}
-          </select>
+          </AppSelect>
         </label>
       </div>
 

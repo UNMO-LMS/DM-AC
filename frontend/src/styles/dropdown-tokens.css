@@ -23,3 +23,13 @@
 .app-anchored-panel {
   z-index: var(--app-z-dropdown);
 }
+/* app-thin-scroll: thin gray scrollbar for dropdowns */
+.app-scroll,
+[role="listbox"],
+[class*="q-anchored-menu"],
+.ant-select-dropdown * {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+.ant-select-dropdown .ant-select-item-option-content { min-width: 0; }
+.ant-select-dropdown [class*="scrollbar-thumb"] { background: #cbd5e1 !important; }

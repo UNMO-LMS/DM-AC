@@ -90,7 +90,10 @@ if (-not $KeepPorts) {
 
 # ---------- npm install (workspaces: node_modules ROOT ma hota ha, sirf ek bar) ----------
 $rootModules = Join-Path $Root "node_modules"
-if ($Install -or -not (Test-Path $rootModules)) {
+$stamp = Join-Path $rootModules ".package-lock.json"
+$depsChanged = (Test-Path $stamp) -and (@("package.json", "frontend\package.json", "backend\package.json") |
+    Where-Object { (Get-Item (Join-Path $Root $_)).LastWriteTime -gt (Get-Item $stamp).LastWriteTime })
+if ($Install -or $depsChanged -or -not (Test-Path $rootModules)) {
     Write-Host "npm install chal raha ha (pehli bar 3-5 min lag sakte hain)..." -ForegroundColor Cyan
     Push-Location $Root
     npm install

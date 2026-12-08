@@ -1,3 +1,4 @@
+import { AppSelect } from "../../components/ui/app-combobox";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, FileText, Loader2, Mail, Minus, Plus, Search, Trash2, Upload, Users, X, Package } from "lucide-react";
@@ -1855,7 +1856,7 @@ export const QuotationItemsCanvas: React.FC<Props> = ({
               required
               help="Target lead time for this line item"
             />
-            <select
+            <AppSelect
               value={lineLeadTime}
               onChange={(e) => setLineLeadTime(e.target.value)}
               className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl hover:border-red-200 hover:bg-red-50/50 focus:outline-none focus:border-[#A00000] focus:bg-white transition-colors font-medium text-gray-900 bg-white"
@@ -1869,7 +1870,7 @@ export const QuotationItemsCanvas: React.FC<Props> = ({
               {lineLeadTime && !LEAD_TIME_OPTIONS.includes(lineLeadTime) && (
                 <option value={lineLeadTime}>{lineLeadTime}</option>
               )}
-            </select>
+            </AppSelect>
           </div>
           )}
 
@@ -2550,7 +2551,7 @@ export const QuotationItemsCanvas: React.FC<Props> = ({
                         className={`flex items-center justify-center px-3 py-2.5 min-w-0 ${COL_RULE} ${lockedCellClass} ${highlightCellClass(item, "lead_time")}`}
                         title={lineJobLocked ? "Locked — job already created for this item" : undefined}
                       >
-                        <select
+                        <AppSelect
                           value={String(item.lead_time || item.leadTime || "")}
                           disabled={!canEditQty}
                           onClick={(e) => e.stopPropagation()}
@@ -2582,7 +2583,7 @@ export const QuotationItemsCanvas: React.FC<Props> = ({
                             }
                             return null;
                           })()}
-                        </select>
+                        </AppSelect>
                       </div>
                       )}
 
@@ -3040,7 +3041,7 @@ export const QuotationItemsCanvas: React.FC<Props> = ({
                                     </p>
                                   </div>
                                   <div className={`px-3 py-3 ${COL_RULE}`}>
-                                  <select
+                                  <AppSelect
                                     value={lead}
                                     disabled={readOnly || lineAcceptedOnSo}
                                     onChange={(e) => {
@@ -3058,7 +3059,7 @@ export const QuotationItemsCanvas: React.FC<Props> = ({
                                       <option key={opt} value={opt}>{opt}</option>
                                     ))}
                                     {lead && !LEAD_TIME_OPTIONS.includes(lead) && <option value={lead}>{lead}</option>}
-                                  </select>
+                                  </AppSelect>
                                   </div>
                                   <div className={`px-3 py-3 ${COL_RULE}`}>
                                     <TierQuantityInput

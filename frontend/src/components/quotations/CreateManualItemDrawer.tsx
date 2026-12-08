@@ -1,3 +1,4 @@
+import { AppSelect } from "../ui/app-combobox";
 import React, { useEffect, useRef, useState } from "react";
 import { Paperclip, X, Loader2, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
@@ -282,7 +283,7 @@ export const CreateManualItemDrawer: React.FC<Props> = ({
               <label className="block text-xs font-medium text-gray-700">
                 Item Origin
               </label>
-              <select
+              <AppSelect
                 value={itemOrigin}
                 onChange={(e) => setItemOrigin(e.target.value)}
                 className="w-full px-3.5 py-2.5 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-[#8B0000] focus:border-[#8B0000] transition-colors cursor-pointer"
@@ -290,7 +291,7 @@ export const CreateManualItemDrawer: React.FC<Props> = ({
                 <option value="Make">Make</option>
                 <option value="Buy">Buy</option>
                 <option value="Subcontract">Subcontract</option>
-              </select>
+              </AppSelect>
             </div>
           </div>
 
