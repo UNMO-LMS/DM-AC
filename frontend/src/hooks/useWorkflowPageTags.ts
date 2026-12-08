@@ -27,7 +27,6 @@ export function useWorkflowPageTags(entityType: string, refreshKey = 0) {
       setLoading(false);
       return;
     }
-    setLoading(true);
     try {
       const data = await workflowService.entityPageTags(entityType);
       setFullPageTags((data.fullPageTags ?? []) as WorkflowPageTag[]);

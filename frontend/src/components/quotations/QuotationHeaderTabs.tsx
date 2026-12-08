@@ -1,7 +1,7 @@
 import React from "react";
 import { Loader2, Plus } from "lucide-react";
 import { QuotationDesignContext } from "./design/designContext";
-import { LiquidButton } from "../ui/LiquidButton";
+import { ShinyButton } from "../ui/shiny-button";
 import {
   FormAutosaveInline,
   type FormAutosaveInlineState,
@@ -119,16 +119,15 @@ export const QuotationHeaderTabs: React.FC<Props> = ({
       ) : (
         <div className="flex items-center justify-start sm:justify-end w-full sm:w-auto">
           {designOn ? (
-            <LiquidButton
+            <ShinyButton
               type="submit"
               form={formId}
               disabled={disabled}
               loading={saving}
-              plusIcon
               className="w-full sm:w-auto"
             >
               {createActionLabel}
-            </LiquidButton>
+            </ShinyButton>
           ) : (
             <button
               type="submit"

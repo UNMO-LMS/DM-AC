@@ -135,7 +135,6 @@ import { QuotationAssociatedRecordsCard } from "../../components/quotations/Quot
 import { QuotationDesignProvider } from "../../components/quotations/design/QuotationDesignProvider";
 import { StickyWhenFits } from "../../components/quotations/design/StickyWhenFits";
 import { QuotationFormSkeleton } from "../../components/quotations/design/QuotationFormSkeleton";
-import { QuotationFlow } from "../../components/quotations/design/QuotationFlow";
 
 const ADDITIONAL_COST_SENTINEL = "__ADDITIONAL_COST__";
 const PROMPT_CREATE_SO_KEY = "quotationPromptCreateSO";
@@ -3650,13 +3649,6 @@ const QuotationFormScreen: React.FC = () => {
             saving={saving}
             disabled={isRestricted}
           />
-
-          {activeTab === "details" ? (
-            <QuotationFlow
-              missingKeys={getAllUnfilledFields().map((f) => f.key)}
-              itemCount={items.length}
-            />
-          ) : null}
 
           {activeTab === "email" && isEdit && id ? (
             <QuotationEmailScreen
