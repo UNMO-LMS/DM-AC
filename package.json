@@ -1,0 +1,24 @@
+{
+  "name": "mrpsystem",
+  "version": "1.0.0",
+  "description": "MRP System Root Workspace",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "npm run dev:all",
+    "dev:backend": "npm run dev --workspace=backend",
+    "dev:frontend": "npm run dev --workspace=frontend",
+    "dev:all": "npx concurrently -k -n api,ui -c blue,magenta \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "build:backend": "npm run build --workspace=backend",
+    "build:frontend": "npm run build --workspace=frontend",
+    "build": "npm run build:backend && npm run build:frontend",
+    "db:migrate": "npm run db:migrate --workspace=backend",
+    "postinstall": "npm run build"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.3"
+  }
+}

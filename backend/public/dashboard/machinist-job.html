@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Operation | Machinist Portal</title>
+  <link rel="icon" type="image/png" href="/assets/ampracore icon.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/tailwind.css" />
+  <style>
+    body {
+      font-family: Poppins, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      background: #f1f5f9;
+    }
+
+    .play-btn {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: #22c55e;
+      color: white;
+      border: none;
+      font-size: 2rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(34, 197, 94, 0.4);
+      transition: transform 0.2s;
+    }
+
+    .play-btn:hover:not(:disabled) {
+      background: #16a34a;
+      transform: scale(1.05);
+    }
+
+    .play-btn:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .play-btn.ready-pulse {
+      animation: ready-pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes ready-pulse {
+
+      0%,
+      100% {
+        box-shadow: 0 4px 12px rgba(34, 197, 94, 0.4);
+      }
+
+      50% {
+        box-shadow: 0 4px 20px rgba(34, 197, 94, 0.7);
+      }
+    }
+
+    .pause-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #f59e0b;
+      color: white;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .pause-btn:hover {
+      background: #d97706;
+      transform: scale(1.05);
+    }
+
+    .pause-btn.resume-btn {
+      background: #22c55e;
+    }
+
+    .pause-btn.resume-btn:hover {
+      background: #16a34a;
+    }
+
+    .locked-banner {
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid #94a3b8;
+      padding: 12px 16px;
+      border-radius: 8px;
+      color: #475569;
+      font-weight: 500;
+      margin-bottom: 16px;
+    }
+
+    .action-btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .action-btn.primary {
+      background: #9F111E;
+      color: white;
+      border: none;
+    }
+
+    .action-btn.primary:hover:not(:disabled) {
+      opacity: 0.9;
+    }
+
+    .action-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .job-detail-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+      border: 1px solid #e2e8f0;
+    }
+
+    .job-detail-card .section-head {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #64748b;
+      margin-bottom: 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .job-detail-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 6px 0;
+      font-size: 13px;
+      border-bottom: 1px solid #f8fafc;
+    }
+
+    .job-detail-row:last-child {
+      border-bottom: none;
+    }
+
+    .job-detail-row dt {
+      color: #64748b;
+      font-weight: 500;
+      flex: 0 0 45%;
+    }
+
+    .job-detail-row dd {
+      color: #0f172a;
+      font-weight: 600;
+      text-align: right;
+      margin: 0;
+      flex: 1;
+    }
+
+    .job-detail-row .highlight {
+      color: #9F111E;
+      font-weight: 700;
+    }
+
+    .job-detail-row .actual-date {
+      color: #166534;
+      font-weight: 600;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+
+<body class="flex flex-col min-h-screen">
+  <header class="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+    <div class="flex flex-col">
+      <a href="/dashboard/machinist-portal/dashboard.html" class="text-[#9F111E] font-medium hover:underline">← Back to
+        Jobs</a>
+      <div class="mt-1" id="headerJobTitle">
+        <span class="text-lg font-bold text-gray-900" id="headerJobMain">Job #— —</span>
+        <span class="text-sm font-semibold text-gray-600 ml-2" id="headerOpSublabel"></span>
+      </div>
+    </div>
+    <div class="flex items-center gap-6">
+      <div class="text-center">
+        <div class="text-2xl font-mono font-bold" id="timerDisplay">00:00:00 / 00:00:00</div>
+        <div class="text-sm text-gray-500" id="timerLabel">Elapsed / Total</div>
+        <div class="text-xs font-medium text-amber-600 hidden" id="pausedIndicator">(Paused)</div>
+      </div>
+      <div class="flex gap-2">
+        <span class="text-sm text-gray-600">Units:</span>
+        <span class="font-semibold" id="unitsDisplay">0 / 0</span>
+      </div>
+    </div>
+    <div class="flex gap-2">
+      <button class="action-btn primary" id="btnDetails">Details</button>
+      <button class="action-btn primary" id="chatBtn" title="Open Chat">Chat</button>
+      <button class="action-btn primary" id="btnComplete" disabled
+        title="Mark runtime as finished. Opens form to enter actual times (for backdated/historical completion).">Mark
+        Runtime as Finished</button>
+    </div>
+  </header>
+
+  <div id="toast" class="hidden fixed top-6 right-6 px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium z-50">
+  </div>
+  <div id="completedBanner"
+    class="hidden fixed inset-x-0 top-0 z-40 py-4 px-6 bg-green-600 text-white text-center font-semibold shadow-lg">
+    Operation completed successfully. Redirecting to dashboard…
+  </div>
+
+  <!-- Manual Completion Modal -->
+  <div id="manualCompleteModal" class="fixed inset-0 z-50 flex items-center justify-center p-4"
+    style="display: none; background: rgba(0,0,0,0.5);">
+    <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6 relative z-10">
+      <h3 class="text-lg font-bold text-gray-900 mb-4">Mark Runtime as Finished</h3>
+      <p class="text-sm text-gray-600 mb-4">Enter actual times for this operation. Use this for backdated or historical
+        completions.</p>
+      <form id="manualCompleteForm" class="space-y-4" onsubmit="return false;">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Actual Start Date & Time *</label>
+          <input type="datetime-local" id="manualActualStart" required
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#9F111E] focus:border-[#9F111E]">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Actual Completion Date & Time *</label>
+          <input type="datetime-local" id="manualActualEnd" required
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#9F111E] focus:border-[#9F111E]">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Pause Count</label>
+          <input type="number" id="manualPauseCount" min="0" value="0"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#9F111E] focus:border-[#9F111E]">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Total Pause Duration (minutes)</label>
+          <input type="number" id="manualPauseDuration" min="0" value="0" placeholder="Optional"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#9F111E] focus:border-[#9F111E]">
+        </div>
+      </form>
+      <div class="flex gap-3 mt-6">
+        <button type="button" id="manualCompleteCancel"
+          class="flex-1 py-2 px-4 rounded-lg border border-gray-300 text-gray-700 font-medium hover:bg-gray-50 cursor-pointer">Cancel</button>
+        <button type="button" id="manualCompleteSubmit"
+          class="flex-1 py-2 px-4 rounded-lg bg-[#9F111E] text-white font-medium hover:opacity-90 cursor-pointer min-h-[44px]"
+          style="pointer-events: auto;">Complete</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex-1 flex flex-col p-6">
+    <div id="lockedBanner" class="locked-banner hidden mb-4"></div>
+    <div class="flex-1 flex gap-6">
+      <!-- Left Sidebar - Job Details -->
+      <div class="w-96 flex-shrink-0 space-y-4">
+        <div class="job-detail-card">
+          <h3 class="section-head">Job Details</h3>
+          <dl>
+            <div class="job-detail-row">
+              <dt>Job ID</dt>
+              <dd id="jobId">—</dd>
+            </div>
+            <div class="job-detail-row">
+              <dt>Machinist</dt>
+              <dd class="truncate max-w-[160px]" id="machinistName">—</dd>
+            </div>
+            <div class="job-detail-row">
+              <dt>Make Item</dt>
+              <dd class="highlight" id="makeItemName">—</dd>
+            </div>
+            <div class="job-detail-row" id="tagsRow" style="display: none;">
+              <dt>Tags</dt>
+              <dd id="tagsDisplay" class="flex flex-wrap gap-1 justify-end">—</dd>
+            </div>
+            <div class="job-detail-row">
+              <dt>OP #</dt>
+              <dd id="operationId">—</dd>
+            </div>
+            <div class="job-detail-row">
+              <dt>Operation Name</dt>
+              <dd class="highlight" id="operationName">—</dd>
+            </div>
+            <div class="job-detail-row">
+              <dt>Description</dt>
+              <dd id="operationDesc">—</dd>
+            </div>
+            <div class="job-detail-row">
+              <dt>Machine Type</dt>
+              <dd class="highlight" id="machineType">—</dd>
+            </div>
+          </dl>
+        </div>
+        <div class="job-detail-card">
+          <h3 class="section-head">Scheduling — Planned</h3>
+          <dl>
+            <div class="job-detail-row">
+              <dt>Earliest Start (Planned)</dt>
+              <dd id="plannedStartDate">—</dd>
+            </div>
+            <div class="job-detail-row">
+              <dt>Latest Completion (Planned)</dt>
+              <dd id="plannedCompletionDate">—</dd>
+            </div>
+          </dl>
+        </div>
+        <div class="job-detail-card">
+          <h3 class="section-head">Execution — Actual</h3>
+          <dl>
+            <div class="job-detail-row">
+              <dt>Actual Start</dt>
+              <dd class="actual-date" id="actualStartDate">—</dd>
+            </div>
+            <div class="job-detail-row">
+              <dt>Actual Completion</dt>
+              <dd class="actual-date" id="actualCompletionDate">—</dd>
+            </div>
+            <div class="job-detail-row" id="setupTimeRow" style="display: none;">
+              <dt>Setup Time</dt>
+              <dd id="setupTimeDisplay">—</dd>
+            </div>
+            <div class="job-detail-row" id="totalRuntimeRow" style="display: none;">
+              <dt>Total Runtime</dt>
+              <dd id="totalRuntimeDisplay">—</dd>
+            </div>
+            <div class="job-detail-row" id="pausedRow" style="display: none;">
+              <dt>Paused</dt>
+              <dd id="pausedDisplay">—</dd>
+            </div>
+            <div class="job-detail-row" id="totalPauseTimeRow" style="display: none;">
+              <dt>Total Pause Time</dt>
+              <dd id="totalPauseTimeDisplay">—</dd>
+            </div>
+            <div class="job-detail-row" id="totalDurationRow" style="display: none;">
+              <dt>Total Operation Duration</dt>
+              <dd id="totalDurationDisplay">—</dd>
+            </div>
+          </dl>
+        </div>
+        <div class="bg-white rounded-xl p-4 shadow-sm">
+          <div class="flex gap-2 mb-4">
+            <button class="flex-1 py-2 rounded-lg font-medium bg-[#9F111E] text-white" id="tabSetup">Setup</button>
+            <button class="flex-1 py-2 rounded-lg font-medium bg-gray-100 text-gray-600" id="tabLabor">Labor</button>
+          </div>
+          <div class="flex flex-col items-center gap-4">
+            <div class="flex items-center gap-3">
+              <button class="play-btn" id="btnPlay" title="Start operation">
+                <svg class="w-10 h-10 ml-1" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+              </button>
+              <button class="pause-btn hidden" id="btnPause" title="Pause">
+                <svg class="w-10 h-10" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z" />
+                </svg>
+              </button>
+              <button class="pause-btn hidden" id="btnResume" title="Resume" style="background:#22c55e">
+                <svg class="w-10 h-10 ml-1" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+              </button>
+            </div>
+            <p class="text-xs text-gray-500 text-center min-h-[2rem]" id="playHint">To start tracking Setup time, hit
+              Play.</p>
+            <button class="action-btn primary w-full hidden" id="btnMarkFinished">Mark as Finished</button>
+            <p class="text-sm text-amber-600 font-medium hidden" id="startRuntimePrompt">Setup complete. Do you want to
+              run the machine? Click Start Runtime below.</p>
+            <button class="action-btn primary w-full hidden" id="btnStartRuntime">Start Runtime</button>
+            <div class="flex items-center gap-2">
+              <label class="text-sm font-medium">Quantity:</label>
+              <span class="text-lg font-bold text-[#9F111E]" id="liveQtyDisplay">0</span>
+              <span class="text-gray-500">/</span>
+              <span id="totalQtyDisplay">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center - Part Image & Main Job Attachments -->
+      <div class="flex-1 bg-white rounded-xl shadow-sm flex flex-col min-h-[400px]">
+        <div class="flex-1 flex items-center justify-center p-4">
+          <img id="partImage" src="" alt="Part" class="max-w-full max-h-[400px] object-contain hidden" />
+          <div id="noImage" class="text-gray-400">No part image</div>
+        </div>
+        <div id="attachmentsSection" class="border-t border-gray-200 p-4 hidden">
+          <h4 class="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-2">Main Job Attachments</h4>
+          <div id="attachmentsList" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const assignmentId = params.get("assignmentId");
+    const toast = document.getElementById("toast");
+    const timerDisplay = document.getElementById("timerDisplay");
+    const timerLabel = document.getElementById("timerLabel");
+    const unitsDisplay = document.getElementById("unitsDisplay");
+    const jobId = document.getElementById("jobId");
+    const machinistName = document.getElementById("machinistName");
+    const makeItemName = document.getElementById("makeItemName");
+    const operationId = document.getElementById("operationId");
+    const operationName = document.getElementById("operationName");
+    const operationDesc = document.getElementById("operationDesc");
+    const machineType = document.getElementById("machineType");
+    const plannedStartDate = document.getElementById("plannedStartDate");
+    const plannedCompletionDate = document.getElementById("plannedCompletionDate");
+    const actualStartDate = document.getElementById("actualStartDate");
+    const actualCompletionDate = document.getElementById("actualCompletionDate");
+    const liveQtyDisplay = document.getElementById("liveQtyDisplay");
+    const totalQtyDisplay = document.getElementById("totalQtyDisplay");
+    const btnMarkFinished = document.getElementById("btnMarkFinished");
+    const btnStartRuntime = document.getElementById("btnStartRuntime");
+    const btnPause = document.getElementById("btnPause");
+    const btnResume = document.getElementById("btnResume");
+    const startRuntimePrompt = document.getElementById("startRuntimePrompt");
+    const partImage = document.getElementById("partImage");
+    const noImage = document.getElementById("noImage");
+    const btnPlay = document.getElementById("btnPlay");
+    const btnComplete = document.getElementById("btnComplete");
+    const btnDetails = document.getElementById("btnDetails");
+    const chatBtn = document.getElementById("chatBtn");
+
+    let assignment = null;
+    let timerInterval = null;
+    let tickInterval = null;
+    let setupCompletePromptShown = false;
+    let lastElapsedSeconds = 0;
+    let lastTotalSeconds = 0;
+    let lastPhase = "setup";
+    let lastTickTime = 0;
+    let lastLiveQty = 0;
+    let lastTotalQty = 0;
+    let lastOperationProgress = 0;
+    let lastAssignedQty = 0;
+    let lastRuntimeElapsed = 0;
+    let lastRuntimeTotal = 0;
+    let currentUser = null;
+
+    function showToast(msg, type = "error") {
+      toast.textContent = msg;
+      toast.className = "fixed top-6 right-6 px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium z-50 " +
+        (type === "success" ? "bg-green-600" : "bg-[#9F111E]");
+      toast.classList.remove("hidden");
+      setTimeout(() => toast.classList.add("hidden"), 3000);
+    }
+
+    chatBtn.addEventListener("click", () => window.open("/dashboard/index.html?view=machine-chat", "_blank"));
+    btnDetails.addEventListener("click", () => window.location.href = "/dashboard/machinist-portal/dashboard.html");
+
+    async function loadAssignment() {
+      if (!assignmentId) {
+        showToast("Missing assignment ID");
+        return;
+      }
+      const res = await fetch(`/api/machinist-portal/assignments/${assignmentId}`, { credentials: "include" });
+      if (!res.ok) {
+        if (res.status === 401) { window.location.href = "/login/index.html"; return; }
+        if (res.status === 403) { window.location.href = "/dashboard/machinist-portal/dashboard.html"; return; }
+        showToast("Failed to load assignment");
+        return;
+      }
+      const data = await res.json();
+      if (!data.ok || !data.assignment) {
+        showToast("Assignment not found");
+        return;
+      }
+      assignment = data.assignment;
+      const a = assignment;
+      const item = a.job?.item || a.item;
+
+      const lockedBanner = document.getElementById("lockedBanner");
+      if (a.is_locked && a.locked_reason) {
+        lockedBanner.textContent = a.locked_reason;
+        lockedBanner.classList.remove("hidden");
+      } else {
+        lockedBanner.classList.add("hidden");
+      }
+
+      const mainJobId = a.parent_job_id ?? a.job?.id ?? a.job_id;
+      const mainJobItemName = a.make_item_name ?? item?.itemTitle ?? item?.item_title ?? "—";
+      const isOperation = !!a.parent_job_id;
+
+      jobId.textContent = String(mainJobId ?? "—");
+      machinistName.textContent = currentUser?.fullName || currentUser?.name || currentUser?.email || "—";
+      makeItemName.textContent = mainJobItemName;
+      operationId.textContent = a.job?.id ? `OP #${a.job.id}` : "—";
+
+      const headerJobMain = document.getElementById("headerJobMain");
+      const headerOpSublabel = document.getElementById("headerOpSublabel");
+      if (headerJobMain) headerJobMain.textContent = `Job #${mainJobId ?? "—"} – ${mainJobItemName}`;
+      if (headerOpSublabel) headerOpSublabel.textContent = isOperation && a.job?.id ? `OP #${a.job.id}` : "";
+      operationName.textContent = a.operation_name ?? (a.job?.job_notes?.match(/Operation:\s*(.+?)\s*\(/)?.[1]?.trim()) ?? "—";
+      operationDesc.textContent = a.operation_description ?? item?.itemSubtitle ?? item?.item_subtitle ?? "—";
+      machineType.textContent = a.machine_type ?? a.machine?.machineType ?? a.machine?.name ?? "—";
+      const fmt = (d) => d ? new Date(d).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" }) : "—";
+      plannedStartDate.textContent = fmt(a.earliest_start_date);
+      plannedCompletionDate.textContent = fmt(a.latest_completion_date);
+      actualStartDate.textContent = fmt(a.actual_start_time ?? a.actualSetupStartTime ?? a.actualStartTime) || "—";
+      actualCompletionDate.textContent = fmt(a.actual_end_time) || "—";
+      const setupMins = a.setup_time_minutes ?? 0;
+      const runtimeMins = a.actual_runtime_minutes ?? a.estimated_runtime_minutes ?? 0;
+      const pauseCount = a.pause_count ?? 0;
+      const pauseMins = a.total_pause_duration_minutes ?? 0;
+      const totalDurationMins = runtimeMins + pauseMins;
+      const fmtMins = (m) => m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m} mins`;
+      const setupRow = document.getElementById("setupTimeRow");
+      const totalRuntimeRow = document.getElementById("totalRuntimeRow");
+      const pausedRow = document.getElementById("pausedRow");
+      const totalPauseTimeRow = document.getElementById("totalPauseTimeRow");
+      const totalDurationRow = document.getElementById("totalDurationRow");
+      if (setupRow) { setupRow.style.display = setupMins > 0 ? "" : "none"; document.getElementById("setupTimeDisplay").textContent = fmtMins(setupMins); }
+      if (totalRuntimeRow) { totalRuntimeRow.style.display = runtimeMins > 0 ? "" : "none"; document.getElementById("totalRuntimeDisplay").textContent = fmtMins(runtimeMins); }
+      if (pausedRow) { pausedRow.style.display = pauseCount > 0 ? "" : "none"; document.getElementById("pausedDisplay").textContent = `${pauseCount} times`; }
+      if (totalPauseTimeRow) { totalPauseTimeRow.style.display = pauseMins > 0 ? "" : "none"; document.getElementById("totalPauseTimeDisplay").textContent = fmtMins(pauseMins); }
+      if (totalDurationRow) { totalDurationRow.style.display = totalDurationMins > 0 ? "" : "none"; document.getElementById("totalDurationDisplay").textContent = fmtMins(totalDurationMins); }
+      const qty = a.assigned_quantity ?? a.assignedQuantity ?? a.job?.ordered_qty ?? 0;
+      const produced = a.job?.produced_qty ?? 0;
+      unitsDisplay.textContent = `${produced} / ${qty}`;
+      liveQtyDisplay.textContent = produced;
+      totalQtyDisplay.textContent = qty;
+
+      const tagsRow = document.getElementById("tagsRow");
+      const tagsDisplay = document.getElementById("tagsDisplay");
+      if (tagsRow && tagsDisplay) {
+        const itemTags = a.item_tags || [];
+        if (itemTags.length > 0) {
+          tagsRow.style.display = "";
+          tagsDisplay.innerHTML = itemTags.map(tag => `
+            <span style="display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; background: #f3f4f6; color: #4b5563; border: 1px solid #e5e7eb;">${tag}</span>
+          `).join('');
+        } else {
+          tagsRow.style.display = "none";
+        }
+      }
+
+      const imgUrl = a.routing_image_url || item?.itemImage || item?.item_image;
+      if (imgUrl) {
+        partImage.src = imgUrl.startsWith("/") ? imgUrl : "/" + imgUrl;
+        partImage.classList.remove("hidden");
+        noImage.classList.add("hidden");
+      } else {
+        partImage.classList.add("hidden");
+        noImage.classList.remove("hidden");
+      }
+
+      // Main job attachments (drawings, specs, documents)
+      const attachmentsSection = document.getElementById("attachmentsSection");
+      const attachmentsList = document.getElementById("attachmentsList");
+      const mainAttachments = a.main_job_attachments || [];
+      if (attachmentsSection && attachmentsList) {
+        if (mainAttachments.length > 0) {
+          attachmentsSection.classList.remove("hidden");
+          attachmentsList.innerHTML = mainAttachments.map((att) => {
+            const url = att.rawUrl || `/api/sales-orders/${a.job?.item?.salesOrder?.id || ""}/items/${a.job?.item?.id || ""}/attachments/${att.id}/raw`;
+            const isPdf = (att.fileType || att.fileName || "").toLowerCase().includes("pdf");
+            const isImage = ["png", "jpg", "jpeg", "gif", "webp"].some((ext) => (att.fileName || "").toLowerCase().endsWith("." + ext));
+            return `<a href="${url}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 text-sm font-medium transition-colors">
+              <span class="text-gray-500">${isImage ? "🖼" : isPdf ? "📄" : "📎"}</span>
+              <span class="truncate max-w-[180px]">${att.fileName || "Attachment"}</span>
+            </a>`;
+          }).join("");
+        } else {
+          attachmentsSection.classList.add("hidden");
+          attachmentsList.innerHTML = "";
+        }
+      }
+
+      updatePlayHint();
+      updateSetupRuntimeUI();
+      updatePlayButton();
+      startTimerPolling();
+    }
+
+    function updatePlayHint() {
+      const playHint = document.getElementById("playHint");
+      const status = assignment?.display_status ?? assignment?.scheduling_status ?? "Pending";
+      if (assignment?.is_locked) {
+        playHint.textContent = assignment?.locked_reason || "This operation is locked.";
+      } else {
+        playHint.textContent = "Status: " + status;
+      }
+    }
+
+    function updateSetupRuntimeUI(setupProgress = 0) {
+      const status = assignment?.scheduling_status ?? assignment?.schedulingStatus;
+      const isSetup = status === "setup_ready";
+      const setupComplete = setupProgress >= 100;
+      if (isSetup) {
+        if (setupComplete) {
+          startRuntimePrompt.classList.remove("hidden");
+          btnStartRuntime.classList.remove("hidden");
+          btnMarkFinished.classList.add("hidden");
+        } else {
+          btnMarkFinished.classList.remove("hidden");
+          startRuntimePrompt.classList.add("hidden");
+          btnStartRuntime.classList.add("hidden");
+        }
+      } else {
+        btnMarkFinished.classList.add("hidden");
+        startRuntimePrompt.classList.add("hidden");
+        btnStartRuntime.classList.add("hidden");
+      }
+    }
+
+    function updatePlayButton() {
+      const status = assignment?.scheduling_status ?? assignment?.schedulingStatus;
+      const isLocked = !!assignment?.is_locked;
+      const canStart = !isLocked && (status === "setup_ready" || status === "pending" || status === "scheduled");
+      const isActive = status === "setup_ready" || status === "running";
+      const isPaused = status === "paused";
+      btnPlay.disabled = !canStart;
+      btnPlay.classList.toggle("ready-pulse", canStart);
+      const displayStatus = assignment?.display_status ?? status ?? "Pending";
+      btnPlay.title = isLocked ? (assignment?.locked_reason || "Locked") : (canStart ? "Start operation" : "Status: " + displayStatus);
+      btnComplete.disabled = status !== "running" && status !== "paused";
+      btnPause.classList.toggle("hidden", !isActive);
+      btnResume.classList.toggle("hidden", !isPaused);
+    }
+
+    function formatElapsed(seconds) {
+      const elH = Math.floor(seconds / 3600);
+      const elM = Math.floor((seconds % 3600) / 60);
+      const elS = seconds % 60;
+      return `${String(elH).padStart(2, "0")}:${String(elM).padStart(2, "0")}:${String(elS).padStart(2, "0")}`;
+    }
+
+    function updateTimerDisplay(phase, elapsedSecs, totalSecs) {
+      const label = phase === "setup" ? "Setup" : "Runtime";
+      const timerLabelEl = document.getElementById("timerLabel");
+      if (timerLabelEl) timerLabelEl.textContent = `${label} · Elapsed / Total`;
+      timerDisplay.textContent = `${formatElapsed(elapsedSecs)} / ${formatElapsed(totalSecs)}`;
+    }
+
+    async function startTimerPolling() {
+      if (timerInterval) clearInterval(timerInterval);
+      if (tickInterval) clearInterval(tickInterval);
+      lastElapsedSeconds = 0;
+      lastTickTime = Date.now();
+      lastLiveQty = 0;
+      lastTotalQty = 0;
+      lastOperationProgress = 0;
+      lastAssignedQty = 0;
+      lastRuntimeElapsed = 0;
+      lastRuntimeTotal = 0;
+      const poll = async () => {
+        try {
+          const res = await fetch(`/api/scheduling/tasks/${assignmentId}/timer`, { credentials: "include" });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!data.ok || !data.timer) return;
+          const t = data.timer;
+          const status = t.scheduling_status ?? t.schedulingStatus ?? assignment?.scheduling_status ?? assignment?.schedulingStatus;
+          const isPaused = t.is_paused === true;
+          const phase = t.phase || (status === "running" || status === "paused" ? "runtime" : "setup");
+          const setupTotal = t.setup_total_seconds ?? (assignment?.setup_time_minutes ?? 0) * 60;
+          const runtimeTotal = t.runtime_total_seconds ?? (assignment?.estimated_runtime_minutes ?? 0) * 60;
+          let elapsedSecs = phase === "setup"
+            ? (t.setup_elapsed_seconds ?? t.elapsedSeconds ?? t.elapsed_seconds ?? 0)
+            : (t.runtime_elapsed_seconds ?? t.elapsedSeconds ?? t.elapsed_seconds ?? 0);
+          const totalSecs = phase === "setup" ? setupTotal : runtimeTotal;
+          if (isPaused && elapsedSecs === 0 && lastElapsedSeconds > 0) elapsedSecs = lastElapsedSeconds;
+          if (phase === "runtime" && elapsedSecs === 0 && lastElapsedSeconds > 0 && lastPhase === "runtime") {
+            const delta = Math.floor((Date.now() - lastTickTime) / 1000);
+            elapsedSecs = Math.max(0, lastElapsedSeconds + delta);
+          }
+          lastElapsedSeconds = elapsedSecs;
+          lastTotalSeconds = totalSecs;
+          lastPhase = phase;
+          lastTickTime = Date.now();
+          lastLiveQty = (status === "running" || status === "paused") && (t.estimated_produced !== undefined && t.estimated_produced !== null) ? t.estimated_produced : (t.produced_qty ?? 0);
+          lastTotalQty = t.assigned_quantity ?? assignment?.assigned_quantity ?? assignment?.assignedQuantity ?? assignment?.job?.ordered_qty ?? 0;
+          lastOperationProgress = t.operationProgress ?? 0;
+          lastAssignedQty = lastTotalQty;
+          lastRuntimeElapsed = phase === "runtime" ? elapsedSecs : 0;
+          lastRuntimeTotal = runtimeTotal;
+          updateTimerDisplay(phase, elapsedSecs, totalSecs);
+          liveQtyDisplay.textContent = lastLiveQty;
+          totalQtyDisplay.textContent = lastTotalQty;
+          unitsDisplay.textContent = `${lastLiveQty} / ${lastTotalQty}`;
+          assignment = assignment ? { ...assignment, scheduling_status: status } : assignment;
+          if (status === "completed") {
+            clearInterval(timerInterval);
+            clearInterval(tickInterval);
+            timerInterval = null;
+            tickInterval = null;
+            const banner = document.getElementById("completedBanner");
+            if (banner) { banner.classList.remove("hidden"); }
+            timerDisplay.textContent = "Completed";
+            const timerLabelEl2 = document.getElementById("timerLabel");
+            if (timerLabelEl2) timerLabelEl2.textContent = "Operation finished";
+            unitsDisplay.textContent = `${lastTotalQty} / ${lastTotalQty}`;
+            liveQtyDisplay.textContent = lastTotalQty;
+            btnComplete.disabled = true;
+            btnPlay.disabled = true;
+            btnPause.classList.add("hidden");
+            btnResume.classList.add("hidden");
+            if (typeof Swal !== "undefined") {
+              Swal.fire({
+                title: "Operation Completed",
+                text: "Your operation has been completed successfully.",
+                icon: "success",
+                confirmButtonText: "OK",
+                confirmButtonColor: "#10B981"
+              }).then(() => {
+                window.location.href = "/dashboard/machinist-portal/dashboard.html";
+              });
+            } else {
+              setTimeout(() => { window.location.href = "/dashboard/machinist-portal/dashboard.html"; }, 2000);
+            }
+            return;
+          }
+          if (status === "setup_ready" || status === "running") {
+            updateSetupRuntimeUI(t.setupProgress ?? 0);
+            if (status === "setup_ready" && (t.setupProgress ?? 0) >= 100 && !setupCompletePromptShown) {
+              setupCompletePromptShown = true;
+              if (typeof Swal !== "undefined") {
+                Swal.fire({
+                  title: "Setup Complete",
+                  text: "Do you want to start the runtime?",
+                  icon: "question",
+                  showCancelButton: true,
+                  confirmButtonText: "Yes, Start Runtime",
+                  cancelButtonText: "Cancel",
+                  confirmButtonColor: "#10B981",
+                  cancelButtonColor: "#6b7280"
+                }).then((result) => {
+                  if (result.isConfirmed) {
+                    finishSetupAndStartRuntime(true);
+                  }
+                });
+              } else {
+                const ok = confirm("Setup is complete. Do you want to start the runtime?");
+                if (ok) finishSetupAndStartRuntime(true);
+              }
+            }
+          }
+          updatePlayButton();
+          const pausedInd = document.getElementById("pausedIndicator");
+          if (pausedInd) pausedInd.classList.toggle("hidden", !t.is_paused);
+        } catch (err) {
+          console.warn("[Machinist] Timer poll error:", err);
+        }
+      };
+      await poll();
+      const pollMs = 2000;
+      timerInterval = setInterval(poll, pollMs);
+      tickInterval = setInterval(() => {
+        const status = assignment?.scheduling_status ?? assignment?.schedulingStatus;
+        if (status === "paused") {
+          updateTimerDisplay(lastPhase, lastElapsedSeconds, lastTotalSeconds);
+          unitsDisplay.textContent = `${lastLiveQty} / ${lastTotalQty}`;
+        } else if (status === "setup_ready" || status === "running") {
+          const delta = Math.floor((Date.now() - lastTickTime) / 1000);
+          const realElapsed = lastTotalSeconds > 0
+            ? Math.min(lastTotalSeconds, lastElapsedSeconds + delta)
+            : lastElapsedSeconds + delta;
+          updateTimerDisplay(lastPhase, realElapsed, lastTotalSeconds);
+          if (status === "running" && lastRuntimeTotal > 0 && lastAssignedQty > 0) {
+            const runtimeDelta = Math.min(lastRuntimeTotal - lastRuntimeElapsed, delta);
+            const additionalProgress = (runtimeDelta / lastRuntimeTotal) * 100;
+            const interpolatedQty = Math.floor(((lastOperationProgress + additionalProgress) / 100) * lastAssignedQty);
+            const displayQty = Math.min(lastAssignedQty, Math.max(lastLiveQty, interpolatedQty));
+            liveQtyDisplay.textContent = displayQty;
+            unitsDisplay.textContent = `${displayQty} / ${lastTotalQty}`;
+          } else {
+            liveQtyDisplay.textContent = lastLiveQty;
+            unitsDisplay.textContent = `${lastLiveQty} / ${lastTotalQty}`;
+          }
+        }
+      }, 1000);
+    }
+
+    btnPlay.addEventListener("click", async () => {
+      if (btnPlay.disabled) return;
+      btnPlay.disabled = true;
+      try {
+        const res = await fetch(`/api/scheduling/tasks/${assignmentId}/start-next`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+        });
+        const data = await res.json();
+        if (data.ok) {
+          showToast("Operation started!", "success");
+          await loadAssignment();
+        } else {
+          showToast(data.message || "Failed to start");
+          btnPlay.disabled = false;
+        }
+      } catch {
+        showToast("Server error");
+        btnPlay.disabled = false;
+      }
+    });
+
+    async function finishSetupAndStartRuntime(skipConfirm) {
+      // skipConfirm is explicitly true only when user already confirmed via Swal (e.g. auto-prompt when setup timer completes)
+      // Click handlers pass nothing, so we must always show the prompt when user clicks "Mark as Finished" or "Start Runtime"
+      if (skipConfirm !== true) {
+        const result = typeof Swal !== "undefined"
+          ? await Swal.fire({
+            title: "Start Runtime?",
+            text: "Setup will be marked complete. Do you want to start the runtime now? The timer will begin from zero.",
+            icon: "question",
+            showCancelButton: true,
+            confirmButtonText: "Yes, Start Runtime",
+            cancelButtonText: "Cancel",
+            confirmButtonColor: "#10B981",
+            cancelButtonColor: "#6b7280",
+          })
+          : { isConfirmed: confirm("Do you want to start the runtime now? Click OK to start, or Cancel to keep it stopped.") };
+        if (!result.isConfirmed) {
+          await markSetupCompleteOnly();
+          return;
+        }
+      }
+      try {
+        const res = await fetch(`/api/scheduling/tasks/${assignmentId}/finish-setup`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+        });
+        const data = await res.json();
+        if (data.ok) {
+          showToast("Runtime started!", "success");
+          await loadAssignment();
+        } else {
+          showToast(data.message || "Failed to start runtime");
+        }
+      } catch {
+        showToast("Server error");
+      }
+    }
+
+    async function markSetupCompleteOnly() {
+      try {
+        const res = await fetch(`/api/scheduling/tasks/${assignmentId}/mark-setup-complete`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+        });
+        const data = await res.json();
+        if (data.ok) {
+          setupCompletePromptShown = true;
+          showToast("Setup marked complete. Click Start Runtime when ready.", "success");
+          await loadAssignment();
+        } else {
+          showToast(data.message || "Failed to mark setup complete");
+        }
+      } catch {
+        showToast("Server error");
+      }
+    }
+
+    btnMarkFinished.addEventListener("click", () => finishSetupAndStartRuntime(false));
+    btnStartRuntime.addEventListener("click", () => finishSetupAndStartRuntime(false));
+
+    btnPause.addEventListener("click", async () => {
+      try {
+        const res = await fetch(`/api/scheduling/tasks/${assignmentId}/pause`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" } });
+        const data = await res.json();
+        if (data.ok) { showToast("Paused", "success"); await loadAssignment(); }
+        else { showToast(data.message || "Failed to pause"); }
+      } catch { showToast("Server error"); }
+    });
+
+    btnResume.addEventListener("click", async () => {
+      try {
+        const res = await fetch(`/api/scheduling/tasks/${assignmentId}/resume`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" } });
+        const data = await res.json();
+        if (data.ok) { showToast("Resumed", "success"); await loadAssignment(); }
+        else { showToast(data.message || "Failed to resume"); }
+      } catch { showToast("Server error"); }
+    });
+
+    const manualCompleteModal = document.getElementById("manualCompleteModal");
+    const manualActualStart = document.getElementById("manualActualStart");
+    const manualActualEnd = document.getElementById("manualActualEnd");
+    const manualPauseCount = document.getElementById("manualPauseCount");
+    const manualPauseDuration = document.getElementById("manualPauseDuration");
+    const manualCompleteCancel = document.getElementById("manualCompleteCancel");
+    const manualCompleteSubmit = document.getElementById("manualCompleteSubmit");
+
+    btnComplete.addEventListener("click", () => {
+      if (btnComplete.disabled) return;
+      const start = assignment?.actual_start_time ?? assignment?.actualSetupStartTime ?? assignment?.actualOperationStartTime;
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      const toLocal = (d) => d ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}` : "";
+      if (manualActualStart) manualActualStart.value = toLocal(start ? new Date(start) : now);
+      // Default end time to expected completion (Latest Completion Planned) so user has a reference
+      const expectedEnd = assignment?.latest_completion_date ?? assignment?.job?.latest_completion_date ?? null;
+      if (manualActualEnd) manualActualEnd.value = expectedEnd ? toLocal(new Date(expectedEnd)) : toLocal(now);
+      if (manualPauseCount) manualPauseCount.value = String(assignment?.pause_count ?? 0);
+      if (manualPauseDuration) manualPauseDuration.value = String(assignment?.total_pause_duration_minutes ?? 0);
+      if (manualCompleteModal) manualCompleteModal.style.display = "flex";
+    });
+
+    manualCompleteCancel?.addEventListener("click", () => {
+      if (manualCompleteModal) manualCompleteModal.style.display = "none";
+    });
+
+    let isSubmittingComplete = false;
+    manualCompleteSubmit?.addEventListener("click", async () => {
+      if (isSubmittingComplete) return;
+      const startVal = manualActualStart?.value;
+      const endVal = manualActualEnd?.value;
+      if (!startVal || !endVal) {
+        showToast("Please enter Actual Start and Actual Completion times");
+        return;
+      }
+      const pauseCount = parseInt(manualPauseCount?.value || "0", 10) || 0;
+      const pauseDuration = parseInt(manualPauseDuration?.value || "0", 10) || 0;
+      const start = new Date(startVal);
+      const end = new Date(endVal);
+      const runtimeMins = Math.round((end.getTime() - start.getTime()) / 60000) - pauseDuration;
+
+      isSubmittingComplete = true;
+      manualCompleteSubmit.disabled = true;
+      manualCompleteSubmit.textContent = "Completing…";
+      try {
+        const res = await fetch(`/api/scheduling/tasks/${assignmentId}/complete-manual`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            actual_start_time: start.toISOString(),
+            actual_end_time: end.toISOString(),
+            pause_count: pauseCount,
+            total_pause_duration_minutes: pauseDuration,
+            actual_runtime_minutes: Math.max(0, runtimeMins),
+          }),
+        });
+        let data;
+        try {
+          data = await res.json();
+        } catch {
+          throw new Error("Invalid response from server");
+        }
+        if (data.ok) {
+          if (manualCompleteModal) manualCompleteModal.style.display = "none";
+          if (typeof Swal !== "undefined") {
+            await Swal.fire({
+              title: "Success",
+              text: "Your operation has been completed successfully.",
+              icon: "success",
+              confirmButtonText: "OK",
+              confirmButtonColor: "#10B981"
+            });
+          } else {
+            showToast("Your operation has been completed successfully.", "success");
+          }
+          window.location.href = "/dashboard/machinist-portal/dashboard.html";
+        } else {
+          isSubmittingComplete = false;
+          manualCompleteSubmit.disabled = false;
+          manualCompleteSubmit.textContent = "Complete";
+          showToast(data.message || "Failed to complete");
+        }
+      } catch (err) {
+        isSubmittingComplete = false;
+        manualCompleteSubmit.disabled = false;
+        manualCompleteSubmit.textContent = "Complete";
+        showToast(err.message || "Server error. Please try again.");
+      }
+    });
+
+    (async () => {
+      const meRes = await fetch("/api/auth/me", { credentials: "include" });
+      if (!meRes.ok) { window.location.href = "/login/index.html"; return; }
+      const meData = await meRes.json();
+      if (!meData.ok || !meData.user) {
+        window.location.href = "/dashboard/machinist-portal/index.html";
+        return;
+      }
+
+      const isMachinist = meData.user.role === "machinist";
+      const isDualRole = (meData.user.role === "admin" || meData.user.role === "director") && !!meData.user.alsoMachinistApproved;
+
+      if (!isMachinist && !isDualRole) {
+        window.location.href = "/dashboard/index.html";
+        return;
+      }
+      currentUser = meData.user;
+      await loadAssignment();
+    })();
+  </script>
+</body>
+
+</html>

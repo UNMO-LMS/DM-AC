@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Certificate Viewer | MRP System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-red: #D71123;
+            --dark-red: #9f111e;
+            --text-main: #1F192F;
+            --text-muted: #6B7280;
+            --bg-gray: #F9FAFB;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: #111827;
+            color: #fff;
+            overflow: hidden;
+        }
+
+        .viewer-container {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* Sidebar Metadata */
+        .viewer-sidebar {
+            width: 350px;
+            background: #1F2937;
+            border-right: 1px solid #374151;
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            box-shadow: 10px 0 15px rgba(0,0,0,0.2);
+            z-index: 10;
+        }
+
+        .viewer-header {
+            margin-bottom: 32px;
+        }
+
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #9CA3AF;
+            text-decoration: none;
+            font-size: 14px;
+            margin-bottom: 20px;
+            transition: color 0.2s;
+        }
+
+        .back-btn:hover {
+            color: #fff;
+        }
+
+        .cert-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin: 0 0 8px 0;
+            color: #fff;
+        }
+
+        .cert-origin-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 16px;
+        }
+
+        .badge-master { background: #3B82F6; color: #fff; }
+        .badge-grn { background: #10B981; color: #fff; }
+        .badge-so { background: #F59E0B; color: #fff; }
+
+        .metadata-group {
+            margin-bottom: 24px;
+        }
+
+        .metadata-label {
+            font-size: 12px;
+            color: #9CA3AF;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .metadata-value {
+            font-size: 15px;
+            color: #F3F4F6;
+            font-weight: 500;
+        }
+
+        .notes-box {
+            background: rgba(0,0,0,0.2);
+            border: 1px solid #374151;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 8px;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #D1D5DB;
+            white-space: pre-wrap;
+        }
+
+        /* Main Content Preview */
+        .viewer-main {
+            flex: 1;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .toolbar {
+            height: 60px;
+            background: #1F2937;
+            border-bottom: 1px solid #374151;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+        }
+
+        .toolbar-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .toolbar-btn {
+            background: #374151;
+            border: none;
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background 0.2s;
+        }
+
+        .toolbar-btn:hover {
+            background: #4B5563;
+        }
+
+        .toolbar-btn.primary {
+            background: var(--primary-red);
+        }
+
+        .toolbar-btn.primary:hover {
+            background: var(--dark-red);
+        }
+
+        .preview-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: auto;
+            padding: 40px;
+            background: #000;
+        }
+
+        .preview-img {
+            max-width: 100%;
+            height: auto;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        #pdf-viewer {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        .loading-overlay {
+            position: absolute;
+            inset: 0;
+            background: #111827;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #374151;
+            border-top: 4px solid var(--primary-red);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 16px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .viewer-container {
+                flex-direction: column;
+            }
+            .viewer-sidebar {
+                width: auto;
+                height: 300px;
+                order: 2;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="loading" class="loading-overlay">
+        <div class="spinner"></div>
+        <div>Loading Certificate...</div>
+    </div>
+
+    <div class="viewer-container">
+        <aside class="viewer-sidebar">
+            <div class="viewer-header">
+                <a href="javascript:window.close()" class="back-btn"><i class="fa-solid fa-arrow-left"></i> Close Viewer</a>
+                <h1 id="file-name" class="cert-title">Loading...</h1>
+                <div id="origin-badge" class="cert-origin-badge">ORIGIN</div>
+            </div>
+
+            <div class="metadata-group">
+                <div class="metadata-label">Certificate Origin</div>
+                <div id="cert-origin" class="metadata-value">—</div>
+            </div>
+
+            <div class="metadata-group">
+                <div class="metadata-label">Uploaded / Created Date</div>
+                <div id="cert-date" class="metadata-value">—</div>
+            </div>
+
+            <div id="grn-info" class="metadata-group" style="display:none;">
+                <div class="metadata-label">GRN / PO Info</div>
+                <div id="cert-grn" class="metadata-value">—</div>
+            </div>
+
+            <div id="so-info" class="metadata-group" style="display:none;">
+                <div class="metadata-label">SO / Job Info</div>
+                <div id="cert-so" class="metadata-value">—</div>
+            </div>
+
+            <div class="metadata-group">
+                <div class="metadata-label">Notes</div>
+                <div id="cert-notes" class="notes-box">No notes available.</div>
+            </div>
+        </aside>
+
+        <main class="viewer-main">
+            <div class="toolbar">
+                <div class="toolbar-info">
+                    <span id="zoom-level">100%</span>
+                </div>
+                <div class="toolbar-actions">
+                    <button class="toolbar-btn" onclick="zoomIn()"><i class="fa-solid fa-plus"></i></button>
+                    <button class="toolbar-btn" onclick="zoomOut()"><i class="fa-solid fa-minus"></i></button>
+                    <button class="toolbar-btn primary" id="download-btn"><i class="fa-solid fa-download"></i> Download</button>
+                </div>
+            </div>
+            <div class="preview-container" id="preview-container">
+                <!-- Preview content injected here -->
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const path = urlParams.get('path');
+        const id = urlParams.get('id');
+        const origin = urlParams.get('origin') || 'Master';
+        let currentNotes = urlParams.get('notes') || '';
+        const originLabel = urlParams.get('label') || '';
+        const certDate = urlParams.get('date') || '';
+        const masterIndex = urlParams.get('mindex');
+
+        let zoom = 1;
+
+        async function init() {
+            if (!path) {
+                alert('No certificate path provided!');
+                window.close();
+                return;
+            }
+
+            // Update Metadata
+            document.getElementById('file-name').textContent = path.split('/').pop();
+            document.getElementById('cert-origin').textContent = originLabel || origin;
+            document.getElementById('cert-date').textContent = certDate ? new Date(certDate).toLocaleDateString() : 'N/A';
+            
+            updateNotesDisplay();
+
+            // Populate specific info
+            const originNo = urlParams.get('origin_no');
+            const po = urlParams.get('po');
+
+            if (originNo || po) {
+                if (origin === 'GRN') {
+                    document.getElementById('grn-info').style.display = 'block';
+                    document.getElementById('cert-grn').textContent = `${originNo}${po ? ' / PO: ' + po : ''}`;
+                } else if (origin === 'SO') {
+                    document.getElementById('so-info').style.display = 'block';
+                    document.getElementById('cert-so').textContent = originNo;
+                }
+            }
+
+            const badge = document.getElementById('origin-badge');
+            badge.textContent = origin;
+            badge.className = `cert-origin-badge badge-${origin.toLowerCase()}`;
+
+            // Add Edit Button if applicable
+            if (origin === 'ITEM' || origin === 'Master') {
+                const notesContainer = document.querySelector('.metadata-group:last-child');
+                const editBtn = document.createElement('button');
+                editBtn.className = 'toolbar-btn';
+                editBtn.style.marginTop = '12px';
+                editBtn.style.width = '100%';
+                editBtn.innerHTML = '<i class="fa-solid fa-pen"></i> Edit Notes';
+                editBtn.onclick = editNotes;
+                notesContainer.appendChild(editBtn);
+            }
+
+            // Setup download button
+            const downloadUrl = `/api/items/${id}/certifications/raw?path=${encodeURIComponent(path)}`;
+            document.getElementById('download-btn').onclick = () => window.open(downloadUrl, '_blank');
+
+            // Render Preview
+            const previewContainer = document.getElementById('preview-container');
+            const isPdf = path.toLowerCase().endsWith('.pdf');
+
+            if (isPdf) {
+                const iframe = document.createElement('iframe');
+                iframe.id = 'pdf-viewer';
+                iframe.src = `/api/items/${id}/certifications/raw?path=${encodeURIComponent(path)}#toolbar=0&navpanes=0&scrollbar=0`;
+                previewContainer.appendChild(iframe);
+                document.getElementById('loading').style.display = 'none';
+            } else {
+                const img = document.createElement('img');
+                img.className = 'preview-img';
+                img.src = `/api/items/${id}/certifications/raw?path=${encodeURIComponent(path)}`;
+                img.onload = () => document.getElementById('loading').style.display = 'none';
+                previewContainer.appendChild(img);
+            }
+        }
+
+        function updateNotesDisplay() {
+            const notesPlaceholder = (origin === 'ITEM' || origin === 'Master') ? 'Add notes here...' : 'No notes available.';
+            document.getElementById('cert-notes').textContent = currentNotes || notesPlaceholder;
+        }
+
+        async function editNotes() {
+            if (!id || masterIndex === null || masterIndex === undefined) {
+                Swal.fire('Error', 'Missing required indices for editing.', 'error');
+                return;
+            }
+
+            const { value: newNotes } = await Swal.fire({
+                title: 'Edit Certification Notes',
+                input: 'textarea',
+                inputLabel: 'Notes',
+                inputValue: currentNotes === 'Add notes here...' ? '' : currentNotes,
+                inputPlaceholder: 'Enter notes about this certification...',
+                showCancelButton: true,
+                confirmButtonColor: '#D71123',
+                cancelButtonColor: '#6B7280'
+            });
+
+            if (newNotes !== undefined) {
+                try {
+                    const res = await fetch(`/api/items/${id}/certifications/${masterIndex}/notes`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ notes: newNotes }),
+                        credentials: 'include'
+                    });
+
+                    const data = await res.json();
+                    if (data.ok) {
+                        currentNotes = newNotes;
+                        updateNotesDisplay();
+                        Swal.fire({ icon: 'success', title: 'Notes updated', toast: true, position: 'top-end', showConfirmButton: false, timer: 2000 });
+                        
+                        // Notify opener to refresh if possible
+                        if (window.opener && !window.opener.closed) {
+                            window.opener.postMessage({ type: 'CERT_NOTE_UPDATED', id, mindex: masterIndex, notes: newNotes }, '*');
+                        }
+                    } else {
+                        throw new Error(data.message || 'Failed to update note');
+                    }
+                } catch (err) {
+                    console.error('Error updating note:', err);
+                    Swal.fire('Error', err.message, 'error');
+                }
+            }
+        }
+
+        function zoomIn() {
+            zoom = Math.min(zoom + 0.2, 3);
+            updateZoom();
+        }
+
+        function zoomOut() {
+            zoom = Math.max(zoom - 0.2, 0.2);
+            updateZoom();
+        }
+
+        function updateZoom() {
+            const img = document.querySelector('.preview-img');
+            if (img) img.style.transform = `scale(${zoom})`;
+            document.getElementById('zoom-level').textContent = `${Math.round(zoom * 100)}%`;
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>

@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Machinist Dashboard | Job Tracking</title>
+  <link rel="icon" type="image/png" href="/assets/ampracore icon.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/tailwind.css" />
+  <style>
+    body {
+      font-family: Poppins, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      background: #f5f6f8;
+    }
+
+    .sidebar {
+      width: 260px;
+      background: #1e293b;
+      color: white;
+      height: 100vh;
+      position: fixed;
+      top: 0;
+      left: 0;
+      overflow-y: auto;
+      z-index: 40;
+    }
+
+    .sidebar-top {
+      flex: 1;
+      overflow-y: auto;
+      min-height: 0;
+    }
+
+    .sidebar-bottom {
+      margin-top: auto;
+      padding-bottom: 16px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-section-divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.1);
+      margin: 16px 0;
+    }
+
+    .main-content {
+      margin-left: 260px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .status-btn {
+      padding: 10px 16px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      text-align: left;
+      width: 100%;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .status-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .status-btn.active {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+    }
+
+    .job-card {
+      background: white;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      margin-bottom: 16px;
+      transition: box-shadow 0.2s;
+      border-left: 4px solid #e2e8f0;
+    }
+
+    .job-card:hover {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      border-left-color: #3b82f6;
+    }
+
+    .job-card .card-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px 24px;
+      margin-top: 12px;
+    }
+
+    .job-card .card-field {
+      font-size: 13px;
+    }
+
+    .job-card .card-field-label {
+      color: #64748b;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 2px;
+    }
+
+    .job-card .card-field-value {
+      color: #0f172a;
+      font-weight: 500;
+    }
+
+    .job-card .queue-badge {
+      background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+      color: #1d4ed8;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .job-card.job-card-locked {
+      opacity: 0.7;
+      background: #f8fafc;
+    }
+
+    .job-card.job-card-locked:hover {
+      opacity: 0.8;
+    }
+
+    .job-card .status-available {
+      background: #dcfce7;
+      color: #166534;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .job-card .status-locked {
+      background: #f1f5f9;
+      color: #64748b;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid #e2e8f0;
+    }
+
+    .job-card .locked-reason {
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 8px;
+      padding: 8px;
+      background: #f1f5f9;
+      border-radius: 6px;
+      border-left: 3px solid #94a3b8;
+    }
+
+    .badge-late {
+      background: #fef2f2;
+      color: #dc2626;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+    }
+
+    .badge-ready {
+      background: #eff6ff;
+      color: #2563eb;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+    }
+
+    .chat-btn-placeholder {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+
+    .status-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 50%;
+      margin-right: 8px;
+    }
+
+    /* Machine Chat Unread Badge */
+    .chat-unread-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      border-radius: 9px;
+      background: #ef4444;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      margin-left: auto;
+      padding: 0 4px;
+      box-shadow: 0 2px 4px rgba(239, 68, 68, 0.3);
+    }
+
+    .chat-unread-badge.hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+
+<body class="flex">
+  <!-- Sidebar -->
+  <aside class="sidebar flex flex-col p-4">
+    <div class="sidebar-top flex flex-col">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-12 h-12 rounded-full bg-gray-600 flex items-center justify-center text-lg font-bold"
+          id="profileInitial">?</div>
+        <div>
+          <div class="font-semibold" id="profileName">Loading...</div>
+          <div class="text-sm text-gray-400" id="profileTimers">No active timers</div>
+        </div>
+      </div>
+      <div>
+        <div class="text-xs uppercase tracking-wider text-gray-400 mb-2">Job Status</div>
+        <button class="status-btn" data-status="ready"><span class="status-count" id="count-ready">0</span>Ready</button>
+        <button class="status-btn" data-status="running"><span class="status-count"
+            id="count-running">0</span>Running</button>
+        <button class="status-btn" data-status="pending"><span class="status-count"
+            id="count-pending">0</span>Pending</button>
+        <button class="status-btn" data-status="complete"><span class="status-count"
+            id="count-complete">0</span>Complete</button>
+      </div>
+      <div class="sidebar-section-divider"></div>
+      <button type="button" class="status-btn" id="nav-calendar" onclick="openMachinistCalendar()">
+        <span style="margin-right: 8px;">📅</span> My Calendar
+      </button>
+    </div>
+    <div class="sidebar-bottom">
+      <div class="text-xs uppercase tracking-wider text-gray-400 mb-2">My Profile</div>
+      <button class="status-btn" id="workingHoursBtn">
+        <span style="margin-right: 6px;">⏱️</span> Working Hours
+      </button>
+      <button class="status-btn mt-2" id="addMachineBtn" style="background: rgba(59,130,246,0.2); color: #93c5fd;">
+        <span style="margin-right: 6px;">+</span> Add a new machine
+      </button>
+      <a href="/dashboard/index.html?view=machine-chat" class="status-btn mt-2" id="chatBtn" title="Open Machine Chat"
+        style="display: flex; align-items: center; text-decoration: none;">
+        Chat
+        <span id="machinistChatUnreadBadge" class="chat-unread-badge hidden">0</span>
+      </a>
+      <a href="/dashboard/index.html" class="block status-btn text-center mt-2">KEEP EXPLORING</a>
+      <button type="button" id="signOutBtn"
+        class="text-sm text-gray-400 hover:text-white bg-transparent border-none cursor-pointer p-0 mt-4">Sign Out</button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main-content flex flex-col min-h-screen">
+    <header class="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-4 flex-1">
+        <input type="text" id="searchInput" placeholder="Search"
+          class="flex-1 max-w-md h-10 rounded-lg border border-gray-200 px-4 text-sm outline-none focus:ring-2 focus:ring-[#9F111E] focus:border-transparent" />
+        <select id="machineFilter"
+          class="h-10 rounded-lg border border-gray-200 px-4 text-sm outline-none focus:ring-2 focus:ring-[#9F111E]">
+          <option value="">All machines</option>
+        </select>
+      </div>
+      <div class="relative inline-flex" id="notifBellWrap">
+        <button type="button" id="notifBell"
+          class="relative flex items-center justify-center w-10 h-10 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 transition-colors"
+          aria-label="Job notifications">
+          <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+          </svg>
+        </button>
+        <span
+          class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#9F111E] text-white text-[11px] font-semibold flex items-center justify-center hidden"
+          id="notifBadge">0</span>
+        <div id="notifDropdown"
+          class="hidden absolute right-0 top-full mt-2 w-80 bg-white rounded-lg shadow-lg border border-gray-200 z-50 flex flex-col"
+          style="max-height: min(400px, 80vh);">
+          <div
+            class="flex items-center justify-between px-4 py-2.5 border-b border-gray-100 font-semibold text-sm text-gray-800 flex-shrink-0">
+            <span>Job Notifications</span>
+            <button type="button" id="notifMarkAllBtn" class="text-xs text-[#9F111E] hover:underline">Mark all
+              read</button>
+          </div>
+          <div id="notifList" class="overflow-y-auto overscroll-contain flex-1 min-h-0" style="max-height: 340px;">
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div id="toast"
+      class="hidden fixed top-6 right-6 px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium z-50"></div>
+
+    <!-- Add Machine Modal -->
+    <div id="addMachineModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Add a new machine</h3>
+        <p class="text-sm text-gray-600 mb-4">Select a machine to become the owner. Jobs for that machine will appear
+          here.</p>
+        <select id="addMachineSelect"
+          class="w-full h-10 rounded-lg border border-gray-200 px-4 text-sm outline-none focus:ring-2 focus:ring-[#9F111E] mb-4">
+          <option value="">Choose a machine...</option>
+        </select>
+        <div class="flex gap-3 justify-end">
+          <button type="button" id="addMachineCancel"
+            class="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50">Cancel</button>
+          <button type="button" id="addMachineConfirm"
+            class="px-4 py-2 rounded-lg bg-[#9F111E] text-white hover:bg-[#8a0e1a]">Add machine</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex-1 p-6 overflow-auto">
+      <div id="jobsContainer">
+        <p class="text-gray-500">Loading jobs...</p>
+      </div>
+
+      <div id="workingHoursContainer" class="hidden">
+        <h2 class="text-2xl font-bold text-gray-900 mb-6">My Working Hours</h2>
+
+        <div
+          class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-8 text-center flex flex-col items-center justify-center">
+          <div class="text-gray-500 text-sm font-medium uppercase tracking-wider mb-2">Current Shift Timer</div>
+          <div id="activeTimerDisplay"
+            class="text-5xl font-bold tracking-tight text-[#9F111E] tabular-nums font-[monospace]">--:--:--</div>
+          <div id="activeShiftLimits" class="text-sm text-gray-400 mt-2">Not currently clocked in</div>
+          <button type="button" id="btnMachineCheck"
+            class="mt-5 px-5 py-2.5 rounded-full bg-slate-800 text-white text-sm font-semibold hover:bg-slate-900">
+            Machine Check
+          </button>
+          <p class="text-xs text-gray-400 mt-2 max-w-sm">Records a timestamp only. It does not clock you in or out, and you can record more than one check a day.</p>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+          <div class="flex items-center gap-1 border-b border-gray-100 p-2" id="historyTabs">
+            <button type="button" class="px-4 py-2 text-sm font-medium rounded-lg bg-gray-100 text-gray-900"
+              data-tab="daily">Daily</button>
+            <button type="button" class="px-4 py-2 text-sm font-medium rounded-lg text-gray-600 hover:bg-gray-50"
+              data-tab="weekly">Weekly</button>
+            <button type="button" class="px-4 py-2 text-sm font-medium rounded-lg text-gray-600 hover:bg-gray-50"
+              data-tab="monthly">Monthly</button>
+            <button type="button" class="px-4 py-2 text-sm font-medium rounded-lg text-gray-600 hover:bg-gray-50"
+              data-tab="yearly">Yearly</button>
+          </div>
+          <div class="p-0 overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead>
+                <tr class="border-b border-gray-100 text-gray-500 bg-gray-50/50">
+                  <th class="py-3 px-6 font-medium">Period</th>
+                  <th class="py-3 px-6 font-medium text-right">Total Time</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody">
+                <tr>
+                  <td colspan="2" class="py-12 text-center text-gray-400">Loading records...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const searchInput = document.getElementById("searchInput");
+    const machineFilter = document.getElementById("machineFilter");
+    const jobsContainer = document.getElementById("jobsContainer");
+    const workingHoursContainer = document.getElementById("workingHoursContainer");
+    const workingHoursBtn = document.getElementById("workingHoursBtn");
+
+    // Working hours elements
+    const activeTimerDisplay = document.getElementById("activeTimerDisplay");
+    const activeShiftLimits = document.getElementById("activeShiftLimits");
+    const btnMachineCheck = document.getElementById("btnMachineCheck");
+    const historyTabs = document.getElementById("historyTabs");
+    const historyTableBody = document.getElementById("historyTableBody");
+
+    const profileName = document.getElementById("profileName");
+    const profileInitial = document.getElementById("profileInitial");
+    const chatBtn = document.getElementById("chatBtn");
+    const toast = document.getElementById("toast");
+
+    let currentStatus = "ready";
+    let assignments = [];
+    let machines = [];
+    let user = null;
+
+    // Working hours state
+    let clockRecords = [];
+    let activeTimerInterval = null;
+    let currentActiveMinutes = 0;
+    let showingWorkingHours = false;
+    let currentHistoryTab = "daily";
+
+    function openMachinistCalendar() {
+      window.location.href = "/dashboard/machinist-portal/calendar.html";
+    }
+
+    function showToast(msg, type = "error") {
+      toast.textContent = msg;
+      toast.className = "fixed top-6 right-6 px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium z-50 " +
+        (type === "success" ? "bg-green-600" : "bg-[#9F111E]");
+      toast.classList.remove("hidden");
+      setTimeout(() => toast.classList.add("hidden"), 3000);
+    }
+
+    if (chatBtn && !chatBtn.href) chatBtn.addEventListener("click", () => showToast("Chat coming soon", "success"));
+
+    const addMachineModal = document.getElementById("addMachineModal");
+    const addMachineBtn = document.getElementById("addMachineBtn");
+    const addMachineSelect = document.getElementById("addMachineSelect");
+    const addMachineCancel = document.getElementById("addMachineCancel");
+    const addMachineConfirm = document.getElementById("addMachineConfirm");
+
+    addMachineBtn?.addEventListener("click", async () => {
+      try {
+        const res = await fetch("/api/machinist-portal/machines/available", { credentials: "include" });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          showToast(data?.message || "Failed to load machines");
+          return;
+        }
+        const avail = data.machines || [];
+        addMachineSelect.innerHTML = "<option value=\"\">Choose a machine...</option>";
+        avail.forEach((m) => {
+          const opt = document.createElement("option");
+          opt.value = m.id;
+          opt.textContent = m.machineType ? `${m.name} (${m.machineType})` : m.name;
+          addMachineSelect.appendChild(opt);
+        });
+        if (avail.length === 0) {
+          addMachineSelect.innerHTML = "<option value=\"\">No machines available to add</option>";
+          addMachineSelect.disabled = true;
+        } else {
+          addMachineSelect.disabled = false;
+        }
+        addMachineModal?.classList.remove("hidden");
+      } catch (e) {
+        showToast("Failed to load machines");
+      }
+    });
+
+    addMachineCancel?.addEventListener("click", () => addMachineModal?.classList.add("hidden"));
+
+    addMachineConfirm?.addEventListener("click", async () => {
+      const mid = addMachineSelect?.value;
+      if (!mid) {
+        showToast("Please select a machine");
+        return;
+      }
+      addMachineConfirm.disabled = true;
+      try {
+        const res = await fetch("/api/machinist-portal/machines", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ machineId: Number(mid) }),
+          credentials: "include",
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          addMachineModal?.classList.add("hidden");
+          showToast(data.pending ? (data.message || "Request sent to your line manager") : (data.message || "Machine added successfully"), "success");
+          await loadJobs();
+        } else {
+          showToast(data?.message || "Failed to add machine");
+        }
+      } catch (e) {
+        showToast("Failed to add machine");
+      } finally {
+        addMachineConfirm.disabled = false;
+      }
+    });
+
+    document.getElementById("signOutBtn")?.addEventListener("click", async (e) => {
+      e.preventDefault();
+      const sure = confirm("Are you sure you want to sign out?");
+      if (!sure) return;
+      await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+      window.location.href = "/dashboard/machinist-portal/index.html";
+    });
+
+    // Notification bell
+    (function initNotifications() {
+      const bell = document.getElementById("notifBell");
+      const badge = document.getElementById("notifBadge");
+      const dropdown = document.getElementById("notifDropdown");
+      const listEl = document.getElementById("notifList");
+      const markAllBtn = document.getElementById("notifMarkAllBtn");
+      if (!bell || !badge || !dropdown || !listEl) return;
+
+      let notifications = [];
+
+      async function fetchNotifs() {
+        try {
+          const res = await fetch("/api/notifications?jobOnly=1", { credentials: "include" });
+          if (!res.ok) return null;
+          const data = await res.json();
+          return data.ok ? data : null;
+        } catch { return null; }
+      }
+
+      async function markRead(ids, all = false) {
+        try {
+          await fetch("/api/notifications/mark-read", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify(all ? { all: true } : { ids }),
+          });
+        } catch { /* ignore */ }
+      }
+
+      function render() {
+        const unread = notifications.filter((n) => !n.isRead).length;
+        if (unread > 0) {
+          badge.textContent = unread > 99 ? "99+" : String(unread);
+          badge.classList.remove("hidden");
+        } else {
+          badge.classList.add("hidden");
+        }
+        if (notifications.length === 0) {
+          listEl.innerHTML = '<div class="p-6 text-center text-gray-500 text-sm">No job notifications</div>';
+        } else {
+          listEl.innerHTML = notifications.map((n) => {
+            const time = n.createdAt ? new Date(n.createdAt).toLocaleString() : "";
+            const unreadCls = n.isRead ? "" : "bg-blue-50/50";
+            const msg = (n.message || "").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+            return `<div class="notif-item px-4 py-2.5 border-b border-gray-100 cursor-pointer hover:bg-gray-50 ${unreadCls}" data-id="${n.id}">
+              <div class="text-sm text-gray-800 leading-snug">${msg}</div>
+              <div class="text-xs text-gray-500 mt-1">${time}</div>
+            </div>`;
+          }).join("");
+          listEl.querySelectorAll(".notif-item").forEach((el) => {
+            el.addEventListener("click", async () => {
+              const id = Number(el.getAttribute("data-id"));
+              const n = notifications.find((x) => x.id === id);
+              if (n) { n.isRead = true; await markRead([id]); render(); }
+            });
+          });
+        }
+      }
+
+      const shownPopupIds = new Set(JSON.parse(sessionStorage.getItem("machinist_notif_popup_shown") || "[]"));
+
+      /** After OK on "All Operations Complete", ask if any tools/other were destroyed; only deduct those marked Destroyed. */
+      async function showToolDestroyedPromptForJob(jobId) {
+        if (!jobId || typeof Swal === "undefined") return;
+        try {
+          const res = await fetch(`/api/jobs/${jobId}`, { credentials: "include" });
+          const data = await res.json();
+          if (!res.ok || !data) return;
+          const breakdown = data.component_breakdown || [];
+          const cat = (c) => (c.itemCategory || c.item_category || "").trim();
+          const toolsAndOther = breakdown.filter((c) => cat(c) !== "Raw Material");
+          if (toolsAndOther.length === 0) return;
+
+          const yesNo = await Swal.fire({
+            title: "Record tool condition",
+            html: "<p>Mark which tools or other items were destroyed (deducted) or still usable (returned to inventory).</p>",
+            icon: "question",
+            showCancelButton: true,
+            confirmButtonText: "Record condition",
+            cancelButtonText: "Skip",
+            confirmButtonColor: "#10B981",
+            cancelButtonColor: "#6b7280",
+          });
+          if (!yesNo.isConfirmed) return;
+
+          const conditions = toolsAndOther.map((c) => ({ ...c, condition: "usable" }));
+          const rows = conditions
+            .map(
+              (c) => `
+            <div style="display: flex; align-items: center; gap: 16px; padding: 10px 0; border-bottom: 1px solid #e5e7eb;">
+              <div style="flex: 1;"><strong>${(c.componentItemName || "Item").replace(/</g, "&lt;")}</strong>
+                <span style="color: #6b7280; font-size: 12px; margin-left: 8px;">${c.requiredQuantity || 1} ${c.unitOfMeasure || "pcs"}</span>
+              </div>
+              <div style="display: flex; gap: 12px;">
+                <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                  <input type="radio" name="tc-${c.componentItemId}" value="usable" checked><span style="color: #059669;">✔ Still usable</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                  <input type="radio" name="tc-${c.componentItemId}" value="damaged"><span style="color: #dc2626;">❌ Destroyed</span>
+                </label>
+              </div>
+            </div>`
+            )
+            .join("");
+
+          const result = await Swal.fire({
+            title: "Mark destroyed items",
+            html: `<p style="margin-bottom: 16px;">Select which items were destroyed (they will be deducted from inventory).</p><div style="text-align: left; max-height: 300px; overflow-y: auto;">${rows}</div>`,
+            showCancelButton: true,
+            confirmButtonText: "Confirm & deduct",
+            cancelButtonText: "Cancel",
+            confirmButtonColor: "#10B981",
+            cancelButtonColor: "#6b7280",
+            preConfirm: () => {
+              const out = [];
+              for (const c of conditions) {
+                const radio = document.querySelector(`input[name="tc-${c.componentItemId}"]:checked`);
+                const cond = radio ? radio.value : "usable";
+                out.push({ componentItemId: c.componentItemId, requiredQuantity: c.requiredQuantity || 1, condition: cond });
+              }
+              return out;
+            },
+          });
+          if (!result.isConfirmed || !result.value) return;
+          const toolConditions = result.value;
+          const tcRes = await fetch(`/api/jobs/${jobId}/tool-condition`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ toolConditions }),
+            credentials: "include",
+          });
+          const tcData = await tcRes.json();
+          if (!tcRes.ok || !tcData.ok) {
+            Swal.fire("Error", tcData.message || "Failed to update inventory", "error");
+            return;
+          }
+          const damagedItems = tcData.damagedItems || [];
+          const returnedItems = tcData.returnedItems || [];
+          const parts = [];
+          if (returnedItems.length > 0) {
+            parts.push(`Returned to inventory: ${returnedItems.map((r) => r.componentItemName).join(", ")}`);
+          }
+          if (damagedItems.length > 0) {
+            parts.push(`Deducted (destroyed): ${damagedItems.map((d) => d.componentItemName).join(", ")}`);
+          }
+          const msg = parts.length > 0 ? parts.join(". ") : "Tool condition recorded.";
+          await Swal.fire("Done", msg, "success");
+        } catch (err) {
+          console.error("Tool destroyed prompt error:", err);
+        }
+      }
+
+      async function refresh() {
+        const data = await fetchNotifs();
+        if (data) {
+          notifications = data.notifications || [];
+          render();
+          // Job-complete ship prompts are for admin — machinists only need status updates in the list.
+          notifications.forEach((n) => {
+            if (n.meta?.show_popup && n.meta?.action === "all_operations_complete" && !shownPopupIds.has(n.id)) {
+              shownPopupIds.add(n.id);
+              sessionStorage.setItem("machinist_notif_popup_shown", JSON.stringify([...shownPopupIds]));
+            }
+          });
+        }
+      }
+
+      bell.addEventListener("click", (e) => {
+        e.stopPropagation();
+        dropdown.classList.toggle("hidden");
+        if (!dropdown.classList.contains("hidden") && notifications.length === 0) refresh();
+      });
+
+      document.addEventListener("click", (e) => {
+        const wrap = document.getElementById("notifBellWrap");
+        if (wrap && !wrap.contains(e.target)) dropdown.classList.add("hidden");
+      });
+
+      markAllBtn?.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        notifications.forEach((n) => (n.isRead = true));
+        render();
+        await markRead([], true);
+      });
+
+      refresh();
+      setInterval(refresh, 30000);
+    })();
+
+    async function loadUser() {
+      const res = await fetch("/api/auth/me", { credentials: "include" });
+      if (!res.ok) {
+        window.location.href = "/dashboard/machinist-portal/index.html";
+        return;
+      }
+      const data = await res.json();
+      if (!data.ok || !data.user) {
+        window.location.href = "/dashboard/machinist-portal/index.html";
+        return;
+      }
+      const isMachinist = data.user.role === "machinist";
+      const isDualRole = (data.user.role === "admin" || data.user.role === "director") && !!data.user.alsoMachinistApproved;
+      if (!isMachinist && !isDualRole) {
+        window.location.href = "/dashboard/index.html";
+        return;
+      }
+      user = data.user;
+      user.isDualRoleMachinist = isDualRole;
+      profileName.textContent = user.fullName || "Machinist";
+      profileInitial.textContent = (user.fullName || "M")[0].toUpperCase();
+      if (isDualRole) {
+        const workingHoursBtn = document.getElementById("workingHoursBtn");
+        if (workingHoursBtn) workingHoursBtn.style.display = "none";
+      }
+    }
+
+    async function loadJobs() {
+      const params = new URLSearchParams();
+      if (currentStatus) params.set("status", currentStatus);
+      if (searchInput.value.trim()) params.set("search", searchInput.value.trim());
+      if (machineFilter.value) params.set("machineId", machineFilter.value);
+
+      try {
+        const res = await fetch("/api/machinist-portal/jobs?" + params, { credentials: "include" });
+        if (res.status === 401) { window.location.href = "/login/index.html"; return; }
+        const data = await res.json();
+        if (!res.ok) {
+          jobsContainer.innerHTML = "<p class=\"text-red-600\">Failed to load jobs. " + (data?.message || res.statusText || "") + "</p>";
+          return;
+        }
+        if (!data.ok) {
+          jobsContainer.innerHTML = "<p class=\"text-red-600\">" + (data.message || "Error") + "</p>";
+          return;
+        }
+        assignments = data.assignments || [];
+        machines = data.machines || [];
+        const statusCounts = data.statusCounts || { ready: 0, running: 0, pending: 0, complete: 0 };
+        ["ready", "running", "pending", "complete"].forEach((s) => {
+          const el = document.getElementById("count-" + s);
+          if (el) el.textContent = String(statusCounts[s] ?? 0);
+        });
+
+        machineFilter.innerHTML = "<option value=\"\">All machines</option>";
+        machines.forEach((m) => {
+          const opt = document.createElement("option");
+          opt.value = m.id;
+          opt.textContent = m.machineType ? `${m.name} (${m.machineType})` : m.name;
+          machineFilter.appendChild(opt);
+        });
+
+        renderJobs();
+      } catch (e) {
+        console.error("[MachinistPortal] loadJobs error", e);
+        jobsContainer.innerHTML = "<p class=\"text-red-600\">Failed to load jobs.</p>";
+      }
+    }
+
+    function formatTime(minutes) {
+      if (!minutes) return "—";
+      const h = Math.floor(minutes / 60);
+      const m = minutes % 60;
+      return h > 0 ? `${h}:${String(m).padStart(2, "0")}` : `${m} min`;
+    }
+
+    function getDateForAssignment(assignment) {
+      const dStr = assignment?.scheduled_start_time || assignment?.earliest_start_date || assignment?.latest_completion_date || assignment?.production_due_date;
+      const d = dStr ? new Date(dStr) : new Date();
+      if (isNaN(d.getTime())) return new Date();
+      d.setHours(0, 0, 0, 0);
+      return d;
+    }
+
+    function getDateLabel(assignment) {
+      const d = getDateForAssignment(assignment);
+      return d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    }
+
+    function formatPendingTime(createdAt) {
+      if (!createdAt) return null;
+      const then = new Date(createdAt);
+      const now = new Date();
+      const hrs = (now - then) / (1000 * 60 * 60);
+      if (hrs < 1) return (hrs * 60).toFixed(1) + " min";
+      return hrs.toFixed(2) + " hrs";
+    }
+
+    function formatDate(d) {
+      if (!d) return "—";
+      return new Date(d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    }
+
+    function renderJobs() {
+      const statusMap = {
+        setup_ready: "ready",
+        running: "running",
+        paused: "running",  // Paused jobs show under Running tab (same as backend)
+        pending: "pending",
+        scheduled: "pending",
+        setup_pending: "pending",
+        completed: "complete",
+      };
+
+      const filtered = assignments.filter((a) => {
+        const s = statusMap[a.scheduling_status] || statusMap[a.schedulingStatus] || a.scheduling_status || a.schedulingStatus;
+        return s === currentStatus;
+      });
+
+      const byDate = {};
+      filtered.forEach((a) => {
+        const label = getDateLabel(a);
+        const sortTime = getDateForAssignment(a).getTime();
+        if (!byDate[label]) byDate[label] = { sortTime, items: [] };
+        byDate[label].items.push(a);
+      });
+
+      const sortedDateKeys = Object.keys(byDate).sort((a, b) => byDate[a].sortTime - byDate[b].sortTime);
+
+      if (filtered.length === 0) {
+        jobsContainer.innerHTML = "<p class=\"text-gray-500\">No jobs in this category.</p>";
+        return;
+      }
+
+      const isPending = currentStatus === "pending";
+      let html = "";
+      for (const dateLabel of sortedDateKeys) {
+        const items = byDate[dateLabel].items;
+        html += `<h2 class="text-lg font-semibold text-gray-800 mb-4 mt-6 first:mt-0">${dateLabel}</h2>`;
+        items.forEach((a) => {
+          const setupStr = formatTime(a.setup_time_minutes);
+          const runtimeStr = formatTime(a.estimated_runtime_minutes);
+          const totalMins = (a.setup_time_minutes || 0) + (a.estimated_runtime_minutes || 0);
+          const timeStr = formatTime(totalMins);
+          const isLate = a.production_due_date && new Date(a.production_due_date) < new Date();
+          const makeItem = a.item?.item_title || "—";
+          const itemDesc = a.item?.item_subtitle || "—";
+          const client = a.sales_order?.customer_name || "—";
+          const qty = a.assigned_quantity ?? a.job?.ordered_qty ?? "—";
+          const machineName = a.machine_name || a.machine_code || "—";
+          const machineType = a.machine_type || "—";
+          const operationName = a.operation_name || "—";
+          const isLocked = !!a.is_locked;
+          const lockedReason = a.locked_reason || "";
+          const statusBadge = a.scheduling_status === "setup_ready" ? "Ready" : a.scheduling_status;
+          const imgUrl = a.routing_image_url || (a.item?.item_image) || null;
+          const pendingHrs = isPending ? formatPendingTime(a.created_at) : null;
+          const earliestStart = a.earliest_start_date ? formatDate(a.earliest_start_date) : "—";
+          const latestComplete = a.latest_completion_date ? formatDate(a.latest_completion_date) : "—";
+          const actualStart = a.actual_start_time ? new Date(a.actual_start_time).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" }) : null;
+          const actualComplete = a.actual_end_time ? new Date(a.actual_end_time).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" }) : null;
+
+          const seqStatusBadge = isPending && isLocked
+            ? `<span class="status-locked">Locked</span>`
+            : isPending
+              ? `<span class="status-available">Available</span>`
+              : "";
+
+          html += `
+            <div class="job-card cursor-pointer flex gap-5 ${isLocked ? "job-card-locked" : ""}" data-id="${a.id}" data-locked="${isLocked ? "1" : "0"}">
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-3 flex-wrap">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-bold text-gray-900 text-lg">#${a.job_id}</span>
+                    ${isLate ? '<span class="badge-late">Late</span>' : ""}
+                    ${seqStatusBadge}
+                    <span class="text-gray-600">${client}</span>
+                  </div>
+                  ${isPending && pendingHrs && !isLocked ? `<span class="queue-badge" title="Time waiting in the pending queue">In queue: ${pendingHrs}</span>` : ""}
+                </div>
+                ${isLocked && lockedReason ? `<div class="locked-reason">${lockedReason}</div>` : ""}
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-1 mt-4 text-sm">
+                  <div class="card-field">
+                    <div class="card-field-label">Make Item</div>
+                    <div class="card-field-value">${makeItem}</div>
+                  </div>
+                  <div class="card-field">
+                    <div class="card-field-label">Item Description</div>
+                    <div class="card-field-value">${itemDesc}</div>
+                  </div>
+                  <div class="card-field">
+                    <div class="card-field-label">Operation</div>
+                    <div class="card-field-value">${operationName}</div>
+                  </div>
+                  <div class="card-field">
+                    <div class="card-field-label">Machine</div>
+                    <div class="card-field-value">${machineName}${machineType !== "—" ? ` (${machineType})` : ""}</div>
+                  </div>
+                  <div class="card-field">
+                    <div class="card-field-label">Setup Time</div>
+                    <div class="card-field-value">${setupStr}</div>
+                  </div>
+                  <div class="card-field">
+                    <div class="card-field-label">Runtime</div>
+                    <div class="card-field-value">${runtimeStr}</div>
+                  </div>
+                  <div class="card-field">
+                    <div class="card-field-label">Earliest Start (Planned)</div>
+                    <div class="card-field-value">${earliestStart}</div>
+                  </div>
+                  <div class="card-field">
+                    <div class="card-field-label">Latest Completion (Planned)</div>
+                    <div class="card-field-value">${latestComplete}</div>
+                  </div>
+                  ${actualStart ? `<div class="card-field"><div class="card-field-label">Actual Start</div><div class="card-field-value" style="color:#166534">${actualStart}</div></div>` : ""}
+                  ${actualComplete ? `<div class="card-field"><div class="card-field-label">Actual Completion</div><div class="card-field-value" style="color:#166534">${actualComplete}</div></div>` : ""}
+                </div>
+                ${!isPending ? `<div class="mt-3"><span class="badge-ready">${statusBadge} · ${qty} units · ${timeStr} total</span></div>` : `<div class="mt-3 text-sm text-gray-500">${qty} units · ${timeStr} total</div>`}
+              </div>
+              ${imgUrl ? `<img src="${imgUrl}" alt="" class="w-24 h-24 object-contain rounded-lg bg-gray-100 flex-shrink-0" />` : ""}
+            </div>
+          `;
+        });
+      }
+      jobsContainer.innerHTML = html;
+
+      jobsContainer.querySelectorAll(".job-card").forEach((el) => {
+        el.addEventListener("click", () => {
+          window.open(`/dashboard/machinist-job.html?assignmentId=${el.dataset.id}`, "_blank", "noopener,noreferrer");
+        });
+      });
+    }
+
+    // --- Working Hours Logic --- //
+    workingHoursBtn.addEventListener("click", () => {
+      showingWorkingHours = true;
+      document.querySelectorAll(".status-btn").forEach((b) => b.classList.remove("active"));
+      workingHoursBtn.classList.add("active");
+
+      jobsContainer.classList.add("hidden");
+      workingHoursContainer.classList.remove("hidden");
+
+      loadClockStatus();
+      loadClockRecords();
+    });
+
+    document.querySelectorAll(".status-btn[data-status]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        showingWorkingHours = false;
+        workingHoursContainer.classList.add("hidden");
+        jobsContainer.classList.remove("hidden");
+        workingHoursBtn.classList.remove("active");
+
+        document.querySelectorAll(".status-btn[data-status]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentStatus = btn.dataset.status;
+        loadJobs();
+      });
+    });
+
+    function formatTimeTicker(totalMinutes) {
+      if (typeof totalMinutes !== "number" || isNaN(totalMinutes)) return "--:--:--";
+      const hrs = Math.floor(totalMinutes / 60);
+      const mins = Math.floor(totalMinutes % 60);
+      return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:00`;
+    }
+
+    btnMachineCheck?.addEventListener("click", async () => {
+      btnMachineCheck.disabled = true;
+      try {
+        const res = await fetch("/api/clock/machine-check", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: "{}",
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          showToast(data.message || "Machine check failed.");
+          return;
+        }
+        const when = data.clockInAt
+          ? new Date(data.clockInAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })
+          : "";
+        showToast(when ? "Machine check recorded at " + when + "." : "Machine check recorded.", "success");
+      } catch {
+        showToast("Machine check failed.");
+      } finally {
+        btnMachineCheck.disabled = false;
+      }
+    });
+
+    async function loadClockStatus() {
+      try {
+        const res = await fetch("/api/clock/status", { credentials: "include" });
+        if (!res.ok) return;
+        const data = await res.json();
+
+        if (activeTimerInterval) clearInterval(activeTimerInterval);
+
+        if (data.ok && data.record && data.record.clockInAt && !data.record.clockOutAt) {
+          currentActiveMinutes = data.activeTimerMinutes || 0;
+          activeTimerDisplay.textContent = formatTimeTicker(currentActiveMinutes);
+
+          const inDate = new Date(data.record.clockInAt);
+          activeShiftLimits.innerHTML = `Clocked in at <span class="font-semibold text-gray-800">${inDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</span>`;
+
+          activeTimerInterval = setInterval(() => {
+            currentActiveMinutes += (1 / 60); // tick up every second (approx)
+            // Hard bounding checking occurs on backend, but we can stop ticker going crazy here
+            activeTimerDisplay.textContent = formatTimeTicker(Math.floor(currentActiveMinutes));
+          }, 60000); // Check every minute to keep simple display HH:MM
+        } else if (data.ok && data.record && data.record.clockOutAt) {
+          activeTimerDisplay.textContent = formatTimeTicker(data.record.totalMinutes || 0);
+          activeShiftLimits.innerHTML = `Shift completed. <b>You can clock in again tomorrow at 09:00 UK Time</b>.`;
+        } else {
+          activeTimerDisplay.textContent = "--:--:--";
+          activeShiftLimits.textContent = "Not currently clocked in";
+        }
+      } catch (e) {
+        console.error("Failed to load clock status", e);
+      }
+    }
+
+    async function loadClockRecords() {
+      try {
+        historyTableBody.innerHTML = `<tr><td colspan="2" class="py-12 text-center text-gray-400">Loading records...</td></tr>`;
+        const res = await fetch("/api/clock/my-records", { credentials: "include" });
+        if (!res.ok) throw new Error("Net error");
+        const data = await res.json();
+        if (data.ok) {
+          clockRecords = data.records || [];
+          renderHistoryTable();
+        }
+      } catch (e) {
+        historyTableBody.innerHTML = `<tr><td colspan="2" class="py-12 text-center text-red-500">Failed to load records.</td></tr>`;
+      }
+    }
+
+    function renderHistoryTable() {
+      if (clockRecords.length === 0) {
+        historyTableBody.innerHTML = `<tr><td colspan="2" class="py-12 text-center text-gray-400">No working hours history found.</td></tr>`;
+        return;
+      }
+
+      const groups = {}; // string label -> total minutes
+
+      clockRecords.forEach(r => {
+        const d = new Date(r.date);
+        let label = "";
+
+        if (currentHistoryTab === "daily") {
+          label = d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+        } else if (currentHistoryTab === "weekly") {
+          // get ISO week rough start
+          const dC = new Date(d);
+          const day = dC.getDay();
+          const diff = dC.getDate() - day + (day == 0 ? -6 : 1); // adjust when day is sunday
+          dC.setDate(diff);
+          label = "Week of " + dC.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+        } else if (currentHistoryTab === "monthly") {
+          label = d.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+        } else if (currentHistoryTab === "yearly") {
+          label = d.getFullYear().toString();
+        }
+
+        if (!groups[label]) groups[label] = 0;
+        groups[label] += (r.totalMinutes || 0);
+      });
+
+      // Render
+      let html = "";
+      Object.keys(groups).forEach(label => {
+        const mins = groups[label];
+        const h = Math.floor(mins / 60);
+        const m = Math.floor(mins % 60);
+        html += `
+          <tr class="border-b border-gray-100 last:border-0 hover:bg-gray-50/50 transition-colors">
+            <td class="py-3 px-6 text-gray-800 font-medium">${label}</td>
+            <td class="py-3 px-6 text-right">
+              <span class="inline-flex items-center justify-center px-3 py-1 rounded bg-gray-100 text-gray-700 font-semibold font-[monospace]">
+                ${h}h ${String(m).padStart(2, "0")}m
+              </span>
+            </td>
+          </tr>
+        `;
+      });
+      historyTableBody.innerHTML = html;
+    }
+
+    // Tabs listener
+    historyTabs.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      currentHistoryTab = btn.dataset.tab;
+
+      historyTabs.querySelectorAll("button").forEach(b => {
+        b.className = "px-4 py-2 text-sm font-medium rounded-lg text-gray-600 hover:bg-gray-50";
+      });
+      btn.className = "px-4 py-2 text-sm font-medium rounded-lg bg-gray-100 text-gray-900";
+
+      renderHistoryTable();
+    });
+
+    searchInput.addEventListener("input", () => { if (!showingWorkingHours) loadJobs(); });
+    searchInput.addEventListener("keydown", (e) => { if (e.key === "Enter") loadJobs(); });
+    machineFilter.addEventListener("change", () => loadJobs());
+
+    // Back button: "Are you sure you want to log out?"
+    (function setupBackButtonLogout() {
+      history.pushState({ machinistPortal: true }, "", window.location.href);
+      window.addEventListener("popstate", (e) => {
+        if (!confirm("Are you sure you want to log out?")) {
+          history.pushState({ machinistPortal: true }, "", window.location.href);
+          return;
+        }
+        fetch("/api/auth/logout", { method: "POST", credentials: "include" }).finally(() => {
+          window.location.href = "/dashboard/machinist-portal/index.html";
+        });
+      });
+    })();
+
+    // Periodic auth check: if blocked or session expired, redirect to machinist login
+    setInterval(async () => {
+      const res = await fetch("/api/auth/me", { credentials: "include" });
+      if (res.status === 401) {
+        window.location.href = "/dashboard/machinist-portal/index.html";
+      }
+    }, 15000);
+
+    (async () => {
+      await loadUser();
+      await loadJobs();
+    })();
+
+    // ======================
+    // Machine Chat Unread Polling
+    // ======================
+    async function pollChatUnreadCount() {
+      try {
+        const res = await fetch("/api/machine-chat/rooms", { credentials: "include" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data.rooms) return;
+
+        // Sum unread messages across all rooms
+        const totalUnread = data.rooms.reduce((acc, room) => acc + (room.unreadCount > 0 ? room.unreadCount : 0), 0);
+
+        // Update badge
+        const badge = document.getElementById("machinistChatUnreadBadge");
+        if (badge) {
+          if (totalUnread > 0) {
+            badge.classList.remove("hidden");
+            badge.textContent = totalUnread > 99 ? "99+" : totalUnread;
+          } else {
+            badge.classList.add("hidden");
+          }
+        }
+      } catch (err) {
+        // silently fail
+      }
+    }
+
+    // Check on load and then every 1 second
+    pollChatUnreadCount();
+    setInterval(pollChatUnreadCount, 1000);
+  </script>
+</body>
+
+</html>

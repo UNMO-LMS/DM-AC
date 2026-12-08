@@ -1,0 +1,721 @@
+<div id="quotationCreateRoot" class="w-full bg-[#FFF7F7] pb-10 font-[Nunito] text-[#1F192F]">
+  <style>
+    #headerQuoteNo.quote-number-editable {
+      cursor: text;
+      border-bottom: 1px dashed #E2DEF9;
+      padding: 0 2px;
+    }
+
+    /* Subcontract toggle: invisible input fills the track so clicks always register */
+    .subcontract-toggle {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .subcontract-toggle input[type="checkbox"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    .subcontract-toggle .toggle-slider {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-color: #E5E7EB;
+      transition: background-color .25s, box-shadow .25s;
+      border-radius: 24px;
+      z-index: 0;
+    }
+
+    .subcontract-toggle .toggle-slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: transform .25s ease;
+      border-radius: 50%;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
+    }
+
+    /* ~ avoids broken styling when whitespace/text nodes sit between input and span */
+    .subcontract-toggle input[type="checkbox"]:checked~.toggle-slider {
+      background-color: #4338CA;
+    }
+
+    .subcontract-toggle input[type="checkbox"]:checked~.toggle-slider:before {
+      transform: translateX(20px);
+    }
+
+    .subcontract-toggle input[type="checkbox"]:focus-visible~.toggle-slider {
+      box-shadow: 0 0 0 2px #fff, 0 0 0 4px #4338CA;
+    }
+
+    .animate-fadeIn {
+      animation: fadeIn 0.3s ease-out forwards;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(-5px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .summary-items {
+      /* clamp(min, preferred, max): grows with screen, caps at max, never below min */
+      max-height: clamp(80px, calc(100vh - 550px), 800px);
+      overflow-y: auto;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+      scrollbar-width: thin;
+      scrollbar-color: #BF0B1B33 transparent;
+    }
+
+    .summary-items::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .summary-items::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .summary-items::-webkit-scrollbar-thumb {
+      background: #BF0B1B55;
+      border-radius: 10px;
+    }
+
+    .summary-items::-webkit-scrollbar-thumb:hover {
+      background: #BF0B1B;
+    }
+
+    .suggestions-list {
+      max-height: 300px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #BF0B1B33 transparent;
+    }
+
+    .suggestions-list::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .suggestions-list::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .suggestions-list::-webkit-scrollbar-thumb {
+      background: #BF0B1B55;
+      border-radius: 10px;
+    }
+
+    .suggestions-list::-webkit-scrollbar-thumb:hover {
+      background: #BF0B1B;
+    }
+  </style>
+  <div id="quoteHeaderInfo"
+    class="mx-auto mt-[14px] mb-3 hidden w-[95%] max-w-[1450px] items-start justify-between rounded-[16px] bg-gradient-to-b from-[#FFF7F7] to-[#FFF0F0] px-[16px] py-[12px]">
+    <div class="flex flex-col gap-1">
+      <div class="text-[22px] font-extrabold text-[#1F192F]"><a href="/dashboard/index.html?view=all-quotations"
+          class="hover:opacity-80" style="color: inherit; text-decoration: none;">Quotation</a> <span
+          class="mx-[6px] text-[#6B7280]">›</span>
+        <span id="headerQuoteNo">New</span>
+      </div>
+      <div class="flex items-center gap-2 text-[12px] text-[#6B7280]">
+        <span id="headerLastModified">Last Modified —</span>
+        <button id="quotationHistoryBtn" type="button"
+          class="flex h-6 w-6 items-center justify-center rounded-full border border-[#E2DEF9] bg-white text-[11px] text-[#6B7280] transition hover:border-[#BF0B1B] hover:text-[#BF0B1B]"
+          aria-label="View edit history">
+          <i class="fa-regular fa-clock"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="mx-auto flex w-[95%] max-w-[1450px] justify-end">
+    <div class="mt-5 mb-[30px] flex flex-wrap items-center gap-3">
+      <button id="editQuotationBtn"
+        class="hidden rounded-[10px] border border-[#E2DEF9] bg-white px-[22px] py-[10px] text-[14px] font-extrabold text-[#1F192F]">Edit</button>
+      <button id="createQuotationBtn"
+        class="rounded-[10px] border border-[#E2DEF9] bg-[#BF0B1B] px-[26px] py-[10px] text-[15px] font-extrabold text-white shadow-[0_4px_8px_rgba(0,0,0,0.15)]">Create
+        Quotation</button>
+      <button id="previewQuotationBtn"
+        class="rounded-[10px] border border-[#E2DEF9] bg-white px-[22px] py-[10px] text-[14px] font-extrabold text-[#1F192F]">Preview</button>
+    </div>
+  </div>
+
+  <div id="quotationCodeBanner" class="mx-auto mb-3 hidden w-[95%] max-w-[1450px]">
+    <div
+      class="rounded-[12px] border border-dashed border-[#E2DEF9] bg-white px-4 py-[10px] text-[14px] font-extrabold text-[#1F192F]">
+      Quotation: <span id="quotationCodeText"></span></div>
+  </div>
+
+  <div id="quotationLinkageBanner" class="mx-auto mb-3 hidden w-[95%] max-w-[1450px]">
+    <div class="rounded-[12px] border border-[#3b82f6] bg-[#eff6ff] px-4 py-3 text-[14px]">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="font-bold text-[#1e40af]">Linked Sales Order: </span>
+          <a id="linkedSalesOrderAnchor" href="#" target="_blank"
+            class="font-semibold text-[#2563eb] hover:underline"></a>
+          <span id="noLinkedSo" class="text-[#6B7280]">None</span>
+        </div>
+        <button id="btnManualLinkSo"
+          class="edit-only rounded-[8px] bg-[#3b82f6] px-[12px] py-[6px] text-[13px] font-bold text-white hover:bg-[#2563eb] transition">
+          🔗 Manual Link
+        </button>
+      </div>
+      <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
+        <span id="linkedJobsLabel" class="hidden font-semibold text-[#374151]">Jobs:</span>
+        <span id="linkedJobsList"></span>
+        <span id="linkedPoLabel" class="hidden font-semibold text-[#374151]">| Purchase order(s):</span>
+        <span id="linkedPoList"></span>
+      </div>
+    </div>
+  </div>
+
+  <div
+    class="mx-auto mt-[8px] mb-[22px] grid w-[95%] max-w-[1450px] grid-cols-1 gap-[16px] lg:grid-cols-[1.05fr_0.95fr]">
+    <div id="step1" class="flex flex-col gap-6">
+      <div id="details"
+        class="mb-4 w-full overflow-visible rounded-[16px] bg-white shadow-[0_8px_40px_rgba(0,0,0,0.08)]">
+        <div class="flex cursor-pointer items-center justify-between border-b border-[#EAEAEA] px-8 py-[18px]"
+          data-toggle="details">
+          <h3 class="text-[20px] font-bold text-[#1F192F]">Details</h3>
+          <span class="text-[20px] text-[#999]">▾</span>
+        </div>
+        <div class="px-7 pb-7 pt-5" data-section="details">
+          <div class="grid grid-cols-1 gap-x-[18px] gap-y-[14px] md:grid-cols-2 xl:grid-cols-3">
+            <div class="relative md:col-span-2">
+              <label class="mb-2 block text-[14px] font-semibold text-[#1F192F]">Customer</label>
+              <input type="text" id="customerName" placeholder="Search customer..." autocomplete="off"
+                class="h-[40px] w-full rounded-[8px] border border-[#CFD0D7] bg-[#FCFCFD] px-[12px] text-[14px] text-[#333] outline-none transition focus:border-[#9F111E] focus:shadow-[0_0_6px_rgba(159,17,30,0.25)]" />
+              <div id="customerSuggestions"
+                class="suggestions absolute z-50 mt-2 hidden w-full rounded-xl border border-[#E2DEF9] bg-white shadow-[0_12px_30px_rgba(0,0,0,0.08)]">
+              </div>
+            </div>
+            <div>
+              <label class="mb-2 block text-[14px] font-semibold text-[#1F192F]">Status</label>
+              <select id="status"
+                class="h-[40px] w-full rounded-[8px] border border-[#CFD0D7] bg-[#FCFCFD] px-[12px] text-[14px] text-[#333] outline-none transition focus:border-[#9F111E] focus:shadow-[0_0_6px_rgba(159,17,30,0.25)]">
+                <option value="draft" selected>Draft</option>
+                <option value="in_progress">In Progress</option>
+                <option value="approved">Approved</option>
+                <option value="won">Won</option>
+                <option value="lost">Lost</option>
+                <option value="completed">Completed</option>
+                <option value="pending">Pending</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="mb-2 block text-[14px] font-semibold text-[#1F192F]">Currency Codes</label>
+              <select id="currencyCode"
+                class="h-[40px] w-full rounded-[8px] border border-[#CFD0D7] bg-[#FCFCFD] px-[12px] text-[14px] text-[#333] outline-none transition focus:border-[#9F111E] focus:shadow-[0_0_6px_rgba(159,17,30,0.25)]">
+                <option value="GBP" selected>GBP</option>
+                <option value="USD">USD</option>
+                <option value="AED">AED</option>
+              </select>
+            </div>
+            <div>
+              <label class="mb-2 block text-[14px] font-semibold text-[#1F192F]">Customer Tier</label>
+              <select id="customerTier"
+                class="h-[40px] w-full rounded-[8px] border border-[#CFD0D7] bg-[#FCFCFD] px-[12px] text-[14px] text-[#333] outline-none transition focus:border-[#9F111E] focus:shadow-[0_0_6px_rgba(159,17,30,0.25)]">
+                <option value="gold">Gold</option>
+                <option value="silver">Silver</option>
+                <option value="bronze">Bronze</option>
+              </select>
+            </div>
+            <div>
+              <label class="mb-2 block text-[14px] font-semibold text-[#1F192F]">Priority</label>
+              <select id="priority"
+                class="h-[40px] w-full rounded-[8px] border border-[#CFD0D7] bg-[#FCFCFD] px-[12px] text-[14px] text-[#333] outline-none transition focus:border-[#9F111E] focus:shadow-[0_0_6px_rgba(159,17,30,0.25)]">
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="mb-2 block text-[14px] font-semibold text-[#1F192F]">RFQ Number (if any)</label>
+              <input type="text" id="customerPO" placeholder="Eg: 1234"
+                class="h-[40px] w-full rounded-[8px] border border-[#CFD0D7] bg-[#FCFCFD] px-[12px] text-[14px] text-[#333] outline-none transition focus:border-[#9F111E] focus:shadow-[0_0_6px_rgba(159,17,30,0.25)]" />
+            </div>
+            <div class="md:col-span-2">
+              <label class="mb-2 block text-[14px] font-semibold text-[#1F192F]">Sales Person</label>
+              <div
+                class="flex items-center gap-2 rounded-[8px] border border-[#CFD0D7] bg-[#FCFCFD] px-[12px] py-[8px]">
+                <input type="text" id="salesPerson" placeholder="Auto-filled" readonly
+                  class="w-full bg-transparent text-[14px] text-[#333] outline-none read-only:text-[#888]" />
+                <button type="button" class="text-[14px]">🔍</button>
+              </div>
+            </div>
+
+            <div class="md:col-span-3">
+              <label class="mb-2 block text-[14px] font-semibold text-[#1F192F]">Point of Contact</label>
+              <select id="customerContact"
+                class="h-[40px] w-full rounded-[8px] border border-[#CFD0D7] bg-[#FCFCFD] px-[12px] text-[14px] text-[#333] outline-none transition focus:border-[#9F111E] focus:shadow-[0_0_6px_rgba(159,17,30,0.25)]">
+                <option value="">Select customer first</option>
+              </select>
+            </div>
+            <div id="pocDetailsSection"
+              class="hidden md:col-span-3 grid grid-cols-1 gap-x-[18px] gap-y-[14px] md:grid-cols-3"
+              style="margin-top: -4px;">
+              <div>
+                <label class="mb-2 block text-[12px] font-medium text-[#6B7280]">Point of Contact Name</label>
+                <input type="text" id="pocDisplayName" readonly
+                  class="h-[40px] w-full rounded-[8px] border border-[#E5E7EB] bg-[#F9FAFB] px-[12px] text-[14px] text-[#374151] cursor-default"
+                  placeholder="—" />
+              </div>
+              <div>
+                <label class="mb-2 block text-[12px] font-medium text-[#6B7280]">Point of Contact Phone</label>
+                <input type="text" id="pocDisplayPhone" readonly
+                  class="h-[40px] w-full rounded-[8px] border border-[#E5E7EB] bg-[#F9FAFB] px-[12px] text-[14px] text-[#374151] cursor-default"
+                  placeholder="—" />
+              </div>
+              <div>
+                <label class="mb-2 block text-[12px] font-medium text-[#6B7280]">Point of Contact Email</label>
+                <input type="text" id="pocDisplayEmail" readonly
+                  class="h-[40px] w-full rounded-[8px] border border-[#E5E7EB] bg-[#F9FAFB] px-[12px] text-[14px] text-[#374151] cursor-default"
+                  placeholder="—" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mb-4 w-full overflow-x-auto overflow-y-visible rounded-[16px] bg-white shadow-[0_8px_40px_rgba(0,0,0,0.08)]">
+        <div class="flex items-center justify-between border-b border-[#EAEAEA] px-8 py-[18px]">
+          <h3 class="text-[20px] font-bold text-[#1F192F]">Quotation Items</h3>
+          <div class="edit-only flex items-center gap-2">
+            <button id="btnAddOther"
+              class="rounded-md bg-[#BF0B1B] px-3 py-[4px] text-[11px] font-extrabold text-white transition hover:bg-[#A30918] shadow-sm">
+              Add Other
+            </button>
+            <button id="btnCreateNewItem"
+              class="rounded-md bg-[#BF0B1B] px-3 py-[4px] text-[11px] font-extrabold text-white transition hover:bg-[#A30918] shadow-sm">
+              Create Item
+            </button>
+            <button id="btnAddItem"
+              class="rounded-md bg-[#BF0B1B] px-3 py-[4px] text-[11px] font-extrabold text-white transition hover:bg-[#A30918] shadow-sm">
+              Add Item
+            </button>
+            <button id="btnCancelEditItem"
+              class="hidden rounded-md border border-[#BF0B1B] bg-white px-3 py-[4px] text-[11px] font-bold text-[#BF0B1B] transition hover:bg-red-50">
+              Cancel
+            </button>
+          </div>
+        </div>
+
+        <div class="px-8 pb-7 pt-5">
+          <div id="summaryAddRow"
+            class="hidden md:grid md:grid-cols-[1.8fr_1.2fr_70px_110px_auto] md:items-end md:gap-4 md:px-0 md:py-3">
+            <div class="relative min-w-0">
+              <label class="block text-[10px] font-bold text-[#6B7280] uppercase mb-1 ml-1 tracking-wider">Search
+                Item</label>
+              <input type="text" id="itemTitle" placeholder="Search..." autocomplete="off"
+                class="h-[34px] w-full rounded-lg border border-[#CFD0D7] bg-white px-3 text-[11px] text-[#292D32] outline-none transition focus:border-[#BF0B1B] shadow-sm" />
+              <input type="hidden" id="selectedItemId" />
+              <div id="itemSuggestions"
+                class="suggestions-list absolute z-20 mt-1 hidden w-full rounded-lg border border-[#E2DEF9] bg-white shadow-[0_8px_25px_rgba(0,0,0,0.12)]">
+              </div>
+            </div>
+
+            <div class="min-w-0">
+              <label
+                class="block text-[10px] font-bold text-[#6B7280] uppercase mb-1 ml-1 tracking-wider">Specifications</label>
+              <input type="text" id="itemSubtitle" placeholder="Specs" readonly
+                class="h-[34px] w-full rounded-lg border border-[#CFD0D7] bg-[#F3F4F6] px-3 text-[11px] text-[#6B7280] shadow-none" />
+            </div>
+
+            <div class="w-full">
+              <label class="block text-[10px] font-bold text-[#6B7280] uppercase mb-1 ml-1 tracking-wider">Qty</label>
+              <input type="number" id="itemQty" placeholder="1" value="1" min="1"
+                class="h-[34px] w-full rounded-lg border border-[#CFD0D7] bg-white px-2 text-[11px] text-[#292D32] outline-none font-semibold transition focus:border-[#BF0B1B]" />
+            </div>
+
+            <div id="costContainer" class="hidden w-full animate-fadeIn">
+              <label class="block text-[10px] font-bold text-[#6B7280] uppercase mb-1 ml-1 tracking-wider">
+                Cost</label>
+              <input type="number" id="itemBasePrice" placeholder="0.00" step="0.01"
+                class="h-[34px] w-full rounded-lg border border-[#CFD0D7] bg-white px-3 text-[11px] text-[#292D32] outline-none font-bold transition focus:border-[#BF0B1B] shadow-sm" />
+            </div>
+
+            <div class="relative z-30 flex min-w-[112px] shrink-0 items-center gap-2 self-end pb-0.5">
+              <span class="select-none text-[10px] font-bold text-[#1F192F]">Subcontract</span>
+              <label class="subcontract-toggle" for="isSubcontracted">
+                <input type="checkbox" id="isSubcontracted" aria-label="Subcontract this line">
+                <span class="toggle-slider" aria-hidden="true"></span>
+              </label>
+            </div>
+          </div>
+
+
+
+          <div id="summaryTableHeader"
+            class="hidden grid grid-cols-[50px_2fr_0.8fr_1fr_50px] items-center border-b border-[#EEE] py-[10px] text-[13px] font-bold text-[#666] md:grid">
+            <div>#</div>
+            <div>Item</div>
+            <div class="text-center">Qty</div>
+            <div class="text-right">Total Cost</div>
+            <div></div>
+          </div>
+
+          <div id="summaryItemsBody" class="summary-items border-t border-[#EEE]"></div>
+
+          <div id="quotationMarkupSection" class="mt-6 flex flex-col gap-4">
+            <div class="flex w-full max-w-[320px] flex-wrap items-center gap-4">
+              <div class="flex items-center gap-4">
+                <label class="text-[14px] font-bold text-[#1F192F]">Markup (%)</label>
+                <input type="number" id="quotationMarkup" value="0" min="0" step="0.1"
+                  class="h-[40px] w-[100px] rounded-[8px] border border-[#CFD0D7] bg-[#FCFCFD] px-[12px] text-[14px] text-[#333] outline-none focus:border-[#9F111E]" />
+              </div>
+              <button type="button" id="btnAddAdditionalCost"
+                class="rounded-[10px] border border-[#E2DEF9] bg-white px-4 py-2 text-[13px] font-bold text-[#1F192F] hover:bg-[#F9FAFB]">+
+                Add additional cost</button>
+            </div>
+            <div
+              class="flex flex-col items-end gap-2 rounded-[12px] border border-[#E2DEF9] bg-[#FCFCFD] px-6 py-4 max-w-[320px]">
+              <div class="flex w-full items-center justify-between text-[14px] font-bold">
+                <span>Total Cost (Items)</span>
+                <span id="subtotalAmount">£0.00</span>
+              </div>
+              <div id="additionalCostsSection" class="hidden w-full border-t border-[#E5E7EB] pt-2 mt-2">
+                <div class="text-[13px] font-bold text-[#1F192F] mb-1">Additional costs</div>
+                <div id="additionalCostsList" class="flex flex-col gap-1 mb-2"></div>
+                <div class="flex w-full items-center justify-between text-[14px] font-bold">
+                  <span>Additional costs total</span>
+                  <span id="additionalCostsAmount">£0.00</span>
+                </div>
+              </div>
+              <div class="flex w-full items-center justify-between text-[14px] font-bold">
+                <span>Markup (%)</span>
+                <span id="markupPercentDisplay">0%</span>
+              </div>
+              <div class="flex w-full items-center justify-between text-[14px] font-bold">
+                <span>Markup amount</span>
+                <span id="markupAmountDisplay">£0.00</span>
+              </div>
+              <div class="flex w-full items-center justify-between text-[14px] font-bold">
+                <span class="flex items-center gap-2">
+                  <span>Tax (20%)</span>
+                  <label class="flex items-center gap-2 text-[12px] font-extrabold text-[#6B7280]">
+                    <input type="checkbox" id="includeTaxToggle" class="h-4 w-4 accent-[#BF0B1B]" />
+                    Include Tax
+                  </label>
+                </span>
+                <span id="taxAmount">£0.00</span>
+              </div>
+              <div
+                class="flex w-full items-center justify-between rounded-[10px] bg-[#292D32] px-4 py-2 text-[14px] font-bold text-white">
+                <span id="finalQuotationLabel">Final Quotation (inc Tax)</span>
+                <span id="totalAmount">£0.00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div data-component="internal-notes" data-src="/dashboard/components/internal-notes/index.html"></div>
+    </div>
+
+    <div id="step2" class="flex flex-col gap-6 lg:pl-2">
+      <div class="mb-4 w-full overflow-hidden rounded-[16px] bg-white shadow-[0_8px_40px_rgba(0,0,0,0.08)]">
+        <div class="flex cursor-pointer items-center justify-between border-b border-[#EAEAEA] px-8 py-[18px]"
+          data-toggle="billing">
+          <h3 class="text-[20px] font-bold text-[#1F192F]">Billing Info</h3>
+          <span class="text-[20px] text-[#999]">▾</span>
+        </div>
+        <div class="px-8 pb-8 pt-6" data-section="billing">
+          <div class="grid grid-cols-1 gap-6">
+            <div>
+              <label class="mb-2 block text-[14px] font-semibold text-[#1F192F]">Payment Terms</label>
+              <input type="text" id="paymentTerms" value="On Delivery" readonly
+                class="h-[40px] w-full rounded-[8px] border border-[#DDD] bg-[#F3F3F3] px-[12px] text-[14px] text-[#888]" />
+            </div>
+            <div>
+              <label class="mb-2 block text-[14px] font-semibold text-[#1F192F]">Billing Address</label>
+              <textarea id="billingAddress" readonly
+                class="h-[90px] w-full rounded-[8px] border border-[#DDD] bg-[#F3F3F3] px-[12px] py-[10px] text-[14px] text-[#888]"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mb-4 w-full overflow-hidden rounded-[16px] bg-white shadow-[0_8px_40px_rgba(0,0,0,0.08)]">
+        <div class="flex cursor-pointer items-center justify-between border-b border-[#EAEAEA] px-8 py-[18px]"
+          data-toggle="timeline">
+          <h3 class="text-[20px] font-bold text-[#1F192F]">Deliverables Timeline</h3>
+          <span class="text-[20px] text-[#999]">▾</span>
+        </div>
+        <div class="px-8 pb-8 pt-6" data-section="timeline">
+          <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div>
+              <label class="mb-2 block text-[14px] font-semibold text-[#1F192F]">Expiration Date</label>
+              <input type="date" id="expirationDate"
+                class="h-[40px] w-full rounded-[8px] border border-[#CFD0D7] bg-[#FCFCFD] px-[12px] text-[14px] text-[#333]" />
+            </div>
+            <div>
+              <label class="mb-2 block text-[14px] font-semibold text-[#1F192F]">Quoted Date</label>
+              <input type="date" id="quotedDate"
+                class="h-[40px] w-full rounded-[8px] border border-[#CFD0D7] bg-[#FCFCFD] px-[12px] text-[14px] text-[#333]" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="quotationItemOverlay" class="hidden">
+        <div id="quotationItemOverlayBackdrop"></div>
+        <div id="quotationItemDetailsPanel">
+          <div class="overlay-header">
+            <h3 class="text-[20px] font-bold text-[#1F192F]">Item Preview</h3>
+            <button id="quotationItemDetailsClose" class="overlay-close" aria-label="Close">✕</button>
+          </div>
+          <div class="tabs-nav flex items-center gap-8 border-b border-[#EAEAEA] px-8 mb-6">
+            <button class="tab-btn active border-b-[3px] border-[#BF0B1B] py-5 text-[15px] font-bold text-[#BF0B1B]"
+              data-tab="details">Item Details</button>
+            <button
+              class="tab-btn border-b-[3px] border-transparent py-5 text-[15px] font-bold text-[#6B7280] transition hover:text-[#1F192F] hover:border-[#E2DEF9]"
+              data-tab="bom">BOM Components</button>
+            <button
+              class="tab-btn border-b-[3px] border-transparent py-5 text-[15px] font-bold text-[#6B7280] transition hover:text-[#1F192F] hover:border-[#E2DEF9]"
+              data-tab="quotations">Quotations</button>
+            <button
+              class="tab-btn border-b-[3px] border-transparent py-5 text-[15px] font-bold text-[#6B7280] transition hover:text-[#1F192F] hover:border-[#E2DEF9]"
+              data-tab="sales-orders">Sales Orders</button>
+            <button
+              class="tab-btn border-b-[3px] border-transparent py-5 text-[15px] font-bold text-[#6B7280] transition hover:text-[#1F192F] hover:border-[#E2DEF9]"
+              data-tab="purchase-orders">Purchase Orders</button>
+          </div>
+          <div class="overlay-body-content px-8 pb-8">
+            <div id="tab-details" class="tab-pane block">
+              <div class="mb-4">
+                <div id="quotationItemPreviewTitle" class="text-[18px] font-extrabold text-[#1F192F]">Item</div>
+                <div id="quotationItemPreviewSubtitle" class="text-[13px] font-semibold text-[#8B86A3]"></div>
+              </div>
+              <div id="quotationItemAttachmentPreview"
+                class="overlay-preview mb-4 flex min-h-[250px] items-center justify-center rounded-[16px] border border-[#E2DEF9] bg-[#F9FAFB] text-[#9CA3AF]">
+                No image available
+              </div>
+              <div class="flex items-center justify-between text-[12px] font-semibold text-[#6B7280]">
+                <span id="quotationItemAttachmentName">No attachment</span>
+              </div>
+            </div>
+
+            <div id="tab-bom" class="tab-pane hidden">
+              <div class="flex flex-col gap-4 text-[14px] text-[#1F192F]" id="bomDetailsContent">
+                <div class="flex items-center justify-center text-[#8B86A3] py-10">Loading BOM components...</div>
+              </div>
+            </div>
+
+            <div id="tab-quotations" class="tab-pane hidden">
+              <div class="flex flex-col gap-3" id="quotationHistoryContent">
+                <div class="flex items-center justify-center text-[#8B86A3] py-10">Loading quotations...</div>
+              </div>
+            </div>
+
+            <div id="tab-sales-orders" class="tab-pane hidden">
+              <div class="flex flex-col gap-3" id="salesOrderHistoryContent">
+                <div class="flex items-center justify-center text-[#8B86A3] py-10">Loading sales orders...</div>
+              </div>
+            </div>
+
+            <div id="tab-purchase-orders" class="tab-pane hidden">
+              <div class="flex flex-col gap-3" id="purchaseOrderHistoryContent">
+                <div class="flex items-center justify-center text-[#8B86A3] py-10">Loading purchase orders...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mb-4 w-full overflow-hidden rounded-[16px] bg-white shadow-[0_8px_40px_rgba(0,0,0,0.08)]">
+        <div class="flex cursor-pointer items-center justify-between border-b border-[#EAEAEA] px-8 py-[18px]"
+          data-toggle="attachments">
+          <h3 class="text-[20px] font-bold text-[#1F192F]">File Attachments</h3>
+          <span class="text-[20px] text-[#999]">▾</span>
+        </div>
+        <div class="px-8 pb-7 pt-5" data-section="attachments">
+          <div class="flex items-center gap-3">
+            <input type="text" placeholder="Search..."
+              class="search-field h-[42px] w-full rounded-[8px] border border-[#CFD0D7] bg-[#FCFCFD] px-[12px] text-[14px] text-[#333]"
+              readonly />
+            <input type="file" id="fileInput" class="hidden" />
+            <button id="uploadQuotationFileBtn"
+              class="edit-only h-[36px] rounded-[10px] border border-[#E2DEF9] bg-white px-4 text-[13px] font-semibold text-[#1F192F]"
+              type="button">Upload</button>
+          </div>
+          <div class="file-list mt-4 text-[13px] font-semibold text-[#8B86A3]">
+            <p>No files attached yet.</p>
+          </div>
+        </div>
+      </div>
+
+      <div data-component="comments" data-src="/dashboard/components/comments/index.html"></div>
+    </div>
+  </div>
+
+  <!-- Manual Link Sales Order Modal -->
+  <div id="manualLinkSoModal"
+    class="fixed inset-0 z-[100] hidden flex items-center justify-center bg-black/50 font-[Nunito]">
+    <div class="w-full max-w-[500px] overflow-hidden rounded-[20px] bg-white shadow-2xl">
+      <div class="flex items-center justify-between border-b border-[#EEE] px-6 py-4">
+        <h3 class="text-[18px] font-bold text-[#1F192F]">Select Sales Order to Link</h3>
+        <button id="closeManualLinkSoModal" class="text-[24px] text-[#999] hover:text-[#666]">&times;</button>
+      </div>
+      <div class="p-6">
+        <div class="relative mb-4">
+          <input type="text" id="soSearchInLinkModal" placeholder="Search by SO# or customer..."
+            class="h-[44px] w-full rounded-[10px] border border-[#CFD0D7] bg-[#FCFCFD] px-[14px] text-[14px] outline-none focus:border-[#BF0B1B]" />
+        </div>
+        <div id="soLinkSuggestions" class="max-h-[280px] overflow-y-auto rounded-xl border border-[#E2DEF9]"></div>
+        <div class="mt-4 flex justify-end gap-3">
+          <button id="confirmLinkSo" disabled
+            class="rounded-[10px] bg-[#BF0B1B] px-[24px] py-[10px] text-[14px] font-extrabold text-white disabled:bg-[#CCC]">Link</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div data-component="create-item-modal" data-src="/dashboard/components/modal/create-item-modal.html"></div>
+  <div data-component="quotation-preview" data-src="/dashboard/components/modal/quotation-preview.html"></div>
+  <div data-component="toast" data-src="/dashboard/components/toast/index.html"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="/dashboard/js/quotation.js"></script>
+<style>
+  #quotationItemOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+  }
+
+  #quotationItemOverlayBackdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.4);
+    backdrop-filter: blur(4px);
+  }
+
+  #quotationItemDetailsPanel {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 95%;
+    max-width: 700px;
+    max-height: 85vh;
+    background: #ffffff;
+    border-radius: 24px;
+    box-shadow: 0 40px 100px -20px rgba(0, 0, 0, 0.4);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  #quotationItemDetailsPanel .overlay-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 28px;
+    border-bottom: 1px solid #EAEAEA;
+  }
+
+  #quotationItemDetailsPanel .overlay-close {
+    border: none;
+    background: #F3F4F6;
+    color: #1F192F;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  #quotationItemDetailsPanel .overlay-body {
+    padding: 24px 28px 28px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    flex: 1;
+  }
+
+  #quotationItemDetailsPanel .overlay-preview {
+    flex: 1;
+    min-height: 250px;
+    max-height: 400px;
+    border-radius: 16px;
+    border: 1px solid #E2DEF9;
+    background: #F9FAFB;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: auto;
+    font-size: 14px;
+    font-weight: 600;
+    color: #9CA3AF;
+  }
+
+  .quotation-item-active .summary-row-subtitle {
+    color: #BF0B1B;
+  }
+
+  .quotation-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: default;
+  }
+
+  .quotation-tag-bom {
+    background: #EFF6FF;
+    color: #1E40AF;
+    border: 1px solid #BFDBFE;
+  }
+
+  .quotation-tag-routing {
+    background: #F0FDF4;
+    color: #166534;
+    border: 1px solid #BBF7D0;
+  }
+
+  .quotation-tag-missing {
+    background: #FEF3C7;
+    color: #92400E;
+    border: 1px solid #FDE68A;
+    animation: quotation-tag-beep 1.5s ease-in-out infinite;
+  }
+
+  @keyframes quotation-tag-beep {
+
+    0%,
+    100% {
+      opacity: 1;
+    }
+
+    50% {
+      opacity: 0.75;
+    }
+  }
+</style>

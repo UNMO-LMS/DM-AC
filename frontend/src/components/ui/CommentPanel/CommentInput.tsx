@@ -1,0 +1,632 @@
+import { useRef, useState, useEffect } from "react";
+import {
+  Bold,
+  Italic,
+  Underline,
+  Paperclip,
+  Image as ImageIcon,
+  Smile,
+  AtSign,
+  X,
+  FileText,
+  Loader2,
+} from "lucide-react";
+import type { CommentAttachment, MentionUser } from "./types";
+import { normalizeEditorHtml } from "./richText";
+
+interface CommentInputProps {
+  /** HTML string produced by the editor. */
+  value: string;
+  onChange: (v: string) => void;
+  onPost: (attachment?: CommentAttachment | null) => void;
+  replyingTo?: boolean;
+  onCancelReply?: () => void;
+  placeholder?: string;
+  onUploadFile?: (file: File) => Promise<CommentAttachment | null>;
+  mentions?: MentionUser[];
+  hideSubmit?: boolean;
+  hideHint?: boolean;
+  /** `embedded` — white editor inside a parent-bordered box (e.g. email modal). */
+  /** `sidebar` — single compact box for sidebar panels (e.g. sales order notes). */
+  variant?: "default" | "embedded" | "sidebar";
+  tools?: Partial<{
+    bold: boolean;
+    italic: boolean;
+    underline: boolean;
+    attachFile: boolean;
+    image: boolean;
+    emoji: boolean;
+    mention: boolean;
+  }>;
+}
+
+const EMOJIS = ["👍", "❤️", "😂", "😮", "😢", "🔥", "🎉", "🙏", "👏", "✅"];
+
+const toolIconStyle: React.CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  width: 26,
+  height: 26,
+  borderRadius: 6,
+  color: "#6B7280",
+  background: "none",
+  border: "none",
+  cursor: "pointer",
+};
+
+/** Strip tags to test whether the editor is effectively empty. */
+function plainText(html: string): string {
+  if (typeof document === "undefined") return html.replace(/<[^>]*>/g, "");
+  const div = document.createElement("div");
+  div.innerHTML = html;
+  return (div.textContent || "").replace(/\u00A0/g, " ");
+}
+
+export const CommentInput = ({
+  value,
+  onChange,
+  onPost,
+  replyingTo = false,
+  onCancelReply,
+  placeholder = "Add comment...",
+  onUploadFile,
+  mentions = [],
+  hideSubmit = false,
+  hideHint = false,
+  variant = "default",
+  tools,
+}: CommentInputProps) => {
+  const embedded = variant === "embedded";
+  const sidebar = variant === "sidebar";
+  const boxed = embedded || sidebar;
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const [attachment, setAttachment] = useState<CommentAttachment | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [mention, setMention] = useState<{ query: string } | null>(null);
+  const [internalMentions, setInternalMentions] = useState<MentionUser[]>([]);
+
+  const editorRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  // Remembers where the "@query" lives so we can replace it on selection.
+  const mentionRange = useRef<{ node: Node; start: number; end: number } | null>(null);
+
+  const isEmpty = plainText(value).trim() === "";
+  const canPost = (!isEmpty || !!attachment) && !uploading;
+
+  // Sync value from props to DOM when it changes externally (like initial load or clearing)
+  useEffect(() => {
+    if (!editorRef.current) return;
+    if (value === "" && editorRef.current.innerHTML !== "") {
+      editorRef.current.innerHTML = "";
+    } else if (value !== "" && editorRef.current.innerHTML === "") {
+      editorRef.current.innerHTML = value;
+    }
+  }, [value]);
+
+  // Fallback fetching of employees for mentions if parent didn't provide mentions
+  useEffect(() => {
+    if (mentions.length > 0) {
+      setInternalMentions(mentions);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const { api } = await import("../../../lib/api");
+        const empRes = await api.get("/api/users/employees").catch(() => null);
+        const usersList: any[] = Array.isArray(empRes?.data)
+          ? empRes.data
+          : Array.isArray(empRes?.data?.employees)
+          ? empRes.data.employees
+          : Array.isArray(empRes?.data?.users)
+          ? empRes.data.users
+          : [];
+
+        if (!cancelled && usersList.length > 0) {
+          setInternalMentions(
+            usersList
+              .filter((u: any) => u.fullName || u.name)
+              .map((u: any) => ({
+                id: u.id,
+                name: (u.fullName || u.name || "")
+                  .replace(/^(director|admin|machinist|manager|user|staff|operator):\s*/i, "")
+                  .trim(),
+                designation: u.designation || u.jobTitle || u.role,
+              }))
+          );
+        }
+      } catch {
+        /* non-fatal */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [mentions]);
+
+  const emitChange = () => {
+    onChange(normalizeEditorHtml(editorRef.current?.innerHTML ?? ""));
+  };
+
+  const exec = (command: string) => {
+    editorRef.current?.focus();
+    document.execCommand(command, false);
+    emitChange();
+  };
+
+  const insertText = (snippet: string) => {
+    editorRef.current?.focus();
+    document.execCommand("insertText", false, snippet);
+    emitChange();
+  };
+
+  const activeMentions = mentions.length > 0 ? mentions : internalMentions;
+
+  const detectMention = () => {
+    if (tools?.mention === false) {
+      setMention(null);
+      return;
+    }
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0 || !editorRef.current) {
+      setMention(null);
+      return;
+    }
+    const node = sel.anchorNode;
+    if (!node || !editorRef.current.contains(node)) {
+      setMention(null);
+      return;
+    }
+    const offset = sel.anchorOffset;
+    const before = (node.textContent || "").slice(0, offset);
+    const m = /(^|\s)@([\w.'-]*)$/.exec(before);
+    if (m && activeMentions.length > 0) {
+      mentionRange.current = { node, start: offset - m[2].length - 1, end: offset };
+      setMention({ query: m[2] });
+    } else {
+      setMention(null);
+    }
+  };
+
+  const handleInput = () => {
+    emitChange();
+    detectMention();
+  };
+
+  const selectMention = (user: MentionUser) => {
+    const info = mentionRange.current;
+    if (!info) return;
+    const range = document.createRange();
+    try {
+      range.setStart(info.node, info.start);
+      range.setEnd(info.node, info.end);
+    } catch {
+      setMention(null);
+      return;
+    }
+    range.deleteContents();
+
+    const span = document.createElement("span");
+    span.className = "mention";
+    span.setAttribute("contenteditable", "false");
+    span.style.color = "#A00000";
+    span.style.fontWeight = "600";
+    span.textContent = `@${user.name}`;
+    range.insertNode(span);
+
+    const space = document.createTextNode("\u00A0");
+    span.after(space);
+
+    const sel = window.getSelection();
+    const after = document.createRange();
+    after.setStartAfter(space);
+    after.collapse(true);
+    sel?.removeAllRanges();
+    sel?.addRange(after);
+
+    setMention(null);
+    mentionRange.current = null;
+    emitChange();
+  };
+
+  const handleFile = async (file: File | undefined) => {
+    if (!file || !onUploadFile) return;
+    setUploading(true);
+    try {
+      const att = await onUploadFile(file);
+      if (att) setAttachment(att);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const submit = () => {
+    if (hideSubmit) return;
+    if (!canPost) return;
+    onPost(attachment);
+    setAttachment(null);
+  };
+
+  const filteredMentions = mention
+    ? activeMentions.filter((u) => u.name.toLowerCase().includes(mention.query.toLowerCase())).slice(0, 6)
+    : [];
+
+  return (
+    <div style={boxed ? undefined : { padding: "12px 16px", borderTop: "0.5px solid #F3F4F6" }}>
+      {replyingTo && (
+        <div
+          style={{
+            fontSize: 11,
+            color: "#A00000",
+            marginBottom: 6,
+            display: "flex",
+            justifyContent: "space-between",
+          }}
+        >
+          <span>Replying to comment</span>
+          <button
+            type="button"
+            onClick={onCancelReply}
+            style={{ background: "none", border: "none", cursor: "pointer", color: "#9CA3AF" }}
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      <div
+        style={{
+          background: sidebar ? "#f8f7f6" : embedded ? "white" : "#F3F4F6",
+          borderRadius: sidebar ? 12 : embedded ? 0 : 12,
+          padding: sidebar ? 0 : embedded ? 0 : "10px 12px",
+          border: sidebar ? "1px solid #e6e4e2" : embedded ? "none" : "1px solid #E5E7EB",
+          position: "relative",
+          overflow: "visible",
+        }}
+      >
+        {/* WYSIWYG editor */}
+        <div
+          style={{
+            position: "relative",
+            padding: sidebar ? "10px 12px 4px" : embedded ? "12px 16px 0" : undefined,
+          }}
+        >
+          {isEmpty && (
+            <span
+              style={{
+                position: "absolute",
+                top: sidebar ? 10 : 0,
+                left: sidebar ? 12 : 0,
+                color: "#9CA3AF",
+                fontSize: 13,
+                pointerEvents: "none",
+              }}
+            >
+              {placeholder}
+            </span>
+          )}
+          <div
+            ref={editorRef}
+            contentEditable
+            suppressContentEditableWarning
+            onInput={handleInput}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setMention(null);
+              if (!hideSubmit && e.key === "Enter" && !e.shiftKey && !mention) {
+                e.preventDefault();
+                submit();
+              }
+            }}
+            style={{
+              fontSize: 13,
+              color: "#374151",
+              outline: "none",
+              minHeight: sidebar ? 72 : embedded ? 120 : 48,
+              maxHeight: sidebar ? 120 : embedded ? 200 : 160,
+              overflowY: "auto",
+              lineHeight: 1.5,
+              wordBreak: "break-word",
+            }}
+          />
+        </div>
+
+        {attachment && tools?.attachFile !== false && (
+          <div
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              background: "white",
+              border: "1px solid #E5E7EB",
+              borderRadius: 8,
+              padding: "4px 8px",
+              fontSize: 12,
+              color: "#374151",
+              marginTop: 4,
+              marginLeft: sidebar ? 12 : 0,
+              marginBottom: sidebar ? 4 : 0,
+              maxWidth: "calc(100% - 24px)",
+            }}
+          >
+            <FileText size={14} style={{ color: "#A00000", flexShrink: 0 }} />
+            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {attachment.name}
+            </span>
+            <button
+              type="button"
+              onClick={() => setAttachment(null)}
+              style={{ background: "none", border: "none", cursor: "pointer", color: "#9CA3AF", display: "flex" }}
+            >
+              <X size={13} />
+            </button>
+          </div>
+        )}
+
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginTop: embedded ? 0 : sidebar ? 0 : 6,
+            ...(embedded
+              ? {
+                  borderTop: "1px solid #F3F4F6",
+                  background: "#F9FAFB",
+                  padding: "6px 12px",
+                }
+              : sidebar
+                ? {
+                    borderTop: "1px solid #eceae8",
+                    background: "#f3f2f1",
+                    padding: "6px 10px",
+                  }
+                : {}),
+          }}
+        >
+          <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 2 }}>
+            {(tools?.bold ?? true) && (
+            <button
+              type="button"
+              title="Bold"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                exec("bold");
+              }}
+              style={toolIconStyle}
+            >
+              <Bold size={16} />
+            </button>
+            )}
+            {(tools?.italic ?? true) && (
+            <button
+              type="button"
+              title="Italic"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                exec("italic");
+              }}
+              style={toolIconStyle}
+            >
+              <Italic size={16} />
+            </button>
+            )}
+            {(tools?.underline ?? true) && (
+            <button
+              type="button"
+              title="Underline"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                exec("underline");
+              }}
+              style={toolIconStyle}
+            >
+              <Underline size={16} />
+            </button>
+            )}
+            {(tools?.attachFile ?? true) && (
+              <span style={{ width: 1, height: 16, background: "#D1D5DB", margin: "0 4px" }} />
+            )}
+            {(tools?.attachFile ?? true) && (
+            <button type="button" title="Attach file" onClick={() => fileInputRef.current?.click()} style={toolIconStyle}>
+              <Paperclip size={16} />
+            </button>
+            )}
+            {(tools?.image ?? true) && (
+            <button type="button" title="Add image" onClick={() => imageInputRef.current?.click()} style={toolIconStyle}>
+              <ImageIcon size={16} />
+            </button>
+            )}
+            {(tools?.emoji ?? true) && (
+            <button
+              type="button"
+              title="Emoji"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setEmojiOpen((o) => !o)}
+              style={toolIconStyle}
+            >
+              <Smile size={16} />
+            </button>
+            )}
+            {(tools?.mention ?? true) && (
+            <button
+              type="button"
+              title="Mention"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                insertText("@");
+                setTimeout(detectMention, 10);
+              }}
+              style={toolIconStyle}
+            >
+              <AtSign size={16} />
+            </button>
+            )}
+
+            {emojiOpen && (tools?.emoji ?? true) && (
+              <div
+                style={{
+                  position: "absolute",
+                  bottom: "120%",
+                  left: 0,
+                  zIndex: 100,
+                  background: "white",
+                  border: "1px solid #E5E7EB",
+                  borderRadius: 12,
+                  padding: 8,
+                  display: "grid",
+                  gridTemplateColumns: "repeat(5, 1fr)",
+                  gap: 4,
+                  boxShadow: "0 4px 16px rgba(0,0,0,0.08)",
+                }}
+              >
+                {EMOJIS.map((em) => (
+                  <button
+                    key={em}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      insertText(em);
+                      setEmojiOpen(false);
+                    }}
+                    style={{
+                      fontSize: 18,
+                      background: "none",
+                      border: "none",
+                      cursor: "pointer",
+                      padding: 4,
+                      borderRadius: 6,
+                    }}
+                  >
+                    {em}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {!hideSubmit && (
+          <button
+            type="button"
+            onClick={submit}
+            disabled={!canPost}
+            style={{
+              background: canPost ? "#A00000" : "#E5B4B4",
+              color: "white",
+              border: "none",
+              borderRadius: sidebar ? 999 : 8,
+              padding: sidebar ? "6px 16px" : "7px 18px",
+              fontSize: sidebar ? 12 : 13,
+              fontWeight: 600,
+              cursor: canPost ? "pointer" : "not-allowed",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+            }}
+          >
+            {uploading && <Loader2 size={14} className="animate-spin" />}
+            {replyingTo ? "Reply" : "Submit"}
+          </button>
+          )}
+        </div>
+
+        {/* Mention dropdown */}
+        {mention && (tools?.mention ?? true) && filteredMentions.length > 0 && (
+          <div
+            style={{
+              position: "absolute",
+              bottom: "100%",
+              left: 12,
+              right: 12,
+              marginBottom: 6,
+              zIndex: 110,
+              background: "white",
+              border: "1px solid #E5E7EB",
+              borderRadius: 10,
+              boxShadow: "0 8px 24px rgba(0,0,0,0.1)",
+              overflow: "hidden",
+              maxHeight: 220,
+              overflowY: "auto",
+            }}
+          >
+            {filteredMentions.map((u) => (
+              <button
+                key={u.id}
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => selectMention(u)}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  width: "100%",
+                  textAlign: "left",
+                  background: "none",
+                  border: "none",
+                  cursor: "pointer",
+                  padding: "8px 12px",
+                }}
+                onMouseEnter={(el) => (el.currentTarget.style.background = "#F9FAFB")}
+                onMouseLeave={(el) => (el.currentTarget.style.background = "none")}
+              >
+                <span
+                  style={{
+                    width: 26,
+                    height: 26,
+                    borderRadius: "50%",
+                    background: "#A00000",
+                    color: "white",
+                    fontSize: 11,
+                    fontWeight: 600,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flexShrink: 0,
+                  }}
+                >
+                  {u.name.slice(0, 2).toUpperCase()}
+                </span>
+                <span style={{ minWidth: 0 }}>
+                  <span style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#111827" }}>{u.name}</span>
+                  {u.designation && (
+                    <span style={{ display: "block", fontSize: 11, color: "#9CA3AF" }}>{u.designation}</span>
+                  )}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      {!hideHint && (
+        <p style={{ fontSize: 11, color: sidebar ? "#c4c4c4" : "#D1D5DB", marginTop: 4, marginBottom: 0 }}>
+          Shift+Enter for new line
+        </p>
+      )}
+
+      {(tools?.attachFile ?? true) && (
+      <input
+        ref={fileInputRef}
+        type="file"
+        style={{ display: "none" }}
+        onChange={(e) => {
+          handleFile(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+      )}
+      {(tools?.image ?? true) && (
+      <input
+        ref={imageInputRef}
+        type="file"
+        accept="image/*"
+        style={{ display: "none" }}
+        onChange={(e) => {
+          handleFile(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+      )}
+    </div>
+  );
+};

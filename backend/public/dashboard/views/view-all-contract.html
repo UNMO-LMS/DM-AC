@@ -1,0 +1,577 @@
+<section class="all-customers-section">
+    <div class="stats-container">
+        <div class="stat-card">
+            <div class="stat-icon">
+                <img src="/assets/all-customers/profile-2user.png" alt="contracts" />
+            </div>
+            <div class="stat-text">
+                <div class="stat-label">Total Contracts</div>
+                <div class="stat-number" id="totalContracts">0</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">
+                <img src="/assets/all-customers/profile-tick.png" alt="active" />
+            </div>
+            <div class="stat-text">
+                <div class="stat-label">Active Contracts</div>
+                <div class="stat-number" id="activeContracts">0</div>
+            </div>
+        </div>
+        <div class="actions-area">
+            <div class="search-wrapper">
+                <img src="/assets/menu-icons/search-icon.png" class="search-icon" />
+                <input type="text" id="contractSearch" placeholder="Search contracts..." />
+            </div>
+            <button id="addContractBtn" class="add-customer-btn">
+                + Add New Contract
+            </button>
+        </div>
+    </div>
+
+    <div class="customers-list-container">
+        <div class="list-header">
+            <div class="header-left">
+                <h2>All Contracts</h2>
+                <span class="active-members">Overview</span>
+            </div>
+        </div>
+
+        <div class="table-wrapper">
+            <table id="contractsTable">
+                <thead>
+                    <tr>
+                        <th>Contract ID</th>
+                        <th>Customer Name</th>
+                        <th>Part No</th>
+                        <th>Order No</th>
+                        <th>Date</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="contractTableBody"></tbody>
+            </table>
+        </div>
+
+        <div class="table-footer">
+            <div class="entries-info" id="tableSummary">Showing data 0 of 0 entries</div>
+            <div class="pagination" id="pagination"></div>
+        </div>
+    </div>
+</section>
+
+<style>
+    .all-customers-section {
+        background: #fff7f7;
+        border-radius: 30px;
+        padding: 30px;
+        font-family: "Poppins", sans-serif;
+    }
+
+    .stats-container {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+
+    .stat-card {
+        flex: 1 1 300px;
+        /* Allow shrinking/growing */
+        max-width: 330px;
+        min-width: 250px;
+        height: 151px;
+        border-radius: 30px;
+        box-shadow: 0px 10px 60px 0px #e2ecf980;
+        background: #fff;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding: 0 30px;
+        /* Reduced padding slightly */
+    }
+
+    .stat-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: linear-gradient(201.18deg, #bf0b1b 3.14%, #bf0b1b 86.04%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .stat-icon img {
+        width: 28px;
+        height: 28px;
+        filter: brightness(0) invert(1);
+    }
+
+    .stat-text {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .stat-label {
+        font-size: 14px;
+        color: #acacac;
+        font-weight: 400;
+    }
+
+    .stat-number {
+        font-size: 32px;
+        font-weight: 600;
+        color: #333;
+    }
+
+    .actions-area {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 10px;
+        flex: 1 1 auto;
+        /* Allow it to take space */
+        min-width: 300px;
+    }
+
+    .search-wrapper {
+        position: relative;
+        width: 347px;
+        height: 40px;
+        border-radius: 10px;
+        background: #fff;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    .search-icon {
+        position: absolute;
+        top: 10px;
+        left: 12px;
+        width: 18px;
+        height: 18px;
+        opacity: 0.7;
+    }
+
+    #searchInput,
+    #contractSearch {
+        width: 100%;
+        height: 100%;
+        border: none;
+        outline: none;
+        padding: 0 10px 0 38px;
+        font-size: 14px;
+        border-radius: 10px;
+        background: transparent;
+    }
+
+    .add-customer-btn {
+        width: 349px;
+        height: 40px;
+        border-radius: 10px;
+        border: 0.56px solid #e2def9;
+        background: #bf0b1b;
+        color: #fff;
+        font-family: "Nunito", sans-serif;
+        font-weight: 800;
+        font-size: 15px;
+        box-shadow: -28px 22px 45px 0px #1b1d4224;
+        cursor: pointer;
+    }
+
+    .customers-list-container {
+        background: #fff;
+        border-radius: 30px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.05);
+        padding: 30px;
+    }
+
+    .list-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .list-header h2 {
+        font-weight: 600;
+        font-size: 22px;
+        color: #000;
+    }
+
+    .active-members {
+        font-size: 14px;
+        color: #bf0b1b;
+        margin-left: 10px;
+    }
+
+    .sort-select {
+        height: 30px;
+        border-radius: 10px;
+        border: 1px solid #ddd;
+        padding: 4px 10px;
+        font-size: 12px;
+        font-family: "Poppins", sans-serif;
+        color: #333;
+    }
+
+    .table-wrapper {
+        overflow-x: auto;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    th {
+        font-weight: 500;
+        font-size: 14px;
+        color: #b5b7c0;
+        text-align: left;
+        padding: 12px;
+    }
+
+    td {
+        font-weight: 500;
+        font-size: 14px;
+        color: #292d32;
+        padding: 12px;
+        border-top: 1px solid #f0f0f0;
+        max-width: 160px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .action-cell {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .icon-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        border: none;
+        background: #f5f5f5;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+        padding: 0;
+    }
+
+    .icon-btn i {
+        font-size: 16px;
+        color: #333;
+    }
+
+    .icon-btn.delete {
+        background: #fff;
+        border: 1px solid #bf0b1b;
+    }
+
+    .icon-btn.delete i {
+        color: #bf0b1b;
+    }
+
+    .icon-btn:hover {
+        background: #bf0b1b;
+    }
+
+    .icon-btn:hover i {
+        color: #fff;
+    }
+
+    .table-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 20px;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .entries-info {
+        font-size: 14px;
+        color: #b5b7c0;
+    }
+
+    .pagination {
+        display: flex;
+        gap: 8px;
+    }
+
+    .pagination button {
+        width: 25px;
+        height: 24px;
+        border-radius: 4px;
+        border: 1px solid #eee;
+        background: #f5f5f5;
+        color: #000;
+        cursor: pointer;
+        font-size: 13px;
+    }
+
+    .pagination button.active {
+        background: #bf0b1b;
+        color: #fff;
+        font-weight: 600;
+    }
+
+    /* Responsive - Tablet */
+    @media (max-width: 992px) {
+        .all-customers-section {
+            padding: 20px;
+        }
+
+        .stats-container {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 20px;
+        }
+
+        .stat-card {
+            width: 100%;
+            justify-content: flex-start;
+            padding: 20px;
+            height: auto;
+        }
+
+        .actions-area {
+            width: 100%;
+            align-items: stretch;
+        }
+
+        .search-wrapper {
+            width: 100%;
+        }
+
+        .add-customer-btn {
+            width: 100%;
+        }
+
+        .customers-list-container {
+            padding: 20px;
+        }
+
+        .list-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .sort-select {
+            width: 100%;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            min-width: 700px;
+        }
+
+        .entries-info {
+            font-size: 12px;
+        }
+
+        .pagination {
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+    }
+
+    /* Responsive - Mobile */
+    @media (max-width: 576px) {
+        .stat-card {
+            flex-direction: row;
+            padding: 15px;
+        }
+
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+        }
+
+        .stat-number {
+            font-size: 26px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+        }
+
+        .add-customer-btn {
+            font-size: 13px;
+            padding: 10px 0;
+        }
+
+        .list-header h2 {
+            font-size: 18px;
+        }
+
+        .active-members {
+            font-size: 12px;
+        }
+
+        th,
+        td {
+            font-size: 12px;
+            padding: 8px;
+        }
+
+        .icon-btn {
+            width: 28px;
+            height: 28px;
+        }
+
+        .icon-btn i {
+            font-size: 13px;
+        }
+
+        .pagination button {
+            width: 22px;
+            height: 22px;
+            font-size: 11px;
+        }
+    }
+</style>
+
+<script>
+    (function () {
+        const API_URL = "/api/contracts/all";
+        const ROWS_PER_PAGE = 8;
+        let contracts = [];
+        let filtered = [];
+        let currentPage = 1;
+        let searchTerm = "";
+
+        const tableBody = document.getElementById("contractTableBody");
+        const tableSummary = document.getElementById("tableSummary");
+        const paginationEl = document.getElementById("pagination");
+        const searchInput = document.getElementById("contractSearch");
+        const totalContractsEl = document.getElementById("totalContracts");
+        const activeContractsEl = document.getElementById("activeContracts");
+
+        function formatDate(value) {
+            return window.formatDate(value);
+        }
+
+        function updateStatCards() {
+            const total = contracts.length;
+            // You can customize active contracts logic - for now, assuming all are active
+            const active = contracts.length;
+
+            totalContractsEl.textContent = total.toLocaleString();
+            activeContractsEl.textContent = active.toLocaleString();
+        }
+
+        function renderTable() {
+            if (!filtered.length) {
+                tableBody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 48px 0; color: #8b86a3;">No contracts found.</td></tr>`;
+                tableSummary.textContent = "Showing data 0 of 0 entries";
+                paginationEl.innerHTML = "";
+                return;
+            }
+
+            const start = (currentPage - 1) * ROWS_PER_PAGE;
+            const end = Math.min(start + ROWS_PER_PAGE, filtered.length);
+            const pageItems = filtered.slice(start, end);
+
+            tableBody.innerHTML = pageItems.map(c => `
+            <tr>
+                <td class="col-id">${c.contractNo}</td>
+                <td><strong>${c.customerName}</strong></td>
+                <td>${c.partNo || "—"}</td>
+                <td>${c.orderNo || "—"}</td>
+                <td>${formatDate(c.date)}</td>
+                <td>
+                    <div class="action-cell">
+                        <button class="icon-btn edit-btn" data-id="${c.id}" title="Edit"><i class="fa-solid fa-pen"></i></button>
+                        <button class="icon-btn delete delete-btn" data-id="${c.id}" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </td>
+            </tr>
+        `).join("");
+
+            tableSummary.textContent = `Showing data ${start + 1} to ${end} of ${filtered.length} entries`;
+            renderPagination();
+            attachEvents();
+        }
+
+        function renderPagination() {
+            const totalPages = Math.ceil(filtered.length / ROWS_PER_PAGE) || 1;
+            paginationEl.innerHTML = "";
+            for (let i = 1; i <= totalPages; i++) {
+                const btn = document.createElement("button");
+                btn.textContent = i;
+                if (i === currentPage) btn.classList.add("active");
+                btn.onclick = () => { currentPage = i; renderTable(); };
+                paginationEl.appendChild(btn);
+            }
+        }
+
+        function attachEvents() {
+            document.querySelectorAll(".edit-btn").forEach(btn => {
+                btn.onclick = () => {
+                    const id = btn.dataset.id;
+                    sessionStorage.setItem("editContractId", id);
+                    if (typeof loadView === "function") loadView("views/add-new-contract.html", false);
+                    else window.location.href = "/dashboard/views/add-new-contract.html";
+                };
+            });
+
+            document.querySelectorAll(".delete-btn").forEach(btn => {
+                btn.onclick = async () => {
+                    if (!confirm("Are you sure you want to delete this contract?")) return;
+                    try {
+                        await fetch(`/api/contracts/${btn.dataset.id}`, { method: "DELETE" });
+                        fetchContracts();
+                    } catch (err) { alert("Failed to delete"); }
+                };
+            });
+        }
+
+        async function fetchContracts() {
+            try {
+                const res = await fetch(API_URL);
+                const data = await res.json();
+                contracts = data.contracts || [];
+                updateStatCards();
+                applyFilters();
+            } catch (err) { console.error(err); }
+        }
+
+        function applyFilters() {
+            const term = searchTerm.toLowerCase();
+            filtered = contracts.filter(c =>
+                c.contractNo.toLowerCase().includes(term) ||
+                c.customerName.toLowerCase().includes(term) ||
+                (c.partNo && c.partNo.toLowerCase().includes(term))
+            );
+            currentPage = 1;
+            renderTable();
+        }
+
+        searchInput.oninput = (e) => { searchTerm = e.target.value.trim(); applyFilters(); };
+
+        document.getElementById("addContractBtn").onclick = () => {
+            sessionStorage.removeItem("editContractId");
+            if (typeof loadView === "function") loadView("views/add-new-contract.html?new=1", false);
+            else window.location.href = "/dashboard/views/add-new-contract.html?new=1";
+        };
+
+        window.loadAllContracts = fetchContracts; // For dashboard.js hook
+        fetchContracts();
+    })();
+</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />

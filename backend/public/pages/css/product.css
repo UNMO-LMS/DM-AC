@@ -1,0 +1,267 @@
+.product-hero {
+    padding-top: 4rem;
+    padding-bottom: 4rem;
+    text-align: center;
+    position: relative;
+    background: white;
+}
+
+.product-hero h1 {
+    font-size: 3.5rem;
+    font-weight: 800;
+    line-height: 1.2;
+    margin-bottom: 1.5rem;
+    color: #0b0b0b;
+}
+
+.highlight-pill.red-pill {
+    background-color: #a00000;
+    color: white;
+    padding: 0.2rem 1.5rem;
+    border-radius: 999px;
+    display: inline-block;
+}
+
+.product-hero .hero-decor .p-s1 {
+    top: 100px;
+    left: 1%;
+    animation-delay: 0s;
+}
+
+.product-hero .hero-decor .p-s2 {
+    top: 100px;
+    right: 1%;
+    animation-delay: 1.5s;
+}
+
+.product-hero .hero-decor .p-s3 {
+    top: 250px;
+    left: 10%;
+    animation-delay: 0.75s;
+}
+
+.product-hero .hero-decor .p-s4 {
+    top: 250px;
+    right: 10%;
+    animation-delay: 2.25s;
+}
+
+.dashed-arrow {
+    position: absolute;
+    right: -120px;
+    top: 50%;
+    transform: translateY(-50%) rotate(10deg);
+    opacity: 0.6;
+}
+
+.red-banner-section {
+    background-color: #a00000;
+    color: white;
+    padding: 5rem 10%;
+    width: 100vw;
+    position: relative;
+    left: 50%;
+    right: 50%;
+    margin-left: -50vw;
+    margin-right: -50vw;
+    margin-bottom: 6rem;
+}
+
+.banner-content {
+    max-width: 1200px;
+    margin: 0 auto;
+    text-align: left;
+}
+
+.banner-content h2 {
+    color: white;
+    text-align: left;
+    font-size: 2.2rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    max-width: 800px;
+}
+
+.banner-highlight {
+    background-color: black;
+    color: white;
+    display: inline-block;
+    padding: 0.5rem 1rem;
+    font-size: 2rem;
+    font-weight: 800;
+    transform: rotate(-1deg);
+}
+
+.features-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 8rem;
+    padding-bottom: 8rem;
+}
+
+.feature-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4rem;
+}
+
+.feature-row.reverse {
+    flex-direction: row-reverse;
+}
+
+.feature-text {
+    flex: 1;
+    max-width: 500px;
+}
+
+.feature-label-line {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin-bottom: 1rem;
+}
+
+.feature-label-line.right-align {
+    flex-direction: row-reverse;
+}
+
+.vertical-bar {
+    width: 4px;
+    height: 24px;
+    background-color: #a00000;
+    display: block;
+}
+
+.label-text {
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: #555;
+    text-transform: uppercase;
+}
+
+.feature-text h2 {
+    text-align: left;
+    font-size: 3rem;
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 1.5rem;
+    color: #0b0b0b;
+}
+
+.feature-row.reverse .feature-text h2 {
+    text-align: right;
+}
+
+.feature-row.reverse .feature-text p {
+    text-align: right;
+}
+
+.feature-text p {
+    font-size: 1.05rem;
+    color: #444;
+    line-height: 1.6;
+}
+
+.highlight-red-text {
+    color: #a00000;
+}
+
+.feature-image {
+    flex: 1;
+    position: relative;
+    min-height: 400px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.feature-img {
+    width: 100%;
+    height: auto;
+    max-width: 600px;
+    object-fit: contain;
+    border-radius: 12px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.1);
+    transition: transform 0.3s ease;
+}
+
+.feature-img:hover {
+    transform: translateY(-5px);
+}
+
+.placeholder-card {
+    background: #ccc;
+    border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+}
+
+.placeholder-card.big {
+    width: 90%;
+    height: 100%;
+    background: #d1d1d1;
+    z-index: 1;
+}
+
+.placeholder-card.small {
+    position: absolute;
+    width: 40%;
+    height: 60%;
+    background: #e0e0e0;
+    z-index: 0;
+}
+
+.placeholder-card.small.top-left {
+    top: -20px;
+    left: -20px;
+}
+
+.placeholder-card.small.top-right {
+    top: -20px;
+    right: -20px;
+}
+
+.placeholder-card.small.bottom-left {
+    bottom: -20px;
+    left: -20px;
+}
+
+.placeholder-card.small.bottom-right {
+    bottom: -20px;
+    right: -20px;
+}
+
+@media (max-width: 992px) {
+
+    .feature-row,
+    .feature-row.reverse {
+        flex-direction: column;
+        text-align: center;
+        gap: 3rem;
+    }
+
+    .feature-text h2,
+    .feature-row.reverse .feature-text h2 {
+        text-align: center;
+        font-size: 2.5rem;
+    }
+
+    .feature-text p,
+    .feature-row.reverse .feature-text p {
+        text-align: center;
+    }
+
+    .feature-label-line,
+    .feature-label-line.right-align {
+        justify-content: center;
+        flex-direction: row;
+    }
+
+    .dashed-arrow {
+        display: none;
+    }
+
+    .product-hero h1 {
+        font-size: 2.8rem;
+    }
+}

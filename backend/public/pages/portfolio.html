@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolio - AMPRACORE</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="/pages/css/header.css">
+    <link rel="stylesheet" href="/pages/css/footer.css">
+    <link rel="stylesheet" href="/pages/css/portfolio.css">
+</head>
+
+<body>
+    <div id="header-container"></div>
+
+    <main class="portfolio-main">
+        <!-- Hero Section -->
+        <section class="portfolio-hero">
+            <div class="portfolio-hero-image-wrapper">
+                <img src="/assets/screenshots/portfolio-hero.png" alt="AMPRACORE Team Meeting"
+                    class="portfolio-hero-image">
+            </div>
+            <!-- 3D Floating Decorations -->
+            <div class="floating-decor decor-star-left star-decor">
+                <img src="/assets/screenshots/star_shaped.png" alt="3D star decoration">
+            </div>
+            <div class="floating-decor decor-top-right star-decor">
+                <img src="/assets/screenshots/star_shaped.png" alt="3D star decoration">
+            </div>
+            <div class="portfolio-hero-content animate-on-scroll">
+                <h1>Turning Ideas Into <span style="color: #a00000;">Scalable Experiences</span></h1>
+                <p>Our portfolio highlights a collection of innovative systems and scalable solutions crafted to enhance
+                    performance, simplify operations, and deliver seamless user experiences across modern businesses.
+                </p>
+            </div>
+        </section>
+
+        <!-- Grid Section -->
+        <section class="portfolio-grid-section">
+            <!-- 3D Floating Decoration -->
+            <div class="floating-decor decor-bottom-left star-decor">
+                <img src="/assets/screenshots/star_shaped.png" alt="3D star decoration">
+            </div>
+            <div class="portfolio-grid animate-on-scroll" id="portfolio-grid">
+                <!-- Cards dynamically injected here -->
+            </div>
+
+            <!-- Pagination -->
+            <div class="pagination-container animate-on-scroll" id="portfolio-pagination">
+                <!-- Pagination UI injected here -->
+            </div>
+        </section>
+
+        <!-- Approach / Solution / Outcomes Section -->
+        <section class="portfolio-info-section animate-on-scroll">
+            <!-- 3D Floating Decoration -->
+            <div class="floating-decor decor-approach-right star-decor">
+                <img src="/assets/screenshots/star_shaped.png" alt="3D star decoration">
+            </div>
+            <div class="info-block full-width-block">
+                <h2>Approach</h2>
+                <p>Our approach is driven by innovation, strategy, and seamless collaboration to create systems that
+                    truly align with your business goals.<br>From planning and interface design to development and
+                    long-term support, every stage is focused on delivering scalable solutions,<br>smooth user
+                    experiences, and impactful results that elevate modern businesses.</p>
+            </div>
+
+            <div class="portfolio-info-bottom">
+                <div class="portfolio-info-left">
+                    <div class="info-block">
+                        <h2>Solution</h2>
+                        <ul class="check-list">
+                            <li><span>✅</span> Smart ERP, CRM, AI automation, and POS solutions tailored to business
+                                needs</li>
+                            <li><span>✅</span> Scalable systems built for long-term growth and performance</li>
+                            <li><span>✅</span> Seamless user experiences with modern and intuitive interfaces</li>
+                            <li><span>✅</span> Intelligent workflows that improve productivity and efficiency</li>
+                            <li><span>✅</span> End-to-end development from strategy and design to deployment</li>
+                            <li><span>✅</span> Reliable support and continuous improvements for lasting performance</li>
+                        </ul>
+                    </div>
+
+                    <div class="info-block" style="margin-bottom: 0;">
+                        <h2>Outcomes</h2>
+                        <ul class="star-list">
+                            <li><span>🌟</span> Stronger business presence through modern technology solutions</li>
+                            <li><span>🌟</span> Enhanced efficiency with streamlined operations and automation</li>
+                            <li><span>🌟</span> Scalable platforms that adapt to evolving business needs</li>
+                            <li><span>🌟</span> Improved workflows and smarter management systems</li>
+                            <li><span>🌟</span> Seamless user experiences across applications and platforms</li>
+                            <li><span>🌟</span> Long-term growth powered by innovation and reliable support</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="portfolio-info-right">
+                    <div class="portfolio-info-image-wrapper">
+                        <img src="/assets/screenshots/portfolio-section.jpg" alt="Building blocks"
+                            class="portfolio-diamond-image">
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="footer-container"></div>
+
+    <script src="/assets/js/load-components.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const portfolioData = [
+                {
+                    title: "CRM System Panels",
+                    description: "Smart customer management system for tracking leads, relationships, and business interactions."
+                },
+                {
+                    title: "ERP System Panels",
+                    description: "Smart enterprise solutions for managing operations, resources, and business processes in one place."
+                },
+                {
+                    title: "AI Automation",
+                    description: "Intelligent systems for automating tasks, improving efficiency, and enabling smarter business decisions."
+                },
+                {
+                    title: "Sales Point System",
+                    description: "Smart point of sale solution for managing billing, transactions, and real-time inventory control with ease."
+                },
+                {
+                    title: "Mobile Application",
+                    description: "Custom mobile solutions designed for seamless performance, smooth user experience, and efficient digital interaction."
+                },
+                {
+                    title: "MRP System Panels",
+                    description: "Smart enterprise solutions for managing operations, resources, and business processes in one place."
+                }
+            ];
+
+            let currentPortfolioPage = 1;
+            const PORTFOLIO_PER_PAGE = 6;
+
+            window.renderPortfolioGrid = function (page) {
+                const grid = document.getElementById('portfolio-grid');
+                if (!grid) return;
+
+                const start = (page - 1) * PORTFOLIO_PER_PAGE;
+                const end = start + PORTFOLIO_PER_PAGE;
+                const currentItems = portfolioData.slice(start, end);
+
+                grid.innerHTML = currentItems.map(item => `
+                    <div class="portfolio-card animate-on-scroll animate-in" style="opacity:1; transform:translateY(0);">
+                        <div class="portfolio-img-placeholder"></div>
+                        <div class="portfolio-card-content">
+                            <h3>${item.title}</h3>
+                            <p>${item.description}</p>
+                        </div>
+                    </div>
+                `).join('');
+
+                renderPortfolioPagination();
+            };
+
+            window.renderPortfolioPagination = function () {
+                const container = document.getElementById('portfolio-pagination');
+                if (!container) return;
+
+                const totalPages = Math.ceil(portfolioData.length / PORTFOLIO_PER_PAGE);
+                if (totalPages <= 1) {
+                    container.innerHTML = '';
+                    return;
+                }
+
+                let html = `<button class="page-btn" onclick="changePortfolioPage(${currentPortfolioPage - 1})" ${currentPortfolioPage === 1 ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : ''}><i class="fas fa-chevron-left"></i></button>`;
+
+                for (let i = 1; i <= totalPages; i++) {
+                    if (i === currentPortfolioPage) {
+                        html += `<button class="page-btn active" style="background-color: #a00000; color: white; border: none;">${i}</button>`;
+                    } else {
+                        html += `<button class="page-btn" onclick="changePortfolioPage(${i})">${i}</button>`;
+                    }
+                }
+
+                html += `<button class="page-btn" onclick="changePortfolioPage(${currentPortfolioPage + 1})" ${currentPortfolioPage === totalPages ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : ''}><i class="fas fa-chevron-right"></i></button>`;
+
+                container.innerHTML = html;
+            };
+
+            window.changePortfolioPage = function (page) {
+                const totalPages = Math.ceil(portfolioData.length / PORTFOLIO_PER_PAGE);
+                if (page < 1 || page > totalPages) return;
+                currentPortfolioPage = page;
+                renderPortfolioGrid(page);
+                document.querySelector('.portfolio-grid-section').scrollIntoView({ behavior: 'smooth' });
+            };
+
+            // Initial render
+            renderPortfolioGrid(1);
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('animate-in');
+                    }
+                });
+            }, { threshold: 0.1 });
+
+            document.querySelectorAll('.animate-on-scroll').forEach(el => observer.observe(el));
+        });
+    </script>
+</body>
+
+</html>
