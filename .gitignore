@@ -6,3 +6,5 @@ dist/
 uploads/
 output/
 *.log
+
+*.pdf
