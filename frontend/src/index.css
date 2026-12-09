@@ -9619,3 +9619,32 @@ input[type="number"] {
     transition: none !important;
   }
 }
+
+/* ===== change24: File Attachments - Add file hover border clip fix + text +1px ===== */
+/* Step 1: strip ka overflow-y hidden hover ka upar wala border/shadow kaat raha tha -> andar jagah do, bahar se wapas minus kar do */
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments .q-item-attachments__strip {
+  padding: 8px 8px 18px;
+  margin: -8px -8px -14px;
+  scroll-padding-left: 8px;
+}
+
+/* Step 2: text sizes +1px */
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments .q-item-attachments__label {
+  font-size: 12px;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments .q-item-attachments__card-name {
+  font-size: 10px;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments .q-item-attachments__preview-title {
+  font-size: 11px;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments .q-item-attachments__preview-open {
+  font-size: 10px;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments .q-item-attachments__dropzone {
+  font-size: 12px;
+}

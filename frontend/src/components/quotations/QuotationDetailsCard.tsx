@@ -347,7 +347,7 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                       disabled={readOnly || shippedLocked || String(shippedStatus).toLowerCase() === "shipped"}
                     />
                   </>
-                ) : hidePaymentTerms ? pocField : (
+                ) : hidePaymentTerms ? null : (
                   <QuotationTextField
                     id="q-details-payment-terms"
                     label="Payment Terms"
@@ -416,6 +416,10 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                   />
                 ) : null}
               </div>
+
+              {hidePaymentTerms && detailsVariant !== "sales_order" ? (
+                <div className="sm:col-span-2">{pocField}</div>
+              ) : null}
             </div>
           </div>
         </div>

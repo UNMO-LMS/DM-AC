@@ -1,22 +1,22 @@
-# change21.ps1  -  Toast messages ab TOP RIGHT ma aayen ge (pehle top-center)
+# change24.ps1  -  File Attachments card: text 1 size bara + "Add file" hover par upar ka border ghaib hona THEEK
 #
-# App ke saare branded toasts (success / error / info / loading, login toast, Sales Order ka "Invoice created" toast)
-# ab screen ke upar-right corner ma aate hain, aur unka khulne wala animation bhi right edge se shuru hota ha
-# (pehle beech se khulta tha). Toast ka look (red AMPRACORE card, close X, duration) waisa hi ha.
+# Masla: Add file card hover par 2px upar uthta ha aur uska shadow bhi bahar phailta ha, lekin
+#        .q-item-attachments__strip ka overflow-y: hidden ha -> upar ka dashed/red border aur shadow kat jata tha.
+# Fix:   strip ke andar upar/side/neeche thori jagah (padding) di aur utna hi negative margin, taake layout
+#        (neeche ka preview) apni jagah rahe, sirf hover ka border ab poora dikhe.
 #
-#  Step 1  lib/ampraHotToast.tsx            har custom toast ki position top-center -> top-right   (2 edits)
-#  Step 2  App.tsx                          <Toaster> position + container offset (top 20 / right 20) (1 edit)
-#  Step 3  pages/salesOrders/SalesOrderForm.tsx   "Invoice created" toast top-center -> top-right   (1 edit)
-#  Step 4  styles/ampra-toast.css           animation right edge se (transform-origin: right center) (1 edit)
+#  Step 1  index.css   .q-item-attachments__strip  -> padding + negative margin (hover border/shadow clip nahi hoga)
+#  Step 2  index.css   text sizes +1px:
+#                        "Item Attachments" label     11px -> 12px
+#                        thumbnail ke neeche file name / "Add file"   9px -> 10px
+#                        preview ka file name         10px -> 11px
+#                        "Open in new tab"             9px -> 10px
+#                        khali dropzone ka text       11px -> 12px
 #
-# Jaan-boojh kar WAISE HI chhore (designed bottom-right): Quotation ka chhota "Auto-saved" pill toast.
-# Usse bhi upar-right chahiye to bata dena.
-# Note: Create Quotation page par upar-right ma "Create Quotation" button hota ha - toast 3 second ke liye uske
-# upar aata ha. Neeche karna ho to App.tsx ma `top: 20` ko bara kar do (maslan 84).
-# Base UI toast (example) ke bajaye existing react-hot-toast hi use kiya: 180+ files isi se toast karti hain, isliye
-# sirf position / animation badli, kuch remove nahi hua. FRONTEND ONLY - backend ma kuch change nahi.
-# Run from Code2:  powershell -ExecutionPolicy Bypass -File .\change21.ps1
-# Safe to run twice. Backups: *.bak-change21
+# Ye Quotation, Sales Order, Stock Job aur Purchase Order ke attachments sab par lagta ha (same component/CSS).
+# Aur bara chahiye ho to bata dena (maslan +2). FRONTEND ONLY, sirf CSS - koi component change nahi.
+# Run from Code2:  powershell -ExecutionPolicy Bypass -File .\change24.ps1
+# Safe to run twice. Backup file nahi banti (git history ma purana code ha).
 $ErrorActionPreference = "Stop"
 $root = (Get-Location).Path
 $utf8 = New-Object System.Text.UTF8Encoding($false)
@@ -24,109 +24,58 @@ $utf8 = New-Object System.Text.UTF8Encoding($false)
 function Read-F($p) { if (-not (Test-Path $p)) { throw "Code2 folder se chalao (file nahi mili: $p)" }; [IO.File]::ReadAllText($p) }
 function Write-F($p, $t) { [IO.File]::WriteAllText($p, (($t.TrimEnd()) -replace "`r?`n", "`r`n") + "`r`n", $utf8) }
 function LF($s) { return ($s -replace "`r`n", "`n") }
-function Backup($p) { $b = "$p.bak-change21"; if ((Test-Path $p) -and -not (Test-Path $b)) { Copy-Item $p $b -Force } }
 
-# pairs = @( @(old, new), ... ) (ek hi pair ho to ,@(old, new) likhna zaroori ha): har old text file ma theek 1 bar milna chahiye, warna kuch likhe bina ruk jata ha
-function Apply-Edits($text, $pairs, $name) {
-  foreach ($pair in $pairs) {
-    if ($pair.Count -ne 2) { throw "${name}: edit pair galat banti ha (script bug) - mujhe batao." }
-    $old = (LF $pair[0]).TrimEnd("`n")
-    $new = (LF $pair[1]).TrimEnd("`n")
-    if ($old.Length -eq 0) { throw "${name}: khali search text (script bug) - mujhe batao." }
-    $count = ([regex]::Matches($text, [regex]::Escape($old))).Count
-    if ($count -ne 1) { throw "${name}: expected 1 match, found $count for:`n$old`n(file local change se alag ho gayi - mujhe file bhejo)" }
-    $text = $text.Replace($old, $new)
-  }
-  return $text
-}
-
-$src    = Join-Path $root "frontend/src"
-$hotF   = Join-Path $src "lib/ampraHotToast.tsx"
-$appF   = Join-Path $src "App.tsx"
-$soF    = Join-Path $src "pages/salesOrders/SalesOrderForm.tsx"
-$cssF   = Join-Path $src "styles/ampra-toast.css"
-
+$src  = Join-Path $root "frontend/src"
+$cssF = Join-Path $src "index.css"
 if (-not (Test-Path $src)) { throw "Code2 folder se chalao (folder nahi mila: $src)" }
 
-# ================================================================ Step 1) ampraHotToast.tsx
-$t = LF (Read-F $hotF)
-if ($t -notmatch "topRight") {
-  $pairs = @(
-    @(@'
-const center = { position: "top-center" as const };
-'@, @'
-const topRight = { position: "top-right" as const };
-'@),
-    @(@'
-    { ...center, duration, id: opts?.id }
-'@, @'
-    { ...topRight, duration, id: opts?.id }
-'@)
-  )
-  $t = Apply-Edits $t $pairs "ampraHotToast.tsx"
-  Backup $hotF
-  Write-F $hotF $t
-  Write-Host "[1] ampraHotToast.tsx: toasts ab top-right (2 edits)" -ForegroundColor Green
-} else {
-  Write-Host "[1] ampraHotToast.tsx already updated - skip" -ForegroundColor DarkGray
-}
-
-# ================================================================ Step 2) App.tsx
-$t = LF (Read-F $appF)
-if ($t -notmatch 'position="top-right"') {
-  $pairs = @(
-    ,@(@'
-        position="top-center"
-        containerStyle={{ top: 20, zIndex: 10050 }}
-'@, @'
-        position="top-right"
-        containerStyle={{ top: 20, right: 20, zIndex: 10050 }}
-'@)
-  )
-  $t = Apply-Edits $t $pairs "App.tsx"
-  Backup $appF
-  Write-F $appF $t
-  Write-Host "[2] App.tsx: Toaster top-right (top 20 / right 20)" -ForegroundColor Green
-} else {
-  Write-Host "[2] App.tsx already updated - skip" -ForegroundColor DarkGray
-}
-
-# ================================================================ Step 3) SalesOrderForm.tsx
-$t = LF (Read-F $soF)
-if ($t -match 'duration: 12000, position: "top-center"') {
-  $pairs = @(
-    ,@(@'
-      { duration: 12000, position: "top-center" }
-'@, @'
-      { duration: 12000, position: "top-right" }
-'@)
-  )
-  $t = Apply-Edits $t $pairs "SalesOrderForm.tsx"
-  Backup $soF
-  Write-F $soF $t
-  Write-Host "[3] SalesOrderForm.tsx: invoice-created toast top-right" -ForegroundColor Green
-} else {
-  Write-Host "[3] SalesOrderForm.tsx already updated - skip" -ForegroundColor DarkGray
-}
-
-# ================================================================ Step 4) ampra-toast.css
+$marker = "/* ===== change24:"
 $t = LF (Read-F $cssF)
-if ($t -notmatch "transform-origin: right center") {
-  $pairs = @(
-    ,@(@'
-  transform-origin: center center;
-'@, @'
-  transform-origin: right center;
-'@)
-  )
-  $t = Apply-Edits $t $pairs "ampra-toast.css"
-  Backup $cssF
-  Write-F $cssF $t
-  Write-Host "[4] ampra-toast.css: animation right edge se" -ForegroundColor Green
+
+if ($t.Contains($marker)) {
+  Write-Host "change24 pehle hi apply ha, skip" -ForegroundColor Yellow
 } else {
-  Write-Host "[4] ampra-toast.css already updated - skip" -ForegroundColor DarkGray
+  # sanity: jin rules ko override kar rahe hain wo maujood hon
+  if (-not $t.Contains(".q-item-attachments__strip")) { throw "index.css ma .q-item-attachments__strip nahi mila (file alag ha) - mujhe file bhejo" }
+  if (-not $t.Contains(".q-item-attachments__card--add")) { throw "index.css ma .q-item-attachments__card--add nahi mila (file alag ha) - mujhe file bhejo" }
+
+  $block = @'
+
+/* ===== change24: File Attachments - Add file hover border clip fix + text +1px ===== */
+/* Step 1: strip ka overflow-y hidden hover ka upar wala border/shadow kaat raha tha -> andar jagah do, bahar se wapas minus kar do */
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments .q-item-attachments__strip {
+  padding: 8px 8px 18px;
+  margin: -8px -8px -14px;
+  scroll-padding-left: 8px;
+}
+
+/* Step 2: text sizes +1px */
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments .q-item-attachments__label {
+  font-size: 12px;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments .q-item-attachments__card-name {
+  font-size: 10px;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments .q-item-attachments__preview-title {
+  font-size: 11px;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments .q-item-attachments__preview-open {
+  font-size: 10px;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments .q-item-attachments__dropzone {
+  font-size: 12px;
+}
+'@
+  $t = $t.TrimEnd() + "`n" + (LF $block)
+  Write-F $cssF $t
+  Write-Host "Step 1) strip padding/margin  -> Add file hover border ab poora dikhe ga  (done)" -ForegroundColor Green
+  Write-Host "Step 2) attachments text +1px                                          (done)" -ForegroundColor Green
 }
 
 Write-Host ""
-Write-Host "change21 done. Vite dev server chal raha ho to browser khud refresh ho jata ha (warna .\run-dev.ps1)." -ForegroundColor Cyan
-Write-Host "Check: koi bhi action karo jis par toast aata ho (save, login, error): ab upar-right ma aaye ga." -ForegroundColor Cyan
+Write-Host "Done. Browser refresh karo (Ctrl+F5)." -ForegroundColor Cyan
+Write-Host "Check: Quotation > File Attachments > Add file par mouse le jao - upar ka border poora dikhna chahiye." -ForegroundColor DarkGray

@@ -20,3 +20,7 @@ _backup/
 backend/uploads/
 backend/tmp/
 backend/feedback-submissions.json
+
+# change scripts ke backups (change22)
+*.bak-change*
+*.backup
