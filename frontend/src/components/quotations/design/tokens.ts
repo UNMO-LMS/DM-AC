@@ -20,6 +20,8 @@ export const tokens = {
   font: "Inter, sans-serif",
   /** One size for every control: label 13, value 15, hint 12. */
   size: { control: 44, value: 14, label: 12, hint: 11, option: 36 },
+  /** Add Catalogue Item card: ek jagah se sab sizes (floating-label field 58px). */
+  field: { height: 58, gap: 12, pad: 20, radius: 8, button: 44 },
 } as const;
 
 export const antdTheme: ThemeConfig = {
@@ -74,4 +76,9 @@ export const cssVars = {
   "--q-border": tokens.color.border,
   "--q-text-muted": tokens.color.textMuted,
   "--q-radius": `${tokens.radius.lg}px`,
+  "--q-field-h": `${tokens.field.height}px`,
+  "--q-gap": `${tokens.field.gap}px`,
+  "--q-pad": `${tokens.field.pad}px`,
+  "--q-field-r": `${tokens.field.radius}px`,
+  "--q-btn-h": `${tokens.field.button}px`,
 } as Record<string, string>;

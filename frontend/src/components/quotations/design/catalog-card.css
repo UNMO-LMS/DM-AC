@@ -1,0 +1,68 @@
+/* catalog-card (change1): Add Catalogue Item card - layout sirf design tokens (CSS variables) se.
+   Variables tokens.ts ke cssVars ma hain: --q-field-h, --q-gap, --q-pad, --q-field-r, --q-btn-h. */
+
+#quotation-form#quotation-form .q-cat-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-gap, 12px);
+  padding: var(--q-pad, 20px);
+}
+
+#quotation-form#quotation-form .q-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--q-gap, 12px);
+}
+
+#quotation-form#quotation-form .q-cat-grid--full {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 640px) {
+  #quotation-form#quotation-form .q-cat-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* read-only fields: same height as inputs, soft grey, readable text */
+#quotation-form#quotation-form .q-f--ro .ant-input,
+#quotation-form#quotation-form .q-f--ro .ant-input-affix-wrapper {
+  border-radius: var(--q-field-r, 8px);
+}
+
+/* checkbox field: same height / border as other fields */
+#quotation-form#quotation-form .q-cb {
+  display: flex;
+  align-items: center;
+  height: var(--q-field-h, 58px);
+  min-width: 0;
+  background: var(--q-surface, #fff);
+  border: 1px solid var(--q-border, #cbd5e1);
+  border-radius: var(--q-field-r, 8px);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+#quotation-form#quotation-form .q-cb:hover {
+  border-color: #94a3b8;
+}
+
+#quotation-form#quotation-form .q-cb--on {
+  border-color: var(--q-primary, #a00000);
+  background: var(--q-primary-soft, #fdf0f0);
+}
+
+#quotation-form#quotation-form .q-cb .ant-checkbox-wrapper {
+  width: 100%;
+  height: 100%;
+  padding: 0 14px;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 500;
+  color: #334155;
+}
+
+/* submit button (change2 use karega): token height */
+#quotation-form#quotation-form .q-cat-submit {
+  height: var(--q-btn-h, 44px);
+  border-radius: var(--q-field-r, 8px);
+}

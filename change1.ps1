@@ -1,18 +1,16 @@
-# change40.ps1  -  Add adjustment menu: "+ Add" ka animated plus, hover effect theek, "Added" ka naya color
+# change1.ps1  -  Add Catalogue Item card: design tokens + naye Ant Design field components + CSS (foundation)
 #
-#  1) "+ Add" button ka "+" ab animated Plus icon ha:
-#       hover / focus par 90deg ghoomta + thora bara hota ha, click par thora dab jata ha.
-#  2) Hover effect theek:
-#       - pehle row hover ka gray aur "+ Add" ka gray ek jaisa tha, isliye hover par button gayab sa ho jata tha.
-#         Ab row hover par button safed (white + border) ho jata ha, aur button par mouse jaye to brand red border/text.
-#       - row ka background ab smoothly badalta ha.
-#  3) "Added" pill ka green color hata kar light blue kar diya (sky) + chhota Check icon jo draw hota ha,
-#       pill khulte hi halka sa pop hota ha.  Color badalna ho to design.css ma .q-adj-added ke 3 variables
-#       (--added-bg / --added-fg / --added-bd) badlo.
+#  Is step ma sirf TAYYARI hoti ha, card ka render change2.ps1 ma badlega:
+#   1) design/tokens.ts            -> tokens.field (height / gap / padding / radius) + CSS variables (--q-field-h, --q-gap ...)
+#   2) design/QCatalogFields.tsx   -> NAYI file: QReadOnlyField (Origin, UOM, Item Type, Unit Price, Material ETA)
+#                                                 QCheckboxField (Free Issue Material)
+#      (Qty / Markup / Unit Price editable ke liye pehle se maujood QInput use hoga, prefix ke saath)
+#   3) design/catalog-card.css     -> NAYI file: card ka layout (body, 2-column grid, checkbox box) sirf tokens se
+#   4) design/QuotationDesignProvider.tsx -> catalog-card.css import
 #
-#  Sirf frontend UI: QuotationSummaryCard.tsx + design.css (change40 block).
-#  Pehle change35 aur change37 chalna zaroori ha.  Safe to run twice.  Backup nahi banta.
-#  Run from Code2:  powershell -ExecutionPolicy Bypass -File .\change40.ps1
+#  Backend ko nahi cherta.  Sales Order form par koi asar nahi (sab #quotation-form ke andar scoped).
+#  Safe to run twice.  Backup nahi banta.
+#  Run from Code2:  powershell -ExecutionPolicy Bypass -File .\change1.ps1
 $ErrorActionPreference = "Stop"
 $root = (Get-Location).Path
 $utf8 = New-Object System.Text.UTF8Encoding($false)
@@ -23,184 +21,171 @@ function LF($s) { return ($s -replace "`r`n", "`n") }
 function Replace-Once([string]$text, [string]$old, [string]$new, [string]$what) {
   $old = LF $old; $new = LF $new
   $i = $text.IndexOf($old)
-  if ($i -lt 0) { throw "Anchor nahi mila ($what). File badal chuki ha - mujhe QuotationSummaryCard.tsx bhej do." }
+  if ($i -lt 0) { throw "Anchor nahi mila ($what). File badal chuki ha - mujhe wo file bhej do." }
   if ($text.IndexOf($old, $i + $old.Length) -ge 0) { throw "Anchor ek se zyada baar mila ($what)." }
   return $text.Substring(0, $i) + $new + $text.Substring($i + $old.Length)
 }
-function Replace-Exactly([string]$text, [string]$old, [string]$new, [int]$count, [string]$what) {
-  $old = LF $old; $new = LF $new
-  $n = ([regex]::Matches($text, [regex]::Escape($old))).Count
-  if ($n -ne $count) { throw "Anchor $n baar mila, $count chahiye ($what). File badal chuki ha - mujhe QuotationSummaryCard.tsx bhej do." }
-  return $text.Replace($old, $new)
+
+$designDir = Join-Path $root "frontend/src/components/quotations/design"
+if (-not (Test-Path $designDir)) { throw "Code2 folder se chalao (design folder nahi mila: $designDir)" }
+
+$tokensF   = Join-Path $designDir "tokens.ts"
+$providerF = Join-Path $designDir "QuotationDesignProvider.tsx"
+$compF     = Join-Path $designDir "QCatalogFields.tsx"
+$cssF      = Join-Path $designDir "catalog-card.css"
+
+# ---------------------------------------------------------------- 1) tokens.ts
+$tokens = LF (Read-F $tokensF)
+if ($tokens -notmatch "--q-field-h") {
+  $tokens = Replace-Once $tokens '  size: { control: 44, value: 14, label: 12, hint: 11, option: 36 },' @'
+  size: { control: 44, value: 14, label: 12, hint: 11, option: 36 },
+  /** Add Catalogue Item card: ek jagah se sab sizes (floating-label field 58px). */
+  field: { height: 58, gap: 12, pad: 20, radius: 8, button: 44 },
+'@ "tokens.size"
+  $tokens = Replace-Once $tokens '  "--q-radius": `${tokens.radius.lg}px`,' @'
+  "--q-radius": `${tokens.radius.lg}px`,
+  "--q-field-h": `${tokens.field.height}px`,
+  "--q-gap": `${tokens.field.gap}px`,
+  "--q-pad": `${tokens.field.pad}px`,
+  "--q-field-r": `${tokens.field.radius}px`,
+  "--q-btn-h": `${tokens.field.button}px`,
+'@ "cssVars"
+  Write-F $tokensF $tokens
+  Write-Host "tokens.ts updated" -ForegroundColor Green
+} else { Write-Host "tokens.ts pehle se updated - skip" -ForegroundColor Yellow }
+
+# ---------------------------------------------------------------- 2) QCatalogFields.tsx (new)
+$comp = @'
+import React from "react";
+import { Checkbox, Input } from "antd";
+import { QFieldShell } from "./QField";
+
+type ReadOnlyProps = {
+  id: string;
+  label: React.ReactNode;
+  value?: string | number | null;
+  prefix?: React.ReactNode;
+  suffix?: React.ReactNode;
+  hint?: string;
+  className?: string;
+};
+
+/** Read-only value (Item Origin, UOM, Item Type, calculated Unit Price, Material ETA). Same height / font as QInput. */
+export const QReadOnlyField: React.FC<ReadOnlyProps> = ({ id, label, value, prefix, suffix, hint, className }) => {
+  const text = value === undefined || value === null || value === "" ? "\u2014" : String(value);
+  return (
+    <QFieldShell id={id} label={label} hint={hint} className={className ? `q-f--ro ${className}` : "q-f--ro"}>
+      <Input id={id} size="large" value={text} prefix={prefix} suffix={suffix} disabled />
+    </QFieldShell>
+  );
+};
+
+type CheckboxProps = {
+  id: string;
+  label: React.ReactNode;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+  className?: string;
+};
+
+/** Checkbox in a box of the same height as every other field (Free Issue Material). */
+export const QCheckboxField: React.FC<CheckboxProps> = ({ id, label, checked, onChange, disabled, className }) => (
+  <div className={`q-cb${checked ? " q-cb--on" : ""}${className ? ` ${className}` : ""}`}>
+    <Checkbox id={id} checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)}>
+      {label}
+    </Checkbox>
+  </div>
+);
+'@
+Write-F $compF $comp
+Write-Host "QCatalogFields.tsx written" -ForegroundColor Green
+
+# ---------------------------------------------------------------- 3) catalog-card.css (new)
+$css = @'
+/* catalog-card (change1): Add Catalogue Item card - layout sirf design tokens (CSS variables) se.
+   Variables tokens.ts ke cssVars ma hain: --q-field-h, --q-gap, --q-pad, --q-field-r, --q-btn-h. */
+
+#quotation-form#quotation-form .q-cat-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-gap, 12px);
+  padding: var(--q-pad, 20px);
 }
 
-$cardF = Join-Path $root "frontend/src/components/quotations/QuotationSummaryCard.tsx"
-$cssF  = Join-Path $root "frontend/src/components/quotations/design/design.css"
-
-$card = LF (Read-F $cardF)
-$css  = LF (Read-F $cssF)
-
-if ($css -notmatch "change35") { throw "Pehle change35.ps1 chalao (design.css ma change35 block nahi mila)." }
-if ($card -notmatch "MenuIcons") { throw "Pehle change37.ps1 chalao (QuotationSummaryCard ma MenuIcons nahi mila)." }
-if (($card -match "q-adj-added") -and ($css -match "change40")) {
-  Write-Host "change40 pehle se applied ha - skip" -ForegroundColor Yellow
-  exit 0
+#quotation-form#quotation-form .q-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--q-gap, 12px);
 }
 
-# ---------------------------------------------------------------- 1) QuotationSummaryCard.tsx
-if ($card -notmatch "q-adj-added") {
-  # lucide: Check icon
-  $card = Replace-Once $card 'AlertTriangle } from "lucide-react";' 'AlertTriangle, Check } from "lucide-react";' "lucide import"
-
-  # "Added" pill (3 rows)
-  $oldAdded = @'
-                      <span className="text-[10px] font-semibold text-[#15803D] bg-[#DCFCE7] px-2 py-0.5 rounded-full">
-                        Added
-                      </span>
-'@
-  $newAdded = @'
-                      <span className="q-adj-added">
-                        <Check aria-hidden strokeWidth={3} />
-                        Added
-                      </span>
-'@
-  $card = Replace-Exactly $card $oldAdded $newAdded 3 "Added pill"
-
-  # "+ Add" button (3 rows)
-  $oldBtn = @'
-                        className="text-[11px] font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 px-2.5 py-1 rounded-md transition-colors cursor-pointer"
-                      >
-                        + Add
-                      </button>
-'@
-  $newBtn = @'
-                        className="q-adj-add-btn"
-                      >
-                        <Plus className="q-adj-add-plus" aria-hidden strokeWidth={2.5} />
-                        <span>Add</span>
-                      </button>
-'@
-  $card = Replace-Exactly $card $oldBtn $newBtn 3 "+ Add button"
-
-  Write-F $cardF $card
-  Write-Host "QuotationSummaryCard.tsx update hua" -ForegroundColor Green
+#quotation-form#quotation-form .q-cat-grid--full {
+  grid-template-columns: minmax(0, 1fr);
 }
 
-# ---------------------------------------------------------------- 2) design.css (change40 block)
-if ($css -notmatch "change40") {
-  $block = @'
+@media (max-width: 640px) {
+  #quotation-form#quotation-form .q-cat-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 
-/* ===== change40: Add adjustment menu - animated "+ Add", hover theek, "Added" ka naya color ===== */
+/* read-only fields: same height as inputs, soft grey, readable text */
+#quotation-form#quotation-form .q-f--ro .ant-input,
+#quotation-form#quotation-form .q-f--ro .ant-input-affix-wrapper {
+  border-radius: var(--q-field-r, 8px);
+}
 
-/* "+ Add" button: row hover ke gray se alag dikhe */
-.q-anchored-menu.q-sum-menu .q-adj-add-btn {
-  display: inline-flex;
+/* checkbox field: same height / border as other fields */
+#quotation-form#quotation-form .q-cb {
+  display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 11px;
-  border-radius: 8px;
-  border: 1px solid #e2e8f0;
-  background: #f1f5f9;
+  height: var(--q-field-h, 58px);
+  min-width: 0;
+  background: var(--q-surface, #fff);
+  border: 1px solid var(--q-border, #cbd5e1);
+  border-radius: var(--q-field-r, 8px);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+#quotation-form#quotation-form .q-cb:hover {
+  border-color: #94a3b8;
+}
+
+#quotation-form#quotation-form .q-cb--on {
+  border-color: var(--q-primary, #a00000);
+  background: var(--q-primary-soft, #fdf0f0);
+}
+
+#quotation-form#quotation-form .q-cb .ant-checkbox-wrapper {
+  width: 100%;
+  height: 100%;
+  padding: 0 14px;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 500;
   color: #334155;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease,
-    box-shadow 180ms ease, transform 180ms ease;
 }
 
-.q-anchored-menu.q-sum-menu .q-adj-add-plus {
-  width: 12px;
-  height: 12px;
-  flex-shrink: 0;
-  transition: transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-/* row par mouse: button safed ho jata ha (gray row ma gayab nahi hota) */
-.q-anchored-menu.q-sum-menu .divide-y > div:is(:hover, :focus-within) .q-adj-add-btn {
-  background: #ffffff;
-  border-color: #cbd5e1;
-}
-
-/* button par mouse / keyboard focus: brand red + plus ghoomta ha */
-.q-anchored-menu.q-sum-menu .q-adj-add-btn:is(:hover, :focus-visible) {
-  background: #ffffff;
-  border-color: #a00000;
-  color: #a00000;
-  box-shadow: 0 1px 6px rgba(160, 0, 0, 0.16);
-}
-
-.q-anchored-menu.q-sum-menu .q-adj-add-btn:is(:hover, :focus-visible) .q-adj-add-plus {
-  transform: rotate(90deg) scale(1.2);
-}
-
-.q-anchored-menu.q-sum-menu .q-adj-add-btn:active {
-  transform: scale(0.95);
-}
-
-.q-anchored-menu.q-sum-menu .q-adj-add-btn:active .q-adj-add-plus {
-  transform: rotate(180deg) scale(1.2);
-}
-
-.q-anchored-menu.q-sum-menu .q-adj-add-btn:focus-visible {
-  outline: 2px solid rgba(160, 0, 0, 0.35);
-  outline-offset: 2px;
-}
-
-/* row hover smooth */
-.q-anchored-menu.q-sum-menu .divide-y > div {
-  transition: background-color 160ms ease;
-}
-
-/* "Added" pill: green ki jagah light blue. Color badalna ho to sirf ye 3 variables */
-.q-anchored-menu.q-sum-menu .q-adj-added {
-  --added-bg: #e0f2fe;
-  --added-fg: #0369a1;
-  --added-bd: #bae6fd;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 11px 3px 8px;
-  border-radius: 9999px;
-  border: 1px solid var(--added-bd);
-  background: var(--added-bg);
-  color: var(--added-fg);
-  font-weight: 600;
-  animation: q-adj-added-pop 450ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-.q-anchored-menu.q-sum-menu .q-adj-added svg {
-  width: 12px;
-  height: 12px;
-  flex-shrink: 0;
-  stroke-dasharray: 24;
-  animation: q-adj-check-draw 400ms ease-out 200ms both;
-}
-
-@keyframes q-adj-added-pop {
-  from { opacity: 0; transform: scale(0.7); }
-  to   { opacity: 1; transform: scale(1); }
-}
-
-@keyframes q-adj-check-draw {
-  from { stroke-dashoffset: 24; }
-  to   { stroke-dashoffset: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .q-anchored-menu.q-sum-menu .q-adj-add-btn,
-  .q-anchored-menu.q-sum-menu .q-adj-add-plus,
-  .q-anchored-menu.q-sum-menu .divide-y > div {
-    transition: none;
-  }
-  .q-anchored-menu.q-sum-menu .q-adj-added,
-  .q-anchored-menu.q-sum-menu .q-adj-added svg {
-    animation: none;
-  }
+/* submit button (change2 use karega): token height */
+#quotation-form#quotation-form .q-cat-submit {
+  height: var(--q-btn-h, 44px);
+  border-radius: var(--q-field-r, 8px);
 }
 '@
-  $cssNew = $css.TrimEnd() + "`n" + (LF $block)
-  Write-F $cssF $cssNew
-  Write-Host "design.css ma change40 block add hua" -ForegroundColor Green
-}
+Write-F $cssF $css
+Write-Host "catalog-card.css written" -ForegroundColor Green
 
-Write-Host "`nchange40 done. Browser refresh karo -> Add adjustment kholo -> row / '+ Add' par mouse le jao, phir kuch add karke menu dobara kholo ('Added' blue pill)." -ForegroundColor Cyan
+# ---------------------------------------------------------------- 4) Provider: css import
+$prov = LF (Read-F $providerF)
+if ($prov -notmatch "catalog-card.css") {
+  $prov = Replace-Once $prov 'import "./input-floating-label.css";' @'
+import "./input-floating-label.css";
+import "./catalog-card.css";
+'@ "provider css import"
+  Write-F $providerF $prov
+  Write-Host "QuotationDesignProvider.tsx updated" -ForegroundColor Green
+} else { Write-Host "Provider pehle se updated - skip" -ForegroundColor Yellow }
+
+Write-Host ""
+Write-Host "change1 done. Ab 'npm run dev' chalao - UI abhi wesa hi dikhega (components tayyar ha)." -ForegroundColor Cyan
+Write-Host "Agla step: change2.ps1 (Item Name, Unit Price, Markup, Qty, Lead Time naye components par)." -ForegroundColor Cyan
