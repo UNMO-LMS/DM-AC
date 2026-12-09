@@ -195,7 +195,10 @@ export const QuotationSummaryCard: React.FC<Props> = ({
   };
 
   return (
-    <div className="q-quotation-card q-quotation-card--flush space-y-4" data-q-keep-item-selection>
+    <div
+      className={`q-quotation-card q-quotation-card--flush space-y-4${discountEnabled ? " q-sum--acct" : ""}`}
+      data-q-keep-item-selection
+    >
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <h2 className="q-card-title-lg"><CardIcon name="summary" />Summary</h2>
@@ -844,7 +847,7 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                 </div>
                 <div className="q-adjustment-metrics__col q-adjustment-metrics__col--muted">—</div>
                 <div className="q-adjustment-metrics__col q-adjustment-metrics__col--total q-adjustment-metrics__col--shipping-total">
-                  ({formatMoney(totalShipping, currencyCode)})
+                  {formatMoney(totalShipping, currencyCode)}
                 </div>
                 {!readOnly ? (
                   <button
@@ -902,7 +905,7 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                     {discountPercentDisplay > 0 ? `${discountPercentDisplay}%` : "Amount"}
                   </span>
                 </div>
-                <span className="q-fin-value">
+                <span className="q-fin-value q-fin-value--neg">
                   ({formatMoney(effectiveDiscount, currencyCode)})
                 </span>
               </div>
