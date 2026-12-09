@@ -444,3 +444,197 @@
     animation: none !important;
   }
 }
+
+/* ===== change32: Summary menus - close animation (AppAnchoredPanel exitMs=280 ke sath) ===== */
+@keyframes q-sum-panel-out {
+  from { opacity: 1; clip-path: inset(-12px -12px -24px -12px round 12px); }
+  to   { opacity: 0; clip-path: inset(0 0 100% 0 round 12px); }
+}
+
+@keyframes q-sum-panel-out-up {
+  from { opacity: 1; clip-path: inset(-24px -12px -12px -12px round 12px); }
+  to   { opacity: 0; clip-path: inset(100% 0 0 0 round 12px); }
+}
+
+@keyframes q-sum-item-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to   { opacity: 0; transform: translateY(-10px) scale(0.8); }
+}
+
+.q-anchored-menu.q-sum-menu[data-closing="true"] {
+  animation: q-sum-panel-out 0.28s cubic-bezier(0.4, 0, 0.2, 1) both !important;
+  pointer-events: none;
+}
+
+.q-anchored-menu.q-sum-menu.q-anchored-menu--flip-up[data-closing="true"] {
+  animation-name: q-sum-panel-out-up !important;
+}
+
+.q-anchored-menu.q-sum-menu[data-closing="true"] .q-anchored-menu__option,
+.q-anchored-menu.q-sum-menu[data-closing="true"] .divide-y > div {
+  animation: q-sum-item-out 0.22s ease-in both !important;
+  animation-delay: 0s !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .q-anchored-menu.q-sum-menu[data-closing="true"] {
+    display: none;
+  }
+}
+
+/* ===== change33: Add Item menu ke icons animated (draw-in on open + hover motion) ===== */
+@keyframes q-sum-icon-draw {
+  from { stroke-dasharray: 70; stroke-dashoffset: 70; }
+  to   { stroke-dasharray: 70; stroke-dashoffset: 0; }
+}
+
+@keyframes q-sum-ico-bob {
+  0%, 100% { transform: translateY(0); }
+  35%      { transform: translateY(-4px) scale(1.08); }
+  65%      { transform: translateY(1px); }
+}
+
+@keyframes q-sum-ico-wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25%      { transform: rotate(-14deg) scale(1.08); }
+  50%      { transform: rotate(10deg) scale(1.08); }
+  75%      { transform: rotate(-5deg); }
+}
+
+@keyframes q-sum-ico-shake {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  20%      { transform: translateX(-2.5px) rotate(-6deg); }
+  40%      { transform: translateX(2.5px) rotate(6deg); }
+  60%      { transform: translateX(-1.5px) rotate(-3deg); }
+  80%      { transform: translateX(1.5px) rotate(3deg); }
+}
+
+@keyframes q-sum-ico-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* 1) khulte hi icon khud ko draw karta ha (option ke pop-in ke thori der baad) */
+.q-anchored-menu.q-sum-menu .q-anchored-menu__option-icon * {
+  animation: q-sum-icon-draw 0.7s ease-out backwards;
+}
+
+.q-anchored-menu.q-sum-menu .q-anchored-menu__list > :nth-child(1) .q-anchored-menu__option-icon * { animation-delay: 0.15s; }
+.q-anchored-menu.q-sum-menu .q-anchored-menu__list > :nth-child(2) .q-anchored-menu__option-icon * { animation-delay: 0.2s; }
+.q-anchored-menu.q-sum-menu .q-anchored-menu__list > :nth-child(3) .q-anchored-menu__option-icon * { animation-delay: 0.25s; }
+.q-anchored-menu.q-sum-menu .q-anchored-menu__list > :nth-child(n+4) .q-anchored-menu__option-icon * { animation-delay: 0.3s; }
+
+/* band hote waqt icon dobara draw na ho */
+.q-anchored-menu.q-sum-menu[data-closing="true"] .q-anchored-menu__option-icon * {
+  animation: none;
+}
+
+/* 2) hover par har icon ki apni harkat */
+.q-anchored-menu.q-sum-menu .q-anchored-menu__option-icon {
+  transform-origin: center;
+}
+
+.q-anchored-menu.q-sum-menu .q-anchored-menu__list > :nth-child(1):hover .q-anchored-menu__option-icon {
+  animation: q-sum-ico-bob 0.6s ease-in-out;
+}
+
+.q-anchored-menu.q-sum-menu .q-anchored-menu__list > :nth-child(2):hover .q-anchored-menu__option-icon {
+  animation: q-sum-ico-wiggle 0.6s ease-in-out;
+}
+
+.q-anchored-menu.q-sum-menu .q-anchored-menu__list > :nth-child(3):hover .q-anchored-menu__option-icon {
+  animation: q-sum-ico-shake 0.55s ease-in-out;
+}
+
+.q-anchored-menu.q-sum-menu .q-anchored-menu__list > :nth-child(4):hover .q-anchored-menu__option-icon {
+  animation: q-sum-ico-spin 0.7s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .q-anchored-menu.q-sum-menu .q-anchored-menu__option-icon,
+  .q-anchored-menu.q-sum-menu .q-anchored-menu__option-icon * {
+    animation: none !important;
+  }
+}
+
+/* ===== change34: Add adjustment menu - Add Item jaisi typography / alignment + animated icons =====
+   (portal ma render hota ha, isliye #quotation-form scope nahi; sirf .q-sum-menu) */
+
+/* list: divider hatao, rows ke beech 2px gap (Add Item list jaisa) */
+.q-anchored-menu.q-sum-menu .divide-y {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-menu-list-gap);
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* row = Add Item ke option jaisi: height, left padding, font, colour, radius */
+.q-anchored-menu.q-sum-menu .divide-y > div {
+  min-height: var(--q-menu-opt-h);
+  padding: 0 var(--q-menu-opt-px);
+  border-top-width: 0;
+  border-bottom-width: 0;
+  border-radius: var(--q-menu-opt-radius);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: var(--q-menu-opt-font-size);
+  font-weight: var(--q-menu-opt-font-weight);
+  line-height: var(--q-menu-opt-line-height);
+  color: var(--q-menu-text);
+  box-sizing: border-box;
+}
+
+.q-anchored-menu.q-sum-menu .divide-y > div:hover {
+  background: var(--q-menu-hover);
+}
+
+/* "+ Add" / "Added" badge: Add Item ke text ke saath barabar size */
+.q-anchored-menu.q-sum-menu .divide-y > div > button,
+.q-anchored-menu.q-sum-menu .divide-y > div > span:not(.q-anchored-menu__option-leading) {
+  font-size: var(--q-menu-opt-font-size);
+  line-height: var(--q-menu-opt-line-height);
+}
+
+/* icons: khulte hi draw-in (Add Item wale draw-in ka delay yahan rows ke liye) */
+.q-anchored-menu.q-sum-menu .divide-y > div:nth-child(1) .q-anchored-menu__option-icon * { animation-delay: 0.15s; }
+.q-anchored-menu.q-sum-menu .divide-y > div:nth-child(2) .q-anchored-menu__option-icon * { animation-delay: 0.2s; }
+.q-anchored-menu.q-sum-menu .divide-y > div:nth-child(n+3) .q-anchored-menu__option-icon * { animation-delay: 0.25s; }
+
+/* hover par harkat: Percent hilta ha, BadgeCheck uchhalta ha, Truck jhatka khata ha */
+.q-anchored-menu.q-sum-menu .divide-y > div:nth-child(1):hover .q-anchored-menu__option-icon {
+  animation: q-sum-ico-wiggle 0.6s ease-in-out;
+}
+
+.q-anchored-menu.q-sum-menu .divide-y > div:nth-child(2):hover .q-anchored-menu__option-icon {
+  animation: q-sum-ico-bob 0.6s ease-in-out;
+}
+
+.q-anchored-menu.q-sum-menu .divide-y > div:nth-child(3):hover .q-anchored-menu__option-icon {
+  animation: q-sum-ico-shake 0.55s ease-in-out;
+}
+
+/* ===== change35: menu icons = Create Quotation button ke Plus icon jaisi animation (rotate 180deg + scale 1.15, 700ms ease-out) ===== */
+
+/* purani draw-in + alag alag hover harkaten (change33 / change34) band */
+.q-anchored-menu.q-sum-menu .q-anchored-menu__option-icon,
+.q-anchored-menu.q-sum-menu .q-anchored-menu__option-icon * {
+  animation: none !important;
+}
+
+.q-anchored-menu.q-sum-menu .q-anchored-menu__option-icon {
+  transition: transform 700ms ease-out;
+}
+
+/* hover / keyboard focus: option (Add Item) ya row (Add adjustment) par */
+.q-anchored-menu.q-sum-menu :is(.q-anchored-menu__option, .divide-y > div):is(:hover, :focus-visible) .q-anchored-menu__option-icon {
+  transform: rotate(180deg) scale(1.15);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .q-anchored-menu.q-sum-menu .q-anchored-menu__option-icon {
+    transition: none;
+  }
+  .q-anchored-menu.q-sum-menu :is(.q-anchored-menu__option, .divide-y > div):is(:hover, :focus-visible) .q-anchored-menu__option-icon {
+    transform: none;
+  }
+}

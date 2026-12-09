@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { Plus, Trash2, X, ChevronDown, Package, FilePen, Handshake, Clock, AlertTriangle } from "lucide-react";
+import { Plus, Trash2, X, ChevronDown, Package, FilePen, Handshake, Clock, AlertTriangle, Percent, BadgeCheck, Truck } from "lucide-react";
 import type { QuotationLineItem } from "../../types/quotation.types";
 import {
   formatMoney,
@@ -207,11 +207,16 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                 isOpen={adjustmentMenuOpen}
                 onClose={() => setAdjustmentMenuOpen(false)}
                 maxHeight={320}
+                minPanelWidth={260}
+                exitMs={280}
                 className="q-sum-menu"
               >
                 <div className="w-full py-1.5 divide-y divide-gray-100">
                   <div className="px-4 py-2.5 flex items-center justify-between">
-                    <span className="text-xs font-bold text-gray-900">Discount</span>
+                    <span className="q-anchored-menu__option-leading">
+                      <Percent className="q-anchored-menu__option-icon" strokeWidth={2} />
+                      <span className="q-anchored-menu__option-label">Discount</span>
+                    </span>
                     {discountEnabled ? (
                       <span className="text-[10px] font-semibold text-[#15803D] bg-[#DCFCE7] px-2 py-0.5 rounded-full">
                         Added
@@ -236,7 +241,10 @@ export const QuotationSummaryCard: React.FC<Props> = ({
 
                   {/* Certification Fee Option */}
                   <div className="px-4 py-2.5 flex items-center justify-between">
-                    <span className="text-xs font-bold text-gray-900">Certification Fee</span>
+                    <span className="q-anchored-menu__option-leading">
+                      <BadgeCheck className="q-anchored-menu__option-icon" strokeWidth={2} />
+                      <span className="q-anchored-menu__option-label">Certification Fee</span>
+                    </span>
                     {certificationCharge > 0 ? (
                       <span className="text-[10px] font-semibold text-[#15803D] bg-[#DCFCE7] px-2 py-0.5 rounded-full">
                         Added
@@ -257,7 +265,10 @@ export const QuotationSummaryCard: React.FC<Props> = ({
 
                   {/* Shipping Cost Option */}
                   <div className="px-4 py-2.5 flex items-center justify-between">
-                    <span className="text-xs font-bold text-gray-900">Shipping Cost</span>
+                    <span className="q-anchored-menu__option-leading">
+                      <Truck className="q-anchored-menu__option-icon" strokeWidth={2} />
+                      <span className="q-anchored-menu__option-label">Shipping Cost</span>
+                    </span>
                     {shippingCost > 0 ? (
                       <span className="text-[10px] font-semibold text-[#15803D] bg-[#DCFCE7] px-2 py-0.5 rounded-full">
                         Added
@@ -302,6 +313,7 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                 onClose={() => setAddItemMenuOpen(false)}
                 align="right"
                 minPanelWidth={232}
+                exitMs={280}
                 className="q-sum-menu"
                 panelRole="menu"
               >

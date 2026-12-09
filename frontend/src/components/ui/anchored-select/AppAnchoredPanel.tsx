@@ -19,6 +19,8 @@ export type AppAnchoredPanelProps = {
   panelRole?: "listbox" | "menu";
   /** Clicks inside matching elements do not close the panel (e.g. nested hover popovers). */
   ignoreOutsideSelector?: string;
+  /** Band hone ke baad panel itni ms screen par rakho taake CSS exit animation chal sake (0 = foran hata do). */
+  exitMs?: number;
 };
 
 /**
@@ -37,6 +39,7 @@ export function AppAnchoredPanel({
   maxPanelWidth,
   panelRole = "listbox",
   ignoreOutsideSelector,
+  exitMs = 0,
 }: AppAnchoredPanelProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const instanceId = useId();
@@ -53,6 +56,24 @@ export function AppAnchoredPanel({
   });
 
   const [anchorReady, setAnchorReady] = useState(false);
+
+  // exit animation: band hone ke baad exitMs tak panel mounted rakhte hain (last position ke sath)
+  const shownRef = useRef(false);
+  const lastRef = useRef<{ styles: typeof floatingStyles; flipUp: boolean } | null>(null);
+  const [, setExitTick] = useState(0);
+
+  useEffect(() => {
+    if (isOpen || !shownRef.current) return;
+    if (!exitMs) {
+      shownRef.current = false;
+      return;
+    }
+    const t = window.setTimeout(() => {
+      shownRef.current = false;
+      setExitTick((n) => n + 1);
+    }, exitMs);
+    return () => window.clearTimeout(t);
+  }, [isOpen, exitMs]);
 
   useLayoutEffect(() => {
     if (!isOpen) {
@@ -115,7 +136,15 @@ export function AppAnchoredPanel({
     return () => document.removeEventListener("mousedown", onDown);
   }, [isOpen, onClose, anchorRef, ignoreOutsideSelector]);
 
-  if (!isOpen || !anchorReady) return null;
+  const isShown = isOpen && anchorReady;
+  if (isShown) {
+    shownRef.current = true;
+    lastRef.current = { styles: floatingStyles, flipUp };
+  }
+  const closing = !isOpen && exitMs > 0 && shownRef.current && lastRef.current !== null;
+  if (!isShown && !closing) return null;
+  const panelStyles = isShown || !lastRef.current ? floatingStyles : lastRef.current.styles;
+  const panelFlipUp = isShown || !lastRef.current ? flipUp : lastRef.current.flipUp;
 
   return (
     <FloatingPortal>
@@ -124,8 +153,9 @@ export function AppAnchoredPanel({
           panelRef.current = node;
           refs.setFloating(node);
         }}
-        className={`q-anchored-menu app-anchored-panel ${flipUp ? "q-anchored-menu--flip-up" : ""} ${className}`.trim()}
-        style={floatingStyles}
+        className={`q-anchored-menu app-anchored-panel ${panelFlipUp ? "q-anchored-menu--flip-up" : ""} ${className}`.trim()}
+        style={panelStyles}
+        data-closing={closing ? "true" : undefined}
         role={panelRole}
       >
         <div className="q-anchored-menu__enter">

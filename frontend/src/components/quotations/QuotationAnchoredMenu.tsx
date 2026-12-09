@@ -12,6 +12,7 @@ type Props = {
   minPanelWidth?: number;
   maxPanelWidth?: number;
   panelRole?: "listbox" | "menu";
+  exitMs?: number;
 };
 
 /** @deprecated Prefer `AppAnchoredPanel` — thin quotation alias. */
