@@ -171,3 +171,24 @@
     animation: none !important;
   }
 }
+
+/* q-value-fade: input text, selected value and placeholder fade in (blur -> sharp) on page load
+   and every time a dropdown value changes (Ant remounts the selected item). */
+@keyframes q-value-fade-in {
+  from { opacity: 0; filter: blur(3px); }
+  to   { opacity: 1; filter: blur(0); }
+}
+
+.q-f .ant-input,
+.q-f .ant-select .ant-select-selection-item,
+.q-f .ant-select .ant-select-selection-placeholder {
+  animation: q-value-fade-in 0.5s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .q-f .ant-input,
+  .q-f .ant-select .ant-select-selection-item,
+  .q-f .ant-select .ant-select-selection-placeholder {
+    animation: none !important;
+  }
+}

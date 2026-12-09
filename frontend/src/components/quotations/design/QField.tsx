@@ -2,6 +2,7 @@ import React from "react";
 import { Input } from "antd";
 import type { InputProps } from "antd";
 import "./fields.css";
+import { TextGenerateEffect } from "@/components/ui/text-generate-effect";
 
 type ShellProps = {
   id?: string;
@@ -16,7 +17,7 @@ type ShellProps = {
 export const QFieldShell: React.FC<ShellProps> = ({ id, label, required, error, hint, children }) => (
   <div className="q-f">
     <label className="q-f__label" htmlFor={id}>
-      {label}
+      {typeof label === "string" ? (<TextGenerateEffect as="span" staggerDuration={0.05} transition={{ duration: 0.4 }}>{label}</TextGenerateEffect>) : label}
       {required ? <span className="q-f__req" aria-hidden> *</span> : null}
     </label>
     {children}

@@ -13,6 +13,7 @@ import { NotificationDropdownPanel } from "../notifications/NotificationDropdown
 import { openNotificationFromBell, viewAllNotificationsHref } from "../../lib/openNotificationFromBell";
 import toast from "react-hot-toast";
 import { DashboardReportDownloadButton } from "../reports/DashboardReportDownloadButton";
+import { TextGenerateEffect } from "@/components/ui/text-generate-effect";
 
 interface HeaderModule {
   parentCrumb: string;
@@ -1001,7 +1002,7 @@ export const Header: React.FC = () => {
             </div>
             <div className="flex items-center gap-3">
               <h1 className="text-[17px] sm:text-[22px] font-bold text-[#0F172A] leading-tight truncate">
-                {pageTitle}
+                <TextGenerateEffect key={pageTitle} as="span" className="max-w-full truncate align-bottom" staggerDuration={0.07} transition={{ duration: 0.45 }}>{pageTitle}</TextGenerateEffect>
               </h1>
             </div>
           </div>
