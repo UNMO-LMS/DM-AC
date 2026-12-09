@@ -225,7 +225,7 @@ export const quotationService = {
     term: string,
     forQuotation: boolean = false,
     forBlankSo: boolean = false,
-    filters?: { inventoryCategory?: string; materialForm?: string }
+    filters?: { inventoryCategory?: string; materialForm?: string; browse?: boolean }
   ): Promise<CatalogItem[]> => {
     let url = `/api/items/search?q=${encodeURIComponent(term)}`;
     if (forBlankSo) {
@@ -236,6 +236,9 @@ export const quotationService = {
     if (filters?.inventoryCategory?.trim()) {
       url += `&inventoryCategory=${encodeURIComponent(filters.inventoryCategory.trim())}`;
       url += `&forBomPick=true`;
+    }
+    if (filters?.browse) {
+      url += `&browse=true`;
     }
     if (filters?.materialForm?.trim()) {
       url += `&materialForm=${encodeURIComponent(filters.materialForm.trim())}`;

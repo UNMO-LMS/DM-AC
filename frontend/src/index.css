@@ -9922,3 +9922,64 @@ input[type="number"] {
   line-height: 22px;
   font-weight: 600;
 }
+
+/* change2: catalog search dropdown matches Details > Customer search */
+.q-anchored-menu.q-catalog-search-menu {
+  --q-menu-radius: 10px;
+  --q-menu-max-h: 224px;
+  border-radius: 10px;
+}
+
+.q-catalog-search-menu .q-anchored-menu__scroll {
+  max-height: 224px;
+}
+
+.q-catalog-search-option {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  gap: 10px;
+}
+
+.q-catalog-search-option__thumb {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+
+.q-catalog-search-option__thumb-fallback {
+  width: 16px;
+  height: 16px;
+  color: #94a3b8;
+}
+
+.q-catalog-search-menu .q-catalog-search-option__name {
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 16px;
+  color: #323232;
+}
+
+.q-catalog-search-menu .q-catalog-search-option__sub {
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 14px;
+  color: #94a3b8;
+}
+
+.q-catalog-search-menu .q-catalog-search-option__tag {
+  font-size: 8px;
+}
+
+.q-catalog-search-menu .q-catalog-search-option__amount {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  color: #323232;
+}
+
+.q-catalog-search-menu .q-catalog-search-option__per {
+  font-size: 9px;
+  line-height: 14px;
+  color: #94a3b8;
+}

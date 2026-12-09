@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Package } from "lucide-react";
+import { ImageIcon } from "../ui/ImageIcon";
 import type { CatalogItem } from "../../types/quotation.types";
 import { catalogItemDescriptionLine, getItemPreviewSource } from "../../lib/itemDetailUtils";
 import { catalogSearchTypeTag } from "../../lib/catalogSearchTypeTag";
@@ -52,6 +52,11 @@ export function CatalogSearchResultRow({
   const [loadingCost, setLoadingCost] = useState(
     resolveLiveCost && cached == null
   );
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [thumb]);
 
   useEffect(() => {
     if (!resolveLiveCost) {
@@ -105,10 +110,15 @@ export function CatalogSearchResultRow({
       onClick={() => onSelect(item)}
     >
       <div className="q-catalog-search-option__thumb" aria-hidden>
-        {thumb ? (
-          <img src={thumb} alt="" className="q-catalog-search-option__thumb-img" />
+        {thumb && !imgFailed ? (
+          <img
+            src={thumb}
+            alt=""
+            className="q-catalog-search-option__thumb-img"
+            onError={() => setImgFailed(true)}
+          />
         ) : (
-          <Package className="q-catalog-search-option__thumb-fallback" strokeWidth={1.5} />
+          <ImageIcon size={16} className="q-catalog-search-option__thumb-fallback" />
         )}
       </div>
       <div className="q-catalog-search-option__body">

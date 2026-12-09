@@ -441,25 +441,48 @@ export const CreateManualItemCard: React.FC<Props> = ({
     }
     if (!usesListPickLayout) return;
     if (!query.trim()) {
-      setCatalogSearchResults([]);
-      setShowCatalogDropdown(false);
       if (catalogCommittedRef.current != null || selectedCatalogId != null) {
         clearCatalogDerivedFields();
       }
       setItemNumber("");
+      void loadCatalogResults("");
       return;
     }
 
+    void loadCatalogResults(query);
+  };
+
+  /** Loads dropdown rows. Empty query = first items (browse), so the list shows on click. */
+  const catalogSearchSeq = useRef(0);
+  const catalogOpenAtRef = useRef(0);
+  const loadCatalogResults = async (query: string) => {
+    const seq = ++catalogSearchSeq.current;
+    const q = query.trim();
     setSearchingCatalog(true);
     setShowCatalogDropdown(true);
     try {
-      const results = await quotationService.searchItems(query.trim(), true, false);
+      const results = await quotationService.searchItems(
+        q,
+        true,
+        false,
+        q ? undefined : { browse: true }
+      );
+      if (seq !== catalogSearchSeq.current) return;
       setCatalogSearchResults(results || []);
     } catch {
-      setCatalogSearchResults([]);
+      if (seq === catalogSearchSeq.current) setCatalogSearchResults([]);
     } finally {
-      setSearchingCatalog(false);
+      if (seq === catalogSearchSeq.current) setSearchingCatalog(false);
     }
+  };
+
+  /** Open dropdown on click/focus (like Details > Customer). Guard avoids focus+click double load. */
+  const openCatalogDropdown = () => {
+    if (!usesListPickLayout || isTemporaryMode) return;
+    const now = Date.now();
+    if (now - catalogOpenAtRef.current < 300) return;
+    catalogOpenAtRef.current = now;
+    void loadCatalogResults(itemNumber);
   };
 
   const catalogNameMatches = (it: CatalogItem, name: string) => {
@@ -1078,9 +1101,8 @@ export const CreateManualItemCard: React.FC<Props> = ({
             type="text"
             value={itemNumber}
             onChange={(e) => handleSearchCatalog(e.target.value)}
-            onFocus={() => {
-              if (usesListPickLayout && itemNumber.trim()) setShowCatalogDropdown(true);
-            }}
+            onFocus={openCatalogDropdown}
+            onClick={openCatalogDropdown}
             onBlur={() => {
               if (isTemporaryMode) {
                 void validateTemporaryItemName(itemNumber);
@@ -1111,7 +1133,7 @@ export const CreateManualItemCard: React.FC<Props> = ({
             className="q-catalog-search-menu"
             minPanelWidth={470}
             maxPanelWidth={470}
-            maxHeight={156}
+            maxHeight={224}
           >
             {searchingCatalog ? (
               <div className="q-anchored-menu__state flex items-center justify-center gap-2">
@@ -1137,7 +1159,9 @@ export const CreateManualItemCard: React.FC<Props> = ({
                   ? "No matching items found. Select an item from the list."
                   : isSubconMode
                     ? "No matching items found. Select a catalog item to subcontract."
-                    : "No matching items found. (You can type freely to create a new item)"}
+                    : itemNumber.trim()
+                      ? "No matching items found. (You can type freely to create a new item)"
+                      : "No items found."}
               </div>
             )}
           </QuotationAnchoredMenu>

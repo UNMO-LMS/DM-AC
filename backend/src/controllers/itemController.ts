@@ -425,7 +425,9 @@ export const checkItemNameExists = async (req: Request, res: Response) => {
 export const searchQuotableItems = async (req: Request, res: Response) => {
   try {
     const searchTerm = String(req.query.q ?? req.query.search ?? "").trim();
-    if (!searchTerm) {
+    // browse=true: empty query returns the first items (click-to-open dropdown).
+    const browse = req.query.browse === "true";
+    if (!searchTerm && !browse) {
       return res.json({ ok: true, items: [] });
     }
 
@@ -542,7 +544,7 @@ export const searchQuotableItems = async (req: Request, res: Response) => {
     }
     const items = await listQuery
       .addOrderBy("item.id", "DESC")
-      .take(forPurchaseOrder ? 150 : 50)
+      .take(forPurchaseOrder ? 150 : browse && !searchTerm ? 30 : 50)
       .getMany();
 
     const purchaseFiltered = forPurchaseOrder
