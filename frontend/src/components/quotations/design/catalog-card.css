@@ -228,6 +228,27 @@
   accent-color: #a00000;
 }
 
+/* ---- change2: Free Issue checkbox + Material ETA date picker sit in one aligned row ---- */
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-material-estimate-row {
+  align-items: stretch;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-material-estimate-row .q-field-box--free-issue {
+  height: auto;
+  min-height: var(--c28-field-h, 50px);
+  align-self: stretch;
+}
+
+.q-material-eta-field .q-dp-trigger,
+.q-material-eta-field .q-f__label {
+  transition: opacity 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.q-material-eta-field:not(.is-enabled) .q-dp-trigger {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 /* multi-line (manual item description) */
 #quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box--multiline {
   border: 1px solid var(--q-border, #cbd5e1);

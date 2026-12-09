@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { X, Loader2, Search, Calendar, AlertTriangle, CheckCircle2, Package } from "lucide-react";
+import { X, Loader2, Search, AlertTriangle, CheckCircle2, Package } from "lucide-react";
 import toast from "react-hot-toast";
 import { api } from "../../lib/api";
 import { quotationService } from "../../api/quotationService";
@@ -14,7 +14,8 @@ import { QuotationAnchoredMenu } from "./QuotationAnchoredMenu";
 import { QuotationFieldSelect } from "./QuotationFieldSelect";
 import { CatalogSearchResultRow } from "./CatalogSearchResultRow";
 import { CatalogItemSearchField } from "./design/CatalogItemSearchField";
-import { QuotationItemAttachmentsField } from "./QuotationItemAttachmentsField";
+import { QDatePicker } from "./design/QDatePicker";
+import { QuotationItemAttachmentsField, type UploadProgressInfo } from "./QuotationItemAttachmentsField";
 import { getVendorDisplayName, type VendorOption } from "../shared/SearchableVendorSelect";
 import { vendorService } from "../../api/vendorService";
 import { SubcontractVendorSummary } from "./SubcontractVendorSummary";
@@ -65,41 +66,27 @@ interface Props {
   lineEntity?: "quotation" | "sales_order" | "purchase_order";
 }
 
+/** Same date picker as Deliverables Timeline. Greyed out until "Free Issue Material" is ticked. */
 function MaterialEtaDateField({
   id,
   value,
   onChange,
+  enabled,
 }: {
   id: string;
   value: string;
   onChange: (next: string) => void;
+  enabled: boolean;
 }) {
-  const inputRef = useRef<HTMLInputElement>(null);
-
   return (
-    <div
-      role="presentation"
-      onClick={() => {
-        inputRef.current?.focus();
-        inputRef.current?.showPicker?.();
-      }}
-      className={`q-field-box q-field-box--date q-field-box--material-eta relative min-w-0 cursor-pointer ${getQuotationFieldFillClass(
-        value
-      )}`}
-    >
-      <span className="q-field-label">
-        Material ETA <span className="text-red-500">*</span>
-      </span>
-      <input
-        ref={inputRef}
-        id={id}
-        type="date"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onClick={(e) => e.stopPropagation()}
-        className="q-field-input q-field-input--date w-full bg-transparent outline-none pr-5 cursor-pointer"
+    <div id={id} className={`q-material-eta-field min-w-0${enabled ? " is-enabled" : ""}`}>
+      <QDatePicker
+        label="Material ETA"
+        required={enabled}
+        readOnly={!enabled}
+        value={enabled ? value : ""}
+        onChange={onChange}
       />
-      <Calendar className="q-field-chevron" strokeWidth={1.5} aria-hidden />
     </div>
   );
 }
@@ -150,6 +137,7 @@ export const CreateManualItemCard: React.FC<Props> = ({
   const [attachedFiles, setAttachedFiles] = useState<LineDocumentFile[]>([]);
   const [attachmentError, setAttachmentError] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<UploadProgressInfo | null>(null);
   const [saving, setSaving] = useState(false);
   const [cardExiting, setCardExiting] = useState(false);
   /** Temporary flow: name collides with an existing catalog item. */
@@ -651,13 +639,15 @@ export const CreateManualItemCard: React.FC<Props> = ({
     if (!files.length) return;
 
     const seenFiles: LineDocumentFile[] = [...attachedFiles];
-    for (const file of files) {
+    for (let fileIdx = 0; fileIdx < files.length; fileIdx++) {
+      const file = files[fileIdx];
       if (documentAlreadyAttached(seenFiles, file.name)) {
         toast.error(`"${file.name}" is already attached.`);
         continue;
       }
 
       setUploading(true);
+      setUploadProgress({ name: file.name, percent: null, index: fileIdx + 1, total: files.length });
       try {
         const form = new FormData();
         form.append(
@@ -668,12 +658,18 @@ export const CreateManualItemCard: React.FC<Props> = ({
 
         const res = await api.post("/api/uploads", form, {
           headers: { "Content-Type": "multipart/form-data" },
+          // capped at 99%: 100% is shown only once the server has answered
+          onUploadProgress: (ev) => {
+            const pct = ev.total ? Math.min(99, Math.round((ev.loaded / ev.total) * 100)) : null;
+            setUploadProgress({ name: file.name, percent: pct, index: fileIdx + 1, total: files.length });
+          },
         });
 
         const path = res.data?.filePath || res.data?.path;
         if (!path) throw new Error("Upload failed");
 
         seenFiles.push({ name: file.name, path });
+        setUploadProgress({ name: file.name, percent: 100, index: fileIdx + 1, total: files.length });
         setAttachedFiles((prev) => {
           const next = [...prev, { name: file.name, path }];
           if (catalogCommittedRef.current) {
@@ -686,10 +682,13 @@ export const CreateManualItemCard: React.FC<Props> = ({
         });
         setAttachmentError(false);
         toast.success(`Attached "${file.name}"`);
+        // keep 100% visible for a moment so the bar animation finishes
+        await new Promise((resolve) => setTimeout(resolve, 600));
       } catch (err: any) {
         toast.error(err?.response?.data?.message || `Failed to upload "${file.name}".`);
       } finally {
         setUploading(false);
+        setUploadProgress(null);
       }
     }
   };
@@ -1371,20 +1370,12 @@ export const CreateManualItemCard: React.FC<Props> = ({
                 </label>
               </div>
 
-              {freeIssue ? (
-                <MaterialEtaDateField
-                  id="q-manual-free-issue-eta"
-                  value={freeIssueEta}
-                  onChange={setFreeIssueEta}
-                />
-              ) : (
-                <div
-                  className={`q-field-box q-field-box--readonly q-field-box--material-eta relative min-w-0 ${getQuotationFieldFillClass("")}`}
-                >
-                  <span className="q-field-label">Material ETA</span>
-                  <span className="q-field-input block q-field-input--muted">—</span>
-                </div>
-              )}
+              <MaterialEtaDateField
+                id="q-manual-free-issue-eta"
+                value={freeIssueEta}
+                onChange={setFreeIssueEta}
+                enabled={freeIssue}
+              />
             </div>
 
             {freeIssue && bomComponents.length > 0 && (
@@ -1539,6 +1530,7 @@ export const CreateManualItemCard: React.FC<Props> = ({
           <QuotationItemAttachmentsField
             files={attachedFiles}
             uploading={uploading}
+            uploadProgress={uploadProgress}
             onUpload={handleFileUpload}
             onRemove={handleRemoveFile}
             optional={isTemporaryMode}

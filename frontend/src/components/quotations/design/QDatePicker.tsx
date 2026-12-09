@@ -13,6 +13,8 @@ type Props = {
   onChange?: (value: string) => void;
   hasError?: boolean;
   errorText?: string;
+  /** Shows the red * after the label (e.g. Material ETA when Free Issue is ticked). */
+  required?: boolean;
 };
 
 type Geo = { left: number; top: number; bottom: number; vh: number; vw: number; below: number; above: number };
@@ -78,7 +80,7 @@ function ChevronDownIcon() {
 }
 
 /** Quotation date field: label inside the box, HeroUI-style segments + animated calendar popover. */
-export function QDatePicker({ label, value, readOnly = false, onChange, hasError = false, errorText }: Props) {
+export function QDatePicker({ label, value, readOnly = false, onChange, hasError = false, errorText, required = false }: Props) {
   const parsed = parseIso(value);
   const today = useMemo(() => {
     const t = new Date();
@@ -316,7 +318,7 @@ export function QDatePicker({ label, value, readOnly = false, onChange, hasError
   );
 
   return (
-    <QFieldShell label={label} error={hasError ? errorText || "Missing field" : undefined}>
+    <QFieldShell label={label} required={required} error={hasError ? errorText || "Missing field" : undefined}>
       <div
         ref={triggerRef}
         className={cx(
