@@ -1,0 +1,252 @@
+/* date-picker: HeroUI date picker look, quotation colours. Label andar wale trigger ki styling animated-select.css (.q-as-trigger) se aati hai. */
+
+.q-dp-trigger.is-focused {
+  border-color: #a00000;
+  box-shadow: 0 0 0 3px rgba(160, 0, 0, 0.12);
+}
+
+.q-dp-segments {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.q-dp-seg {
+  display: inline-block;
+  padding: 0 2px;
+  border-radius: 6px;
+}
+
+.q-dp-seg[data-placeholder="true"] {
+  color: #94a3b8;
+  font-weight: 300;
+}
+
+.q-dp-literal {
+  color: #94a3b8;
+  font-weight: 300;
+}
+
+.q-dp-icon {
+  font-size: 18px;
+}
+
+.q-dp-trigger:not(.is-disabled):hover .q-dp-icon,
+.q-dp-trigger.is-focused .q-dp-icon {
+  color: #a00000;
+}
+
+/* ---- popover ---- */
+.q-dp-popover {
+  box-sizing: border-box;
+  padding: 12px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.08);
+  color: #0f172a;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  transform-origin: top;
+  animation: q-dp-pop 0.16s ease-out;
+}
+
+.q-dp-popover--up {
+  transform-origin: bottom;
+}
+
+@keyframes q-dp-pop {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.q-dp-calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.q-dp-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+}
+
+.q-dp-year-trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.q-dp-year-trigger__icon {
+  display: inline-flex;
+  color: #64748b;
+  transition: transform 0.18s ease;
+}
+
+.q-dp-year-trigger[aria-expanded="true"] .q-dp-year-trigger__icon {
+  transform: rotate(180deg);
+}
+
+.q-dp-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.q-dp-nav--next {
+  margin-left: 0;
+}
+
+.q-dp-year-trigger:hover,
+.q-dp-nav:hover {
+  background: #f1f5f9;
+}
+
+.q-dp-grid {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 2px;
+  table-layout: fixed;
+}
+
+.q-dp-grid th,
+.q-dp-grid td {
+  padding: 0;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.q-dp-head-cell {
+  height: 32px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.q-dp-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+}
+
+.q-dp-cell:hover {
+  background: #f1f5f9;
+}
+
+.q-dp-cell:active {
+  transform: scale(0.95);
+}
+
+.q-dp-cell[data-today="true"] {
+  box-shadow: inset 0 0 0 1px #cbd5e1;
+}
+
+.q-dp-cell[data-outside-month="true"] {
+  color: rgba(100, 116, 139, 0.55);
+  cursor: default;
+}
+
+.q-dp-cell[data-outside-month="true"]:hover {
+  background: transparent;
+}
+
+.q-dp-cell[data-selected="true"] {
+  background: #a00000;
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.q-dp-year-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  max-height: 200px;
+  overflow: auto;
+}
+
+.q-dp-year-cell {
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.q-dp-year-cell:hover {
+  background: #f1f5f9;
+}
+
+.q-dp-year-cell[data-selected="true"] {
+  background: #a00000;
+  color: #ffffff;
+}
+
+.q-dp-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 4px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.q-dp-link {
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #a00000;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.q-dp-link:hover {
+  background: #fdf0f0;
+}
+
+.q-dp-link--muted {
+  color: #64748b;
+}
+
+.q-dp-link--muted:hover {
+  background: #f1f5f9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .q-dp-popover { animation: none; }
+  .q-dp-cell, .q-dp-year-trigger__icon { transition: none; }
+}

@@ -1,7 +1,7 @@
 import React from "react";
-import { Select, Tag } from "antd";
+import { Tag } from "antd";
 import { QFieldShell } from "./QField";
-import { AnimatedChevron } from "./AnimatedChevron";
+import { AnimatedSelect, type AnimatedSelectOption } from "./AnimatedSelect";
 
 type Option = { value: string; label: string; disabled?: boolean };
 
@@ -77,7 +77,7 @@ function renderOption(value: string, label: string, status: boolean): React.Reac
   return label;
 }
 
-/** Ant Design Select with the shared label / size / arrow of every quotation field. */
+/** Quotation select: shared label / size, great-ui animated dropdown (AnimatedSelect). */
 export const QuotationAntSelect: React.FC<Props> = ({
   label,
   value,
@@ -88,28 +88,26 @@ export const QuotationAntSelect: React.FC<Props> = ({
   statusField = false,
   error,
 }) => {
-  const [open, setOpen] = React.useState(false);
   const items = options.filter((o) => o.value !== "" && !o.disabled);
   const searchable = items.length > 6 && !statusField;
   const labelText = typeof label === "string" ? label : undefined;
+  const mapped: AnimatedSelectOption[] = items.map((o) => ({
+    value: o.value,
+    label: o.label,
+    render: renderOption(o.value, o.label, statusField),
+  }));
 
   return (
     <QFieldShell label={label} error={error} className={statusField ? "q-f--lg" : undefined}>
-      <Select<string>
-        size="large"
-        suffixIcon={<AnimatedChevron isOpen={open} />}
-        onOpenChange={setOpen}
-        className="w-full"
-        aria-label={labelText ?? "Select"}
+      <AnimatedSelect
+        ariaLabel={labelText ?? "Select"}
         value={value || undefined}
+        options={mapped}
         placeholder={placeholder}
         disabled={disabled}
-        status={error ? "error" : undefined}
-        showSearch={searchable ? { optionFilterProp: "label" } : false}
-        onChange={onChange}
-        options={items.map((o) => ({ value: o.value, label: o.label }))}
-        optionRender={(o) => renderOption(String(o.value), String(o.label), statusField)}
-        labelRender={(o) => renderOption(String(o.value), String(o.label), statusField)}
+        error={Boolean(error)}
+        searchable={searchable}
+        onChange={(v) => onChange(v)}
       />
     </QFieldShell>
   );

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { AlertCircle, Calendar } from "lucide-react";
 import { QuotationCollapsibleCardHeader } from "./QuotationCollapsibleCardHeader";
 import { CardIcon } from "./design/CardIcon";
+import { QDatePicker as DateField } from "./design/QDatePicker";
 import { getQuotationFieldFillClass } from "./quotationFieldUtils";
 
 interface Props {
@@ -39,7 +40,7 @@ const toDateInputValue = (d: string) => {
   return "";
 };
 
-function DateField({
+export function LegacyDateField({
   label,
   value,
   readOnly,

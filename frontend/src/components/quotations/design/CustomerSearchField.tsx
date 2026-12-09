@@ -1,11 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Select } from "antd";
 import { Search } from "lucide-react";
 import { api } from "../../../lib/api";
 import { quotationService } from "../../../api/quotationService";
 import type { QuotationCustomerLite } from "../../../types/quotation.types";
 import { QFieldShell } from "./QField";
-import { AnimatedChevron } from "./AnimatedChevron";
+import { AnimatedSelect, type AnimatedSelectOption } from "./AnimatedSelect";
 
 type Props = {
   customerName: string;
@@ -21,7 +20,7 @@ async function loadCustomers(term: string): Promise<QuotationCustomerLite[]> {
   return Array.isArray(res.data) ? res.data : [];
 }
 
-/** Customer picker: antd Select with remote search, same look as every other field. */
+/** Customer picker: animated dropdown with remote search. */
 export const CustomerSearchField: React.FC<Props> = ({
   customerName,
   selectedId,
@@ -59,18 +58,34 @@ export const CustomerSearchField: React.FC<Props> = ({
 
   const currentKey = selectedId != null ? String(selectedId) : customerName || undefined;
 
-  const options = useMemo(() => {
-    const rows = list.map((c) => ({
-      value: String(c.id),
-      label: c.customerName,
-      customer: c,
-    }));
-    // keep the chosen customer visible even when it is not in the current result list
-    if (currentKey && customerName && !rows.some((r) => r.value === currentKey)) {
-      rows.unshift({ value: currentKey, label: customerName, customer: undefined as never });
-    }
-    return rows;
-  }, [list, currentKey, customerName]);
+  const byId = useMemo(() => new Map(list.map((c) => [String(c.id), c])), [list]);
+
+  const options = useMemo<AnimatedSelectOption[]>(
+    () =>
+      list.map((c) => ({
+        value: String(c.id),
+        label: c.customerName,
+        render: (
+          <div className="q-opt-customer">
+            <div className="min-w-0">
+              <div className="q-opt-customer__name">{c.customerName}</div>
+              {c.company || c.emailAddress ? (
+                <div className="q-opt-customer__sub">{c.company || c.emailAddress}</div>
+              ) : null}
+            </div>
+          </div>
+        ),
+      })),
+    [list],
+  );
+
+  const emptyText = loading
+    ? "Loading customers..."
+    : failed
+      ? "Could not load customers"
+      : term.trim()
+        ? `No customers found matching "${term.trim()}"`
+        : "No customers yet";
 
   return (
     <QFieldShell
@@ -79,58 +94,28 @@ export const CustomerSearchField: React.FC<Props> = ({
       className="q-f--lg"
       error={hasError ? "Missing field" : undefined}
     >
-      <Select<string>
-        id="q-details-customer"
-        size="large"
-        className="w-full"
-        showSearch={{
-          filterOption: false,
-          searchValue: term,
-          onSearch: setTerm,
-        }}
-        open={open}
+      <AnimatedSelect
+        ariaLabel="Customer"
+        value={currentKey}
+        valueLabel={customerName}
+        options={options}
+        placeholder="Search customer"
+        disabled={disabled}
+        error={hasError}
+        searchable
+        filterLocal={false}
+        searchValue={term}
+        onSearchChange={setTerm}
         onOpenChange={(o) => {
           setOpen(o);
           if (!o) setTerm("");
         }}
-        value={currentKey}
-        placeholder="Search customer"
-        disabled={disabled}
-        status={hasError ? "error" : undefined}
-        loading={loading}
         prefix={currentKey ? undefined : <Search size={15} strokeWidth={1.75} aria-hidden />}
-        suffixIcon={<AnimatedChevron isOpen={open} />}
-        popupMatchSelectWidth={false}
-        listHeight={320}
-        notFoundContent={
-          loading
-            ? "Loading customers..."
-            : failed
-              ? "Could not load customers"
-              : term.trim()
-                ? `No customers found matching "${term.trim()}"`
-                : "No customers yet"
-        }
-        options={options}
-        optionRender={(o) => {
-          const c = (o.data as { customer?: QuotationCustomerLite }).customer;
-          if (!c) return o.label;
-          return (
-            <div className="q-opt-customer">
-              <span className="q-opt-customer__avatar">
-                {(c.customerName || "?").charAt(0).toUpperCase()}
-              </span>
-              <div className="min-w-0">
-                <div>{c.customerName}</div>
-                {c.company || c.emailAddress ? (
-                  <div className="q-opt-customer__sub">{c.company || c.emailAddress}</div>
-                ) : null}
-              </div>
-            </div>
-          );
-        }}
-        onSelect={(_, o) => {
-          const c = (o as { customer?: QuotationCustomerLite }).customer;
+        emptyText={emptyText}
+        itemHeight={56}
+        minPanelWidth={300}
+        onChange={(v) => {
+          const c = byId.get(v);
           if (c) onSelect(c);
         }}
       />

@@ -1,187 +1,418 @@
-# change6.ps1  -  Module 5: ANIMATED DROPDOWN (great-ui animated select jaisi animation) - Create Quotation form
-# 1) Dropdown khulte waqt: panel upar se khulta hai, har option stagger (45ms) se scale 0.8 -> 1 + slide + fade, spring jaisa overshoot.
-#    Band hote waqt reverse (options chhote hokar fade out).
-# 2) Arrow (chevron) khulne par morph hokar CROSS (X) ban jata hai, band par wapas arrow (wahi paths / spring jo component mein hain).
-# Sab quotation dropdowns par (Customer, Status, Priority, Currency, Tier ...). FRONTEND ONLY, "motion" package pehle se installed hai.
-# change5 ke baad chalao.
-# Run from Code2:  powershell -ExecutionPolicy Bypass -File .\change6.ps1
-# Safe to run twice. Backups: *.bak-change6
+# change10.ps1  -  Module 8: MOJIBAKE FIX + date picker ko dropdown wali animation
+# 1) Mojibake fix: calendar ke prev / next arrows ("a-euro-1 a-euro-o") aur currency symbols (GBP / EUR dropdown) - ab \u escapes, kisi bhi PowerShell mein sahi.
+# 2) Date picker popover mein great-ui dropdown wali animation: panel spring (220/28) se height khulta hai,
+#    header / weekdays / har week row / footer 45ms stagger se scale 0.8 -> 1 + slide + fade, band par ulte stagger se.
+# FRONTEND ONLY. change9 ke baad chalao.
+# Run from Code2:  powershell -ExecutionPolicy Bypass -File .\change10.ps1
+# Safe to run twice. Backups: *.bak-change10
 $ErrorActionPreference = "Stop"
 $root = (Get-Location).Path
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 
 function Read-F($p) { if (-not (Test-Path $p)) { throw "Code2 folder se chalao (file nahi mili: $p)" }; [IO.File]::ReadAllText($p) }
-function Write-F($p, $t) { [IO.File]::WriteAllText($p, $t, $utf8) }
-function Patch-F($path, $needle, $replacement, $marker, $label) {
-  $t = Read-F $path
-  if ($t.Contains($marker)) { Write-Host "[$label] already done - skip" -ForegroundColor DarkGray; return }
-  if ($t.IndexOf($needle) -lt 0) { throw "[$label] pattern nahi mila in $path - file change ho chuki hai, mujhe latest file bhejo" }
-  if (-not (Test-Path "$path.bak-change6")) { Copy-Item $path "$path.bak-change6" -Force }
-  Write-F $path ($t.Replace($needle, $replacement))
-  Write-Host "[$label] patched" -ForegroundColor Green
+function Write-F($p, $t) { [IO.File]::WriteAllText($p, (($t.TrimEnd()) -replace "`r?`n", "`r`n") + "`r`n", $utf8) }
+
+$dir    = Join-Path $root "frontend/src/components/quotations/design"
+$antsel = Join-Path $dir "QuotationAntSelect.tsx"
+$dpTsx  = Join-Path $dir "QDatePicker.tsx"
+$dpCss  = Join-Path $dir "date-picker.css"
+
+# ================================================================ 1) currency symbols (mojibake fix)
+$t = Read-F $antsel
+$n = $t
+$n = [regex]::Replace($n, '(GBP:\s*)"[^"\r\n]*"', ('${1}"' + '\' + 'u00a3"'))
+$n = [regex]::Replace($n, '(EUR:\s*)"[^"\r\n]*"', ('${1}"' + '\' + 'u20ac"'))
+if ($n -ne $t) {
+  Copy-Item $antsel "$antsel.bak-change10" -Force
+  Write-F $antsel $n
+  Write-Host "[1] QuotationAntSelect.tsx: currency symbols fixed" -ForegroundColor Green
+} else {
+  Write-Host "[1] currency symbols already fine - skip" -ForegroundColor DarkGray
 }
 
-$dir     = Join-Path $root "frontend/src/components/quotations/design"
-$chev    = Join-Path $dir "AnimatedChevron.tsx"
-$cssFile = Join-Path $dir "input-floating-label.css"
-$antsel  = Join-Path $dir "QuotationAntSelect.tsx"
-$custf   = Join-Path $dir "CustomerSearchField.tsx"
+# ================================================================ 2) QDatePicker.tsx (rewrite: escapes + animation)
+$tsx = @'
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { AnimatePresence, motion, type Variants } from "motion/react";
+import { QFieldShell } from "./QField";
+import "./animated-select.css";
+import "./date-picker.css";
 
-# ---------------------------------------------------------------- 1) AnimatedChevron.tsx (arrow <-> cross morph)
-if (Test-Path $chev) {
-  Write-Host "[1] AnimatedChevron.tsx already there - skip" -ForegroundColor DarkGray
-} else {
-  $code = @'
-import { motion } from "motion/react";
+type Props = {
+  label: string;
+  /** yyyy-mm-dd or "" */
+  value: string;
+  readOnly?: boolean;
+  onChange?: (value: string) => void;
+  hasError?: boolean;
+  errorText?: string;
+};
 
-/** Dropdown arrow jo khulne par cross (X) ban jata hai - great-ui animated select wali animation. */
-export function AnimatedChevron({ isOpen }: { isOpen: boolean }) {
+type Geo = { left: number; top: number; bottom: number; vh: number; vw: number; below: number; above: number };
+
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+const WEEK_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+const cx = (...a: Array<string | false | null | undefined>) => a.filter(Boolean).join(" ");
+const pad = (n: number) => String(n).padStart(2, "0");
+const toIso = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
+
+function parseIso(s: string) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || "");
+  return m ? { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) } : null;
+}
+
+/* great-ui animated select springs: panel 220/28, items 220/26 with 45ms stagger, reverse on close */
+const popVariants: Variants = {
+  hidden: {
+    opacity: 0,
+    height: 0,
+    transition: { type: "spring", stiffness: 220, damping: 28, staggerChildren: 0.02, staggerDirection: -1 },
+  },
+  show: {
+    opacity: 1,
+    height: "auto",
+    transition: { type: "spring", stiffness: 220, damping: 28, staggerChildren: 0.045, delayChildren: 0.05 },
+  },
+};
+
+const itemVariants: Variants = {
+  hidden: { opacity: 0, y: -14, scale: 0.8 },
+  show: { opacity: 1, y: 0, scale: 1, transition: { type: "spring", stiffness: 220, damping: 26 } },
+};
+
+function CalendarIcon() {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="q-anim-chevron"
-      width={16}
-      height={16}
-      aria-hidden
-    >
-      <motion.path
-        initial={false}
-        animate={{ d: isOpen ? "M 6 6 L 18 18" : "M 6 10 L 12 16" }}
-        transition={{ type: "spring", stiffness: 260, damping: 22 }}
-      />
-      <motion.path
-        initial={false}
-        animate={{ d: isOpen ? "M 6 18 L 18 6" : "M 12 16 L 18 10" }}
-        transition={{ type: "spring", stiffness: 260, damping: 22 }}
+    <svg aria-hidden="true" fill="none" height="1em" viewBox="0 0 13 14" width="1em" xmlns="http://www.w3.org/2000/svg">
+      <path
+        clipRule="evenodd"
+        d="M3.75 4.5A.75.75 0 0 1 3 3.75v-.748a1.5 1.5 0 0 0-1.5 1.5v1h10v-1a1.5 1.5 0 0 0-1.5-1.5v.75a.75.75 0 1 1-1.5 0v-.75h-4v.747a.75.75 0 0 1-.75.75ZM8.5 1.501h-4V.75a.75.75 0 0 0-1.5 0v.752a3 3 0 0 0-3 3v6a3 3 0 0 0 3 3h7a3 3 0 0 0 3-3v-6a3 3 0 0 0-3-3v-.75a.75.75 0 0 0-1.5 0v.75Zm-7 5.5v3.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5v-3.5h-10Z"
+        fill="currentColor"
+        fillRule="evenodd"
       />
     </svg>
   );
 }
-'@
-  Write-F $chev (($code.TrimEnd()) -replace "`r?`n", "`r`n")
-  Write-Host "[1] AnimatedChevron.tsx created" -ForegroundColor Green
+
+function ChevronDownIcon() {
+  return (
+    <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16">
+      <path
+        fill="currentColor"
+        fillRule="evenodd"
+        d="M2.97 5.47a.75.75 0 0 1 1.06 0L8 9.44l3.97-3.97a.75.75 0 1 1 1.06 1.06l-4.5 4.5a.75.75 0 0 1-1.06 0l-4.5-4.5a.75.75 0 0 1 0-1.06"
+        clipRule="evenodd"
+      />
+    </svg>
+  );
 }
 
-# ---------------------------------------------------------------- 2) QuotationAntSelect: open state + animated arrow
-$imp = 'import { QFieldShell } from "./QField";'
-Patch-F $antsel $imp ($imp + "`r`n" + 'import { AnimatedChevron } from "./AnimatedChevron";') 'AnimatedChevron' '2a import (select)'
-Patch-F $antsel 'const items = options.filter((o) => o.value !== "" && !o.disabled);' ('const [open, setOpen] = React.useState(false);' + "`r`n" + '  const items = options.filter((o) => o.value !== "" && !o.disabled);') 'React.useState(false)' '2b open state (select)'
-Patch-F $antsel 'size="large"' ('size="large"' + "`r`n" + '        suffixIcon={<AnimatedChevron isOpen={open} />}' + "`r`n" + '        onOpenChange={setOpen}') 'onOpenChange={setOpen}' '2c arrow + onOpenChange (select)'
+/** Quotation date field: label inside the box, HeroUI-style segments + animated calendar popover. */
+export function QDatePicker({ label, value, readOnly = false, onChange, hasError = false, errorText }: Props) {
+  const parsed = parseIso(value);
+  const today = useMemo(() => {
+    const t = new Date();
+    return { y: t.getFullYear(), m: t.getMonth() + 1, d: t.getDate() };
+  }, []);
 
-# ---------------------------------------------------------------- 3) CustomerSearchField: animated arrow (open state pehle se hai)
-Patch-F $custf $imp ($imp + "`r`n" + 'import { AnimatedChevron } from "./AnimatedChevron";') 'AnimatedChevron' '3a import (customer)'
-Patch-F $custf 'import { ChevronDown, Search } from "lucide-react";' 'import { Search } from "lucide-react";' 'import { Search } from "lucide-react";' '3b lucide import (customer)'
-Patch-F $custf 'suffixIcon={<ChevronDown size={16} strokeWidth={1.5} aria-hidden />}' 'suffixIcon={<AnimatedChevron isOpen={open} />}' 'suffixIcon={<AnimatedChevron' '3c arrow (customer)'
+  const [open, setOpen] = useState(false);
+  const [settled, setSettled] = useState(false);
+  const [yearMode, setYearMode] = useState(false);
+  const [view, setView] = useState<{ y: number; m: number }>(() => ({
+    y: parsed?.y ?? today.y,
+    m: parsed?.m ?? today.m,
+  }));
+  const [geo, setGeo] = useState<Geo | null>(null);
+  const triggerRef = useRef<HTMLDivElement>(null);
+  const popRef = useRef<HTMLDivElement>(null);
 
-# ---------------------------------------------------------------- 4) CSS: panel + staggered option animation
-$t = Read-F $cssFile
-if ($t.Contains("change6: animated dropdown")) {
-  Write-Host "[4] CSS block already there - skip" -ForegroundColor DarkGray
+  const openPicker = () => {
+    if (readOnly) return;
+    setView({ y: parsed?.y ?? today.y, m: parsed?.m ?? today.m });
+    setYearMode(false);
+    setSettled(false);
+    setOpen(true);
+  };
+
+  const place = useCallback(() => {
+    const el = triggerRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const vh = window.innerHeight;
+    const vw = window.innerWidth;
+    setGeo({ left: r.left, top: r.top, bottom: r.bottom, vh, vw, below: vh - r.bottom - 16, above: r.top - 16 });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open, place]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (triggerRef.current?.contains(t) || popRef.current?.contains(t)) return;
+      setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const shiftMonth = (delta: number) => {
+    setView((v) => {
+      const idx = v.y * 12 + (v.m - 1) + delta;
+      return { y: Math.floor(idx / 12), m: (idx % 12) + 1 };
+    });
+  };
+
+  const choose = (y: number, m: number, d: number) => {
+    onChange?.(toIso(y, m, d));
+    setOpen(false);
+  };
+
+  // calendar cells for the viewed month
+  const cells = useMemo(() => {
+    const first = new Date(view.y, view.m - 1, 1).getDay();
+    const dim = new Date(view.y, view.m, 0).getDate();
+    const prevDim = new Date(view.y, view.m - 1, 0).getDate();
+    const rows = Math.ceil((first + dim) / 7);
+    const out: Array<{ day: number; outside: boolean }> = [];
+    for (let i = 0; i < rows * 7; i += 1) {
+      const day = i - first + 1;
+      if (day < 1) out.push({ day: prevDim + day, outside: true });
+      else if (day > dim) out.push({ day: day - dim, outside: true });
+      else out.push({ day, outside: false });
+    }
+    return out;
+  }, [view]);
+
+  const years = useMemo(() => Array.from({ length: 25 }, (_, i) => view.y - 12 + i), [view.y]);
+
+  const segs: Array<{ text: string; ph: boolean }> = [
+    { text: parsed ? pad(parsed.m) : "mm", ph: !parsed },
+    { text: parsed ? pad(parsed.d) : "dd", ph: !parsed },
+    { text: parsed ? String(parsed.y) : "yyyy", ph: !parsed },
+  ];
+
+  const vh = geo?.vh ?? 800;
+  const vw = geo?.vw ?? 1200;
+  const W = Math.min(300, vw - 24);
+  const dir: "down" | "up" = geo && geo.below < 380 && geo.above > geo.below ? "up" : "down";
+  const avail = geo ? (dir === "down" ? geo.below : geo.above) : 400;
+  const left = geo ? Math.min(Math.max(geo.left, 12), vw - W - 12) : 0;
+
+  const popover = createPortal(
+    <AnimatePresence>
+      {open && geo ? (
+        <motion.div
+          key="q-dp"
+          ref={popRef}
+          className={cx("q-dp-popover", dir === "up" && "q-dp-popover--up")}
+          role="dialog"
+          aria-label={`${label}, ${MONTHS[view.m - 1]} ${view.y}`}
+          variants={popVariants}
+          initial="hidden"
+          animate="show"
+          exit="hidden"
+          onAnimationComplete={(def) => {
+            if (def === "show") setSettled(true);
+          }}
+          style={{
+            position: "fixed",
+            left,
+            width: W,
+            maxHeight: Math.max(260, avail),
+            overflowY: settled ? "auto" : "hidden",
+            zIndex: 1100,
+            ...(dir === "down" ? { top: geo.bottom + 8 } : { bottom: vh - geo.top + 8 }),
+          }}
+        >
+          <div className="q-dp-calendar" role="application">
+            <motion.header className="q-dp-header" variants={itemVariants}>
+              <button
+                type="button"
+                className="q-dp-year-trigger"
+                aria-expanded={yearMode}
+                onClick={() => setYearMode((v) => !v)}
+              >
+                <span>
+                  {MONTHS[view.m - 1]} {view.y}
+                </span>
+                <span className="q-dp-year-trigger__icon">
+                  <ChevronDownIcon />
+                </span>
+              </button>
+              <button type="button" className="q-dp-nav" aria-label="Previous month" onClick={() => shiftMonth(-1)}>
+                {"\u2039"}
+              </button>
+              <button type="button" className="q-dp-nav q-dp-nav--next" aria-label="Next month" onClick={() => shiftMonth(1)}>
+                {"\u203a"}
+              </button>
+            </motion.header>
+
+            {yearMode ? (
+              <motion.div className="q-dp-year-grid" role="listbox" variants={itemVariants}>
+                {years.map((y) => (
+                  <button
+                    key={y}
+                    type="button"
+                    className="q-dp-year-cell"
+                    data-selected={y === view.y || undefined}
+                    onClick={() => {
+                      setView((v) => ({ ...v, y }));
+                      setYearMode(false);
+                    }}
+                  >
+                    {y}
+                  </button>
+                ))}
+              </motion.div>
+            ) : (
+              <table className="q-dp-grid" role="grid" aria-label={`${MONTHS[view.m - 1]} ${view.y}`}>
+                <motion.thead variants={itemVariants}>
+                  <tr>
+                    {WEEK_DAYS.map((d) => (
+                      <th key={d} className="q-dp-head-cell">
+                        {d}
+                      </th>
+                    ))}
+                  </tr>
+                </motion.thead>
+                <tbody>
+                  {Array.from({ length: cells.length / 7 }, (_, row) => (
+                    <motion.tr key={row} variants={itemVariants}>
+                      {cells.slice(row * 7, row * 7 + 7).map((c, i) => {
+                        const selected =
+                          !c.outside && parsed?.y === view.y && parsed?.m === view.m && parsed?.d === c.day;
+                        const isToday =
+                          !c.outside && today.y === view.y && today.m === view.m && today.d === c.day;
+                        return (
+                          <td key={`${row}-${i}`}>
+                            <button
+                              type="button"
+                              className="q-dp-cell"
+                              data-outside-month={c.outside || undefined}
+                              data-selected={selected || undefined}
+                              data-today={isToday || undefined}
+                              onClick={() => !c.outside && choose(view.y, view.m, c.day)}
+                            >
+                              {c.day}
+                            </button>
+                          </td>
+                        );
+                      })}
+                    </motion.tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+
+            <motion.div className="q-dp-footer" variants={itemVariants}>
+              <button type="button" className="q-dp-link" onClick={() => choose(today.y, today.m, today.d)}>
+                Today
+              </button>
+              {value ? (
+                <button
+                  type="button"
+                  className="q-dp-link q-dp-link--muted"
+                  onClick={() => {
+                    onChange?.("");
+                    setOpen(false);
+                  }}
+                >
+                  Clear
+                </button>
+              ) : null}
+            </motion.div>
+          </div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>,
+    document.body,
+  );
+
+  return (
+    <QFieldShell label={label} error={hasError ? errorText || "Missing field" : undefined}>
+      <div
+        ref={triggerRef}
+        className={cx(
+          "q-as-trigger q-dp-trigger",
+          open && "is-focused",
+          readOnly && "is-disabled",
+          hasError && "is-error",
+        )}
+        role="group"
+        aria-label={label}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-disabled={readOnly || undefined}
+        tabIndex={readOnly ? -1 : 0}
+        onClick={() => (open ? setOpen(false) : openPicker())}
+        onKeyDown={(e) => {
+          if (readOnly) return;
+          if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") {
+            e.preventDefault();
+            openPicker();
+          }
+        }}
+      >
+        <span className="q-as-value q-dp-segments">
+          {segs.map((s, i) => (
+            <React.Fragment key={i}>
+              {i > 0 ? <span className="q-dp-literal">/</span> : null}
+              <span className="q-dp-seg" data-placeholder={s.ph || undefined}>
+                {s.text}
+              </span>
+            </React.Fragment>
+          ))}
+        </span>
+        <span className="q-as-suffix q-dp-icon">
+          <CalendarIcon />
+        </span>
+      </div>
+      {popover}
+    </QFieldShell>
+  );
+}
+'@
+$cur = Read-F $dpTsx
+if ($cur.Contains("popVariants")) {
+  Write-Host "[2] QDatePicker.tsx already animated - skip" -ForegroundColor DarkGray
 } else {
-  Copy-Item $cssFile "$cssFile.bak-change6" -Force
-  $add = @'
-
-
-/* ===== change6: animated dropdown (great-ui animated select jaisi) =====
-   Panel upar se khulta hai, options ek ek karke scale 0.8 -> 1 (spring overshoot), close par reverse. */
-
-@keyframes q-pop-panel-in {
-  from { opacity: 0; clip-path: inset(0 0 100% 0 round 12px); }
-  to   { opacity: 1; clip-path: inset(-12px -12px -24px -12px round 12px); }
+  Copy-Item $dpTsx "$dpTsx.bak-change10" -Force
+  Write-F $dpTsx $tsx
+  Write-Host "[2] QDatePicker.tsx rewritten (arrows fixed + dropdown animation)" -ForegroundColor Green
 }
 
-@keyframes q-pop-panel-out {
-  from { opacity: 1; clip-path: inset(-12px -12px -24px -12px round 12px); }
-  to   { opacity: 0; clip-path: inset(0 0 100% 0 round 12px); }
-}
-
-@keyframes q-pop-item-in {
-  from { opacity: 0; transform: translateY(-14px) scale(0.8); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes q-pop-item-out {
-  from { opacity: 1; transform: translateY(0) scale(1); }
-  to   { opacity: 0; transform: translateY(-10px) scale(0.8); }
-}
-
-/* antd ka default slide-up hatao, apna panel animation lagao */
-.ant-select-dropdown.q-select-popup.ant-slide-up-enter,
-.ant-select-dropdown.q-select-popup.ant-slide-up-appear,
-.ant-select-dropdown.q-select-popup.ant-slide-up-enter-active,
-.ant-select-dropdown.q-select-popup.ant-slide-up-appear-active {
-  transform-origin: top center;
-  animation-name: q-pop-panel-in !important;
-  animation-duration: 0.45s !important;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
-  animation-fill-mode: both !important;
-}
-
-.ant-select-dropdown.q-select-popup.ant-slide-up-leave,
-.ant-select-dropdown.q-select-popup.ant-slide-up-leave-active {
-  transform-origin: top center;
-  animation-name: q-pop-panel-out !important;
-  animation-duration: 0.28s !important;
-  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1) !important;
-  animation-fill-mode: both !important;
-}
-
-/* purani option-text fade band (fields.css) - ab option khud animate hota hai */
-.ant-select-dropdown.q-select-popup .ant-select-item-option-content {
-  animation: none !important;
-}
-
-/* options: stagger pop-in (45ms each) */
-.ant-select-dropdown.q-select-popup:not(.ant-select-dropdown-hidden) .ant-select-item-option {
-  transform-origin: top center;
-  animation: q-pop-item-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-.ant-select-dropdown.q-select-popup:not(.ant-select-dropdown-hidden) .ant-select-item-option:nth-child(1) { animation-delay: 0s; }
-.ant-select-dropdown.q-select-popup:not(.ant-select-dropdown-hidden) .ant-select-item-option:nth-child(2) { animation-delay: 0.045s; }
-.ant-select-dropdown.q-select-popup:not(.ant-select-dropdown-hidden) .ant-select-item-option:nth-child(3) { animation-delay: 0.09s; }
-.ant-select-dropdown.q-select-popup:not(.ant-select-dropdown-hidden) .ant-select-item-option:nth-child(4) { animation-delay: 0.135s; }
-.ant-select-dropdown.q-select-popup:not(.ant-select-dropdown-hidden) .ant-select-item-option:nth-child(5) { animation-delay: 0.18s; }
-.ant-select-dropdown.q-select-popup:not(.ant-select-dropdown-hidden) .ant-select-item-option:nth-child(6) { animation-delay: 0.225s; }
-.ant-select-dropdown.q-select-popup:not(.ant-select-dropdown-hidden) .ant-select-item-option:nth-child(7) { animation-delay: 0.27s; }
-.ant-select-dropdown.q-select-popup:not(.ant-select-dropdown-hidden) .ant-select-item-option:nth-child(n+8) { animation-delay: 0.3s; }
-
-/* close: options reverse (chhote hokar fade out) */
-.ant-select-dropdown.q-select-popup.ant-slide-up-leave .ant-select-item-option {
-  animation: q-pop-item-out 0.22s ease-in both !important;
-  animation-delay: 0s !important;
-}
-
-/* arrow <-> cross */
-#quotation-form#quotation-form .q-f .ant-select .ant-select-suffix .q-anim-chevron {
-  display: block;
-  color: #64748b;
-}
-
-#quotation-form#quotation-form .q-f .ant-select-open .ant-select-suffix .q-anim-chevron {
-  color: #a00000;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ant-select-dropdown.q-select-popup.ant-slide-up-enter,
-  .ant-select-dropdown.q-select-popup.ant-slide-up-appear,
-  .ant-select-dropdown.q-select-popup.ant-slide-up-enter-active,
-  .ant-select-dropdown.q-select-popup.ant-slide-up-appear-active,
-  .ant-select-dropdown.q-select-popup.ant-slide-up-leave,
-  .ant-select-dropdown.q-select-popup.ant-slide-up-leave-active,
-  .ant-select-dropdown.q-select-popup .ant-select-item-option {
-    animation: none !important;
-  }
-}
-'@
-  Write-F $cssFile ($t.TrimEnd() + ($add -replace "`r?`n", "`r`n"))
-  Write-Host "[4] input-floating-label.css: animated dropdown block added" -ForegroundColor Green
+# ================================================================ 3) CSS: purani CSS animation hatao (ab motion animate karta hai)
+$c = Read-F $dpCss
+if ($c.Contains("animation: q-dp-pop 0.16s ease-out;")) {
+  Copy-Item $dpCss "$dpCss.bak-change10" -Force
+  $c = $c.Replace("animation: q-dp-pop 0.16s ease-out;", "animation: none;")
+  Write-F $dpCss $c
+  Write-Host "[3] date-picker.css: purani popover animation hata di" -ForegroundColor Green
+} else {
+  Write-Host "[3] date-picker.css already done - skip" -ForegroundColor DarkGray
 }
 
 Write-Host ""
-Write-Host "change6 done. Browser hard refresh (Ctrl+Shift+R) karo: /app/quotations/add - koi bhi dropdown kholo (arrow cross ban jayega)." -ForegroundColor Cyan
+Write-Host "change10 done. Browser hard refresh (Ctrl+Shift+R) karo: /app/quotations/add - Deliverables Timeline date kholo." -ForegroundColor Cyan
+Write-Host "Agar TypeScript error aaye to terminal ka error mujhe paste kar do." -ForegroundColor Yellow
