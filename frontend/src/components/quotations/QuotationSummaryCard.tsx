@@ -195,8 +195,11 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                 }}
                 className={`q-action-btn-secondary px-3 py-1 bg-[#F1F5F9] border border-[#cbd5e1] rounded hover:bg-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs ${adjustmentMenuOpen ? "ring-2 ring-[#a00000]/20 border-[#a00000]/40" : ""}`}
               >
-                <Plus className="w-3 h-3 shrink-0 text-slate-600" />
+                <Plus className="q-btn-plus w-3 h-3 shrink-0 text-slate-600" />
                 <span>Add adjustment</span>
+                <ChevronDown
+                  className={`w-3 h-3 shrink-0 opacity-90 text-slate-600 q-add-item-chevron ${adjustmentMenuOpen ? "q-add-item-chevron--open" : ""}`}
+                />
               </SpotlightButton>
 
               <QuotationAnchoredMenu
@@ -204,6 +207,7 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                 isOpen={adjustmentMenuOpen}
                 onClose={() => setAdjustmentMenuOpen(false)}
                 maxHeight={320}
+                className="q-sum-menu"
               >
                 <div className="w-full py-1.5 divide-y divide-gray-100">
                   <div className="px-4 py-2.5 flex items-center justify-between">
@@ -285,7 +289,7 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                 }}
                 className={`q-action-btn-primary px-3 py-1 text-white bg-[#a00000] rounded hover:bg-[#8a0000] transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5 ${addItemMenuOpen ? "ring-2 ring-white/30" : ""}`}
               >
-                <Plus className="w-3 h-3 shrink-0" />
+                <Plus className="q-btn-plus w-3 h-3 shrink-0" />
                 <span>Add Item</span>
                 <ChevronDown
                   className={`w-3 h-3 shrink-0 opacity-90 q-add-item-chevron ${addItemMenuOpen ? "q-add-item-chevron--open" : ""}`}
@@ -298,6 +302,7 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                 onClose={() => setAddItemMenuOpen(false)}
                 align="right"
                 minPanelWidth={232}
+                className="q-sum-menu"
                 panelRole="menu"
               >
                 <div className="q-anchored-menu__list">

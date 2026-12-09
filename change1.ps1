@@ -1,29 +1,16 @@
-# change27.ps1  -  Associated Records + Summary: typography Details / Billing Info / Deliverables jaisi
+# change32.ps1  -  Summary ke "Add adjustment" / "Add Item" menus: CLOSE hote waqt bhi animation (change31 ka fix)
 #
-# Design ka asal style (input-floating-label.css se):
-#     Label (chhota text) : Inter, 12px, line-height 14px, weight 500
-#     Value (bari text)   : Inter, 16px, weight 500, color #0f172a
+#  Masla: menu band hote hi React usay DOM se hata deta tha, isliye close animation dikhti hi nahi thi.
+#  Fix : panel band hone ke baad thori der (exitMs) screen par rakhte hain, us dauran reverse animation chalti ha:
+#        options chhote hokar fade out, phir panel upar ki taraf sametta ha (0.28s).
 #
-#  Step 1  QuotationAssociatedRecordsCard.tsx   8 jaghon par text-xs hata kar q-assoc-* classes  (8 edits)
-#  Step 2  index.css  (end ma append, "change27" block):
-#            A) Associated Records  : search box, table header, table cells, status pill, empty/loading text
-#            B) Summary             : table header, item title/subtitle, cells, inputs, badges, Fee & Cost
-#                                     Adjustments, VAT card, Subtotal/Tax/Total breakdown
+#  Step 1  AppAnchoredPanel.tsx      naya optional prop exitMs (default 0 = purana behaviour, baqi sab panels par koi asar nahi)
+#  Step 2  QuotationAnchoredMenu.tsx exitMs prop pass-through (type)
+#  Step 3  QuotationSummaryCard.tsx  dono menus par exitMs={280}
+#  Step 4  design.css (end ma "change32" block): close animation (reduce-motion par panel foran hat jata ha)
 #
-#  Mapping (label 12px / value 16px):
-#   Label 12px : table headers, item subtitle, "Fee & Cost Adjustments" heading, adjustment desc, VAT rate,
-#                Subtotal/Discount/Tax labels (14px), loading text
-#   Value 16px : search box, record/type/last-modified, item title, unit price/qty/markup/total, adjustment
-#                title + amounts, "Apply Fixed VAT", Subtotal/Tax values, empty bars
-#   Total row  : 16px / 600 (pehle 14px / 700)
-#   Chhote badges (Catalog / Manual 7px) -> 11px, status pill (Associated Records) 9px -> 12px
-#
-# Table ke chhote inputs (Unit Price / Qty / Markup) bare font ke liye thore chaure kiye (CSS only), taake text kate nahi.
-# Ek jagah tuning: index.css ma `--q-typo-label` / `--q-typo-value` (change27 block ke upar) badal do.
-# Jaan-boojh kar WAISE HI: card titles, Adjustments / Add Item buttons, mode-switch buttons, selected-row ka rang.
-# NOTE: Summary / Associated Records Quotation, Sales Order (aur jahan reuse ho) sab ma badlen ge.
-# FRONTEND ONLY. Safe to run twice. Backup file nahi banti (git history ma purana code ha).
-# Run from Code2:  powershell -ExecutionPolicy Bypass -File .\change27.ps1
+#  Pehle change31.ps1 chalna zaroori ha.  FRONTEND ONLY.  Safe to run twice.
+#  Run from Code2:  powershell -ExecutionPolicy Bypass -File .\change32.ps1
 $ErrorActionPreference = "Stop"
 $root = (Get-Location).Path
 $utf8 = New-Object System.Text.UTF8Encoding($false)
@@ -46,302 +33,189 @@ function Apply-Edits($text, $pairs, $name) {
   return $text
 }
 
-$src    = Join-Path $root "frontend/src"
-$assocF = Join-Path $src "components/quotations/QuotationAssociatedRecordsCard.tsx"
-$cssF   = Join-Path $src "index.css"
-if (-not (Test-Path $src)) { throw "Code2 folder se chalao (folder nahi mila: $src)" }
+$comp    = Join-Path $root "frontend/src/components"
+$panelF  = Join-Path $comp "ui/anchored-select/AppAnchoredPanel.tsx"
+$menuF   = Join-Path $comp "quotations/QuotationAnchoredMenu.tsx"
+$sumF    = Join-Path $comp "quotations/QuotationSummaryCard.tsx"
+$cssF    = Join-Path $comp "quotations/design/design.css"
 
-# ================================================================ Step 1) QuotationAssociatedRecordsCard.tsx
-$t = LF (Read-F $assocF)
-if ($t -notmatch "q-assoc-search") {
-  $pairs = @(
-    # search box
-    @(@'
-className="w-full text-xs text-gray-700 placeholder:text-gray-400 outline-none bg-transparent leading-none py-0 m-0"
-'@, @'
-className="q-assoc-search w-full placeholder:text-gray-400 outline-none bg-transparent leading-none py-0 m-0"
-'@),
-    # loading text
-    @(@'
-<div className="py-8 flex flex-col items-center justify-center gap-2 text-xs text-gray-500">
-'@, @'
-<div className="py-8 flex flex-col items-center justify-center gap-2 q-assoc-label text-gray-500">
-'@),
-    # table
-    @(@'
-<table className="w-full min-w-[480px] text-left border-collapse text-xs">
-'@, @'
-<table className="q-assoc-table w-full min-w-[480px] text-left border-collapse">
-'@),
-    # header row (text style ab CSS se)
-    @(@'
-<tr className="bg-[#FFF1F2] text-gray-600 font-semibold border-b border-gray-100">
-'@, @'
-<tr className="bg-[#FFF1F2] border-b border-gray-100">
-'@),
-    # record cell (red link, semibold)
-    @(@'
-<td className="py-2.5 px-3.5 font-bold text-[#8B0000] group-hover:underline">
-'@, @'
-<td className="py-2.5 px-3.5 font-semibold text-[#8B0000] group-hover:underline">
-'@),
-    # type cell
-    @(@'
-<td className="py-2.5 px-3 text-gray-600">{item.type}</td>
-'@, @'
-<td className="py-2.5 px-3 q-assoc-value">{item.type}</td>
-'@),
-    # last modified cell
-    @(@'
-<td className="py-2.5 px-3 text-gray-500">{item.lastModified}</td>
-'@, @'
-<td className="py-2.5 px-3 q-assoc-value">{item.lastModified}</td>
-'@),
-    # empty state
-    @(@'
-<td colSpan={4} className="py-6 text-center text-xs text-gray-400">
-'@, @'
-<td colSpan={4} className="py-6 text-center q-assoc-value-muted text-gray-400">
-'@)
-  )
-  $t = Apply-Edits $t $pairs "QuotationAssociatedRecordsCard.tsx"
-  Write-F $assocF $t
-  Write-Host "Step 1) QuotationAssociatedRecordsCard.tsx  -> q-assoc-* classes  (8 edits, done)" -ForegroundColor Green
+$css = LF (Read-F $cssF)
+if ($css -notmatch "change31") { throw "Pehle change31.ps1 chalao (design.css ma change31 block nahi mila)." }
+
+# ================================================================ Step 1) AppAnchoredPanel.tsx
+$panel = LF (Read-F $panelF)
+$panelNew = $panel
+if ($panel -match "exitMs") {
+  Write-Host "Step 1: AppAnchoredPanel.tsx pehle se updated - skip" -ForegroundColor Yellow
 } else {
-  Write-Host "Step 1) QuotationAssociatedRecordsCard.tsx  -> pehle hi apply ha, skip" -ForegroundColor Yellow
+  $pairs = @(
+    # a) prop type
+    @(
+      'ignoreOutsideSelector?: string;',
+      @'
+ignoreOutsideSelector?: string;
+  /** Band hone ke baad panel itni ms screen par rakho taake CSS exit animation chal sake (0 = foran hata do). */
+  exitMs?: number;
+'@
+    ),
+    # b) prop default
+    @(
+      '}: AppAnchoredPanelProps) {',
+      @'
+  exitMs = 0,
+}: AppAnchoredPanelProps) {
+'@
+    ),
+    # c) exit state + timer
+    @(
+      'const [anchorReady, setAnchorReady] = useState(false);',
+      @'
+const [anchorReady, setAnchorReady] = useState(false);
+
+  // exit animation: band hone ke baad exitMs tak panel mounted rakhte hain (last position ke sath)
+  const shownRef = useRef(false);
+  const lastRef = useRef<{ styles: typeof floatingStyles; flipUp: boolean } | null>(null);
+  const [, setExitTick] = useState(0);
+
+  useEffect(() => {
+    if (isOpen || !shownRef.current) return;
+    if (!exitMs) {
+      shownRef.current = false;
+      return;
+    }
+    const t = window.setTimeout(() => {
+      shownRef.current = false;
+      setExitTick((n) => n + 1);
+    }, exitMs);
+    return () => window.clearTimeout(t);
+  }, [isOpen, exitMs]);
+'@
+    ),
+    # d) render guard
+    @(
+      'if (!isOpen || !anchorReady) return null;',
+      @'
+const isShown = isOpen && anchorReady;
+  if (isShown) {
+    shownRef.current = true;
+    lastRef.current = { styles: floatingStyles, flipUp };
+  }
+  const closing = !isOpen && exitMs > 0 && shownRef.current && lastRef.current !== null;
+  if (!isShown && !closing) return null;
+  const panelStyles = isShown || !lastRef.current ? floatingStyles : lastRef.current.styles;
+  const panelFlipUp = isShown || !lastRef.current ? flipUp : lastRef.current.flipUp;
+'@
+    ),
+    # e) flip class
+    @(
+      '${flipUp ? "q-anchored-menu--flip-up" : ""}',
+      '${panelFlipUp ? "q-anchored-menu--flip-up" : ""}'
+    ),
+    # f) style + closing marker
+    @(
+      'style={floatingStyles}',
+      @'
+style={panelStyles}
+        data-closing={closing ? "true" : undefined}
+'@
+    )
+  )
+  $panelNew = Apply-Edits $panel $pairs "AppAnchoredPanel.tsx"
 }
 
-# ================================================================ Step 2) index.css (Associated Records + Summary)
-$c = LF (Read-F $cssF)
-$marker = "/* ===== change27:"
-if (-not $c.Contains($marker)) {
-  if (-not $c.Contains(".q-summary-table")) { throw "index.css ma .q-summary-table nahi mila (file alag ha) - mujhe file bhejo" }
-  $block = @'
-
-/* ===== change27: Associated Records + Summary - Details / Billing / Deliverables jaisi typography ===== */
-:root {
-  --q-typo-label: 12px;
-  --q-typo-value: 16px;
-  --q-typo-font: Inter, ui-sans-serif, system-ui, sans-serif;
+# ================================================================ Step 2) QuotationAnchoredMenu.tsx
+$menu = LF (Read-F $menuF)
+$menuNew = $menu
+if ($menu -match "exitMs") {
+  Write-Host "Step 2: QuotationAnchoredMenu.tsx pehle se updated - skip" -ForegroundColor Yellow
+} else {
+  $pairs = @(
+    @(
+      'panelRole?: "listbox" | "menu";',
+      @'
+panelRole?: "listbox" | "menu";
+  exitMs?: number;
+'@
+    )
+  )
+  $menuNew = Apply-Edits $menu $pairs "QuotationAnchoredMenu.tsx"
 }
 
-/* ---------- A) Associated Records ---------- */
-.q-quotation-card .q-assoc-search {
-  font-family: var(--q-typo-font);
-  font-size: var(--q-typo-value);
-  font-weight: 500;
-  color: #0f172a;
+# ================================================================ Step 3) QuotationSummaryCard.tsx
+$sum = LF (Read-F $sumF)
+$sumNew = $sum
+if ($sum -match "exitMs") {
+  Write-Host "Step 3: QuotationSummaryCard.tsx pehle se updated - skip" -ForegroundColor Yellow
+} else {
+  $pairs = @(
+    @(
+      'maxHeight={320}',
+      @'
+maxHeight={320}
+                exitMs={280}
+'@
+    ),
+    @(
+      'minPanelWidth={232}',
+      @'
+minPanelWidth={232}
+                exitMs={280}
+'@
+    )
+  )
+  $sumNew = Apply-Edits $sum $pairs "QuotationSummaryCard.tsx"
 }
 
-.q-quotation-card .q-assoc-search::placeholder {
-  font-weight: 400;
+# ================================================================ Step 4) design.css
+$cssNew = $css
+if ($css -match "change32") {
+  Write-Host "Step 4: design.css ma change32 block pehle se ha - skip" -ForegroundColor Yellow
+} else {
+$block = @'
+
+/* ===== change32: Summary menus - close animation (AppAnchoredPanel exitMs=280 ke sath) ===== */
+@keyframes q-sum-panel-out {
+  from { opacity: 1; clip-path: inset(-12px -12px -24px -12px round 12px); }
+  to   { opacity: 0; clip-path: inset(0 0 100% 0 round 12px); }
 }
 
-.q-quotation-card .q-assoc-label {
-  font-family: var(--q-typo-font);
-  font-size: var(--q-typo-label);
-  line-height: 14px;
-  font-weight: 500;
+@keyframes q-sum-panel-out-up {
+  from { opacity: 1; clip-path: inset(-24px -12px -12px -12px round 12px); }
+  to   { opacity: 0; clip-path: inset(100% 0 0 0 round 12px); }
 }
 
-.q-quotation-card .q-assoc-table thead th {
-  font-family: var(--q-typo-font);
-  font-size: var(--q-typo-label);
-  line-height: 14px;
-  font-weight: 500;
-  color: #64748b;
+@keyframes q-sum-item-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to   { opacity: 0; transform: translateY(-10px) scale(0.8); }
 }
 
-.q-quotation-card .q-assoc-table tbody td {
-  font-family: var(--q-typo-font);
-  font-size: var(--q-typo-value);
-  line-height: 1.3;
+.q-anchored-menu.q-sum-menu[data-closing="true"] {
+  animation: q-sum-panel-out 0.28s cubic-bezier(0.4, 0, 0.2, 1) both !important;
+  pointer-events: none;
 }
 
-.q-quotation-card .q-assoc-value {
-  font-weight: 500;
-  color: #0f172a;
+.q-anchored-menu.q-sum-menu.q-anchored-menu--flip-up[data-closing="true"] {
+  animation-name: q-sum-panel-out-up !important;
 }
 
-.q-quotation-card .q-assoc-value-muted {
-  font-weight: 500;
+.q-anchored-menu.q-sum-menu[data-closing="true"] .q-anchored-menu__option,
+.q-anchored-menu.q-sum-menu[data-closing="true"] .divide-y > div {
+  animation: q-sum-item-out 0.22s ease-in both !important;
+  animation-delay: 0s !important;
 }
 
-.q-quotation-card .so-assoc-records-table .q-entity-status-pill {
-  font-size: var(--q-typo-label);
-  line-height: 16px;
-  font-weight: 600;
-  letter-spacing: 0;
-}
-
-/* ---------- B) Summary ---------- */
-/* table header + line items */
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-table thead th {
-  font-family: var(--q-typo-font);
-  font-size: var(--q-typo-label);
-  line-height: 14px;
-  font-weight: 500;
-}
-
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-table .q-line-item-row1 {
-  font-size: var(--q-typo-value);
-  line-height: 1.3;
-}
-
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-table .q-line-item-title {
-  font-family: var(--q-typo-font);
-  font-size: var(--q-typo-value);
-  line-height: 22px;
-  font-weight: 500;
-}
-
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-table .q-line-subtitle {
-  font-family: var(--q-typo-font);
-  font-size: var(--q-typo-label);
-  line-height: 14px;
-  font-weight: 500;
-}
-
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-table .q-table-cell,
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-table .q-table-cell--money,
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-table .q-table-cell--muted {
-  font-family: var(--q-typo-font);
-  font-size: var(--q-typo-value);
-  line-height: 22px;
-  font-weight: 500;
-}
-
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-table input,
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-table .q-summary-inline-input,
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-table .q-summary-cell-input__pct {
-  font-family: var(--q-typo-font);
-  font-size: var(--q-typo-value);
-  line-height: 22px;
-  font-weight: 500;
-}
-
-/* bare font ke liye chhote inputs thore chaure (text kate nahi) */
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-table .q-table-cell--money input {
-  width: 100%;
-  min-width: 0;
-}
-
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-table .q-summary-inline-input {
-  max-width: 4rem;
-}
-
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-table .q-summary-cell-input--markup .q-summary-inline-input {
-  width: 3.5ch;
-  min-width: 2.5ch;
-  max-width: 4rem;
-}
-
-/* chhote badges (Catalog / Manual / Pending ...): 7px -> 11px */
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-table .q-line-badge,
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-table .q-line-badge--catalog,
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-table .q-line-badge--manual {
-  font-size: 11px;
-  line-height: 16px;
-}
-
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-empty-bar {
-  font-family: var(--q-typo-font);
-  font-size: var(--q-typo-value);
-  font-weight: 500;
-}
-
-/* Fee & Cost Adjustments */
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__heading {
-  font-family: var(--q-typo-font);
-  font-size: var(--q-typo-label);
-  line-height: 14px;
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-adjustment-card__title {
-  font-family: var(--q-typo-font);
-  font-size: var(--q-typo-value);
-  line-height: 22px;
-  font-weight: 500;
-}
-
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-adjustment-card__desc {
-  font-family: var(--q-typo-font);
-  font-size: var(--q-typo-label);
-  line-height: 16px;
-  font-weight: 500;
-}
-
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-adjustment-metrics,
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-adjustment-metrics__col,
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-adjustment-metrics__col--qty {
-  font-family: var(--q-typo-font);
-  font-size: var(--q-typo-value);
-  line-height: 22px;
-  font-weight: 500;
-}
-
-/* total / qty column: sirf size (total ka 600 weight waisa hi) */
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-adjustment-metrics__col--total,
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-adjustment-card--aligned .q-adjustment-metrics__col--qty,
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-adjustment-card--aligned .q-adjustment-metrics__col--total {
-  font-size: var(--q-typo-value);
-  line-height: 22px;
-}
-
-/* VAT card */
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-vat-card__title {
-  font-family: var(--q-typo-font);
-  font-size: var(--q-typo-value);
-  line-height: 22px;
-  font-weight: 500;
-}
-
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-vat-card__rate {
-  font-family: var(--q-typo-font);
-  font-size: var(--q-typo-label);
-  line-height: 16px;
-  font-weight: 500;
-}
-
-/* Subtotal / Discount / Tax ... + Total */
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fin-label,
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fin-label--emphasis,
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-footer .q-fin-label,
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-footer .q-fin-label--emphasis {
-  font-family: var(--q-typo-font);
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 500;
-}
-
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fin-value,
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-footer .q-fin-value {
-  font-family: var(--q-typo-font);
-  font-size: var(--q-typo-value);
-  line-height: 22px;
-  font-weight: 500;
-}
-
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fin-total-label,
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fin-total-value,
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-footer .q-fin-total-label,
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-footer .q-fin-total-value {
-  font-family: var(--q-typo-font);
-  font-size: var(--q-typo-value);
-  line-height: 22px;
-  font-weight: 600;
+@media (prefers-reduced-motion: reduce) {
+  .q-anchored-menu.q-sum-menu[data-closing="true"] {
+    display: none;
+  }
 }
 '@
-  $c = $c.TrimEnd() + "`n" + (LF $block)
-  Write-F $cssF $c
-  Write-Host "Step 2) index.css  -> Associated Records + Summary CSS append hua  (done)" -ForegroundColor Green
-} else {
-  Write-Host "Step 2) index.css  -> pehle hi apply ha, skip" -ForegroundColor Yellow
+  $cssNew = $css.TrimEnd() + "`n" + (LF $block)
 }
 
-Write-Host ""
-Write-Host "Done. Browser refresh karo (Ctrl+F5)." -ForegroundColor Cyan
-Write-Host "Check: Associated Records + Summary (table, Fee & Cost Adjustments, VAT, Total). Kuch tang/kata lage to screenshot bhejo." -ForegroundColor DarkGray
+# ================================================================ Write (sab check pass hone ke baad hi)
+if ($panelNew -ne $panel) { Write-F $panelF $panelNew; Write-Host "Step 1: AppAnchoredPanel.tsx updated (exitMs)" -ForegroundColor Green }
+if ($menuNew  -ne $menu)  { Write-F $menuF  $menuNew;  Write-Host "Step 2: QuotationAnchoredMenu.tsx updated" -ForegroundColor Green }
+if ($sumNew   -ne $sum)   { Write-F $sumF   $sumNew;   Write-Host "Step 3: QuotationSummaryCard.tsx updated (2 menus)" -ForegroundColor Green }
+if ($cssNew   -ne $css)   { Write-F $cssF   $cssNew;   Write-Host "Step 4: design.css ma change32 block add hua" -ForegroundColor Green }
+Write-Host "`nchange32 done. Browser refresh karo, dono menus kholkar band karo." -ForegroundColor Cyan

@@ -19,7 +19,7 @@ export const tokens = {
   space: { sm: 8, md: 16, lg: 24 },
   font: "Inter, sans-serif",
   /** One size for every control: label 13, value 15, hint 12. */
-  size: { control: 48, value: 15, label: 13, hint: 12, option: 40 },
+  size: { control: 44, value: 14, label: 12, hint: 11, option: 36 },
 } as const;
 
 export const antdTheme: ThemeConfig = {

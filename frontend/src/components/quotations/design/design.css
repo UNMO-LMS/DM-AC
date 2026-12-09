@@ -15,3 +15,432 @@
 @media (prefers-reduced-motion: reduce) {
   .q-anim-icon svg * { animation: none; }
 }
+
+/* ===== change28: Create Quotation - sab kuch ek size chota, sab ka size barabar =====
+   Teen #id ki specificity: purane #quotation-form#quotation-form rules ko order ke baghair override karti ha.
+   Tuning: neeche ke --c28-* variables badlo. */
+#quotation-form#quotation-form#quotation-form {
+  --c28-title: 24px;
+  --c28-title-lh: 30px;
+  --c28-btn-font: 14px;
+  --c28-card-title: 13px;
+  --c28-card-title-lg: 14px;
+  --c28-label: 11px;
+  --c28-value: 14px;
+  --c28-field-h: 50px;
+  --c28-icon: 14px;
+  --c28-row-gap: 14px;
+}
+
+/* ---- A) Top nav: title + Create button ---- */
+#quotation-form#quotation-form#quotation-form .q-page-title {
+  font-size: var(--c28-title);
+  line-height: var(--c28-title-lh);
+  padding-left: 12px;
+  border-left-width: 4px;
+}
+
+#quotation-form#quotation-form#quotation-form .shiny-cta {
+  padding: 0.6875rem 1.5rem;
+  font-size: var(--c28-btn-font);
+}
+
+#quotation-form#quotation-form#quotation-form .shiny-cta__plus {
+  width: 1rem;
+  height: 1rem;
+}
+
+#quotation-form#quotation-form#quotation-form .q-create-btn {
+  min-height: 40px;
+  padding-inline: 26px;
+  font-size: var(--c28-btn-font);
+}
+
+/* ---- B) Card headers: Details / Billing Info / Deliverables / Attachments / Notes ... ---- */
+#quotation-form#quotation-form#quotation-form .q-quotation-card__header {
+  padding: 10px 14px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-card-title {
+  font-size: var(--c28-card-title);
+  line-height: 18px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-card-title-lg {
+  font-size: var(--c28-card-title-lg);
+  line-height: 18px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-anim-icon {
+  width: 32px;
+  height: 32px;
+  margin-right: 10px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-anim-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-quotation-card__collapse {
+  width: var(--c28-icon);
+  height: var(--c28-icon);
+}
+
+#quotation-form#quotation-form#quotation-form .q-quotation-card__collapse svg {
+  width: var(--c28-icon);
+  height: var(--c28-icon);
+}
+
+/* ---- C) Fields: sab ka ek size (Customer / Status bhi ab baqi fields jitne) ---- */
+/* label (box ke andar, upar) */
+#quotation-form#quotation-form#quotation-form .q-f .q-f__label,
+#quotation-form#quotation-form#quotation-form .q-f.q-f--lg .q-f__label {
+  top: 8px;
+  left: 14px;
+  font-size: var(--c28-label);
+  line-height: 13px;
+}
+
+/* text input */
+#quotation-form#quotation-form#quotation-form .q-f .ant-input,
+#quotation-form#quotation-form#quotation-form .q-f.q-f--lg .ant-input {
+  height: var(--c28-field-h);
+  padding: 21px 14px 7px;
+  font-size: var(--c28-value);
+  line-height: 22px;
+  font-weight: 500;
+}
+
+#quotation-form#quotation-form#quotation-form .q-f .ant-input-affix-wrapper {
+  height: var(--c28-field-h);
+  padding: 19px 14px 4px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-f .ant-input-affix-wrapper .ant-input {
+  height: auto;
+  padding: 0;
+}
+
+#quotation-form#quotation-form#quotation-form .q-f.q-f--area .ant-input {
+  height: auto;
+  min-height: var(--c28-field-h);
+}
+
+/* antd select / picker */
+#quotation-form#quotation-form#quotation-form .q-f .ant-select,
+#quotation-form#quotation-form#quotation-form .q-f .ant-picker,
+#quotation-form#quotation-form#quotation-form .q-f.q-f--lg .ant-select,
+#quotation-form#quotation-form#quotation-form .q-f.q-f--lg .ant-picker {
+  height: var(--c28-field-h);
+  min-height: var(--c28-field-h);
+  padding-top: 13px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-f .ant-select .ant-select-content,
+#quotation-form#quotation-form#quotation-form .q-f .ant-select .ant-select-selection-item,
+#quotation-form#quotation-form#quotation-form .q-f .ant-select .ant-select-selection-placeholder,
+#quotation-form#quotation-form#quotation-form .q-f .ant-select .ant-select-selection-search-input,
+#quotation-form#quotation-form#quotation-form .q-f.q-f--lg .ant-select .ant-select-content,
+#quotation-form#quotation-form#quotation-form .q-f.q-f--lg .ant-select .ant-select-selection-item,
+#quotation-form#quotation-form#quotation-form .q-f.q-f--lg .ant-select .ant-select-selection-placeholder,
+#quotation-form#quotation-form#quotation-form .q-f.q-f--lg .ant-select .ant-select-selection-search-input {
+  font-size: var(--c28-value);
+  line-height: 22px;
+  font-weight: 500;
+}
+
+#quotation-form#quotation-form#quotation-form .q-f .ant-input::placeholder,
+#quotation-form#quotation-form#quotation-form .q-f .ant-select .ant-select-selection-placeholder,
+#quotation-form#quotation-form#quotation-form .q-f.q-f--lg .ant-input::placeholder,
+#quotation-form#quotation-form#quotation-form .q-f.q-f--lg .ant-select .ant-select-selection-placeholder,
+#quotation-form#quotation-form#quotation-form .q-f.q-f--lg .ant-select .ant-select-selection-search-input::placeholder {
+  font-size: var(--c28-value);
+  font-weight: 300;
+}
+
+#quotation-form#quotation-form#quotation-form .q-f .ant-select .ant-tag {
+  font-size: 12px;
+  line-height: 20px;
+}
+
+/* animated select + date picker (label andar wale triggers) */
+#quotation-form#quotation-form#quotation-form .q-as-trigger,
+#quotation-form#quotation-form#quotation-form .q-f--lg .q-as-trigger {
+  height: var(--c28-field-h);
+  padding-top: 14px;
+  font-size: var(--c28-value);
+  font-weight: 500;
+}
+
+#quotation-form#quotation-form#quotation-form .q-as-value,
+#quotation-form#quotation-form#quotation-form .q-f--lg .q-as-value,
+#quotation-form#quotation-form#quotation-form .q-as-search,
+#quotation-form#quotation-form#quotation-form .q-f--lg .q-as-search {
+  line-height: 22px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-f--lg .q-as-placeholder,
+#quotation-form#quotation-form#quotation-form .q-f--lg .q-as-search::placeholder {
+  font-size: var(--c28-value);
+}
+
+#quotation-form#quotation-form#quotation-form .q-dp-icon {
+  font-size: 15px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-dp-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* sab dropdown arrows / prefix (search) icons */
+#quotation-form#quotation-form#quotation-form .q-f .ant-select .ant-select-suffix,
+#quotation-form#quotation-form#quotation-form .q-f .ant-select .ant-select-prefix,
+#quotation-form#quotation-form#quotation-form .q-f .ant-select .ant-select-suffix .anticon {
+  font-size: var(--c28-icon);
+}
+
+#quotation-form#quotation-form#quotation-form .q-anim-chevron {
+  width: var(--c28-icon);
+  height: var(--c28-icon);
+}
+
+#quotation-form#quotation-form#quotation-form .q-as-prefix svg,
+#quotation-form#quotation-form#quotation-form .q-as-suffix svg {
+  width: var(--c28-icon);
+  height: var(--c28-icon);
+}
+
+/* purane q-field-box wale fields (jo abhi antd par nahi gaye) bhi isi size par */
+#quotation-form#quotation-form#quotation-form .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) {
+  height: var(--c28-field-h);
+  min-height: var(--c28-field-h);
+}
+
+#quotation-form#quotation-form#quotation-form .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) .q-field-label {
+  font-size: var(--c28-label) !important;
+}
+
+#quotation-form#quotation-form#quotation-form .q-field-input,
+#quotation-form#quotation-form#quotation-form .q-app-select {
+  font-size: var(--c28-value);
+}
+
+/* ---- D) Spacing ---- */
+#quotation-form#quotation-form#quotation-form .q-quotation-card__body .grid {
+  row-gap: var(--c28-row-gap);
+}
+
+#quotation-form#quotation-form#quotation-form .q-quotation-card__body .space-y-\[9px\] > * + * {
+  margin-top: var(--c28-row-gap);
+}
+
+/* ===== change29: neeche ke cards (Summary / Associated Records / File Attachments / Internal Notes) =====
+   change28 jaisi scale: label 11px, value 14px. Teen #id ki specificity: purane :is(#id) rules ko override karti ha. */
+#quotation-form#quotation-form#quotation-form {
+  --c29-label: 11px;
+  --c29-value: 14px;
+}
+
+/* ---- A) Summary ---- */
+#quotation-form#quotation-form#quotation-form .q-summary-empty-bar {
+  font-size: var(--c29-value);
+  min-height: 30px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-fee-adjustments__heading {
+  font-size: var(--c29-label);
+  line-height: 14px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-adjustment-card__title,
+#quotation-form#quotation-form#quotation-form .q-vat-card__title {
+  font-size: var(--c29-value);
+  line-height: 20px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-adjustment-card__desc,
+#quotation-form#quotation-form#quotation-form .q-vat-card__rate {
+  font-size: var(--c29-label);
+  line-height: 15px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-adjustment-metrics,
+#quotation-form#quotation-form#quotation-form .q-adjustment-metrics__col,
+#quotation-form#quotation-form#quotation-form .q-adjustment-metrics__col--qty,
+#quotation-form#quotation-form#quotation-form .q-adjustment-metrics__col--total,
+#quotation-form#quotation-form#quotation-form .q-adjustment-card--aligned .q-adjustment-metrics__col--qty,
+#quotation-form#quotation-form#quotation-form .q-adjustment-card--aligned .q-adjustment-metrics__col--total {
+  font-size: var(--c29-value);
+  line-height: 20px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-fin-label,
+#quotation-form#quotation-form#quotation-form .q-fin-label--emphasis,
+#quotation-form#quotation-form#quotation-form .q-summary-footer .q-fin-label,
+#quotation-form#quotation-form#quotation-form .q-summary-footer .q-fin-label--emphasis {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-fin-value,
+#quotation-form#quotation-form#quotation-form .q-summary-footer .q-fin-value,
+#quotation-form#quotation-form#quotation-form .q-fin-total-label,
+#quotation-form#quotation-form#quotation-form .q-fin-total-value,
+#quotation-form#quotation-form#quotation-form .q-summary-footer .q-fin-total-label,
+#quotation-form#quotation-form#quotation-form .q-summary-footer .q-fin-total-value {
+  font-size: var(--c29-value);
+  line-height: 20px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-summary-table thead th,
+#quotation-form#quotation-form#quotation-form .q-summary-table .q-line-subtitle {
+  font-size: var(--c29-label);
+  line-height: 14px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-summary-table .q-line-item-row1,
+#quotation-form#quotation-form#quotation-form .q-summary-table .q-line-item-title,
+#quotation-form#quotation-form#quotation-form .q-summary-table .q-table-cell,
+#quotation-form#quotation-form#quotation-form .q-summary-table .q-table-cell--money,
+#quotation-form#quotation-form#quotation-form .q-summary-table .q-table-cell--muted,
+#quotation-form#quotation-form#quotation-form .q-summary-table input,
+#quotation-form#quotation-form#quotation-form .q-summary-table .q-summary-inline-input,
+#quotation-form#quotation-form#quotation-form .q-summary-table .q-summary-cell-input__pct {
+  font-size: var(--c29-value);
+  line-height: 20px;
+}
+
+/* ---- B) Associated Records ---- */
+#quotation-form#quotation-form#quotation-form .q-quotation-card .q-assoc-search,
+#quotation-form#quotation-form#quotation-form .q-quotation-card .q-assoc-table tbody td,
+#quotation-form#quotation-form#quotation-form .q-quotation-card .q-assoc-value,
+#quotation-form#quotation-form#quotation-form .q-quotation-card .q-assoc-value-muted {
+  font-size: var(--c29-value);
+}
+
+#quotation-form#quotation-form#quotation-form .q-quotation-card .q-assoc-label,
+#quotation-form#quotation-form#quotation-form .q-quotation-card .q-assoc-table thead th,
+#quotation-form#quotation-form#quotation-form .q-quotation-card .so-assoc-records-table .q-entity-status-pill {
+  font-size: var(--c29-label);
+}
+
+/* ---- C) File Attachments ---- */
+#quotation-form#quotation-form#quotation-form .q-item-attachments .q-item-attachments__dropzone {
+  font-size: var(--c29-value);
+  line-height: 1.3;
+}
+
+#quotation-form#quotation-form#quotation-form .q-item-attachments__dropzone-icon {
+  width: 18px;
+  height: 18px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-item-attachments__label {
+  font-size: var(--c29-label);
+}
+
+#quotation-form#quotation-form#quotation-form .q-item-attachments .q-item-attachments__preview-title {
+  font-size: var(--c29-value);
+}
+
+#quotation-form#quotation-form#quotation-form .q-item-attachments .q-item-attachments__card-name {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-item-attachments .q-item-attachments__preview-open {
+  font-size: var(--c29-label);
+}
+
+/* ---- D) Internal Notes ---- */
+#quotation-form#quotation-form#quotation-form .q-quotation-card .q-note-label {
+  font-size: var(--c29-label);
+}
+
+#quotation-form#quotation-form#quotation-form .q-quotation-card .q-note-author {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-quotation-card .q-note-value,
+#quotation-form#quotation-form#quotation-form .q-quotation-card .q-note-value-muted {
+  font-size: var(--c29-value);
+}
+
+/* ===== change30: Summary ke "Add adjustment" / "Add Item" ka Plus icon animated (Create Quotation button jaisa) ===== */
+#quotation-form#quotation-form#quotation-form .q-btn-plus {
+  transition: transform 700ms ease-out;
+}
+
+#quotation-form#quotation-form#quotation-form button:enabled:is(:hover, :focus-visible) .q-btn-plus {
+  transform: rotate(180deg) scale(1.15);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #quotation-form#quotation-form#quotation-form .q-btn-plus {
+    transition: none;
+  }
+  #quotation-form#quotation-form#quotation-form button:enabled:is(:hover, :focus-visible) .q-btn-plus {
+    transform: none;
+  }
+}
+
+/* ===== change31: Summary ke "Add adjustment" / "Add Item" menus - baqi dropdowns jaisi animation =====
+   (menu body ma portal hota ha, isliye #quotation-form scope nahi; sirf .q-sum-menu par lagta ha) */
+@keyframes q-sum-panel-in {
+  from { opacity: 0; clip-path: inset(0 0 100% 0 round 12px); }
+  to   { opacity: 1; clip-path: inset(-12px -12px -24px -12px round 12px); }
+}
+
+@keyframes q-sum-panel-in-up {
+  from { opacity: 0; clip-path: inset(100% 0 0 0 round 12px); }
+  to   { opacity: 1; clip-path: inset(-24px -12px -12px -12px round 12px); }
+}
+
+@keyframes q-sum-item-in {
+  from { opacity: 0; transform: translateY(-14px) scale(0.8); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* panel: upar se khulta ha (inner wrapper ki purani 0.13s animation band) */
+.q-anchored-menu.q-sum-menu {
+  animation: q-sum-panel-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.q-anchored-menu.q-sum-menu.q-anchored-menu--flip-up {
+  animation-name: q-sum-panel-in-up;
+}
+
+.q-anchored-menu.q-sum-menu .q-anchored-menu__enter {
+  animation: none;
+}
+
+/* options: ek ek karke pop-in (Add Item ki list + Add adjustment ki rows) */
+.q-anchored-menu.q-sum-menu .q-anchored-menu__option,
+.q-anchored-menu.q-sum-menu .divide-y > div {
+  transform-origin: top center;
+  animation: q-sum-item-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.q-anchored-menu.q-sum-menu .q-anchored-menu__list > :nth-child(1),
+.q-anchored-menu.q-sum-menu .divide-y > div:nth-child(1) { animation-delay: 0s; }
+.q-anchored-menu.q-sum-menu .q-anchored-menu__list > :nth-child(2),
+.q-anchored-menu.q-sum-menu .divide-y > div:nth-child(2) { animation-delay: 0.045s; }
+.q-anchored-menu.q-sum-menu .q-anchored-menu__list > :nth-child(3),
+.q-anchored-menu.q-sum-menu .divide-y > div:nth-child(3) { animation-delay: 0.09s; }
+.q-anchored-menu.q-sum-menu .q-anchored-menu__list > :nth-child(4),
+.q-anchored-menu.q-sum-menu .divide-y > div:nth-child(4) { animation-delay: 0.135s; }
+.q-anchored-menu.q-sum-menu .q-anchored-menu__list > :nth-child(5),
+.q-anchored-menu.q-sum-menu .divide-y > div:nth-child(5) { animation-delay: 0.18s; }
+.q-anchored-menu.q-sum-menu .q-anchored-menu__list > :nth-child(n+6),
+.q-anchored-menu.q-sum-menu .divide-y > div:nth-child(n+6) { animation-delay: 0.225s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .q-anchored-menu.q-sum-menu,
+  .q-anchored-menu.q-sum-menu .q-anchored-menu__option,
+  .q-anchored-menu.q-sum-menu .divide-y > div {
+    animation: none !important;
+  }
+}
