@@ -97,6 +97,26 @@
   height: var(--c28-field-h, 50px);
 }
 
+/* ---- change4: SELL tag = amber (was green), animated pound icon next to the price ---- */
+.q-catalog-search-option__tag.q-catalog-search-option__tag--sell {
+  background: #fef3c7;
+  border-color: #fcd34d;
+  color: #92400e;
+}
+
+.q-catalog-search-option__amount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1px;
+}
+
+.q-catalog-search-option__currency {
+  display: inline-flex;
+  align-items: center;
+  color: #a00000;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .q-catalog-search-option__thumb {
     transition: none;

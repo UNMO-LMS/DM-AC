@@ -146,9 +146,23 @@ export function CatalogSearchResultContent({
       {showPrice || loadingCost ? (
         <div className="q-catalog-search-option__price">
           <span className="q-catalog-search-option__amount">
-            {loadingCost && price == null
-              ? "…"
-              : `${getCurrencySymbol(currencyCode)}${Number(price || 0).toFixed(2)}`}
+            {loadingCost && price == null ? (
+              "…"
+            ) : (
+              <>
+                {getCurrencySymbol(currencyCode) === "£" ? (
+                  <CurrencyPoundIcon
+                    ref={poundRef}
+                    size={16}
+                    className="q-catalog-search-option__currency"
+                    onMouseEnter={() => poundRef.current?.startAnimation()}
+                  />
+                ) : (
+                  getCurrencySymbol(currencyCode)
+                )}
+                {Number(price || 0).toFixed(2)}
+              </>
+            )}
           </span>
           <span className="q-catalog-search-option__per">{perLabel}</span>
         </div>

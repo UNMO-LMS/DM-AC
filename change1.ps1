@@ -1,8 +1,8 @@
-# change4.ps1 - Add Catalogue Item dropdown: SELL tag colour (green -> amber) and the pound
+# change1.ps1 (fixed) - Add Catalogue Item dropdown: SELL tag colour (green -> amber) and the pound
 #   symbol replaced by the animated Heroicons "currency pound" icon (flips on row hover).
-#   FRONTEND ONLY - run AFTER change3.ps1, from the repo root (Code2):
-#     .\change4.ps1            -> applies changes
-#     .\change4.ps1 -WhatIf    -> only shows what would change
+#   FRONTEND ONLY - run from the repo root (Code2):
+#     .\change1.ps1            -> applies changes
+#     .\change1.ps1 -WhatIf    -> only shows what would change
 param([switch]$WhatIf)
 
 $ErrorActionPreference = "Stop"
@@ -15,11 +15,14 @@ $utf8 = New-Object System.Text.UTF8Encoding $false
 function Edit-File([string]$rel, [string]$old, [string]$new) {
     $path = Join-Path $root $rel
     if (-not (Test-Path -LiteralPath $path)) { throw "File not found: $rel" }
-    $text = [System.IO.File]::ReadAllText($path)
+    $text = [System.IO.File]::ReadAllText($path, $utf8)
     $eol = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
-    $o = ($old -replace "`r`n", "`n").Replace("`n", $eol)
-    $n = ($new -replace "`r`n", "`n").Replace("`n", $eol)
-    if ($text.Contains($n) -and -not $text.Contains($o)) { Write-Host "already applied  $rel" -ForegroundColor DarkGray; return }
+    # script file stays pure ASCII (PowerShell 5.1 reads BOM-less .ps1 as ANSI), so non-ASCII chars come in as placeholders
+    $ell = [string][char]0x2026
+    $gbp = [string][char]0x00A3
+    $o = ($old -replace "`r`n", "`n").Replace("{{ELL}}", $ell).Replace("{{GBP}}", $gbp).Replace("`n", $eol)
+    $n = ($new -replace "`r`n", "`n").Replace("{{ELL}}", $ell).Replace("{{GBP}}", $gbp).Replace("`n", $eol)
+    if ($text.Contains($n)) { Write-Host "already applied  $rel" -ForegroundColor DarkGray; return }
     $idx = $text.IndexOf($o)
     if ($idx -lt 0) { throw "Anchor not found in $rel (file changed?). First 70 chars: $($o.Substring(0, [Math]::Min(70, $o.Length)))" }
     if ($text.IndexOf($o, $idx + 1) -ge 0) { throw "Anchor not unique in $rel" }
@@ -167,14 +170,14 @@ Edit-File 'frontend/src/components/quotations/CatalogSearchResultRow.tsx' @'
 '@
 Edit-File 'frontend/src/components/quotations/CatalogSearchResultRow.tsx' @'
             {loadingCost && price == null
-              ? "…"
+              ? "{{ELL}}"
               : `${getCurrencySymbol(currencyCode)}${Number(price || 0).toFixed(2)}`}
 '@ @'
             {loadingCost && price == null ? (
-              "…"
+              "{{ELL}}"
             ) : (
               <>
-                {getCurrencySymbol(currencyCode) === "£" ? (
+                {getCurrencySymbol(currencyCode) === "{{GBP}}" ? (
                   <CurrencyPoundIcon
                     ref={poundRef}
                     size={16}
