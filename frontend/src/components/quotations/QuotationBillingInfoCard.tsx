@@ -118,6 +118,7 @@ export const QuotationBillingInfoCard: React.FC<Props> = ({
               <QuotationTextField
                 id="q-billing-address"
                 label="Billing Address"
+                multiline
                 value={billingAddress}
                 disabled={readOnly}
                 error={err("billingAddress")}

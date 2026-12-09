@@ -1,0 +1,309 @@
+/* input-floating-label: heading input ke andar (chhoti), value neeche (bari).
+   Scope: Create Quotation form (#quotation-form). */
+
+#quotation-form#quotation-form .q-f {
+  position: relative;
+  gap: 0;
+}
+
+/* heading -> box ke andar, upar-left, chhoti */
+#quotation-form#quotation-form .q-f .q-f__label {
+  position: absolute;
+  z-index: 3;
+  top: 9px;
+  left: 15px;
+  right: 42px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 14px;
+  font-weight: 500;
+  color: #64748b;
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* error / hint message box ke neeche */
+#quotation-form#quotation-form .q-f .q-f__msg {
+  margin-top: 6px;
+}
+
+/* ---- text input: bara control, value neeche ---- */
+#quotation-form#quotation-form .q-f .ant-input {
+  height: 58px;
+  padding: 22px 14px 6px;
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 500;
+}
+
+#quotation-form#quotation-form .q-f .ant-input-affix-wrapper {
+  height: 58px;
+  padding: 20px 14px 4px;
+}
+
+#quotation-form#quotation-form .q-f .ant-input-affix-wrapper .ant-input {
+  height: auto;
+  padding: 0;
+}
+
+/* ---- dropdown / search / date: bara control, value neeche ---- */
+#quotation-form#quotation-form .q-f .ant-select,
+#quotation-form#quotation-form .q-f .ant-picker {
+  height: 58px;
+  min-height: 58px;
+  padding-top: 18px;
+  box-sizing: border-box;
+}
+
+#quotation-form#quotation-form .q-f .ant-select .ant-select-selector {
+  height: 100%;
+  min-height: 0;
+}
+
+#quotation-form#quotation-form .q-f .ant-select .ant-select-content,
+#quotation-form#quotation-form .q-f .ant-select .ant-select-selection-item,
+#quotation-form#quotation-form .q-f .ant-select .ant-select-selection-placeholder,
+#quotation-form#quotation-form .q-f .ant-select .ant-select-selection-search-input {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+/* ---- pehle 2 fields (Customer, Status): label + value thora bara ---- */
+#quotation-form#quotation-form .q-f.q-f--lg .q-f__label {
+  top: 10px;
+  font-size: 12.5px;
+}
+
+#quotation-form#quotation-form .q-f.q-f--lg .ant-input {
+  height: 66px;
+  padding-top: 26px;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+#quotation-form#quotation-form .q-f.q-f--lg .ant-select,
+#quotation-form#quotation-form .q-f.q-f--lg .ant-picker {
+  height: 66px;
+  min-height: 66px;
+  padding-top: 22px;
+}
+
+#quotation-form#quotation-form .q-f.q-f--lg .ant-select .ant-select-content,
+#quotation-form#quotation-form .q-f.q-f--lg .ant-select .ant-select-selection-item,
+#quotation-form#quotation-form .q-f.q-f--lg .ant-select .ant-select-selection-placeholder,
+#quotation-form#quotation-form .q-f.q-f--lg .ant-select .ant-select-selection-search-input {
+  font-size: 19px;
+  font-weight: 600;
+}
+
+/* priority tag (Medium) apni size par rahe */
+#quotation-form#quotation-form .q-f .ant-select .ant-tag {
+  font-size: 13px;
+}
+
+/* ===== change4: alignment + thin placeholder =====
+   Value ka center har field mein same (input aur dropdown dono): normal box 58px, large box 66px. */
+
+/* text input: value center ~37px */
+#quotation-form#quotation-form .q-f .ant-input {
+  padding: 24px 14px 8px;
+  line-height: 24px;
+}
+
+#quotation-form#quotation-form .q-f.q-f--lg .ant-input {
+  padding: 28px 14px 9px;
+  line-height: 28px;
+}
+
+/* dropdown / search / date: value center ~37px */
+#quotation-form#quotation-form .q-f .ant-select,
+#quotation-form#quotation-form .q-f .ant-picker {
+  padding-top: 16px;
+}
+
+#quotation-form#quotation-form .q-f.q-f--lg .ant-select,
+#quotation-form#quotation-form .q-f.q-f--lg .ant-picker {
+  padding-top: 20px;
+}
+
+#quotation-form#quotation-form .q-f .ant-select .ant-select-content,
+#quotation-form#quotation-form .q-f .ant-select .ant-select-selection-item,
+#quotation-form#quotation-form .q-f .ant-select .ant-select-selection-placeholder,
+#quotation-form#quotation-form .q-f .ant-select .ant-select-selection-search-input {
+  line-height: 24px;
+}
+
+#quotation-form#quotation-form .q-f.q-f--lg .ant-select .ant-select-content,
+#quotation-form#quotation-form .q-f.q-f--lg .ant-select .ant-select-selection-item,
+#quotation-form#quotation-form .q-f.q-f--lg .ant-select .ant-select-selection-placeholder,
+#quotation-form#quotation-form .q-f.q-f--lg .ant-select .ant-select-selection-search-input {
+  line-height: 28px;
+}
+
+/* left icon (search) aur right arrow value ke saath same line par */
+#quotation-form#quotation-form .q-f .ant-select .ant-select-prefix,
+#quotation-form#quotation-form .q-f .ant-select .ant-select-suffix {
+  display: flex;
+  align-items: center;
+  align-self: center;
+}
+
+#quotation-form#quotation-form .q-f .ant-select .ant-select-prefix {
+  margin-inline-end: 10px;
+  color: #94a3b8;
+}
+
+/* open hone par bhi arrow wahi rahe (red search icon nahi) */
+#quotation-form#quotation-form .q-f .ant-select .ant-select-suffix {
+  color: #64748b;
+}
+
+/* ---- thin placeholder / hint text (Inter 300) ---- */
+#quotation-form#quotation-form .q-f .ant-input::placeholder,
+#quotation-form#quotation-form .q-f .ant-select .ant-select-selection-placeholder,
+#quotation-form#quotation-form .q-f .ant-select .ant-select-selection-search-input::placeholder,
+#quotation-form#quotation-form .q-f.q-f--lg .ant-input::placeholder,
+#quotation-form#quotation-form .q-f.q-f--lg .ant-select .ant-select-selection-placeholder,
+#quotation-form#quotation-form .q-f.q-f--lg .ant-select .ant-select-selection-search-input::placeholder {
+  font-weight: 300;
+  color: #94a3b8;
+  opacity: 1;
+}
+
+#quotation-form#quotation-form .q-f.q-f--lg .ant-input::placeholder,
+#quotation-form#quotation-form .q-f.q-f--lg .ant-select .ant-select-selection-placeholder,
+#quotation-form#quotation-form .q-f.q-f--lg .ant-select .ant-select-selection-search-input::placeholder {
+  font-size: 17px;
+}
+
+/* ===== change5: customer dropdown =====
+   (popup body mein render hota hai, isliye #quotation-form scope nahi) */
+
+/* round A / B / C / D avatar nahi */
+.ant-select-dropdown.q-select-popup .q-opt-customer__avatar {
+  display: none;
+}
+
+.ant-select-dropdown.q-select-popup .q-opt-customer {
+  gap: 0;
+}
+
+/* customer dropdown: content ke hisaab se chauda, screen se bahar nahi, lamba ho to screen ke hisaab se scroll */
+.ant-select-dropdown.q-select-popup:has(.q-opt-customer) {
+  min-width: 300px;
+  max-width: min(440px, calc(100vw - 32px));
+}
+
+.ant-select-dropdown.q-select-popup:has(.q-opt-customer) .rc-virtual-list-holder,
+.ant-select-dropdown.q-select-popup:has(.q-opt-customer) .ant-select-item-empty {
+  max-height: min(320px, 50vh) !important;
+}
+
+.ant-select-dropdown.q-select-popup:has(.q-opt-customer) .q-opt-customer > div,
+.ant-select-dropdown.q-select-popup:has(.q-opt-customer) .q-opt-customer__sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* chhoti screen (mobile): dropdown poori available width le */
+@media (max-width: 480px) {
+  .ant-select-dropdown.q-select-popup:has(.q-opt-customer) {
+    min-width: 0;
+    max-width: calc(100vw - 24px);
+  }
+}
+
+/* ===== change6: animated dropdown (great-ui animated select jaisi) =====
+   Panel upar se khulta hai, options ek ek karke scale 0.8 -> 1 (spring overshoot), close par reverse. */
+
+@keyframes q-pop-panel-in {
+  from { opacity: 0; clip-path: inset(0 0 100% 0 round 12px); }
+  to   { opacity: 1; clip-path: inset(-12px -12px -24px -12px round 12px); }
+}
+
+@keyframes q-pop-panel-out {
+  from { opacity: 1; clip-path: inset(-12px -12px -24px -12px round 12px); }
+  to   { opacity: 0; clip-path: inset(0 0 100% 0 round 12px); }
+}
+
+@keyframes q-pop-item-in {
+  from { opacity: 0; transform: translateY(-14px) scale(0.8); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes q-pop-item-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to   { opacity: 0; transform: translateY(-10px) scale(0.8); }
+}
+
+/* antd ka default slide-up hatao, apna panel animation lagao */
+.ant-select-dropdown.q-select-popup.ant-slide-up-enter,
+.ant-select-dropdown.q-select-popup.ant-slide-up-appear,
+.ant-select-dropdown.q-select-popup.ant-slide-up-enter-active,
+.ant-select-dropdown.q-select-popup.ant-slide-up-appear-active {
+  transform-origin: top center;
+  animation-name: q-pop-panel-in !important;
+  animation-duration: 0.45s !important;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+  animation-fill-mode: both !important;
+}
+
+.ant-select-dropdown.q-select-popup.ant-slide-up-leave,
+.ant-select-dropdown.q-select-popup.ant-slide-up-leave-active {
+  transform-origin: top center;
+  animation-name: q-pop-panel-out !important;
+  animation-duration: 0.28s !important;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1) !important;
+  animation-fill-mode: both !important;
+}
+
+/* purani option-text fade band (fields.css) - ab option khud animate hota hai */
+.ant-select-dropdown.q-select-popup .ant-select-item-option-content {
+  animation: none !important;
+}
+
+/* options: stagger pop-in (45ms each) */
+.ant-select-dropdown.q-select-popup:not(.ant-select-dropdown-hidden) .ant-select-item-option {
+  transform-origin: top center;
+  animation: q-pop-item-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.ant-select-dropdown.q-select-popup:not(.ant-select-dropdown-hidden) .ant-select-item-option:nth-child(1) { animation-delay: 0s; }
+.ant-select-dropdown.q-select-popup:not(.ant-select-dropdown-hidden) .ant-select-item-option:nth-child(2) { animation-delay: 0.045s; }
+.ant-select-dropdown.q-select-popup:not(.ant-select-dropdown-hidden) .ant-select-item-option:nth-child(3) { animation-delay: 0.09s; }
+.ant-select-dropdown.q-select-popup:not(.ant-select-dropdown-hidden) .ant-select-item-option:nth-child(4) { animation-delay: 0.135s; }
+.ant-select-dropdown.q-select-popup:not(.ant-select-dropdown-hidden) .ant-select-item-option:nth-child(5) { animation-delay: 0.18s; }
+.ant-select-dropdown.q-select-popup:not(.ant-select-dropdown-hidden) .ant-select-item-option:nth-child(6) { animation-delay: 0.225s; }
+.ant-select-dropdown.q-select-popup:not(.ant-select-dropdown-hidden) .ant-select-item-option:nth-child(7) { animation-delay: 0.27s; }
+.ant-select-dropdown.q-select-popup:not(.ant-select-dropdown-hidden) .ant-select-item-option:nth-child(n+8) { animation-delay: 0.3s; }
+
+/* close: options reverse (chhote hokar fade out) */
+.ant-select-dropdown.q-select-popup.ant-slide-up-leave .ant-select-item-option {
+  animation: q-pop-item-out 0.22s ease-in both !important;
+  animation-delay: 0s !important;
+}
+
+/* arrow <-> cross */
+#quotation-form#quotation-form .q-f .ant-select .ant-select-suffix .q-anim-chevron {
+  display: block;
+  color: #64748b;
+}
+
+#quotation-form#quotation-form .q-f .ant-select-open .ant-select-suffix .q-anim-chevron {
+  color: #a00000;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ant-select-dropdown.q-select-popup.ant-slide-up-enter,
+  .ant-select-dropdown.q-select-popup.ant-slide-up-appear,
+  .ant-select-dropdown.q-select-popup.ant-slide-up-enter-active,
+  .ant-select-dropdown.q-select-popup.ant-slide-up-appear-active,
+  .ant-select-dropdown.q-select-popup.ant-slide-up-leave,
+  .ant-select-dropdown.q-select-popup.ant-slide-up-leave-active,
+  .ant-select-dropdown.q-select-popup .ant-select-item-option {
+    animation: none !important;
+  }
+}

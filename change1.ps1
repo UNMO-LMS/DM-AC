@@ -23,11 +23,13 @@ function Write-F($p, $t) { [IO.File]::WriteAllText($p, (($t.TrimEnd()) -replace 
 function LF($s) { return ($s -replace "`r`n", "`n") }
 function Backup($p) { $b = "$p.bak-change14"; if ((Test-Path $p) -and -not (Test-Path $b)) { Copy-Item $p $b -Force } }
 
-# pairs = @( @(old, new), ... ): har old text file ma theek 1 bar milna chahiye, warna kuch likhe bina ruk jata ha
+# pairs = @( @(old, new), ... ) (ek hi pair ho to ,@(old, new) likhna zaroori ha): har old text file ma theek 1 bar milna chahiye, warna kuch likhe bina ruk jata ha
 function Apply-Edits($text, $pairs, $name) {
   foreach ($pair in $pairs) {
+    if ($pair.Count -ne 2) { throw "${name}: edit pair galat banti ha (script bug) - mujhe batao." }
     $old = (LF $pair[0]).TrimEnd("`n")
     $new = (LF $pair[1]).TrimEnd("`n")
+    if ($old.Length -eq 0) { throw "${name}: khali search text (script bug) - mujhe batao." }
     $count = ([regex]::Matches($text, [regex]::Escape($old))).Count
     if ($count -ne 1) { throw "${name}: expected 1 match, found $count for:`n$old`n(file local change se alag ho gayi - mujhe file bhejo)" }
     $text = $text.Replace($old, $new)
@@ -181,7 +183,7 @@ className={`q-field-box${multiline ? " q-field-box--multiline" : ""} relative ${
 $t = LF (Read-F $billing)
 if ($t -notmatch "multiline") {
   $pairs = @(
-    @(@'
+    ,@(@'
                 id="q-billing-address"
                 label="Billing Address"
 '@, @'
