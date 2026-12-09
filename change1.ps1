@@ -1,8 +1,8 @@
-# change2.ps1 - Add Manual Item: Item Name dropdown opens on click (no typing needed),
-#                same look/animation as Details > Customer search, animated ImageIcon when no image.
-# Run from repo root (Code2 - the folder that has backend and frontend):
-#     .\change2.ps1            -> applies changes
-#     .\change2.ps1 -WhatIf    -> only shows what would change
+# change4.ps1 - Add Catalogue Item dropdown: SELL tag colour (green -> amber) and the pound
+#   symbol replaced by the animated Heroicons "currency pound" icon (flips on row hover).
+#   FRONTEND ONLY - run AFTER change3.ps1, from the repo root (Code2):
+#     .\change4.ps1            -> applies changes
+#     .\change4.ps1 -WhatIf    -> only shows what would change
 param([switch]$WhatIf)
 
 $ErrorActionPreference = "Stop"
@@ -37,301 +37,190 @@ function New-File([string]$rel, [string]$content) {
     Write-Host "wrote    $rel" -ForegroundColor Green
 }
 
-Write-Host "== Step 1: Backend - items/search supports browse=true ==" -ForegroundColor Cyan
-Edit-File 'backend/src/controllers/itemController.ts' @'
-export const searchQuotableItems = async (req: Request, res: Response) => {
-  try {
-    const searchTerm = String(req.query.q ?? req.query.search ?? "").trim();
-    if (!searchTerm) {
-      return res.json({ ok: true, items: [] });
-    }
+Write-Host "== Step 1: New component - CurrencyPoundIcon (animated) ==" -ForegroundColor Cyan
+New-File 'frontend/src/components/ui/CurrencyPoundIcon.tsx' @'
+// currency pound - from Heroicons Animated (https://heroicons-animated.com)
+// Author: Aniket Pawar (@aniket-508)
+// License: MIT. Source: https://github.com/Aniket-508/heroicons-animated
+// Requires: motion, a `cn` helper at @/lib/utils (clsx + tailwind-merge)
+import type { Variants } from "motion/react";
+import { motion, useAnimation } from "motion/react";
+import type { HTMLAttributes } from "react";
+import { forwardRef, useCallback, useImperativeHandle, useRef } from "react";
+import { cn } from "@/lib/utils";
 
-'@ @'
-export const searchQuotableItems = async (req: Request, res: Response) => {
-  try {
-    const searchTerm = String(req.query.q ?? req.query.search ?? "").trim();
-    // browse=true: empty query returns the first items (click-to-open dropdown).
-    const browse = req.query.browse === "true";
-    if (!searchTerm && !browse) {
-      return res.json({ ok: true, items: [] });
-    }
+export interface CurrencyPoundIconHandle {
+  startAnimation: () => void;
+  stopAnimation: () => void;
+}
 
-'@
+interface CurrencyPoundIconProps extends HTMLAttributes<HTMLDivElement> {
+  size?: number;
+}
 
-Edit-File 'backend/src/controllers/itemController.ts' @'
-.take(forPurchaseOrder ? 150 : 50)
-'@ @'
-.take(forPurchaseOrder ? 150 : browse && !searchTerm ? 30 : 50)
-'@
+const ROTATE_VARIANTS: Variants = {
+  normal: {
+    scaleX: 1,
+  },
+  animate: {
+    scaleX: [1, -1, 1],
+    transition: {
+      duration: 0.6,
+      ease: "easeInOut",
+    },
+  },
+};
 
-Write-Host "== Step 2: API - searchItems browse option ==" -ForegroundColor Cyan
-Edit-File 'frontend/src/api/quotationService.ts' @'
-filters?: { inventoryCategory?: string; materialForm?: string }
-  ): Promise<CatalogItem[]> => {
-'@ @'
-filters?: { inventoryCategory?: string; materialForm?: string; browse?: boolean }
-  ): Promise<CatalogItem[]> => {
-'@
+const CurrencyPoundIcon = forwardRef<
+  CurrencyPoundIconHandle,
+  CurrencyPoundIconProps
+>(({ onMouseEnter, onMouseLeave, className, size = 28, ...props }, ref) => {
+  const controls = useAnimation();
+  const isControlledRef = useRef(false);
 
-Edit-File 'frontend/src/api/quotationService.ts' @'
-    if (filters?.materialForm?.trim()) {
-'@ @'
-    if (filters?.browse) {
-      url += `&browse=true`;
-    }
-    if (filters?.materialForm?.trim()) {
-'@
+  useImperativeHandle(ref, () => {
+    isControlledRef.current = true;
 
-Write-Host "== Step 3: Animated ImageIcon + result row fallback ==" -ForegroundColor Cyan
-New-File 'frontend/src/components/ui/ImageIcon.tsx' @'
-import type { SVGProps } from "react";
+    return {
+      startAnimation: () => controls.start("animate"),
+      stopAnimation: () => controls.start("normal"),
+    };
+  });
 
-/**
- * Animated "no image" placeholder (draws frame -> mountain line -> sun).
- * Used where an item has no photo or the photo fails to load.
- */
-export function ImageIcon({ size = 24, ...props }: SVGProps<SVGSVGElement> & { size?: number }) {
+  const handleMouseEnter = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (isControlledRef.current) {
+        onMouseEnter?.(e);
+      } else {
+        controls.start("animate");
+      }
+    },
+    [controls, onMouseEnter]
+  );
+
+  const handleMouseLeave = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (isControlledRef.current) {
+        onMouseLeave?.(e);
+      } else {
+        controls.start("normal");
+      }
+    },
+    [controls, onMouseLeave]
+  );
+
   return (
-    <svg
-      width={size}
-      height={size}
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
+    <div
+      className={cn(className)}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
       {...props}
     >
-      <g fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        <path strokeDasharray="66" strokeDashoffset="66" strokeWidth="2" d="M3 14v-9h18v14h-18v-5">
-          <animate fill="freeze" attributeName="stroke-dashoffset" dur="0.6s" values="66;0" />
-        </path>
-        <path strokeDasharray="26" strokeDashoffset="26" strokeWidth="2" d="M3 16l4 -3l3 2l6 -5l5 4">
-          <animate fill="freeze" attributeName="stroke-dashoffset" begin="0.6s" dur="0.4s" to="0" />
-        </path>
-      </g>
-      <circle cx="7.5" cy="9.5" r="1.5" fill="currentColor" opacity="0">
-        <animate fill="freeze" attributeName="opacity" begin="1s" dur="0.2s" to="1" />
-      </circle>
-    </svg>
+      <motion.svg
+        animate={controls}
+        fill="none"
+        height={size}
+        initial="normal"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.5"
+        style={{ originX: "50%", originY: "50%" }}
+        variants={ROTATE_VARIANTS}
+        viewBox="0 0 24 24"
+        width={size}
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path d="M14.1213 7.62877C12.9497 6.45719 11.0503 6.45719 9.87868 7.62877C9.37424 8.13321 9.08699 8.7726 9.01694 9.43073C8.9944 9.64251 9.01512 9.85582 9.04524 10.0667L9.5512 13.6084C9.68065 14.5146 9.5307 15.4386 9.12135 16.2573L9 16.5L10.5385 15.9872C11.0003 15.8332 11.4997 15.8332 11.9615 15.9872L12.6158 16.2053C13.182 16.394 13.7999 16.3501 14.3336 16.0832L15 15.75M8.25 12H12M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" />
+      </motion.svg>
+    </div>
   );
-}
+});
+
+CurrencyPoundIcon.displayName = "CurrencyPoundIcon";
+
+export { CurrencyPoundIcon };
 '@
 
+Write-Host "== Step 2: Result row - pound icon replaces the symbol ==" -ForegroundColor Cyan
 Edit-File 'frontend/src/components/quotations/CatalogSearchResultRow.tsx' @'
-import { Package } from "lucide-react";
-'@ @'
+import { useContext, useEffect, useState } from "react";
 import { ImageIcon } from "../ui/ImageIcon";
+'@ @'
+import { useContext, useEffect, useRef, useState } from "react";
+import { ImageIcon } from "../ui/ImageIcon";
+import { CurrencyPoundIcon, type CurrencyPoundIconHandle } from "../ui/CurrencyPoundIcon";
 '@
-
 Edit-File 'frontend/src/components/quotations/CatalogSearchResultRow.tsx' @'
-  const [loadingCost, setLoadingCost] = useState(
-    resolveLiveCost && cached == null
-  );
-
+  const selectOpen = useContext(AnimatedSelectOpenContext);
 '@ @'
-  const [loadingCost, setLoadingCost] = useState(
-    resolveLiveCost && cached == null
-  );
-  const [imgFailed, setImgFailed] = useState(false);
-
-  useEffect(() => {
-    setImgFailed(false);
-  }, [thumb]);
-
+  const selectOpen = useContext(AnimatedSelectOpenContext);
+  const poundRef = useRef<CurrencyPoundIconHandle>(null);
 '@
-
 Edit-File 'frontend/src/components/quotations/CatalogSearchResultRow.tsx' @'
-        {thumb ? (
-          <img src={thumb} alt="" className="q-catalog-search-option__thumb-img" />
-        ) : (
-          <Package className="q-catalog-search-option__thumb-fallback" strokeWidth={1.5} />
-        )}
+    <div className="q-catalog-search-option__row">
 '@ @'
-        {thumb && !imgFailed ? (
-          <img
-            src={thumb}
-            alt=""
-            className="q-catalog-search-option__thumb-img"
-            onError={() => setImgFailed(true)}
-          />
-        ) : (
-          <ImageIcon size={16} className="q-catalog-search-option__thumb-fallback" />
-        )}
+    <div
+      className="q-catalog-search-option__row"
+      onMouseEnter={() => poundRef.current?.startAnimation()}
+    >
 '@
-
-Write-Host "== Step 4: Add Manual Item - dropdown opens on click ==" -ForegroundColor Cyan
-Edit-File 'frontend/src/components/quotations/CreateManualItemCard.tsx' @'
-    if (!query.trim()) {
-      setCatalogSearchResults([]);
-      setShowCatalogDropdown(false);
-      if (catalogCommittedRef.current != null || selectedCatalogId != null) {
-        clearCatalogDerivedFields();
-      }
-      setItemNumber("");
-      return;
-    }
-
-    setSearchingCatalog(true);
-    setShowCatalogDropdown(true);
-    try {
-      const results = await quotationService.searchItems(query.trim(), true, false);
-      setCatalogSearchResults(results || []);
-    } catch {
-      setCatalogSearchResults([]);
-    } finally {
-      setSearchingCatalog(false);
-    }
-  };
-
+Edit-File 'frontend/src/components/quotations/CatalogSearchResultRow.tsx' @'
+            {loadingCost && price == null
+              ? "…"
+              : `${getCurrencySymbol(currencyCode)}${Number(price || 0).toFixed(2)}`}
 '@ @'
-    if (!query.trim()) {
-      if (catalogCommittedRef.current != null || selectedCatalogId != null) {
-        clearCatalogDerivedFields();
-      }
-      setItemNumber("");
-      void loadCatalogResults("");
-      return;
-    }
-
-    void loadCatalogResults(query);
-  };
-
-  /** Loads dropdown rows. Empty query = first items (browse), so the list shows on click. */
-  const catalogSearchSeq = useRef(0);
-  const catalogOpenAtRef = useRef(0);
-  const loadCatalogResults = async (query: string) => {
-    const seq = ++catalogSearchSeq.current;
-    const q = query.trim();
-    setSearchingCatalog(true);
-    setShowCatalogDropdown(true);
-    try {
-      const results = await quotationService.searchItems(
-        q,
-        true,
-        false,
-        q ? undefined : { browse: true }
-      );
-      if (seq !== catalogSearchSeq.current) return;
-      setCatalogSearchResults(results || []);
-    } catch {
-      if (seq === catalogSearchSeq.current) setCatalogSearchResults([]);
-    } finally {
-      if (seq === catalogSearchSeq.current) setSearchingCatalog(false);
-    }
-  };
-
-  /** Open dropdown on click/focus (like Details > Customer). Guard avoids focus+click double load. */
-  const openCatalogDropdown = () => {
-    if (!usesListPickLayout || isTemporaryMode) return;
-    const now = Date.now();
-    if (now - catalogOpenAtRef.current < 300) return;
-    catalogOpenAtRef.current = now;
-    void loadCatalogResults(itemNumber);
-  };
-
+            {loadingCost && price == null ? (
+              "…"
+            ) : (
+              <>
+                {getCurrencySymbol(currencyCode) === "£" ? (
+                  <CurrencyPoundIcon
+                    ref={poundRef}
+                    size={16}
+                    className="q-catalog-search-option__currency"
+                    onMouseEnter={() => poundRef.current?.startAnimation()}
+                  />
+                ) : (
+                  getCurrencySymbol(currencyCode)
+                )}
+                {Number(price || 0).toFixed(2)}
+              </>
+            )}
 '@
 
-Edit-File 'frontend/src/components/quotations/CreateManualItemCard.tsx' @'
-            onFocus={() => {
-              if (usesListPickLayout && itemNumber.trim()) setShowCatalogDropdown(true);
-            }}
+Write-Host "== Step 3: CSS - SELL tag colour + icon style ==" -ForegroundColor Cyan
+Edit-File 'frontend/src/components/quotations/design/catalog-item-field.css' @'
+@media (prefers-reduced-motion: reduce) {
+  .q-catalog-search-option__thumb {
+    transition: none;
+  }
 '@ @'
-            onFocus={openCatalogDropdown}
-            onClick={openCatalogDropdown}
+/* ---- change4: SELL tag = amber (was green), animated pound icon next to the price ---- */
+.q-catalog-search-option__tag.q-catalog-search-option__tag--sell {
+  background: #fef3c7;
+  border-color: #fcd34d;
+  color: #92400e;
+}
+
+.q-catalog-search-option__amount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1px;
+}
+
+.q-catalog-search-option__currency {
+  display: inline-flex;
+  align-items: center;
+  color: #a00000;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .q-catalog-search-option__thumb {
+    transition: none;
+  }
 '@
-
-Edit-File 'frontend/src/components/quotations/CreateManualItemCard.tsx' @'
-maxHeight={156}
-'@ @'
-maxHeight={224}
-'@
-
-Edit-File 'frontend/src/components/quotations/CreateManualItemCard.tsx' @'
-                  : isSubconMode
-                    ? "No matching items found. Select a catalog item to subcontract."
-                    : "No matching items found. (You can type freely to create a new item)"}
-'@ @'
-                  : isSubconMode
-                    ? "No matching items found. Select a catalog item to subcontract."
-                    : itemNumber.trim()
-                      ? "No matching items found. (You can type freely to create a new item)"
-                      : "No items found."}
-'@
-
-Write-Host "== Step 5: Dropdown look like Customer search (CSS) ==" -ForegroundColor Cyan
-$cssPath = Join-Path $root "frontend\src\index.css"
-$cssMarker = '/* change2: catalog search dropdown matches Details > Customer search */'
-$cssText = [System.IO.File]::ReadAllText($cssPath)
-if ($cssText.Contains($cssMarker)) { Write-Host "already applied  frontend\src\index.css" -ForegroundColor DarkGray }
-elseif ($WhatIf) { Write-Host "[dry-run] would append css to frontend\src\index.css" -ForegroundColor Yellow }
-else {
-    $cssNew = @'
-/* change2: catalog search dropdown matches Details > Customer search */
-.q-anchored-menu.q-catalog-search-menu {
-  --q-menu-radius: 10px;
-  --q-menu-max-h: 224px;
-  border-radius: 10px;
-}
-
-.q-catalog-search-menu .q-anchored-menu__scroll {
-  max-height: 224px;
-}
-
-.q-catalog-search-option {
-  min-height: 44px;
-  padding: 6px 12px;
-  border-radius: 8px;
-  gap: 10px;
-}
-
-.q-catalog-search-option__thumb {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-}
-
-.q-catalog-search-option__thumb-fallback {
-  width: 16px;
-  height: 16px;
-  color: #94a3b8;
-}
-
-.q-catalog-search-menu .q-catalog-search-option__name {
-  font-size: 10px;
-  font-weight: 500;
-  line-height: 16px;
-  color: #323232;
-}
-
-.q-catalog-search-menu .q-catalog-search-option__sub {
-  font-size: 10px;
-  font-weight: 400;
-  line-height: 14px;
-  color: #94a3b8;
-}
-
-.q-catalog-search-menu .q-catalog-search-option__tag {
-  font-size: 8px;
-}
-
-.q-catalog-search-menu .q-catalog-search-option__amount {
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 16px;
-  color: #323232;
-}
-
-.q-catalog-search-menu .q-catalog-search-option__per {
-  font-size: 9px;
-  line-height: 14px;
-  color: #94a3b8;
-}
-'@
-    $eol = if ($cssText.Contains("`r`n")) { "`r`n" } else { "`n" }
-    $add = $eol + ($cssNew -replace "`r`n", "`n").Replace("`n", $eol) + $eol
-    [System.IO.File]::WriteAllText($cssPath, $cssText.TrimEnd() + $eol + $add, $utf8)
-    Write-Host "edited   frontend\src\index.css" -ForegroundColor Green
-}
 
 Write-Host ""
-if ($WhatIf) { Write-Host "Dry run done." -ForegroundColor Yellow }
-else { Write-Host "Done. Restart backend + frontend (npm run dev) and test Add Manual Item." -ForegroundColor Green }
+Write-Host "Done. Refresh the frontend and open Add Catalogue Item." -ForegroundColor Cyan

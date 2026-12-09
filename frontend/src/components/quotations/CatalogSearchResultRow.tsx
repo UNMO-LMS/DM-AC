@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { ImageIcon } from "../ui/ImageIcon";
+import { CurrencyPoundIcon, type CurrencyPoundIconHandle } from "../ui/CurrencyPoundIcon";
+import { AnimatedSelectOpenContext } from "./design/selectOpenContext";
 import type { CatalogItem } from "../../types/quotation.types";
 import { catalogItemDescriptionLine, getItemPreviewSource } from "../../lib/itemDetailUtils";
 import { catalogSearchTypeTag } from "../../lib/catalogSearchTypeTag";
@@ -28,15 +30,14 @@ function listUnitPrice(item: CatalogItem): number {
   return Number(raw);
 }
 
-export function CatalogSearchResultRow({
+/** Row content only (no button) so it can sit inside the animated dropdown rows too. */
+export function CatalogSearchResultContent({
   item,
   currencyCode = "GBP",
-  onSelect,
-  className = "",
   resolveLiveCost = true,
   quantity = 1,
   useMaterialFormulaPricing = false,
-}: Props) {
+}: Omit<Props, "onSelect" | "className">) {
   const title = item.itemName || item.itemTitle || "—";
   const subtitle =
     catalogItemDescriptionLine(item) || item.itemSubtitle?.trim() || "";
@@ -53,6 +54,14 @@ export function CatalogSearchResultRow({
     resolveLiveCost && cached == null
   );
   const [imgFailed, setImgFailed] = useState(false);
+  /** Bumped on hover / dropdown open: remounts the gallery icon so it draws again. */
+  const [iconReplay, setIconReplay] = useState(0);
+  const selectOpen = useContext(AnimatedSelectOpenContext);
+  const poundRef = useRef<CurrencyPoundIconHandle>(null);
+
+  useEffect(() => {
+    if (selectOpen) setIconReplay((n) => n + 1);
+  }, [selectOpen]);
 
   useEffect(() => {
     setImgFailed(false);
@@ -99,17 +108,15 @@ export function CatalogSearchResultRow({
   const showPrice = price != null;
 
   return (
-    <button
-      type="button"
-      role="option"
-      className={`q-catalog-search-option ${className}`.trim()}
-      onMouseDown={(e) => {
-        e.preventDefault();
-        onSelect(item);
-      }}
-      onClick={() => onSelect(item)}
+    <div
+      className="q-catalog-search-option__row"
+      onMouseEnter={() => poundRef.current?.startAnimation()}
     >
-      <div className="q-catalog-search-option__thumb" aria-hidden>
+      <div
+        className="q-catalog-search-option__thumb"
+        aria-hidden
+        onMouseEnter={() => setIconReplay((n) => n + 1)}
+      >
         {thumb && !imgFailed ? (
           <img
             src={thumb}
@@ -118,7 +125,7 @@ export function CatalogSearchResultRow({
             onError={() => setImgFailed(true)}
           />
         ) : (
-          <ImageIcon size={16} className="q-catalog-search-option__thumb-fallback" />
+          <ImageIcon key={iconReplay} size={18} className="q-catalog-search-option__thumb-fallback" />
         )}
       </div>
       <div className="q-catalog-search-option__body">
@@ -146,6 +153,24 @@ export function CatalogSearchResultRow({
           <span className="q-catalog-search-option__per">{perLabel}</span>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** Classic list row: the whole row is one button (used by other pickers). */
+export function CatalogSearchResultRow({ onSelect, className = "", ...rest }: Props) {
+  return (
+    <button
+      type="button"
+      role="option"
+      className={`q-catalog-search-option ${className}`.trim()}
+      onMouseDown={(e) => {
+        e.preventDefault();
+        onSelect(rest.item);
+      }}
+      onClick={() => onSelect(rest.item)}
+    >
+      <CatalogSearchResultContent {...rest} />
     </button>
   );
 }

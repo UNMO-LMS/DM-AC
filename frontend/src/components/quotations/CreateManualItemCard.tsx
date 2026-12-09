@@ -13,6 +13,7 @@ import {
 import { QuotationAnchoredMenu } from "./QuotationAnchoredMenu";
 import { QuotationFieldSelect } from "./QuotationFieldSelect";
 import { CatalogSearchResultRow } from "./CatalogSearchResultRow";
+import { CatalogItemSearchField } from "./design/CatalogItemSearchField";
 import { QuotationItemAttachmentsField } from "./QuotationItemAttachmentsField";
 import { getVendorDisplayName, type VendorOption } from "../shared/SearchableVendorSelect";
 import { vendorService } from "../../api/vendorService";
@@ -1086,6 +1087,23 @@ export const CreateManualItemCard: React.FC<Props> = ({
       {/* Card Body */}
       <div className="q-cat-body p-3.5 sm:p-5 flex flex-col gap-[9px]">
         {/* Item Name (temporary) / Item Number or catalog Item Name */}
+        {usesListPickLayout && !isTemporaryMode ? (
+          <CatalogItemSearchField
+            itemName={itemNumber}
+            selectedId={selectedCatalogId}
+            currencyCode={currencyCode}
+            quantity={Number.isFinite(parsedQty) && parsedQty >= 1 ? parsedQty : 1}
+            useMaterialFormulaPricing={useMaterialFormulaPricing}
+            emptyHint={
+              isCatalog
+                ? "No matching items found. Select an item from the list."
+                : isSubconMode
+                  ? "No matching items found. Select a catalog item to subcontract."
+                  : undefined
+            }
+            onSelect={handleSelectCatalogItem}
+          />
+        ) : (
         <div
           ref={catalogSearchRef}
           className={`q-field-box relative ${getQuotationFieldFillClass(itemNumber)} ${showCatalogDropdown && usesListPickLayout ? "q-field-box--open" : ""
@@ -1166,6 +1184,7 @@ export const CreateManualItemCard: React.FC<Props> = ({
             )}
           </QuotationAnchoredMenu>
         </div>
+        )}
         {isTemporaryMode && tempNameExists ? (
           <p id="q-temp-item-name-error" className="q-temp-item-name-error" role="alert">
             This item already exists.
