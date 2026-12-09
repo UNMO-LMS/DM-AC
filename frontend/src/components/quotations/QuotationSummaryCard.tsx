@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { Plus, Trash2, X, ChevronDown, Package, FilePen, Handshake, Clock, AlertTriangle } from "lucide-react";
+import { Plus, Trash2, X, ChevronDown, Package, FilePen, Handshake, Clock, AlertTriangle, Check } from "lucide-react";
 import type { QuotationLineItem } from "../../types/quotation.types";
 import {
   formatMoney,
@@ -21,7 +21,9 @@ import { AdjustmentAmountCell } from "./AdjustmentAmountCell";
 import { SpotlightButton } from "../ui/button-2";
 import { LayoutListIcon, type LayoutListIconHandle } from "../ui/animated-icons/LayoutListIcon";
 import { NotebookPenIcon, type NotebookPenIconHandle } from "../ui/animated-icons/NotebookPenIcon";
-import { HandshakeIcon, ClockIcon, PercentIcon, BadgeCheckIcon, TruckIcon, type MenuIconHandle } from "../ui/animated-icons/MenuIcons";
+import { HandshakeIcon, ClockIcon, BadgeCheckIcon, type MenuIconHandle } from "../ui/animated-icons/MenuIcons";
+import { BadgePercentIcon } from "../ui/animated-icons/BadgePercentIcon";
+import { TruckIcon } from "../ui/animated-icons/TruckIcon";
 import { QuotationAnchoredMenu } from "./QuotationAnchoredMenu";
 import { CardIcon } from "./design/CardIcon";
 import {
@@ -236,11 +238,12 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                     onBlur={() => stopIcon("discount")}
                   >
                     <span className="q-anchored-menu__option-leading">
-                      <PercentIcon ref={(h) => { iconRefs.current.discount = h; }} size={16} className="q-anchored-menu__option-icon q-menu-anim-icon" />
+                      <BadgePercentIcon ref={(h) => { iconRefs.current.discount = h; }} size={16} className="q-anchored-menu__option-icon q-menu-anim-icon" />
                       <span className="q-anchored-menu__option-label">Discount</span>
                     </span>
                     {discountEnabled ? (
-                      <span className="text-[10px] font-semibold text-[#15803D] bg-[#DCFCE7] px-2 py-0.5 rounded-full">
+                      <span className="q-adj-added">
+                        <Check aria-hidden strokeWidth={3} />
                         Added
                       </span>
                     ) : (
@@ -254,9 +257,10 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                           onDiscountChange?.(true, "amount", starter);
                           setAdjustmentMenuOpen(false);
                         }}
-                        className="text-[11px] font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 px-2.5 py-1 rounded-md transition-colors cursor-pointer"
+                        className="q-adj-add-btn"
                       >
-                        + Add
+                        <Plus className="q-adj-add-plus" aria-hidden strokeWidth={2.5} />
+                        <span>Add</span>
                       </button>
                     )}
                   </div>
@@ -274,7 +278,8 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                       <span className="q-anchored-menu__option-label">Certification Fee</span>
                     </span>
                     {certificationCharge > 0 ? (
-                      <span className="text-[10px] font-semibold text-[#15803D] bg-[#DCFCE7] px-2 py-0.5 rounded-full">
+                      <span className="q-adj-added">
+                        <Check aria-hidden strokeWidth={3} />
                         Added
                       </span>
                     ) : (
@@ -284,9 +289,10 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                           onCertificationChargeChange?.(50);
                           setAdjustmentMenuOpen(false);
                         }}
-                        className="text-[11px] font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 px-2.5 py-1 rounded-md transition-colors cursor-pointer"
+                        className="q-adj-add-btn"
                       >
-                        + Add
+                        <Plus className="q-adj-add-plus" aria-hidden strokeWidth={2.5} />
+                        <span>Add</span>
                       </button>
                     )}
                   </div>
@@ -304,7 +310,8 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                       <span className="q-anchored-menu__option-label">Shipping Cost</span>
                     </span>
                     {shippingCost > 0 ? (
-                      <span className="text-[10px] font-semibold text-[#15803D] bg-[#DCFCE7] px-2 py-0.5 rounded-full">
+                      <span className="q-adj-added">
+                        <Check aria-hidden strokeWidth={3} />
                         Added
                       </span>
                     ) : (
@@ -314,9 +321,10 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                           onShippingCostChange?.(100);
                           setAdjustmentMenuOpen(false);
                         }}
-                        className="text-[11px] font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 px-2.5 py-1 rounded-md transition-colors cursor-pointer"
+                        className="q-adj-add-btn"
                       >
-                        + Add
+                        <Plus className="q-adj-add-plus" aria-hidden strokeWidth={2.5} />
+                        <span>Add</span>
                       </button>
                     )}
                   </div>
