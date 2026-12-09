@@ -1,6 +1,6 @@
 import React, { useContext } from "react";
 import { QuotationDesignContext } from "./designContext";
-import { QInput } from "./QField";
+import { QInput, QTextArea } from "./QField";
 import {
   focusQuotationFieldControl,
   getQuotationFieldFillClass,
@@ -17,6 +17,8 @@ type Props = {
   /** Read-only display (e.g. Sales Owner on an existing quotation). */
   locked?: boolean;
   error?: string;
+  /** Multi-line input area (grows as you type, Enter = new line). */
+  multiline?: boolean;
 };
 
 /**
@@ -34,8 +36,24 @@ export const QuotationTextField: React.FC<Props> = ({
   disabled,
   locked,
   error,
+  multiline = false,
 }) => {
   const design = useContext(QuotationDesignContext);
+
+  if (design && multiline) {
+    return (
+      <QTextArea
+        id={id}
+        label={label}
+        required={required}
+        value={value}
+        disabled={disabled}
+        error={error}
+        onChange={onChange}
+        autoComplete="off"
+      />
+    );
+  }
 
   if (design) {
     return (
@@ -71,7 +89,7 @@ export const QuotationTextField: React.FC<Props> = ({
   return (
     <div>
       <div
-        className={`q-field-box relative ${getQuotationFieldFillClass(value)} ${
+        className={`q-field-box${multiline ? " q-field-box--multiline" : ""} relative ${getQuotationFieldFillClass(value)} ${
           error ? "q-field-box--error" : ""
         }`}
         onClick={(e) => focusQuotationFieldControl(e.currentTarget, e.target)}
@@ -80,15 +98,27 @@ export const QuotationTextField: React.FC<Props> = ({
           {label}
           {required ? <span className="text-red-500"> *</span> : null}
         </label>
-        <input
-          id={id}
-          type={type}
-          disabled={disabled}
-          value={value}
-          onChange={(e) => onChange?.(e.target.value)}
-          placeholder=" "
-          className="w-full q-field-input bg-transparent outline-none"
-        />
+        {multiline ? (
+          <textarea
+            id={id}
+            rows={2}
+            disabled={disabled}
+            value={value}
+            onChange={(e) => onChange?.(e.target.value)}
+            placeholder=" "
+            className="w-full q-field-input bg-transparent outline-none resize-none"
+          />
+        ) : (
+          <input
+            id={id}
+            type={type}
+            disabled={disabled}
+            value={value}
+            onChange={(e) => onChange?.(e.target.value)}
+            placeholder=" "
+            className="w-full q-field-input bg-transparent outline-none"
+          />
+        )}
       </div>
     </div>
   );

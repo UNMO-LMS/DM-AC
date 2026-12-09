@@ -52,3 +52,26 @@ export const QInput: React.FC<QInputProps> = ({ label, id, required, error, hint
     />
   </QFieldShell>
 );
+
+type QTextAreaProps = Omit<React.ComponentProps<typeof Input.TextArea>, "onChange" | "status" | "size"> & {
+  label: React.ReactNode;
+  id: string;
+  required?: boolean;
+  error?: string;
+  hint?: string;
+  onChange?: (value: string) => void;
+};
+
+/** Multi-line input area: same look as QInput, grows as you type, Enter = new line. */
+export const QTextArea: React.FC<QTextAreaProps> = ({ label, id, required, error, hint, onChange, ...rest }) => (
+  <QFieldShell id={id} label={label} required={required} error={error} hint={hint} className="q-f--area">
+    <Input.TextArea
+      {...rest}
+      id={id}
+      size="large"
+      status={error ? "error" : undefined}
+      autoSize={{ minRows: 2, maxRows: 8 }}
+      onChange={(e) => onChange?.(e.target.value)}
+    />
+  </QFieldShell>
+);

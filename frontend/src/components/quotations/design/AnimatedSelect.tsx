@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from "react-dom";
 import { motion } from "motion/react";
 import { AnimatedChevron } from "./AnimatedChevron";
+import { AnimatedSelectOpenContext } from "./selectOpenContext";
 import "./animated-select.css";
 
 export type AnimatedSelectOption = {
@@ -9,6 +10,8 @@ export type AnimatedSelectOption = {
   label: string;
   /** Custom row / value content (dot, tag, two-line customer ...). */
   render?: React.ReactNode;
+  /** Status colour (any CSS colour). Paints the whole row and the value bar. */
+  tone?: string;
 };
 
 type Props = {
@@ -46,6 +49,12 @@ type Geo = {
 };
 
 const cx = (...a: Array<string | false | null | undefined>) => a.filter(Boolean).join(" ");
+
+const toneStyle = (tone?: string, index?: number): React.CSSProperties =>
+  ({
+    ...(tone ? { ["--q-tone" as string]: tone } : null),
+    ...(index !== undefined ? { ["--q-i" as string]: String(index) } : null),
+  }) as React.CSSProperties;
 
 /**
  * great-ui "animated select" behaviour (same springs / stagger / arrow-to-cross),
@@ -217,8 +226,8 @@ export function AnimatedSelect({
                     damping: 26,
                     delay: open ? Math.min(i, 10) * 0.045 : Math.min(n - 1 - i, 10) * 0.02,
                   }}
-                  style={{ height: itemHeight, pointerEvents: open ? "auto" : "none" }}
-                  className={cx("q-as-item", isSel && "q-as-item--selected")}
+                  style={{ height: itemHeight, pointerEvents: open ? "auto" : "none", ...toneStyle(opt.tone, i) }}
+                  className={cx("q-as-item", isSel && "q-as-item--selected", opt.tone && "q-as-item--tone")}
                 >
                   {opt.render ?? opt.label}
                 </motion.button>
@@ -231,7 +240,7 @@ export function AnimatedSelect({
   );
 
   return (
-    <>
+    <AnimatedSelectOpenContext.Provider value={open}>
       <div
         ref={triggerRef}
         className={cx(
@@ -240,12 +249,14 @@ export function AnimatedSelect({
           open && dir === "up" && "is-up",
           disabled && "is-disabled",
           error && "is-error",
+          selectedOpt?.tone && "q-as-trigger--tone",
         )}
         role="combobox"
         aria-expanded={open}
         aria-haspopup="listbox"
         aria-label={ariaLabel}
         aria-disabled={disabled}
+        style={toneStyle(selectedOpt?.tone)}
         tabIndex={disabled ? -1 : 0}
         onClick={(e) => {
           if (disabled) return;
@@ -280,6 +291,6 @@ export function AnimatedSelect({
         </span>
       </div>
       {createPortal(panel, document.body)}
-    </>
+    </AnimatedSelectOpenContext.Provider>
   );
 }
