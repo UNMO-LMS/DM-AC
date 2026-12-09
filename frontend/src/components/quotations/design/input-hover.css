@@ -1,0 +1,42 @@
+/* input-hover: Create Quotation inputs / dropdowns / date fields par hover effect.
+   Sirf border + shadow badalta hai, size / font / spacing nahi. */
+
+/* smooth transition (sirf colour properties) */
+#quotation-form#quotation-form .q-f .ant-input,
+#quotation-form#quotation-form .q-f .ant-input-affix-wrapper,
+#quotation-form#quotation-form .q-f .ant-select,
+#quotation-form#quotation-form .q-f .ant-picker,
+#quotation-form#quotation-form .q-field-box {
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+/* antd inputs: text input, input with icon, dropdown, date picker */
+#quotation-form#quotation-form .q-f .ant-input:not([disabled]):not([readonly]):not(:focus):not(.ant-input-status-error):hover,
+#quotation-form#quotation-form .q-f .ant-input-affix-wrapper:not(.ant-input-affix-wrapper-disabled):not(.ant-input-affix-wrapper-focused):not(.ant-input-status-error):hover,
+#quotation-form#quotation-form .q-f .ant-select:not(.ant-select-disabled):not(.ant-select-focused):not(.ant-select-status-error):hover,
+#quotation-form#quotation-form .q-f .ant-picker:not(.ant-picker-disabled):not(.ant-picker-focused):not(.ant-picker-status-error):hover {
+  border-color: rgba(160, 0, 0, 0.55);
+  box-shadow: 0 2px 8px rgba(160, 0, 0, 0.10);
+  background-color: #fffafa;
+}
+
+/* dropdown arrow hover par red */
+#quotation-form#quotation-form .q-f .ant-select:not(.ant-select-disabled):hover .ant-select-suffix {
+  color: #a00000;
+}
+
+/* purane (non-antd) boxes: Billing / Timeline / baqi cards */
+#quotation-form#quotation-form .q-field-box:hover:not(.q-field-box--disabled):not(.q-field-box--readonly):not(.q-field-box--error):not(:focus-within):not(.q-field-box--open) {
+  border-color: rgba(160, 0, 0, 0.55);
+  box-shadow: 0 2px 8px rgba(160, 0, 0, 0.10);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #quotation-form#quotation-form .q-f .ant-input,
+  #quotation-form#quotation-form .q-f .ant-input-affix-wrapper,
+  #quotation-form#quotation-form .q-f .ant-select,
+  #quotation-form#quotation-form .q-f .ant-picker,
+  #quotation-form#quotation-form .q-field-box {
+    transition: none !important;
+  }
+}

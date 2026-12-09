@@ -10,12 +10,13 @@ type ShellProps = {
   required?: boolean;
   error?: string;
   hint?: string;
+  className?: string;
   children: React.ReactNode;
 };
 
 /** Label above, control, one line of hint or error below. Same for every field. */
-export const QFieldShell: React.FC<ShellProps> = ({ id, label, required, error, hint, children }) => (
-  <div className="q-f">
+export const QFieldShell: React.FC<ShellProps> = ({ id, label, required, error, hint, className, children }) => (
+  <div className={className ? `q-f ${className}` : "q-f"}>
     <label className="q-f__label" htmlFor={id}>
       {typeof label === "string" ? (<TextGenerateEffect as="span" staggerDuration={0.05} transition={{ duration: 0.4 }}>{label}</TextGenerateEffect>) : label}
       {required ? <span className="q-f__req" aria-hidden> *</span> : null}

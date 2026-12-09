@@ -5,6 +5,8 @@ import { QuotationDesignContext } from "./designContext";
 import "./design.css";
 import "./fields.css";
 import "./layout.css";
+import "./input-hover.css";
+import "./input-floating-label.css";
 
 export const QuotationDesignProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <ConfigProvider theme={antdTheme} select={{ classNames: { popup: { root: "q-select-popup" } } }}>

@@ -5,6 +5,7 @@ import { api } from "../../../lib/api";
 import { quotationService } from "../../../api/quotationService";
 import type { QuotationCustomerLite } from "../../../types/quotation.types";
 import { QFieldShell } from "./QField";
+import { AnimatedChevron } from "./AnimatedChevron";
 
 type Props = {
   customerName: string;
@@ -75,6 +76,7 @@ export const CustomerSearchField: React.FC<Props> = ({
     <QFieldShell
       id="q-details-customer"
       label="Customer"
+      className="q-f--lg"
       error={hasError ? "Missing field" : undefined}
     >
       <Select<string>
@@ -96,7 +98,10 @@ export const CustomerSearchField: React.FC<Props> = ({
         disabled={disabled}
         status={hasError ? "error" : undefined}
         loading={loading}
-        prefix={<Search size={14} aria-hidden />}
+        prefix={currentKey ? undefined : <Search size={15} strokeWidth={1.75} aria-hidden />}
+        suffixIcon={<AnimatedChevron isOpen={open} />}
+        popupMatchSelectWidth={false}
+        listHeight={320}
         notFoundContent={
           loading
             ? "Loading customers..."

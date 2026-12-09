@@ -1,6 +1,7 @@
 import React from "react";
 import { Select, Tag } from "antd";
 import { QFieldShell } from "./QField";
+import { AnimatedChevron } from "./AnimatedChevron";
 
 type Option = { value: string; label: string; disabled?: boolean };
 
@@ -87,14 +88,17 @@ export const QuotationAntSelect: React.FC<Props> = ({
   statusField = false,
   error,
 }) => {
+  const [open, setOpen] = React.useState(false);
   const items = options.filter((o) => o.value !== "" && !o.disabled);
   const searchable = items.length > 6 && !statusField;
   const labelText = typeof label === "string" ? label : undefined;
 
   return (
-    <QFieldShell label={label} error={error}>
+    <QFieldShell label={label} error={error} className={statusField ? "q-f--lg" : undefined}>
       <Select<string>
         size="large"
+        suffixIcon={<AnimatedChevron isOpen={open} />}
+        onOpenChange={setOpen}
         className="w-full"
         aria-label={labelText ?? "Select"}
         value={value || undefined}
