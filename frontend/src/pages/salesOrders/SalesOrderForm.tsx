@@ -1152,7 +1152,7 @@ export const SalesOrderForm: React.FC = () => {
           onDismiss={() => toast.dismiss(t.id)}
         />
       ),
-      { duration: 12000, position: "top-center" }
+      { duration: 12000, position: "top-right" }
     );
   };
 

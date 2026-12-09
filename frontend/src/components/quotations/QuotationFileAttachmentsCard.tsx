@@ -5,7 +5,7 @@ import { CardIcon } from "./design/CardIcon";
 import toast from "react-hot-toast";
 import { api } from "../../lib/api";
 import type { LineDocumentFile } from "../../lib/lineDocuments";
-import { QuotationItemAttachmentsField } from "./QuotationItemAttachmentsField";
+import { QuotationItemAttachmentsField, type UploadProgressInfo } from "./QuotationItemAttachmentsField";
 
 export interface QuotationFileItem {
   id?: number;
@@ -45,6 +45,7 @@ export const QuotationFileAttachmentsCard: React.FC<Props> = ({
 }) => {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<UploadProgressInfo | null>(null);
   const hasMissing = Boolean(fieldErrors.documents);
 
   useEffect(() => {
@@ -57,8 +58,10 @@ export const QuotationFileAttachmentsCard: React.FC<Props> = ({
     if (!list.length) return;
 
     let nextFiles = [...files];
-    for (const file of list) {
+    for (let i = 0; i < list.length; i++) {
+      const file = list[i];
       setUploading(true);
+      setUploadProgress({ name: file.name, percent: null, index: i + 1, total: list.length });
       try {
         const formData = new FormData();
         formData.append("entityType", uploadEntityType);
@@ -66,6 +69,11 @@ export const QuotationFileAttachmentsCard: React.FC<Props> = ({
 
         const res = await api.post("/api/uploads", formData, {
           headers: { "Content-Type": "multipart/form-data" },
+          // 99% par cap: 100% tab dikhta ha jab server ka jawab aa jaye
+          onUploadProgress: (ev) => {
+            const pct = ev.total ? Math.min(99, Math.round((ev.loaded / ev.total) * 100)) : null;
+            setUploadProgress({ name: file.name, percent: pct, index: i + 1, total: list.length });
+          },
         });
 
         const uploadedPath = res.data?.filePath || res.data?.path || "";
@@ -76,13 +84,17 @@ export const QuotationFileAttachmentsCard: React.FC<Props> = ({
           size: file.size,
         };
 
+        setUploadProgress({ name: file.name, percent: 100, index: i + 1, total: list.length });
         nextFiles = [...nextFiles, newFile];
         onFilesChange(nextFiles);
         toast.success(`Attached "${file.name}"`);
+        // 100% thori der nazar aaye (bar ka animation poora ho)
+        await new Promise((resolve) => setTimeout(resolve, 600));
       } catch (err: any) {
         toast.error(err?.response?.data?.message || `Failed to upload "${file.name}"`);
       } finally {
         setUploading(false);
+        setUploadProgress(null);
       }
     }
   };
@@ -124,6 +136,7 @@ export const QuotationFileAttachmentsCard: React.FC<Props> = ({
             <QuotationItemAttachmentsField
               files={toLineFiles(files)}
               uploading={uploading}
+              uploadProgress={uploadProgress}
               onUpload={handleFileUpload}
               onRemove={handleRemoveFile}
               readOnly={readOnly}

@@ -41,7 +41,7 @@
 }
 
 .ampra-toast-shell {
-  transform-origin: center center;
+  transform-origin: right center;
   animation: ampra-toast-iris-open 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 

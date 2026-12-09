@@ -1,19 +1,22 @@
-# change14.ps1  -  Module 1 (Quotations): BILLING ADDRESS ko multi-line "Input Area" banana
+# change21.ps1  -  Toast messages ab TOP RIGHT ma aayen ge (pehle top-center)
 #
-# Billing Info card ka Billing Address ab textarea ha: 2 line se shuru, likhte hue khud bara hota ha
-# (8 line tak, phir scroll), Enter dabane se next line ma jata ha. Baqi fields (Payment Terms, RFQ) jaise thay waise.
-#   - Quotation form  : antd Input.TextArea, label andar upar, baqi fields jaisa look + hover + error
-#   - Sales Order form: purana legacy box (q-field-box--multiline), jaisa Shipping card ma pehle se ha
+# App ke saare branded toasts (success / error / info / loading, login toast, Sales Order ka "Invoice created" toast)
+# ab screen ke upar-right corner ma aate hain, aur unka khulne wala animation bhi right edge se shuru hota ha
+# (pehle beech se khulta tha). Toast ka look (red AMPRACORE card, close X, duration) waisa hi ha.
 #
-#  Step 1  design/QField.tsx               QTextArea component add (append)
-#  Step 2  design/QuotationTextField.tsx   naya `multiline` prop (6 edits)
-#  Step 3  QuotationBillingInfoCard.tsx    Billing Address par `multiline` (1 edit)
-#  Step 4  design/input-floating-label.css textarea ka size / label style (append)
+#  Step 1  lib/ampraHotToast.tsx            har custom toast ki position top-center -> top-right   (2 edits)
+#  Step 2  App.tsx                          <Toaster> position + container offset (top 20 / right 20) (1 edit)
+#  Step 3  pages/salesOrders/SalesOrderForm.tsx   "Invoice created" toast top-center -> top-right   (1 edit)
+#  Step 4  styles/ampra-toast.css           animation right edge se (transform-origin: right center) (1 edit)
 #
-# FRONTEND ONLY - backend ma kuch change nahi, koi feature nahi hata. Address string hi save hota ha
-# (nayi line ke saath), API / database wahi.
-# Run from Code2:  powershell -ExecutionPolicy Bypass -File .\change14.ps1
-# Safe to run twice. Backups: *.bak-change14
+# Jaan-boojh kar WAISE HI chhore (designed bottom-right): Quotation ka chhota "Auto-saved" pill toast.
+# Usse bhi upar-right chahiye to bata dena.
+# Note: Create Quotation page par upar-right ma "Create Quotation" button hota ha - toast 3 second ke liye uske
+# upar aata ha. Neeche karna ho to App.tsx ma `top: 20` ko bara kar do (maslan 84).
+# Base UI toast (example) ke bajaye existing react-hot-toast hi use kiya: 180+ files isi se toast karti hain, isliye
+# sirf position / animation badli, kuch remove nahi hua. FRONTEND ONLY - backend ma kuch change nahi.
+# Run from Code2:  powershell -ExecutionPolicy Bypass -File .\change21.ps1
+# Safe to run twice. Backups: *.bak-change21
 $ErrorActionPreference = "Stop"
 $root = (Get-Location).Path
 $utf8 = New-Object System.Text.UTF8Encoding($false)
@@ -21,7 +24,7 @@ $utf8 = New-Object System.Text.UTF8Encoding($false)
 function Read-F($p) { if (-not (Test-Path $p)) { throw "Code2 folder se chalao (file nahi mili: $p)" }; [IO.File]::ReadAllText($p) }
 function Write-F($p, $t) { [IO.File]::WriteAllText($p, (($t.TrimEnd()) -replace "`r?`n", "`r`n") + "`r`n", $utf8) }
 function LF($s) { return ($s -replace "`r`n", "`n") }
-function Backup($p) { $b = "$p.bak-change14"; if ((Test-Path $p) -and -not (Test-Path $b)) { Copy-Item $p $b -Force } }
+function Backup($p) { $b = "$p.bak-change21"; if ((Test-Path $p) -and -not (Test-Path $b)) { Copy-Item $p $b -Force } }
 
 # pairs = @( @(old, new), ... ) (ek hi pair ho to ,@(old, new) likhna zaroori ha): har old text file ma theek 1 bar milna chahiye, warna kuch likhe bina ruk jata ha
 function Apply-Edits($text, $pairs, $name) {
@@ -37,204 +40,93 @@ function Apply-Edits($text, $pairs, $name) {
   return $text
 }
 
-$qdir    = Join-Path $root "frontend/src/components/quotations"
-$dir     = Join-Path $qdir "design"
-$qField  = Join-Path $dir "QField.tsx"
-$qText   = Join-Path $dir "QuotationTextField.tsx"
-$billing = Join-Path $qdir "QuotationBillingInfoCard.tsx"
-$css     = Join-Path $dir "input-floating-label.css"
+$src    = Join-Path $root "frontend/src"
+$hotF   = Join-Path $src "lib/ampraHotToast.tsx"
+$appF   = Join-Path $src "App.tsx"
+$soF    = Join-Path $src "pages/salesOrders/SalesOrderForm.tsx"
+$cssF   = Join-Path $src "styles/ampra-toast.css"
 
-if (-not (Test-Path $dir)) { throw "Code2 folder se chalao (folder nahi mila: $dir)" }
+if (-not (Test-Path $src)) { throw "Code2 folder se chalao (folder nahi mila: $src)" }
 
-# ================================================================ Step 1) QField.tsx: QTextArea (append)
-$areaBlock = @'
-type QTextAreaProps = Omit<React.ComponentProps<typeof Input.TextArea>, "onChange" | "status" | "size"> & {
-  label: React.ReactNode;
-  id: string;
-  required?: boolean;
-  error?: string;
-  hint?: string;
-  onChange?: (value: string) => void;
-};
-
-/** Multi-line input area: same look as QInput, grows as you type, Enter = new line. */
-export const QTextArea: React.FC<QTextAreaProps> = ({ label, id, required, error, hint, onChange, ...rest }) => (
-  <QFieldShell id={id} label={label} required={required} error={error} hint={hint} className="q-f--area">
-    <Input.TextArea
-      {...rest}
-      id={id}
-      size="large"
-      status={error ? "error" : undefined}
-      autoSize={{ minRows: 2, maxRows: 8 }}
-      onChange={(e) => onChange?.(e.target.value)}
-    />
-  </QFieldShell>
-);
-'@
-$t = LF (Read-F $qField)
-if ($t -notmatch "export const QTextArea") {
-  Backup $qField
-  Write-F $qField ($t.TrimEnd() + "`n`n" + (LF $areaBlock))
-  Write-Host "[1] QField.tsx: QTextArea added" -ForegroundColor Green
-} else {
-  Write-Host "[1] QField.tsx already updated - skip" -ForegroundColor DarkGray
-}
-
-# ================================================================ Step 2) QuotationTextField.tsx: multiline prop
-$t = LF (Read-F $qText)
-if ($t -notmatch "multiline") {
+# ================================================================ Step 1) ampraHotToast.tsx
+$t = LF (Read-F $hotF)
+if ($t -notmatch "topRight") {
   $pairs = @(
     @(@'
-import { QInput } from "./QField";
+const center = { position: "top-center" as const };
 '@, @'
-import { QInput, QTextArea } from "./QField";
+const topRight = { position: "top-right" as const };
 '@),
     @(@'
-  error?: string;
-};
+    { ...center, duration, id: opts?.id }
 '@, @'
-  error?: string;
-  /** Multi-line input area (grows as you type, Enter = new line). */
-  multiline?: boolean;
-};
-'@),
-    @(@'
-  locked,
-  error,
-}) => {
-'@, @'
-  locked,
-  error,
-  multiline = false,
-}) => {
-'@),
-    @(@'
-  if (design) {
-    return (
-      <QInput
-'@, @'
-  if (design && multiline) {
-    return (
-      <QTextArea
-        id={id}
-        label={label}
-        required={required}
-        value={value}
-        disabled={disabled}
-        error={error}
-        onChange={onChange}
-        autoComplete="off"
-      />
-    );
-  }
-
-  if (design) {
-    return (
-      <QInput
-'@),
-    @(@'
-className={`q-field-box relative ${getQuotationFieldFillClass(value)} ${
-'@, @'
-className={`q-field-box${multiline ? " q-field-box--multiline" : ""} relative ${getQuotationFieldFillClass(value)} ${
-'@),
-    @(@'
-        <input
-          id={id}
-          type={type}
-          disabled={disabled}
-          value={value}
-          onChange={(e) => onChange?.(e.target.value)}
-          placeholder=" "
-          className="w-full q-field-input bg-transparent outline-none"
-        />
-'@, @'
-        {multiline ? (
-          <textarea
-            id={id}
-            rows={2}
-            disabled={disabled}
-            value={value}
-            onChange={(e) => onChange?.(e.target.value)}
-            placeholder=" "
-            className="w-full q-field-input bg-transparent outline-none resize-none"
-          />
-        ) : (
-          <input
-            id={id}
-            type={type}
-            disabled={disabled}
-            value={value}
-            onChange={(e) => onChange?.(e.target.value)}
-            placeholder=" "
-            className="w-full q-field-input bg-transparent outline-none"
-          />
-        )}
+    { ...topRight, duration, id: opts?.id }
 '@)
   )
-  $t = Apply-Edits $t $pairs "QuotationTextField.tsx"
-  Backup $qText
-  Write-F $qText $t
-  Write-Host "[2] QuotationTextField.tsx: multiline prop added (6 edits)" -ForegroundColor Green
+  $t = Apply-Edits $t $pairs "ampraHotToast.tsx"
+  Backup $hotF
+  Write-F $hotF $t
+  Write-Host "[1] ampraHotToast.tsx: toasts ab top-right (2 edits)" -ForegroundColor Green
 } else {
-  Write-Host "[2] QuotationTextField.tsx already updated - skip" -ForegroundColor DarkGray
+  Write-Host "[1] ampraHotToast.tsx already updated - skip" -ForegroundColor DarkGray
 }
 
-# ================================================================ Step 3) QuotationBillingInfoCard.tsx: Billing Address multiline
-$t = LF (Read-F $billing)
-if ($t -notmatch "multiline") {
+# ================================================================ Step 2) App.tsx
+$t = LF (Read-F $appF)
+if ($t -notmatch 'position="top-right"') {
   $pairs = @(
     ,@(@'
-                id="q-billing-address"
-                label="Billing Address"
+        position="top-center"
+        containerStyle={{ top: 20, zIndex: 10050 }}
 '@, @'
-                id="q-billing-address"
-                label="Billing Address"
-                multiline
+        position="top-right"
+        containerStyle={{ top: 20, right: 20, zIndex: 10050 }}
 '@)
   )
-  $t = Apply-Edits $t $pairs "QuotationBillingInfoCard.tsx"
-  Backup $billing
-  Write-F $billing $t
-  Write-Host "[3] QuotationBillingInfoCard.tsx: Billing Address ab input area" -ForegroundColor Green
+  $t = Apply-Edits $t $pairs "App.tsx"
+  Backup $appF
+  Write-F $appF $t
+  Write-Host "[2] App.tsx: Toaster top-right (top 20 / right 20)" -ForegroundColor Green
 } else {
-  Write-Host "[3] QuotationBillingInfoCard.tsx already updated - skip" -ForegroundColor DarkGray
+  Write-Host "[2] App.tsx already updated - skip" -ForegroundColor DarkGray
 }
 
-# ================================================================ Step 4) input-floating-label.css (append)
-$cssBlock = @'
-
-/* ===== change14: Billing Address = multi-line input area (grows as you type, Enter = new line) ===== */
-#quotation-form#quotation-form .q-f.q-f--area .ant-input {
-  height: auto;
-  min-height: 58px;
-  resize: none;
-  overflow-y: auto;
-  scrollbar-width: thin;
-}
-
-/* label stays pinned inside the box; text scrolling under it is hidden (only matters after 8 lines) */
-#quotation-form#quotation-form .q-f.q-f--area .q-f__label {
-  top: 1px;
-  left: 1px;
-  right: 14px;
-  padding: 8px 14px 4px;
-  border-radius: 9px 9px 0 0;
-  background: linear-gradient(#ffffff 75%, rgba(255, 255, 255, 0));
-}
-
-#quotation-form#quotation-form .q-f.q-f--area:has(textarea[disabled]) .q-f__label {
-  background: linear-gradient(#f5f5f5 75%, rgba(245, 245, 245, 0));
-}
-'@
-$c = Read-F $css
-if ($c -notmatch "change14: Billing Address") {
-  Backup $css
-  Write-F $css ((LF $c).TrimEnd() + "`n" + (LF $cssBlock))
-  Write-Host "[4] input-floating-label.css: input area styles added" -ForegroundColor Green
+# ================================================================ Step 3) SalesOrderForm.tsx
+$t = LF (Read-F $soF)
+if ($t -match 'duration: 12000, position: "top-center"') {
+  $pairs = @(
+    ,@(@'
+      { duration: 12000, position: "top-center" }
+'@, @'
+      { duration: 12000, position: "top-right" }
+'@)
+  )
+  $t = Apply-Edits $t $pairs "SalesOrderForm.tsx"
+  Backup $soF
+  Write-F $soF $t
+  Write-Host "[3] SalesOrderForm.tsx: invoice-created toast top-right" -ForegroundColor Green
 } else {
-  Write-Host "[4] input-floating-label.css already updated - skip" -ForegroundColor DarkGray
+  Write-Host "[3] SalesOrderForm.tsx already updated - skip" -ForegroundColor DarkGray
+}
+
+# ================================================================ Step 4) ampra-toast.css
+$t = LF (Read-F $cssF)
+if ($t -notmatch "transform-origin: right center") {
+  $pairs = @(
+    ,@(@'
+  transform-origin: center center;
+'@, @'
+  transform-origin: right center;
+'@)
+  )
+  $t = Apply-Edits $t $pairs "ampra-toast.css"
+  Backup $cssF
+  Write-F $cssF $t
+  Write-Host "[4] ampra-toast.css: animation right edge se" -ForegroundColor Green
+} else {
+  Write-Host "[4] ampra-toast.css already updated - skip" -ForegroundColor DarkGray
 }
 
 Write-Host ""
-Write-Host "change14 done. Vite dev server chal raha ho to browser khud refresh ho jata ha (warna .\run-dev.ps1)." -ForegroundColor Cyan
-Write-Host "Check: Quotation > Billing Info > Billing Address ma likho, Enter dabao: next line ma jaye ga." -ForegroundColor Cyan
+Write-Host "change21 done. Vite dev server chal raha ho to browser khud refresh ho jata ha (warna .\run-dev.ps1)." -ForegroundColor Cyan
+Write-Host "Check: koi bhi action karo jis par toast aata ho (save, login, error): ab upar-right ma aaye ga." -ForegroundColor Cyan

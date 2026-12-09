@@ -5,6 +5,15 @@ import { isImagePathNormalized, isPdfPathNormalized, normalizeUploadPath } from 
 import { AttachmentPreview } from "../shared/AttachmentPreview";
 import { PdfBlobViewer } from "../shared/PdfBlobViewer";
 import { AuthenticatedImagePreview } from "../shared/AuthenticatedImagePreview";
+import { ProgressBar } from "../ui/progress-bar";
+
+/** Upload progress shown above the dropzone (percent = null -> indeterminate "Uploading"). */
+export type UploadProgressInfo = {
+  name: string;
+  percent: number | null;
+  index: number;
+  total: number;
+};
 
 type Props = {
   files: LineDocumentFile[];
@@ -17,6 +26,8 @@ type Props = {
   required?: boolean;
   hasError?: boolean;
   errorMessage?: string;
+  /** Optional: when set while `uploading`, a progress bar is shown. */
+  uploadProgress?: UploadProgressInfo | null;
 };
 
 export const QuotationItemAttachmentsField: React.FC<Props> = ({
@@ -29,6 +40,7 @@ export const QuotationItemAttachmentsField: React.FC<Props> = ({
   required = false,
   hasError = false,
   errorMessage,
+  uploadProgress = null,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -109,6 +121,20 @@ export const QuotationItemAttachmentsField: React.FC<Props> = ({
           </span>
         )}
       </div>
+
+      {uploading && uploadProgress ? (
+        <ProgressBar
+          className="mb-3"
+          value={uploadProgress.percent}
+          label={
+            uploadProgress.total > 1
+              ? `${uploadProgress.name} (${uploadProgress.index}/${uploadProgress.total})`
+              : uploadProgress.name
+          }
+          pendingLabel="Uploading"
+          completeLabel="Upload complete"
+        />
+      ) : null}
 
       {files.length === 0 ? (
         readOnly ? (

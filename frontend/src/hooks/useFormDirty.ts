@@ -1,6 +1,13 @@
 import { useEffect, type MutableRefObject } from "react";
 import { useBlocker } from "react-router-dom";
 
+let bypassBeforeUnload = false;
+
+/** Custom dialog ma "Reload anyway" dabane par: browser ka native box dobara na aaye. */
+export const allowNextPageUnload = () => {
+  bypassBeforeUnload = true;
+};
+
 /**
  * Hook to block navigation if a form has unsaved changes.
  * Pass `isDirtyRef` when navigation must be allowed immediately after a save
@@ -29,6 +36,7 @@ export const useFormDirty = (
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       // Re-check live state at unload time — do not capture a stale "dirty" from register time.
+      if (bypassBeforeUnload) return;
       if (!isEffectivelyDirty()) return;
       e.preventDefault();
       e.returnValue = ""; // Required for Chrome

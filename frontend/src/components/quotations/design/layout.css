@@ -36,7 +36,7 @@
 }
 
 #quotation-form#quotation-form .q-field-box {
-  border-radius: 8px;
+  border-radius: 5px;
 }
 
 @media (min-width: 1024px) {
@@ -58,7 +58,7 @@
   min-height: 46px;
   padding-inline: 32px;
   font-size: 14px;
-  border-radius: 10px;
+  border-radius: 6px;
   box-shadow: 0 6px 16px rgba(160, 0, 0, 0.22);
 }
 /* ---- floating labels ---- */

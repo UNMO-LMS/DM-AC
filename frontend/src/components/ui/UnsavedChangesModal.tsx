@@ -1,11 +1,15 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { AlertTriangle, Save, Trash2 } from "lucide-react";
+import "./unsaved-changes-modal.css";
 
 interface Props {
   isOpen: boolean;
   onCancel: () => void;
   onDiscard: () => void;
   onSave: () => void;
+  /** "leave" = dusre page par jana, "reload" = F5 / Ctrl+R. */
+  mode?: "leave" | "reload";
 }
 
 export const UnsavedChangesModal: React.FC<Props> = ({
@@ -13,52 +17,86 @@ export const UnsavedChangesModal: React.FC<Props> = ({
   onCancel,
   onDiscard,
   onSave,
+  mode = "leave",
 }) => {
-  if (!isOpen) return null;
+  const saveRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef(onCancel);
+  cancelRef.current = onCancel;
 
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onCancel} />
-      
-      <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-        <div className="p-6">
-          <div className="flex items-start gap-4">
-            <div className="p-3 bg-yellow-100 rounded-full shrink-0">
-              <AlertTriangle className="w-6 h-6 text-yellow-600" />
-            </div>
-            
-            <div className="flex-1 pt-1">
-              <h3 className="text-lg font-bold text-gray-900 leading-tight">
-                Unsaved Changes
-              </h3>
-              <p className="mt-2 text-sm text-gray-500 leading-relaxed">
-                You have unsaved changes in this form. If you leave now, your changes will be lost. Would you like to save them before leaving?
-              </p>
-            </div>
+  // ESC = Cancel
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        cancelRef.current();
+      }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [isOpen]);
+
+  // dialog khulte hi "Save changes" par focus
+  useEffect(() => {
+    if (!isOpen) return;
+    const t = window.setTimeout(() => saveRef.current?.focus(), 30);
+    return () => window.clearTimeout(t);
+  }, [isOpen]);
+
+  if (!isOpen || typeof document === "undefined") return null;
+
+  const isReload = mode === "reload";
+  const title = isReload ? "Reload this page?" : "Unsaved changes";
+  const description = isReload
+    ? "You have unsaved changes in this form. If you reload now, they will be lost. Save them first, or reload anyway."
+    : "You have unsaved changes in this form. If you leave now, your changes will be lost. Would you like to save them before leaving?";
+  const discardLabel = isReload ? "Reload anyway" : "Discard";
+
+  return createPortal(
+    <div
+      className="uc-overlay"
+      role="presentation"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
+    >
+      <div
+        className="uc-dialog"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="uc-title"
+        aria-describedby="uc-desc"
+      >
+        <div className="uc-head">
+          <div className="uc-icon" aria-hidden="true">
+            <AlertTriangle size={18} strokeWidth={2} />
           </div>
+          <h3 id="uc-title" className="uc-title">
+            {title}
+          </h3>
+          <p id="uc-desc" className="uc-desc">
+            {description}
+          </p>
         </div>
 
-        <div className="px-6 py-4 bg-gray-50 flex flex-col-reverse sm:flex-row justify-end gap-2 border-t border-gray-100">
-          <button
-            onClick={onCancel}
-            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#A00000] w-full sm:w-auto"
-          >
+        <div className="uc-actions">
+          <button type="button" className="uc-btn uc-btn--outline" onClick={onCancel}>
             Cancel
           </button>
-          <button
-            onClick={onDiscard}
-            className="flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-red-700 bg-red-50 border border-transparent rounded-lg hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 w-full sm:w-auto"
-          >
-            <Trash2 className="w-4 h-4" /> Discard
+          <button type="button" className="uc-btn uc-btn--danger" onClick={onDiscard}>
+            <Trash2 size={15} aria-hidden="true" /> {discardLabel}
           </button>
           <button
+            ref={saveRef}
+            type="button"
+            className="uc-btn uc-btn--primary"
             onClick={onSave}
-            className="flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#A00000] border border-transparent rounded-lg hover:bg-[#8A0000] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#A00000] w-full sm:w-auto"
           >
-            <Save className="w-4 h-4" /> Save changes
+            <Save size={15} aria-hidden="true" /> Save changes
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

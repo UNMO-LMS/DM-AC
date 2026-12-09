@@ -15,7 +15,7 @@ export const tokens = {
     disabledBg: "#F1F5F9",
     error: "#DC2626",
   },
-  radius: { sm: 8, md: 10, lg: 14 },
+  radius: { sm: 5, md: 6, lg: 10 },
   space: { sm: 8, md: 16, lg: 24 },
   font: "Inter, sans-serif",
   /** One size for every control: label 13, value 15, hint 12. */

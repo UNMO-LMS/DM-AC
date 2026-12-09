@@ -9505,3 +9505,117 @@ input[type="number"] {
   outline: none;
   box-shadow: none;
 }
+
+/* ===== change18: attachments icons (Add file + Delete) - theme red + animated ===== */
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments__card--add {
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease,
+    background-color 200ms ease, box-shadow 260ms ease;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments__card--add:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: #a00000;
+  box-shadow: 0 8px 18px rgba(160, 0, 0, 0.14);
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments__card--add:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments__card--add:focus-visible {
+  outline: 2px solid rgba(160, 0, 0, 0.45);
+  outline-offset: 2px;
+}
+
+/* + icon: round red chip, slow breathing, rotates 90deg on hover (spinner is left untouched) */
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments__card--add svg:not(.animate-spin) {
+  box-sizing: content-box;
+  padding: 8px;
+  border-radius: 9999px;
+  color: #a00000;
+  background: rgba(160, 0, 0, 0.07);
+  box-shadow: 0 0 0 1px rgba(160, 0, 0, 0.2);
+  transition: rotate 450ms cubic-bezier(0.34, 1.56, 0.64, 1), scale 450ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 200ms ease, color 200ms ease, box-shadow 200ms ease;
+  animation: q-att-plus-breathe 3.6s ease-in-out infinite;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments__card--add:hover:not(:disabled) svg:not(.animate-spin) {
+  rotate: 90deg;
+  scale: 1.12;
+  animation: none;
+  color: #ffffff;
+  background: #a00000;
+  box-shadow: 0 0 0 1px #a00000, 0 4px 10px rgba(160, 0, 0, 0.3);
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments__card--add:disabled svg {
+  animation: none;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments__card--add .q-item-attachments__card-name {
+  transition: color 200ms ease;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments__card--add:hover:not(:disabled) .q-item-attachments__card-name {
+  color: #8b0000;
+}
+
+/* Delete (trash) button: red icon + ring, red fill + wiggle on hover */
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments__card-remove {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  color: #a00000;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 0 0 1px rgba(160, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.08);
+  transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease,
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments__card-remove:hover {
+  color: #ffffff;
+  background: #a00000;
+  transform: scale(1.12);
+  box-shadow: 0 0 0 1px #a00000, 0 4px 10px rgba(160, 0, 0, 0.35);
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments__card-remove:active {
+  transform: scale(0.92);
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments__card-remove:focus-visible {
+  outline: 2px solid rgba(160, 0, 0, 0.5);
+  outline-offset: 2px;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments__card-remove svg {
+  transform-origin: 50% 90%;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments__card-remove:hover svg {
+  animation: q-att-trash-wiggle 520ms ease-in-out;
+}
+
+@keyframes q-att-plus-breathe {
+  0%, 100% { scale: 1; opacity: 0.85; }
+  50% { scale: 1.1; opacity: 1; }
+}
+
+@keyframes q-att-trash-wiggle {
+  0%, 100% { rotate: 0deg; }
+  20% { rotate: -14deg; }
+  40% { rotate: 12deg; }
+  60% { rotate: -8deg; }
+  80% { rotate: 5deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments__card--add,
+  :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments__card--add svg,
+  :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments__card-remove,
+  :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments__card-remove svg {
+    animation: none !important;
+    transition: none !important;
+  }
+}

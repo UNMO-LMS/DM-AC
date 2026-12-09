@@ -225,8 +225,8 @@ function AppRoutes() {
     >
       <DropdownRouteCloser />
       <Toaster
-        position="top-center"
-        containerStyle={{ top: 20, zIndex: 10050 }}
+        position="top-right"
+        containerStyle={{ top: 20, right: 20, zIndex: 10050 }}
         toastOptions={{
           duration: 3200,
           className: "",
