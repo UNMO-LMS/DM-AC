@@ -194,12 +194,12 @@ export const QuotationInternalNotesCard: React.FC<Props> = ({
           <div className="q-quotation-card__body">
           {/* Messages Area */}
           {loadingComments ? (
-            <div className="py-6 flex items-center justify-center gap-2 text-xs text-gray-400">
+            <div className="py-6 flex items-center justify-center gap-2 q-note-label text-gray-400">
               <Loader2 className="w-4 h-4 animate-spin text-[#8B0000]" />
               <span>Loading messages...</span>
             </div>
           ) : !hasMessages ? (
-            <div className="w-full py-2.5 px-4 rounded-md bg-[#F3F4F6] text-center text-xs text-gray-400 font-medium mb-3">
+            <div className="w-full py-2.5 px-4 rounded-md bg-[#F3F4F6] text-center q-note-value-muted text-gray-400 mb-3">
               No Messages Have Been Created
             </div>
           ) : quotationId ? (
@@ -214,8 +214,8 @@ export const QuotationInternalNotesCard: React.FC<Props> = ({
                 const isEditingThis = !readOnly && editingCommentId === c.id;
                 return (
                   <div key={c.id} className="pt-2 first:pt-0">
-                    <div className="flex items-center justify-between text-[11px] text-gray-500 mb-0.5">
-                      <span className="font-semibold text-gray-800 flex items-center gap-1">
+                    <div className="q-note-label flex items-center justify-between text-gray-500 mb-0.5">
+                      <span className="q-note-author flex items-center gap-1">
                         <User className="w-3 h-3 text-gray-400" />
                         {c.created_by || "User"}
                       </span>
@@ -228,7 +228,7 @@ export const QuotationInternalNotesCard: React.FC<Props> = ({
                               setEditingCommentId(c.id);
                               setEditingCommentText(c.comment || "");
                             }}
-                            className="inline-flex items-center gap-1 text-[10px] font-semibold text-gray-500 hover:text-[#8B0000] transition-colors cursor-pointer"
+                            className="q-note-label inline-flex items-center gap-1 text-gray-500 hover:text-[#8B0000] transition-colors cursor-pointer"
                             title="Edit note"
                           >
                             <Pencil className="w-3 h-3" />
@@ -244,13 +244,13 @@ export const QuotationInternalNotesCard: React.FC<Props> = ({
                           onChange={(e) => setEditingCommentText(e.target.value)}
                           disabled={savingEdit}
                           rows={3}
-                          className={`w-full text-xs text-gray-700 bg-white border rounded-md p-2 outline-none resize-y ${
+                          className={`q-note-value w-full bg-white border rounded-md p-2 outline-none resize-y ${
                             editOverWordLimit ? "border-red-400" : "border-gray-300 focus:border-[#8B0000]"
                           }`}
                         />
                         <div className="flex items-center justify-between gap-2">
                           <span
-                            className={`text-[10px] font-medium tabular-nums ${
+                            className={`q-note-label tabular-nums ${
                               editOverWordLimit ? "text-red-600" : "text-gray-400"
                             }`}
                           >
@@ -280,18 +280,18 @@ export const QuotationInternalNotesCard: React.FC<Props> = ({
                           </div>
                         </div>
                         {editWordLimitError ? (
-                          <span className="text-[10px] text-red-600 block">{editWordLimitError}</span>
+                          <span className="q-note-label text-red-600 block">{editWordLimitError}</span>
                         ) : null}
                       </div>
                     ) : (
-                      <p className="text-xs text-gray-700 whitespace-pre-wrap">{c.comment}</p>
+                      <p className="q-note-value whitespace-pre-wrap">{c.comment}</p>
                     )}
                   </div>
                 );
               })}
             </div>
           ) : readOnly ? (
-            <div className="mb-3 max-h-36 overflow-y-auto p-2.5 bg-gray-50 rounded-lg border border-gray-100 text-xs text-gray-700 whitespace-pre-wrap">
+            <div className="mb-3 max-h-36 overflow-y-auto p-2.5 bg-gray-50 rounded-lg border border-gray-100 q-note-value whitespace-pre-wrap">
               {notes}
             </div>
           ) : (
@@ -300,7 +300,7 @@ export const QuotationInternalNotesCard: React.FC<Props> = ({
                 value={notes}
                 onChange={(e) => onNotesChange(e.target.value)}
                 rows={3}
-                className="w-full text-xs text-gray-700 bg-transparent outline-none resize-y"
+                className="q-note-value w-full bg-transparent outline-none resize-y"
                 aria-label="Edit draft internal notes"
               />
             </div>
@@ -319,7 +319,7 @@ export const QuotationInternalNotesCard: React.FC<Props> = ({
               placeholder="Type here to add a message"
               rows={3}
               aria-describedby="q-internal-notes-word-count"
-              className="w-full text-xs text-gray-700 placeholder-gray-400 outline-none resize-none bg-transparent"
+              className="q-note-value w-full placeholder-gray-400 outline-none resize-none bg-transparent"
               onKeyDown={(e) => {
                 if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
                   e.preventDefault();
@@ -330,14 +330,14 @@ export const QuotationInternalNotesCard: React.FC<Props> = ({
             <div className="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-gray-100">
               <span
                 id="q-internal-notes-word-count"
-                className={`text-[11px] font-medium tabular-nums ${
+                className={`q-note-label tabular-nums ${
                   draftOverWordLimit ? "text-red-600" : "text-gray-400"
                 }`}
                 aria-live="polite"
               >
                 {draftWordCount}/{INTERNAL_NOTE_MAX_WORDS} words
               </span>
-              <span className="text-[10px] text-gray-400">Max {INTERNAL_NOTE_MAX_WORDS} words per message</span>
+              <span className="q-note-label text-gray-400">Max {INTERNAL_NOTE_MAX_WORDS} words per message</span>
             </div>
           </div>
           {draftWordLimitError ? (

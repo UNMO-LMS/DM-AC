@@ -170,7 +170,7 @@ export const QuotationAssociatedRecordsCard: React.FC<Props> = ({
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search..."
-              className="w-full text-xs text-gray-700 placeholder:text-gray-400 outline-none bg-transparent leading-none py-0 m-0"
+              className="q-assoc-search w-full placeholder:text-gray-400 outline-none bg-transparent leading-none py-0 m-0"
             />
             <Search className="w-4 h-4 text-gray-400 shrink-0 pointer-events-none" />
           </div>
@@ -187,14 +187,14 @@ export const QuotationAssociatedRecordsCard: React.FC<Props> = ({
             }`}
           >
             {loading ? (
-              <div className="py-8 flex flex-col items-center justify-center gap-2 text-xs text-gray-500">
+              <div className="py-8 flex flex-col items-center justify-center gap-2 q-assoc-label text-gray-500">
                 <Loader2 className="w-5 h-5 animate-spin text-[#8B0000]" />
                 <span>Loading associated records...</span>
               </div>
             ) : (
-              <table className="w-full min-w-[480px] text-left border-collapse text-xs">
+              <table className="q-assoc-table w-full min-w-[480px] text-left border-collapse">
                 <thead>
-                  <tr className="bg-[#FFF1F2] text-gray-600 font-semibold border-b border-gray-100">
+                  <tr className="bg-[#FFF1F2] border-b border-gray-100">
                     <th className="py-2.5 px-3.5">
                       <span className="inline-flex items-center gap-1">
                         <span>Record</span>
@@ -218,7 +218,7 @@ export const QuotationAssociatedRecordsCard: React.FC<Props> = ({
                         onClick={() => handleRecordClick(item)}
                         className="hover:bg-gray-50/70 transition-colors cursor-pointer group"
                       >
-                        <td className="py-2.5 px-3.5 font-bold text-[#8B0000] group-hover:underline">
+                        <td className="py-2.5 px-3.5 font-semibold text-[#8B0000] group-hover:underline">
                           <span className="inline-flex items-center gap-1.5 min-w-0">
                             {showNew ? (
                               <span
@@ -235,19 +235,19 @@ export const QuotationAssociatedRecordsCard: React.FC<Props> = ({
                             ) : null}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 text-gray-600">{item.type}</td>
+                        <td className="py-2.5 px-3 q-assoc-value">{item.type}</td>
                         <td className="py-2.5 px-3">
                           <span className={getQuotationStatusPillClass(item.status)}>
                             {item.status}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 text-gray-500">{item.lastModified}</td>
+                        <td className="py-2.5 px-3 q-assoc-value">{item.lastModified}</td>
                       </tr>
                     );
                   })}
                   {filtered.length === 0 && (
                     <tr>
-                      <td colSpan={4} className="py-6 text-center text-xs text-gray-400">
+                      <td colSpan={4} className="py-6 text-center q-assoc-value-muted text-gray-400">
                         {searchTerm
                           ? `No records match "${searchTerm}"`
                           : "No associated records linked yet."}
