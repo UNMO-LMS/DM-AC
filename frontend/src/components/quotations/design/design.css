@@ -638,3 +638,17 @@
     transform: none;
   }
 }
+
+/* ===== change36: Add Item menu ke catalogue / manual icons ki apni (AnimateIcons) animation ===== */
+
+/* change35 ki rotate/scale in do icons par nahi lagti - ye khud animate hote hain */
+.q-anchored-menu.q-sum-menu .q-anim-icon,
+.q-anchored-menu.q-sum-menu :is(.q-anchored-menu__option):is(:hover, :focus-visible) .q-anim-icon {
+  transform: none !important;
+  transition: none !important;
+}
+
+.q-anchored-menu.q-sum-menu .q-anim-icon svg {
+  display: block;
+  overflow: visible;
+}

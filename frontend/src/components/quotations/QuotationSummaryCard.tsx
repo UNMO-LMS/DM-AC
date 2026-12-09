@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { Plus, Trash2, X, ChevronDown, Package, FilePen, Handshake, Clock, AlertTriangle, Percent, BadgeCheck, Truck } from "lucide-react";
+import { Plus, Trash2, X, ChevronDown, Package, FilePen, Handshake, Clock, AlertTriangle } from "lucide-react";
 import type { QuotationLineItem } from "../../types/quotation.types";
 import {
   formatMoney,
@@ -19,6 +19,9 @@ import {
 } from "../../lib/certificationCostMode";
 import { AdjustmentAmountCell } from "./AdjustmentAmountCell";
 import { SpotlightButton } from "../ui/button-2";
+import { LayoutListIcon, type LayoutListIconHandle } from "../ui/animated-icons/LayoutListIcon";
+import { NotebookPenIcon, type NotebookPenIconHandle } from "../ui/animated-icons/NotebookPenIcon";
+import { HandshakeIcon, ClockIcon, PercentIcon, BadgeCheckIcon, TruckIcon, type MenuIconHandle } from "../ui/animated-icons/MenuIcons";
 import { QuotationAnchoredMenu } from "./QuotationAnchoredMenu";
 import { CardIcon } from "./design/CardIcon";
 import {
@@ -101,6 +104,19 @@ export const QuotationSummaryCard: React.FC<Props> = ({
   const [addItemMenuOpen, setAddItemMenuOpen] = useState(false);
   const adjustmentMenuRef = useRef<HTMLDivElement>(null);
   const addItemMenuRef = useRef<HTMLDivElement>(null);
+  const catalogueIconRef = useRef<LayoutListIconHandle>(null);
+  const manualIconRef = useRef<NotebookPenIconHandle>(null);
+  const iconRefs = useRef<Record<string, MenuIconHandle | null>>({});
+  const playIcon = (k?: string) => {
+    if (k === "catalogue") catalogueIconRef.current?.startAnimation();
+    else if (k === "manual") manualIconRef.current?.startAnimation();
+    else if (k) iconRefs.current[k]?.startAnimation();
+  };
+  const stopIcon = (k?: string) => {
+    if (k === "catalogue") catalogueIconRef.current?.stopAnimation();
+    else if (k === "manual") manualIconRef.current?.stopAnimation();
+    else if (k) iconRefs.current[k]?.stopAnimation();
+  };
 
   // Compute live financials matching system formulas
   const lineCount = items.length;
@@ -212,9 +228,15 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                 className="q-sum-menu"
               >
                 <div className="w-full py-1.5 divide-y divide-gray-100">
-                  <div className="px-4 py-2.5 flex items-center justify-between">
+                  <div
+                    className="px-4 py-2.5 flex items-center justify-between"
+                    onMouseEnter={() => playIcon("discount")}
+                    onMouseLeave={() => stopIcon("discount")}
+                    onFocus={() => playIcon("discount")}
+                    onBlur={() => stopIcon("discount")}
+                  >
                     <span className="q-anchored-menu__option-leading">
-                      <Percent className="q-anchored-menu__option-icon" strokeWidth={2} />
+                      <PercentIcon ref={(h) => { iconRefs.current.discount = h; }} size={16} className="q-anchored-menu__option-icon q-anim-icon" />
                       <span className="q-anchored-menu__option-label">Discount</span>
                     </span>
                     {discountEnabled ? (
@@ -240,9 +262,15 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                   </div>
 
                   {/* Certification Fee Option */}
-                  <div className="px-4 py-2.5 flex items-center justify-between">
+                  <div
+                    className="px-4 py-2.5 flex items-center justify-between"
+                    onMouseEnter={() => playIcon("certification")}
+                    onMouseLeave={() => stopIcon("certification")}
+                    onFocus={() => playIcon("certification")}
+                    onBlur={() => stopIcon("certification")}
+                  >
                     <span className="q-anchored-menu__option-leading">
-                      <BadgeCheck className="q-anchored-menu__option-icon" strokeWidth={2} />
+                      <BadgeCheckIcon ref={(h) => { iconRefs.current.certification = h; }} size={16} className="q-anchored-menu__option-icon q-anim-icon" />
                       <span className="q-anchored-menu__option-label">Certification Fee</span>
                     </span>
                     {certificationCharge > 0 ? (
@@ -264,9 +292,15 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                   </div>
 
                   {/* Shipping Cost Option */}
-                  <div className="px-4 py-2.5 flex items-center justify-between">
+                  <div
+                    className="px-4 py-2.5 flex items-center justify-between"
+                    onMouseEnter={() => playIcon("shipping")}
+                    onMouseLeave={() => stopIcon("shipping")}
+                    onFocus={() => playIcon("shipping")}
+                    onBlur={() => stopIcon("shipping")}
+                  >
                     <span className="q-anchored-menu__option-leading">
-                      <Truck className="q-anchored-menu__option-icon" strokeWidth={2} />
+                      <TruckIcon ref={(h) => { iconRefs.current.shipping = h; }} size={16} className="q-anchored-menu__option-icon q-anim-icon" />
                       <span className="q-anchored-menu__option-label">Shipping Cost</span>
                     </span>
                     {shippingCost > 0 ? (
@@ -319,23 +353,37 @@ export const QuotationSummaryCard: React.FC<Props> = ({
               >
                 <div className="q-anchored-menu__list">
                   {[
-                    { label: "Add catalogue Item", icon: Package, onClick: onOpenCreateItem },
-                    { label: "Add manual Item", icon: FilePen, onClick: onOpenCreateManualItem },
-                    { label: "Add Subcontract Item", icon: Handshake, onClick: onOpenCreateSubcontract },
-                    { label: "Create temporary item", icon: Clock, onClick: () => onOpenCreateTemporaryItem?.() },
+                    { label: "Add catalogue Item", icon: Package, anim: "catalogue" as const, onClick: onOpenCreateItem },
+                    { label: "Add manual Item", icon: FilePen, anim: "manual" as const, onClick: onOpenCreateManualItem },
+                    { label: "Add Subcontract Item", icon: Handshake, anim: "subcontract" as const, onClick: onOpenCreateSubcontract },
+                    { label: "Create temporary item", icon: Clock, anim: "temporary" as const, onClick: () => onOpenCreateTemporaryItem?.() },
                   ].map((item) => (
                     <button
                       key={item.label}
                       type="button"
                       role="menuitem"
                       className="q-anchored-menu__option q-anchored-menu__option--action"
+                      onMouseEnter={() => playIcon(item.anim)}
+                      onMouseLeave={() => stopIcon(item.anim)}
+                      onFocus={() => playIcon(item.anim)}
+                      onBlur={() => stopIcon(item.anim)}
                       onClick={() => {
                         item.onClick();
                         setAddItemMenuOpen(false);
                       }}
                     >
                       <span className="q-anchored-menu__option-leading">
-                        <item.icon className="q-anchored-menu__option-icon" strokeWidth={2} />
+                        {item.anim === "catalogue" ? (
+                          <LayoutListIcon ref={catalogueIconRef} size={16} className="q-anchored-menu__option-icon q-anim-icon" />
+                        ) : item.anim === "manual" ? (
+                          <NotebookPenIcon ref={manualIconRef} size={16} className="q-anchored-menu__option-icon q-anim-icon" />
+                        ) : item.anim === "subcontract" ? (
+                          <HandshakeIcon ref={(h) => { iconRefs.current.subcontract = h; }} size={16} className="q-anchored-menu__option-icon q-anim-icon" />
+                        ) : item.anim === "temporary" ? (
+                          <ClockIcon ref={(h) => { iconRefs.current.temporary = h; }} size={16} className="q-anchored-menu__option-icon q-anim-icon" />
+                        ) : (
+                          <item.icon className="q-anchored-menu__option-icon" strokeWidth={2} />
+                        )}
                         <span className="q-anchored-menu__option-label">{item.label}</span>
                       </span>
                     </button>
