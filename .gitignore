@@ -14,13 +14,8 @@ push-to-github.ps1
 change.ps1
 export-code.ps1
 
-.ui-backup/
 
-_backup/
 backend/uploads/
 backend/tmp/
 backend/feedback-submissions.json
 
-# change scripts ke backups (change22)
-*.bak-change*
-*.backup

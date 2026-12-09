@@ -12,7 +12,7 @@ if (-not $branch) { Fail "Detached HEAD. Pehle koi branch checkout karo." }
 $exclude = ".git/info/exclude"
 $current = @()
 if (Test-Path $exclude) { $current = @(Get-Content $exclude) }
-$rules = @("_backup/", ".env", ".env.*", "!.env.example", "backend/uploads/", "backend/tmp/",
+$rules = @(".env", ".env.*", "!.env.example", "backend/uploads/", "backend/tmp/",
            "backend/feedback-submissions.json", "code-export.txt", "ui-files-to-share.txt", "*.ps1")
 $missing = @($rules | Where-Object { $current -notcontains $_ })
 if ($missing.Count -gt 0) { Add-Content $exclude -Value (@("") + $missing) -Encoding ASCII }
