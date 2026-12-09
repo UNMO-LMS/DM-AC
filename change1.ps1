@@ -1,16 +1,24 @@
-# change1.ps1  -  Add Catalogue Item card: design tokens + naye Ant Design field components + CSS (foundation)
+# change2.ps1  -  Add Catalogue Item card ko "Details" card jaisa banana (SIRF FRONTEND, backend nahi chhoota)
 #
-#  Is step ma sirf TAYYARI hoti ha, card ka render change2.ps1 ma badlega:
-#   1) design/tokens.ts            -> tokens.field (height / gap / padding / radius) + CSS variables (--q-field-h, --q-gap ...)
-#   2) design/QCatalogFields.tsx   -> NAYI file: QReadOnlyField (Origin, UOM, Item Type, Unit Price, Material ETA)
-#                                                 QCheckboxField (Free Issue Material)
-#      (Qty / Markup / Unit Price editable ke liye pehle se maujood QInput use hoga, prefix ke saath)
-#   3) design/catalog-card.css     -> NAYI file: card ka layout (body, 2-column grid, checkbox box) sirf tokens se
-#   4) design/QuotationDesignProvider.tsx -> catalog-card.css import
+#  Module wise steps:
+#   STEP 1  CreateManualItemCard.tsx  -> sirf naye class names + 1 icon import (purani classes wese hi rehti hain)
+#             - header  : q-cat-header (+ icon q-cat-icon)   - close button : q-cat-close
+#             - body    : q-cat-body                          - sab 2-column grids : q-cat-grid
+#             - button  : q-cat-submit
+#   STEP 2  design/catalog-card.css   -> change2 CSS (end ma add hota ha), sab #quotation-form ke andar scoped:
+#             - Header     : Details jaisa halka red gradient + red icon + dark title (dark-red solid bar khatam)
+#             - Card bg    : white
+#             - Fields     : label box ke andar upar-left (11px), value neeche (14px / 500), height Details ke barabar,
+#                            border 1px #cbd5e1, radius 6px, focus par red border + soft ring, read-only = soft grey
+#             - Checkbox   : Free Issue Material field jitna hi height
+#             - Button     : height 44px, 14px font
 #
-#  Backend ko nahi cherta.  Sales Order form par koi asar nahi (sab #quotation-form ke andar scoped).
-#  Safe to run twice.  Backup nahi banta.
-#  Run from Code2:  powershell -ExecutionPolicy Bypass -File .\change1.ps1
+#  Sizes Details wale variables se aate hain (--c28-field-h / --c28-label / --c28-value / --c28-row-gap),
+#  yani Details ka size badlo to ye card bhi saath badlega.
+#  Sales Order form par koi asar nahi (CSS sirf #quotation-form ma hai, JSX ma sirf extra classes judti hain).
+#  Safe to run twice.
+#
+#  Run from Code2:  powershell -ExecutionPolicy Bypass -File .\change2.ps1
 $ErrorActionPreference = "Stop"
 $root = (Get-Location).Path
 $utf8 = New-Object System.Text.UTF8Encoding($false)
@@ -26,166 +34,245 @@ function Replace-Once([string]$text, [string]$old, [string]$new, [string]$what) 
   return $text.Substring(0, $i) + $new + $text.Substring($i + $old.Length)
 }
 
-$designDir = Join-Path $root "frontend/src/components/quotations/design"
-if (-not (Test-Path $designDir)) { throw "Code2 folder se chalao (design folder nahi mila: $designDir)" }
+$quotDir = Join-Path $root "frontend/src/components/quotations"
+$cardF   = Join-Path $quotDir "CreateManualItemCard.tsx"
+$cssF    = Join-Path $quotDir "design/catalog-card.css"
+if (-not (Test-Path $cssF)) { throw "catalog-card.css nahi mili - pehle change1.ps1 chalao." }
 
-$tokensF   = Join-Path $designDir "tokens.ts"
-$providerF = Join-Path $designDir "QuotationDesignProvider.tsx"
-$compF     = Join-Path $designDir "QCatalogFields.tsx"
-$cssF      = Join-Path $designDir "catalog-card.css"
+# ================================================================ STEP 1: CreateManualItemCard.tsx
+Write-Host "STEP 1  CreateManualItemCard.tsx" -ForegroundColor Cyan
+$card = LF (Read-F $cardF)
 
-# ---------------------------------------------------------------- 1) tokens.ts
-$tokens = LF (Read-F $tokensF)
-if ($tokens -notmatch "--q-field-h") {
-  $tokens = Replace-Once $tokens '  size: { control: 44, value: 14, label: 12, hint: 11, option: 36 },' @'
-  size: { control: 44, value: 14, label: 12, hint: 11, option: 36 },
-  /** Add Catalogue Item card: ek jagah se sab sizes (floating-label field 58px). */
-  field: { height: 58, gap: 12, pad: 20, radius: 8, button: 44 },
-'@ "tokens.size"
-  $tokens = Replace-Once $tokens '  "--q-radius": `${tokens.radius.lg}px`,' @'
-  "--q-radius": `${tokens.radius.lg}px`,
-  "--q-field-h": `${tokens.field.height}px`,
-  "--q-gap": `${tokens.field.gap}px`,
-  "--q-pad": `${tokens.field.pad}px`,
-  "--q-field-r": `${tokens.field.radius}px`,
-  "--q-btn-h": `${tokens.field.button}px`,
-'@ "cssVars"
-  Write-F $tokensF $tokens
-  Write-Host "tokens.ts updated" -ForegroundColor Green
-} else { Write-Host "tokens.ts pehle se updated - skip" -ForegroundColor Yellow }
+if ($card -notmatch "q-cat-header") {
 
-# ---------------------------------------------------------------- 2) QCatalogFields.tsx (new)
-$comp = @'
-import React from "react";
-import { Checkbox, Input } from "antd";
-import { QFieldShell } from "./QField";
+  # 1a) icon import
+  $card = Replace-Once $card 'import { X, Loader2, Search, Calendar, AlertTriangle, CheckCircle2 } from "lucide-react";' @'
+import { X, Loader2, Search, Calendar, AlertTriangle, CheckCircle2, Package } from "lucide-react";
+'@ "lucide import"
 
-type ReadOnlyProps = {
-  id: string;
-  label: React.ReactNode;
-  value?: string | number | null;
-  prefix?: React.ReactNode;
-  suffix?: React.ReactNode;
-  hint?: string;
-  className?: string;
-};
+  # 1b) header bar
+  $card = Replace-Once $card '<div className="bg-[#8B0000] px-4 sm:px-5 py-3 sm:py-3.5' '<div className="q-cat-header bg-[#8B0000] px-4 sm:px-5 py-3 sm:py-3.5' "header class"
 
-/** Read-only value (Item Origin, UOM, Item Type, calculated Unit Price, Material ETA). Same height / font as QInput. */
-export const QReadOnlyField: React.FC<ReadOnlyProps> = ({ id, label, value, prefix, suffix, hint, className }) => {
-  const text = value === undefined || value === null || value === "" ? "\u2014" : String(value);
-  return (
-    <QFieldShell id={id} label={label} hint={hint} className={className ? `q-f--ro ${className}` : "q-f--ro"}>
-      <Input id={id} size="large" value={text} prefix={prefix} suffix={suffix} disabled />
-    </QFieldShell>
-  );
-};
+  $card = Replace-Once $card '<h2 className="text-sm font-bold tracking-tight truncate">{headerTitle}</h2>' @'
+<span className="q-cat-icon q-anim-icon" aria-hidden>
+            <Package size={16} strokeWidth={2} />
+          </span>
+          <h2 className="q-card-title text-sm font-bold tracking-tight truncate">{headerTitle}</h2>
+'@ "header title + icon"
 
-type CheckboxProps = {
-  id: string;
-  label: React.ReactNode;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  disabled?: boolean;
-  className?: string;
-};
+  # 1c) close button
+  $card = Replace-Once $card 'className="p-1 rounded hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0"' 'className="q-cat-close p-1 rounded hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0"' "close button"
 
-/** Checkbox in a box of the same height as every other field (Free Issue Material). */
-export const QCheckboxField: React.FC<CheckboxProps> = ({ id, label, checked, onChange, disabled, className }) => (
-  <div className={`q-cb${checked ? " q-cb--on" : ""}${className ? ` ${className}` : ""}`}>
-    <Checkbox id={id} checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)}>
-      {label}
-    </Checkbox>
-  </div>
-);
-'@
-Write-F $compF $comp
-Write-Host "QCatalogFields.tsx written" -ForegroundColor Green
+  # 1d) body
+  $card = Replace-Once $card '<div className="p-3.5 sm:p-5 flex flex-col gap-[9px]">' '<div className="q-cat-body p-3.5 sm:p-5 flex flex-col gap-[9px]">' "card body"
 
-# ---------------------------------------------------------------- 3) catalog-card.css (new)
-$css = @'
-/* catalog-card (change1): Add Catalogue Item card - layout sirf design tokens (CSS variables) se.
-   Variables tokens.ts ke cssVars ma hain: --q-field-h, --q-gap, --q-pad, --q-field-r, --q-btn-h. */
+  # 1e) sab 2-column grids (Unit Price/Markup, Qty/Lead Time, Origin/UOM, Free issue/ETA ...)
+  $gridOld = 'grid grid-cols-1 sm:grid-cols-2 gap-[9px]'
+  $gridNew = 'q-cat-grid grid grid-cols-1 sm:grid-cols-2 gap-[9px]'
+  $cnt = ([regex]::Matches($card, [regex]::Escape($gridOld))).Count
+  if ($cnt -lt 1) { throw "Grid anchor nahi mila (CreateManualItemCard.tsx)." }
+  $card = $card.Replace($gridOld, $gridNew)
+  Write-Host "  grids updated: $cnt" -ForegroundColor DarkGray
 
-#quotation-form#quotation-form .q-cat-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--q-gap, 12px);
-  padding: var(--q-pad, 20px);
+  # 1f) submit button
+  $card = Replace-Once $card 'w-full py-2.5 text-xs font-semibold text-white rounded-lg' 'q-cat-submit w-full py-2.5 text-xs font-semibold text-white rounded-lg' "submit button"
+
+  Write-F $cardF $card
+  Write-Host "  CreateManualItemCard.tsx updated" -ForegroundColor Green
+} else { Write-Host "  CreateManualItemCard.tsx pehle se updated - skip" -ForegroundColor Yellow }
+
+# ================================================================ STEP 2: catalog-card.css
+Write-Host "STEP 2  design/catalog-card.css" -ForegroundColor Cyan
+$css = LF (Read-F $cssF)
+
+if ($css -notmatch "change2:") {
+  # 4 x #id = purane rules (layout.css, design.css, index.css) ko order ke baghair override karta ha
+  $S = '#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card'
+  $F = $S + ' .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox)'
+
+  $add = @'
+
+/* ===== change2: Add Catalogue Item card = Details card jaisa (header, background, field typography / size) =====
+   Sab sizes Details ke variables se: --c28-field-h, --c28-label, --c28-value, --c28-row-gap */
+
+/* icon sirf Quotation form ma dikhta ha */
+.q-cat-icon { display: none; }
+
+/* ---- card + header ---- */
+@@S@@ {
+  background: #ffffff;
 }
 
-#quotation-form#quotation-form .q-cat-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--q-gap, 12px);
+@@S@@ .q-cat-header {
+  background: linear-gradient(90deg, rgba(160, 0, 0, 0.09) 0%, rgba(160, 0, 0, 0.03) 100%) !important;
+  border-bottom: 1px solid rgba(160, 0, 0, 0.12);
+  border-radius: calc(var(--q-radius, 10px) - 1px) calc(var(--q-radius, 10px) - 1px) 0 0;
+  color: #0f172a !important;
+  padding: 10px 14px !important;
 }
 
-#quotation-form#quotation-form .q-cat-grid--full {
-  grid-template-columns: minmax(0, 1fr);
+@@S@@ .q-cat-header h2 {
+  color: #0f172a;
+  font-size: var(--c28-card-title, 13px);
+  line-height: 18px;
+  font-weight: 700;
+  letter-spacing: 0;
 }
 
-@media (max-width: 640px) {
-  #quotation-form#quotation-form .q-cat-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* read-only fields: same height as inputs, soft grey, readable text */
-#quotation-form#quotation-form .q-f--ro .ant-input,
-#quotation-form#quotation-form .q-f--ro .ant-input-affix-wrapper {
-  border-radius: var(--q-field-r, 8px);
-}
-
-/* checkbox field: same height / border as other fields */
-#quotation-form#quotation-form .q-cb {
-  display: flex;
+@@S@@ .q-cat-header .q-cat-icon {
+  display: inline-flex;
   align-items: center;
-  height: var(--q-field-h, 58px);
-  min-width: 0;
-  background: var(--q-surface, #fff);
-  border: 1px solid var(--q-border, #cbd5e1);
-  border-radius: var(--q-field-r, 8px);
-  transition: border-color 0.2s ease, background-color 0.2s ease;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-right: 2px;
+  color: var(--q-primary, #a00000);
 }
 
-#quotation-form#quotation-form .q-cb:hover {
+@@S@@ .q-cat-header .q-cat-close {
+  color: var(--q-primary, #a00000);
+}
+
+@@S@@ .q-cat-header .q-cat-close:hover {
+  background: rgba(160, 0, 0, 0.08);
+}
+
+/* ---- body + grids (Details jaisa gap) ---- */
+@@S@@ .q-cat-body {
+  background: #ffffff;
+  padding: 16px !important;
+  gap: var(--c28-row-gap, 14px) !important;
+}
+
+@@S@@ .q-cat-grid {
+  gap: var(--c28-row-gap, 14px) 12px !important;
+}
+
+/* ---- fields: label andar upar-left, value neeche ---- */
+@@F@@ {
+  height: var(--c28-field-h, 50px);
+  min-height: var(--c28-field-h, 50px);
+  justify-content: flex-end;
+  padding: 0 14px 6px 14px;
+  border: 1px solid var(--q-border, #cbd5e1);
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: none;
+}
+
+@@F@@ .q-field-label {
+  position: absolute;
+  z-index: 2;
+  top: 8px !important;
+  left: 14px;
+  right: 36px;
+  transform: none !important;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent !important;
+  font-size: var(--c28-label, 11px) !important;
+  line-height: 13px !important;
+  font-weight: 500 !important;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+@@F@@ .q-field-input {
+  font-size: var(--c28-value, 14px);
+  line-height: 22px;
+  font-weight: 500;
+  color: #0f172a;
+}
+
+@@F@@:hover:not(.q-field-box--readonly):not(:focus-within) {
   border-color: #94a3b8;
 }
 
-#quotation-form#quotation-form .q-cb--on {
-  border-color: var(--q-primary, #a00000);
-  background: var(--q-primary-soft, #fdf0f0);
+@@F@@:focus-within,
+@@F@@.q-field-box--open {
+  border-color: #a00000;
+  box-shadow: 0 0 0 3px rgba(160, 0, 0, 0.12);
 }
 
-#quotation-form#quotation-form .q-cb .ant-checkbox-wrapper {
-  width: 100%;
-  height: 100%;
-  padding: 0 14px;
-  align-items: center;
-  font-size: 15px;
-  font-weight: 500;
+@@F@@:focus-within .q-field-label,
+@@F@@.q-field-box--open .q-field-label {
+  color: #a00000;
+}
+
+/* read-only (Unit Price calculated, Origin, UOM, Item Type, Material ETA) */
+@@F@@.q-field-box--readonly {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+@@F@@.q-field-box--readonly:focus-within {
+  border-color: #cbd5e1;
+  box-shadow: none;
+}
+
+@@F@@.q-field-box--readonly .q-field-input {
   color: #334155;
 }
 
-/* submit button (change2 use karega): token height */
-#quotation-form#quotation-form .q-cat-submit {
+/* Item Name search icon: value ke saath vertically center */
+@@S@@ .q-field-box .q-field-search {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+/* ---- Free Issue Material: baqi fields jitna height ---- */
+@@S@@ .q-field-box--checkbox {
+  height: var(--c28-field-h, 50px);
+  min-height: var(--c28-field-h, 50px);
+  justify-content: center;
+  padding: 0 14px;
+  border: 1px solid var(--q-border, #cbd5e1);
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+@@S@@ .q-field-box--checkbox .q-field-label {
+  position: static !important;
+  transform: none !important;
+  padding: 0;
+  background: transparent !important;
+  font-size: var(--c28-value, 14px) !important;
+  line-height: 20px !important;
+  font-weight: 500 !important;
+  color: #334155;
+}
+
+@@S@@ .q-free-issue-checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: #a00000;
+}
+
+/* multi-line (manual item description) */
+@@S@@ .q-field-box--multiline {
+  border: 1px solid var(--q-border, #cbd5e1);
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+/* ---- Add / Update button ---- */
+@@S@@ .q-cat-submit {
   height: var(--q-btn-h, 44px);
-  border-radius: var(--q-field-r, 8px);
+  padding-block: 0 !important;
+  font-size: 14px !important;
+  border-radius: 6px;
 }
 '@
-Write-F $cssF $css
-Write-Host "catalog-card.css written" -ForegroundColor Green
-
-# ---------------------------------------------------------------- 4) Provider: css import
-$prov = LF (Read-F $providerF)
-if ($prov -notmatch "catalog-card.css") {
-  $prov = Replace-Once $prov 'import "./input-floating-label.css";' @'
-import "./input-floating-label.css";
-import "./catalog-card.css";
-'@ "provider css import"
-  Write-F $providerF $prov
-  Write-Host "QuotationDesignProvider.tsx updated" -ForegroundColor Green
-} else { Write-Host "Provider pehle se updated - skip" -ForegroundColor Yellow }
+  $add = $add.Replace('@@F@@', $F).Replace('@@S@@', $S)
+  Write-F $cssF ($css + "`n" + (LF $add))
+  Write-Host "  catalog-card.css updated" -ForegroundColor Green
+} else { Write-Host "  catalog-card.css pehle se updated - skip" -ForegroundColor Yellow }
 
 Write-Host ""
-Write-Host "change1 done. Ab 'npm run dev' chalao - UI abhi wesa hi dikhega (components tayyar ha)." -ForegroundColor Cyan
-Write-Host "Agla step: change2.ps1 (Item Name, Unit Price, Markup, Qty, Lead Time naye components par)." -ForegroundColor Cyan
+Write-Host "change2 done." -ForegroundColor Cyan
+Write-Host "  'npm run dev' chalao (chal raha ho to bas browser Ctrl+F5) -> Add Item > Add catalogue Item kholo." -ForegroundColor Cyan
+Write-Host "  Size tune karna ho to Details ke variables (design.css: --c28-field-h / --c28-label / --c28-value) badlo." -ForegroundColor DarkGray

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { X, Loader2, Search, Calendar, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { X, Loader2, Search, Calendar, AlertTriangle, CheckCircle2, Package } from "lucide-react";
 import toast from "react-hot-toast";
 import { api } from "../../lib/api";
 import { quotationService } from "../../api/quotationService";
@@ -1036,9 +1036,12 @@ export const CreateManualItemCard: React.FC<Props> = ({
         }${isTemporaryMode ? " q-catalog-item-card--temporary" : ""}`}
     >
       {/* Red Header Bar */}
-      <div className="bg-[#8B0000] px-4 sm:px-5 py-3 sm:py-3.5 flex items-center justify-between text-white gap-2 sm:gap-3">
+      <div className="q-cat-header bg-[#8B0000] px-4 sm:px-5 py-3 sm:py-3.5 flex items-center justify-between text-white gap-2 sm:gap-3">
         <div className="flex items-center gap-2 min-w-0">
-          <h2 className="text-sm font-bold tracking-tight truncate">{headerTitle}</h2>
+          <span className="q-cat-icon q-anim-icon" aria-hidden>
+            <Package size={16} strokeWidth={2} />
+          </span>
+          <h2 className="q-card-title text-sm font-bold tracking-tight truncate">{headerTitle}</h2>
           {isTemporaryMode ? (
             <span className="q-temp-item-header-tag shrink-0" title="Temporary Item">
               Temporary Item
@@ -1049,7 +1052,7 @@ export const CreateManualItemCard: React.FC<Props> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0"
+            className="q-cat-close p-1 rounded hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
@@ -1058,7 +1061,7 @@ export const CreateManualItemCard: React.FC<Props> = ({
       </div>
 
       {/* Card Body */}
-      <div className="p-3.5 sm:p-5 flex flex-col gap-[9px]">
+      <div className="q-cat-body p-3.5 sm:p-5 flex flex-col gap-[9px]">
         {/* Item Name (temporary) / Item Number or catalog Item Name */}
         <div
           ref={catalogSearchRef}
@@ -1164,7 +1167,7 @@ export const CreateManualItemCard: React.FC<Props> = ({
         ) : null}
 
         {/* Row 1: Unit Price | Markup (%) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-[9px]">
+        <div className="q-cat-grid grid grid-cols-1 sm:grid-cols-2 gap-[9px]">
           <div
             className={`q-field-box relative ${getQuotationFieldFillClass(String(unitPrice || ""))} ${isCatalog ? "q-field-box--readonly bg-gray-50/70" : ""
               }`}
@@ -1220,7 +1223,7 @@ export const CreateManualItemCard: React.FC<Props> = ({
 
         {usesListPickLayout ? (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-[9px]">
+            <div className="q-cat-grid grid grid-cols-1 sm:grid-cols-2 gap-[9px]">
               <div
                 className={`q-field-box relative ${getQuotationFieldFillClass(quantity)}`}
                 onClick={(e) => focusQuotationFieldControl(e.currentTarget, e.target)}
@@ -1250,7 +1253,7 @@ export const CreateManualItemCard: React.FC<Props> = ({
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-[9px]">
+            <div className="q-cat-grid grid grid-cols-1 sm:grid-cols-2 gap-[9px]">
               {isSubconMode ? (
                 <div
                   className={`q-field-box q-field-box--readonly relative ${getQuotationFieldFillClass("Sub Con")}`}
@@ -1284,7 +1287,7 @@ export const CreateManualItemCard: React.FC<Props> = ({
               </div>
             ) : null}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-[9px] q-material-estimate-row">
+            <div className="q-cat-grid grid grid-cols-1 sm:grid-cols-2 gap-[9px] q-material-estimate-row">
               <div
                 className={`q-field-box q-field-box--checkbox q-field-box--free-issue relative min-w-0 ${getQuotationFieldFillClass(
                   freeIssue ? "yes" : ""
@@ -1359,7 +1362,7 @@ export const CreateManualItemCard: React.FC<Props> = ({
           </>
         ) : (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-[9px]">
+            <div className="q-cat-grid grid grid-cols-1 sm:grid-cols-2 gap-[9px]">
               <div
                 className={`q-field-box relative ${getQuotationFieldFillClass(quantity)}`}
                 onClick={(e) => focusQuotationFieldControl(e.currentTarget, e.target)}
@@ -1394,7 +1397,7 @@ export const CreateManualItemCard: React.FC<Props> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-[9px]">
+            <div className="q-cat-grid grid grid-cols-1 sm:grid-cols-2 gap-[9px]">
               <QuotationFieldSelect
                 label="Item Origin"
                 value={itemOrigin}
@@ -1422,7 +1425,7 @@ export const CreateManualItemCard: React.FC<Props> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-[9px]">
+            <div className="q-cat-grid grid grid-cols-1 sm:grid-cols-2 gap-[9px]">
               <div
                 className={`q-field-box relative ${getQuotationFieldFillClass(unitType)}`}
                 onClick={(e) => focusQuotationFieldControl(e.currentTarget, e.target)}
@@ -1508,7 +1511,7 @@ export const CreateManualItemCard: React.FC<Props> = ({
             type="button"
             onClick={() => handleSubmit()}
             disabled={addDisabled}
-            className={`w-full py-2.5 text-xs font-semibold text-white rounded-lg transition-colors flex items-center justify-center gap-1.5 shadow-2xs ${addDisabled
+            className={`q-cat-submit w-full py-2.5 text-xs font-semibold text-white rounded-lg transition-colors flex items-center justify-center gap-1.5 shadow-2xs ${addDisabled
               ? "q-catalog-add-btn--disabled bg-[#8B0000] cursor-not-allowed"
               : "bg-[#8B0000] hover:bg-[#730000] cursor-pointer"
               }`}
