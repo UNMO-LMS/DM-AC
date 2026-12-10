@@ -10997,3 +10997,14 @@ body:has(.q-bom-routing-overlay) {
   color: #a00000;
 }
 /* end change15-bom-reorder */
+
+/* change1: assembly thumb icon (BOM & Routing) */
+.q-bom-routing-overlay .q-bom-routing-overlay__assembly-thumb--icon {
+  flex-direction: column;
+  gap: 6px;
+  text-align: center;
+  cursor: default;
+}
+.q-bom-routing-overlay .q-bom-routing-overlay__assembly-thumb--icon a {
+  cursor: pointer;
+}

@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { GripVertical, Plus, X } from "lucide-react";
 import { AnimatedTrash } from "../ui/animated-icons/AnimatedTrash";
 import { QuotationBomRoutingSkeleton } from "./QuotationBomRoutingSkeleton";
+import { AssemblyCodeThumb } from "./AssemblyCodeThumb";
 import { BomDragHandle, BomReorderGroup, BomReorderRow, BomScrollBody } from "./BomReorderRow";
 import { NeoButton, neoButtonVariants } from "../ui/neo-button";
 import toast from "react-hot-toast";
@@ -864,9 +865,10 @@ export const QuotationBomRoutingOverlay: React.FC<Props> = ({
                 data-testid="bom-routing-assembly-header"
               >
                 <div className="q-bom-routing-overlay__assembly-id">
-                  <div className="q-bom-routing-overlay__assembly-thumb" aria-hidden>
-                    {assemblyCode}
-                  </div>
+                  <AssemblyCodeThumb
+                    code={assemblyCode}
+                    href={Number.isFinite(itemId) && itemId > 0 ? itemDetailHref(itemId) : undefined}
+                  />
                   <div>
                     <h3 className="q-bom-routing-overlay__assembly-name">{assemblyTitle}</h3>
                     {assemblySubtitle ? (
