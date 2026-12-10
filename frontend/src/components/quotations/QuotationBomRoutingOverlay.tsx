@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import { GripVertical, Plus, X } from "lucide-react";
 import { AnimatedTrash } from "../ui/animated-icons/AnimatedTrash";
 import { QuotationBomRoutingSkeleton } from "./QuotationBomRoutingSkeleton";
+import { BomDragHandle, BomReorderGroup, BomReorderRow, BomScrollBody } from "./BomReorderRow";
+import { NeoButton, neoButtonVariants } from "../ui/neo-button";
 import toast from "react-hot-toast";
 import type { QuotationLineItem } from "../../types/quotation.types";
 import { bomService } from "../../api/bomService";
@@ -114,7 +116,6 @@ export const QuotationBomRoutingOverlay: React.FC<Props> = ({
   const [sidePanel, setSidePanel] = useState<BomRoutingSidePanel>(null);
   const [activeBomRowId, setActiveBomRowId] = useState<number | string | null>(null);
   const [hoveredBomRowId, setHoveredBomRowId] = useState<number | string | null>(null);
-  const [bomDragIndex, setBomDragIndex] = useState<number | null>(null);
   const [machines, setMachines] = useState<any[]>([]);
   const [vendors, setVendors] = useState<any[]>([]);
   const [workCategories, setWorkCategories] = useState<{ id: number; name: string; displayName?: string }[]>([]);
@@ -673,16 +674,6 @@ export const QuotationBomRoutingOverlay: React.FC<Props> = ({
     }
   };
 
-  const reorderBomRows = (fromIndex: number, toIndex: number) => {
-    if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0) return;
-    const next = [...bomRows];
-    if (fromIndex >= next.length || toIndex >= next.length) return;
-    const [moved] = next.splice(fromIndex, 1);
-    next.splice(toIndex, 0, moved);
-    setBomRows(next);
-    setActiveBomRowId(moved.id);
-  };
-
   const updateBomQty = async (rowId: number | string, raw: string) => {
     const qtyNext = Math.max(0.001, Number(raw) || 1);
     try {
@@ -831,7 +822,7 @@ export const QuotationBomRoutingOverlay: React.FC<Props> = ({
 
           <div className="q-bom-routing-overlay__main">
         <div className="q-bom-routing-overlay__workspace" data-plumb-id="main-workspace-container">
-        <div
+        <BomScrollBody
           className="q-bom-routing-overlay__body"
           onMouseDown={clearBomRowSelectionUnlessRow}
         >
@@ -844,9 +835,6 @@ export const QuotationBomRoutingOverlay: React.FC<Props> = ({
                   <h2 id="q-bom-routing-title" className="q-bom-routing-overlay__title">
                     Bill of Materials and Routing
                   </h2>
-                  <p className="q-bom-routing-overlay__subtitle">
-                    Job-specific active routing master and component allocation
-                  </p>
                 </div>
                 <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 ml-auto">
                   {Number.isFinite(itemId) && itemId > 0 ? (
@@ -854,7 +842,7 @@ export const QuotationBomRoutingOverlay: React.FC<Props> = ({
                       href={itemDetailHref(itemId, { tab: "bom" })}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center px-3 sm:px-3.5 py-1.5 text-xs font-semibold !text-white bg-[#8B0000] hover:bg-[#730000] rounded-lg transition-colors shadow-2xs cursor-pointer"
+                      className={neoButtonVariants({ variant: "default", size: "sm" })}
                     >
                       Open full item
                     </a>
@@ -1054,15 +1042,16 @@ export const QuotationBomRoutingOverlay: React.FC<Props> = ({
 
               {!readOnly ? (
                 <div className="q-bom-routing-overlay__bom-add-row">
-                  <button
+                  <NeoButton
                     type="button"
-                    className="q-bom-routing-overlay__add-bom"
+                    variant="default"
+                    size="sm"
                     data-testid="bom-routing-add-bom"
                     onClick={openBomPanel}
                   >
-                    <Plus className="h-2.5 w-2.5" strokeWidth={2.5} aria-hidden />
+                    <Plus className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
                     Add BOM Item
-                  </button>
+                  </NeoButton>
                 </div>
               ) : null}
 
@@ -1091,8 +1080,8 @@ export const QuotationBomRoutingOverlay: React.FC<Props> = ({
                       <span>Total</span>
                       <span className="q-bom-routing-overlay__bom-head-spacer" aria-hidden />
                     </div>
-                    <ul className="q-bom-routing-overlay__bom-list">
-                      {bomRows.map((row, idx) => {
+                    <BomReorderGroup className="q-bom-routing-overlay__bom-list" values={bomRows} onReorder={setBomRows}>
+                      {bomRows.map((row) => {
                         const comp = row.componentItem as CatalogItem | undefined;
                         const { title, subtitle } = bomComponentDisplayLines(comp, "Component");
                         const categoryLabel = bomComponentCategoryLabel(comp);
@@ -1112,54 +1101,30 @@ export const QuotationBomRoutingOverlay: React.FC<Props> = ({
                         const uom = String(row.unit_of_measure || row.unitOfMeasure || "Pieces");
                         const rowExt = per * rowQty;
                         return (
-                          <li
+                          <BomReorderRow
                             key={String(rowId)}
-                            className={`q-bom-routing-overlay__bom-row${
-                              rowEngaged ? " q-bom-routing-overlay__bom-row--active" : ""
-                            }${bomDragIndex === idx ? " q-bom-routing-overlay__bom-row--dragging" : ""}`}
+                            value={row}
+                            disabled={readOnly}
+                            className={`q-bom-routing-overlay__bom-row${rowEngaged ? " q-bom-routing-overlay__bom-row--active" : ""}`}
                             data-plumb-id="article-item-1-80001-sub-assembly-1"
                             data-testid="bom-routing-row"
                             onClick={() => setActiveBomRowId(rowId)}
                             onMouseEnter={() => setHoveredBomRowId(rowId)}
-                            onMouseLeave={() =>
-                              setHoveredBomRowId((prev) => (String(prev) === String(rowId) ? null : prev))
-                            }
-                            onDragOver={(e) => {
-                              if (readOnly) return;
-                              e.preventDefault();
-                              e.dataTransfer.dropEffect = "move";
-                            }}
-                            onDrop={(e) => {
-                              if (readOnly) return;
-                              e.preventDefault();
-                              const fromRaw = e.dataTransfer.getData("text/plain");
-                              const from = fromRaw ? Number(fromRaw) : bomDragIndex;
-                              if (from == null || Number.isNaN(from)) return;
-                              reorderBomRows(from, idx);
-                              setBomDragIndex(null);
-                            }}
-                          >
+                            onMouseLeave={() => setHoveredBomRowId((prev) => (String(prev) === String(rowId) ? null : prev))}
+                            onReorderStart={() => setActiveBomRowId(rowId)}
+                            >
                             <div
                               className="q-bom-routing-overlay__bom-row-desktop"
                               aria-hidden="false"
                             >
                             <div className="q-bom-routing-overlay__bom-row-leading">
                               {!readOnly ? (
-                                <div
+                                <BomDragHandle
                                   className="q-bom-routing-overlay__bom-drag"
                                   title="Drag to reorder"
-                                  draggable
-                                  onDragStart={(e) => {
-                                    e.stopPropagation();
-                                    setBomDragIndex(idx);
-                                    e.dataTransfer.effectAllowed = "move";
-                                    e.dataTransfer.setData("text/plain", String(idx));
-                                  }}
-                                  onDragEnd={() => setBomDragIndex(null)}
-                                  onClick={(e) => e.stopPropagation()}
                                 >
                                   <GripVertical className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
-                                </div>
+                                </BomDragHandle>
                               ) : null}
                               <span className="q-bom-routing-overlay__bom-row-accent" aria-hidden />
                               <div className="q-bom-routing-overlay__bom-row-identity">
@@ -1230,22 +1195,13 @@ export const QuotationBomRoutingOverlay: React.FC<Props> = ({
                             >
                               <div className="q-bom-routing-overlay__bom-card-top">
                                 {!readOnly ? (
-                                  <button
-                                    type="button"
+                                  <BomDragHandle
+                                    as="button"
                                     className="q-bom-routing-overlay__bom-card-drag"
                                     title="Drag to reorder"
-                                    draggable
-                                    onDragStart={(e) => {
-                                      e.stopPropagation();
-                                      setBomDragIndex(idx);
-                                      e.dataTransfer.effectAllowed = "move";
-                                      e.dataTransfer.setData("text/plain", String(idx));
-                                    }}
-                                    onDragEnd={() => setBomDragIndex(null)}
-                                    onClick={(e) => e.stopPropagation()}
                                   >
                                     <GripVertical className="h-4 w-4" strokeWidth={2} aria-hidden />
-                                  </button>
+                                  </BomDragHandle>
                                 ) : null}
                                 <div className="q-bom-routing-overlay__bom-card-identity">
                                   <div className="q-bom-routing-overlay__bom-card-title-line">
@@ -1295,16 +1251,16 @@ export const QuotationBomRoutingOverlay: React.FC<Props> = ({
                                 </div>
                               </dl>
                             </div>
-                          </li>
+                          </BomReorderRow>
                         );
                       })}
-                    </ul>
+                    </BomReorderGroup>
                   </div>
                 )}
               </section>
             </>
           )}
-        </div>
+        </BomScrollBody>
         {!loading ? (
           <footer className="q-bom-routing-overlay__footer" data-plumb-id="bottom-summary-cost-rollup-bar-margin">
             <div className="q-bom-routing-overlay__bom-footer-bar">

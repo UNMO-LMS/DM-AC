@@ -10430,3 +10430,570 @@ input[type="number"] {
   width: clamp(16px, 1.5vw, 20px);
   height: clamp(16px, 1.5vw, 20px);
 }
+/* change12-bom-polish: Bill of Materials and Routing overlay - typography, motion, scroll performance, press buttons (frontend only) */
+.q-bom-routing-overlay {
+  --bomo-font: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --bomo-ink: #0f172a;
+  --bomo-text: #1e293b;
+  --bomo-muted: #64748b;
+  --bomo-brand: #a00000;
+  --bomo-edge: #2a0000;
+  font-family: var(--bomo-font);
+  color: var(--bomo-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+.q-bom-routing-overlay :is(h2, h3, h4, p, span, div, a, li, dt, dd, th, td, label, button, input, select, textarea) {
+  font-family: var(--bomo-font);
+}
+
+/* ---- Scroll performance: no live blur, lighter shadow, one clean scroller ---- */
+.q-bom-routing-overlay .q-bom-routing-overlay__backdrop {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgba(15, 23, 42, 0.5);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__sheet {
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__body {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+  scroll-behavior: auto;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__body::-webkit-scrollbar {
+  width: 8px;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__body::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__rail-panel,
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-body {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+/* page behind the overlay must not scroll (removes the double scrollbar) */
+body:has(.q-bom-routing-overlay) {
+  overflow: hidden;
+}
+
+/* lighter open/close: opacity + small translate only (no scale, no big repaint) */
+@keyframes q-bomr2-sheet-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes q-bomr2-sheet-out {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateY(8px); }
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__backdrop {
+  animation-duration: 0.18s;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__sheet {
+  animation: q-bomr2-sheet-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.q-bom-routing-overlay.q-bom-routing-overlay--closing .q-bom-routing-overlay__backdrop {
+  animation-duration: 0.18s;
+}
+
+.q-bom-routing-overlay.q-bom-routing-overlay--closing .q-bom-routing-overlay__sheet {
+  animation: q-bomr2-sheet-out 0.18s ease-in forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .q-bom-routing-overlay .q-bom-routing-overlay__sheet,
+  .q-bom-routing-overlay.q-bom-routing-overlay--closing .q-bom-routing-overlay__sheet {
+    animation: none;
+  }
+}
+
+/* specific transitions instead of "all" */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-nav-btn {
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__icon-btn {
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__icon-btn:active,
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-nav-btn:active {
+  transform: scale(0.92);
+}
+
+/* ---- Typography scale (min 12px body, 11px uppercase micro labels) ---- */
+.q-bom-routing-overlay .q-bom-routing-overlay__title {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--bomo-ink);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__subtitle {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--bomo-muted);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__assembly-name {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--bomo-ink);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__assembly-kind {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--bomo-muted);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__assembly-thumb {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__stat {
+  height: 68px;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__stat-label {
+  flex: 0 0 22px;
+  min-height: 22px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.06em;
+  color: var(--bomo-muted);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__stat-value {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__section-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* routing operations strip */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-indicator-track {
+  height: 44px;
+  min-height: 44px;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip {
+  height: 30px;
+  min-height: 30px;
+  padding: 2px 10px;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip-badge {
+  width: 18px;
+  height: 18px;
+  font-size: 11px;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip-label {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-pill,
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-pill--summary {
+  font-size: 12px;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-nav-btn {
+  width: 26px;
+  height: 26px;
+}
+
+/* BOM table */
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-head {
+  min-height: 32px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: 0.01em;
+  color: #475569;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-row-desktop {
+  height: auto;
+  min-height: 54px;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-row-accent {
+  align-self: stretch;
+  height: auto;
+  min-height: 40px;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-row-identity {
+  gap: 3px;
+  padding: 6px 10px 6px 8px;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-comp-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: -0.005em;
+  color: var(--bomo-ink);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-comp-sub {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--bomo-muted);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-category-tag {
+  height: 20px;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-row-qty,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-row-money,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-row-ext,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-row-actions {
+  font-size: 14px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-row-uom {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--bomo-muted);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-row-ext {
+  font-weight: 600;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-qty-text {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-qty-input {
+  width: 52px;
+  height: 30px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-empty h4 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-empty-hint {
+  font-size: 13px;
+  color: var(--bomo-muted);
+}
+
+/* footer + rollup */
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-lines-label {
+  font-size: 13px;
+  color: var(--bomo-muted);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-lines-count {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--bomo-ink);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-material-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-material-value {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-tile {
+  height: auto;
+  min-height: 76px;
+  padding: 12px 16px;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-label {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.06em;
+  color: var(--bomo-muted);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-value {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 30px;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* side drawer / rail / pickers: nothing below 12px, tiny tags 11px */
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-show-routing,
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-segment button,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-selection-hint,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-drawer-hint,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-hit-badge,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-sizes-card-title,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-sizes-table,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-sizes-table thead th,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-size-input,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-on-hand,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-dim-text,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-sizes-status,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-selection-card-title,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-selection-create,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-selection-field-label,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-selection-search,
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-template-subtitle,
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-template-apply,
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-template-save,
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-setting-ops-empty,
+.q-bom-routing-overlay .q-bom-routing-overlay__operation-detail-rate,
+.q-bom-routing-overlay .q-bom-routing-overlay__operation-detail-label,
+.q-bom-routing-overlay .q-bom-routing-overlay__operation-detail-first-off,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-selection-card .q-bom-routing-overlay__search-title,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-selection-card .q-bom-routing-overlay__search-meta,
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-empty,
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-tag,
+.q-bom-routing-overlay .q-bom-routing-overlay__rail-head p,
+.q-bom-routing-overlay .q-bom-routing-overlay__rail-tab,
+.q-bom-routing-overlay .q-bom-routing-overlay__search-title,
+.q-bom-routing-overlay .q-bom-routing-overlay__search-meta,
+.q-bom-routing-overlay .q-bom-routing-overlay__search-empty,
+.q-bom-routing-overlay .q-bom-routing-overlay__search-status,
+.q-bom-routing-overlay .q-bom-routing-overlay__empty-routing,
+.q-bom-routing-overlay .q-bom-routing-overlay__ghost-btn,
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-card--add,
+.q-bom-routing-overlay .q-bom-routing-overlay__op-name,
+.q-bom-routing-overlay .q-bom-routing-overlay__time-field input,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-card-meta {
+  font-size: 12px;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__tag,
+.q-bom-routing-overlay .q-bom-routing-overlay__time-field,
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-setting-op-times,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-card-meta dt {
+  font-size: 11px;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-template-title,
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-name,
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-setting-op-name-btn,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-card-meta dd {
+  font-size: 13px;
+}
+
+/* ---- Press-style (neo) buttons, red theme. Used by NeoButton / neoButtonVariants ---- */
+.q-neo-btn {
+  --neo-x: 3px;
+  --neo-y: 3px;
+  --neo-edge: #2a0000;
+  --neo-bg: #a00000;
+  --neo-fg: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  white-space: nowrap;
+  font-family: var(--bomo-font, Inter, ui-sans-serif, system-ui, sans-serif);
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  color: var(--neo-fg);
+  background: var(--neo-bg);
+  border: 2px solid var(--neo-edge);
+  border-radius: 8px;
+  box-shadow: var(--neo-x) var(--neo-y) 0 0 var(--neo-edge);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+
+.q-neo-btn:hover,
+.q-neo-btn:active {
+  transform: translate(var(--neo-x), var(--neo-y));
+  box-shadow: 0 0 0 0 var(--neo-edge);
+}
+
+.q-neo-btn:focus-visible {
+  outline: 2px solid var(--neo-edge);
+  outline-offset: 3px;
+}
+
+.q-neo-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: var(--neo-x) var(--neo-y) 0 0 var(--neo-edge);
+}
+
+.q-neo-btn svg {
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.q-neo-btn--default {
+  --neo-bg: #a00000;
+  --neo-fg: #ffffff;
+  color: #ffffff !important;
+}
+
+.q-neo-btn--default:hover {
+  background: #8a0000;
+}
+
+.q-neo-btn--neutral {
+  --neo-bg: #ffffff;
+  --neo-fg: #2a0000;
+  color: #2a0000 !important;
+}
+
+.q-neo-btn--reverse {
+  box-shadow: none;
+}
+
+.q-neo-btn--reverse:hover,
+.q-neo-btn--reverse:active {
+  transform: translate(calc(var(--neo-x) * -1), calc(var(--neo-y) * -1));
+  box-shadow: var(--neo-x) var(--neo-y) 0 0 var(--neo-edge);
+}
+
+.q-neo-btn--noshadow,
+.q-neo-btn--noshadow:hover,
+.q-neo-btn--noshadow:active {
+  transform: none;
+  box-shadow: none;
+}
+
+.q-neo-btn--sm {
+  height: 34px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.q-neo-btn--md {
+  height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.q-neo-btn--lg {
+  height: 46px;
+  padding: 0 22px;
+  font-size: 15px;
+}
+
+.q-neo-btn--icon {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+}
+
+/* keep the hard shadow from touching neighbours inside the overlay header / BOM row */
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-add-row {
+  padding: 2px 3px 3px 0;
+}
+
+@media (max-width: 768px) {
+  .q-bom-routing-overlay .q-bom-routing-overlay__title {
+    font-size: 18px;
+  }
+  .q-bom-routing-overlay .q-bom-routing-overlay__rollup-value {
+    font-size: 17px;
+  }
+  .q-bom-routing-overlay .q-bom-routing-overlay__assembly-name {
+    font-size: 16px;
+  }
+}
+/* end change12-bom-polish */
+/* change13-bom-header: sticky tinted header (same tint as the Details card header), no subtitle */
+.q-bom-routing-overlay .q-bom-routing-overlay__intro {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  margin: -14px -20px 14px;
+  padding: 14px 20px;
+  align-items: center;
+  border-bottom: 1px solid rgba(160, 0, 0, 0.12);
+  background:
+    linear-gradient(90deg, rgba(160, 0, 0, 0.09) 0%, rgba(160, 0, 0, 0.03) 100%),
+    #ffffff;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__intro .q-bom-routing-overlay__title {
+  margin: 0;
+}
+/* end change13-bom-header */
+/* change14-bom-header-fix: header flush with the top edge (no gap) and always above the routing strip buttons */
+.q-bom-routing-overlay .q-bom-routing-overlay__body {
+  padding-top: 0;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__intro {
+  top: 0;
+  z-index: 40;
+  margin: 0 -20px 14px;
+}
+/* end change14-bom-header-fix */
+/* change15-bom-reorder: smooth drag-to-reorder for BOM rows (motion spring) */
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-row {
+  position: relative;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-drag,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-card-drag {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-drag:active,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-card-drag:active {
+  cursor: grabbing;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-drag:hover {
+  color: #a00000;
+}
+/* end change15-bom-reorder */
