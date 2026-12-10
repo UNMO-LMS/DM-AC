@@ -4,6 +4,7 @@ import { GripVertical, Plus, X } from "lucide-react";
 import { AnimatedTrash } from "../ui/animated-icons/AnimatedTrash";
 import { QuotationBomRoutingSkeleton } from "./QuotationBomRoutingSkeleton";
 import { BomRollupIconTile } from "./BomRollupIconTile";
+import { AnimatedCountValue } from "../ui/animated-count-value";
 import { BomMaterialCostTotal } from "./BomMaterialCostTotal";
 import { OpenFullItemLink } from "./OpenFullItemLink";
 import { AssemblyCodeThumb } from "./AssemblyCodeThumb";
@@ -1301,7 +1302,7 @@ function StatTile({ label, value, emphasize }: { label: string; value: string; e
   return (
     <div className={`q-bom-routing-overlay__stat${emphasize ? " q-bom-routing-overlay__stat--total" : ""}`}>
       <span className="q-bom-routing-overlay__stat-label">{label}</span>
-      <span className="q-bom-routing-overlay__stat-value">{value}</span>
+      <AnimatedCountValue value={value} className="q-bom-routing-overlay__stat-value" />
     </div>
   );
 }

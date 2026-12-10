@@ -263,3 +263,49 @@
   font-size: 14px !important;
   border-radius: 6px;
 }
+
+/* ===== change31: Item Description label = Item Name label (same size / colour / position) ===== */
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box--multiline {
+  padding: 0 !important;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box--multiline .q-field-label {
+  position: absolute;
+  z-index: 2;
+  top: 8px !important;
+  left: 14px;
+  right: 36px;
+  transform: none !important;
+  margin: 0;
+  padding: 0;
+  background: transparent !important;
+  font-size: var(--c28-label, 11px) !important;
+  line-height: 13px !important;
+  font-weight: 500 !important;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box--multiline .q-field-input {
+  padding: 24px 14px 8px 14px !important;
+  font-size: var(--c28-value, 14px);
+  line-height: 22px;
+  font-weight: 500;
+  color: #0f172a;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box--multiline:hover:not(:focus-within) {
+  border-color: #94a3b8;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box--multiline:focus-within {
+  border-color: #a00000;
+  box-shadow: 0 0 0 3px rgba(160, 0, 0, 0.12);
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box--multiline:focus-within .q-field-label {
+  color: #a00000;
+}

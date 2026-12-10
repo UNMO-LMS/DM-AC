@@ -1079,3 +1079,15 @@ html #quotation-form#quotation-form#quotation-form .q-summary-empty-bar {
   min-height: 0;
   padding: 10px 16px;
 }
+
+/* ===== vat-card-end-align: Apply Fixed VAT box footer ke end (neeche), Markup % wali last line ke barabar ===== */
+@media (min-width: 768px) {
+  :is(#quotation-form, #sales-order-form) .q-summary-footer {
+    align-items: stretch;
+  }
+
+  :is(#quotation-form, #sales-order-form) .q-summary-footer > .q-vat-card {
+    align-self: flex-end;
+    margin-bottom: 0;
+  }
+}

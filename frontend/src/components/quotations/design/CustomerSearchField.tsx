@@ -112,8 +112,8 @@ export const CustomerSearchField: React.FC<Props> = ({
         }}
         prefix={currentKey ? undefined : <Search size={15} strokeWidth={1.75} aria-hidden />}
         emptyText={emptyText}
-        itemHeight={56}
-        minPanelWidth={300}
+        itemHeight={46}
+        minPanelWidth={0}
         onChange={(v) => {
           const c = byId.get(v);
           if (c) onSelect(c);

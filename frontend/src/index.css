@@ -11375,3 +11375,38 @@ body:has(.q-bom-routing-overlay) {
   padding-top: 5px;
   padding-bottom: 5px;
 }
+
+/* ===== bom-chips-hscroll: operations chips strip ma patla horizontal scrollbar ===== */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-indicator-track {
+  height: auto;
+  min-height: 44px;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-indicator-inline {
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  padding-bottom: 8px;
+  scrollbar-width: thin !important;
+  scrollbar-color: #c98a8a transparent;
+  -ms-overflow-style: auto !important;
+  mask-image: none !important;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-indicator-inline::-webkit-scrollbar {
+  display: block !important;
+  height: 6px !important;
+  width: auto !important;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-indicator-inline::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-indicator-inline::-webkit-scrollbar-thumb {
+  background: #c98a8a;
+  border-radius: 999px;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-indicator-inline::-webkit-scrollbar-thumb:hover {
+  background: #a00000;
+}
