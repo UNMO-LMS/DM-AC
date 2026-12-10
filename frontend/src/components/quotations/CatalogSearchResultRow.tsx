@@ -1,0 +1,141 @@
+import { useEffect, useState } from "react";
+import { Package } from "lucide-react";
+import type { CatalogItem } from "../../types/quotation.types";
+import { catalogItemDescriptionLine, getItemPreviewSource } from "../../lib/itemDetailUtils";
+import { catalogSearchTypeTag } from "../../lib/catalogSearchTypeTag";
+import { getCurrencySymbol, lineFieldsFromItemCost } from "../../lib/quotationMath";
+import { quotationService } from "../../api/quotationService";
+
+type Props = {
+  item: CatalogItem;
+  currencyCode?: string;
+  onSelect: (item: CatalogItem) => void;
+  className?: string;
+  /** When true, prefer live BOM+routing unit cost over stored list price. Default true. */
+  resolveLiveCost?: boolean;
+  /** Quantity to price at (matches CreateManualItemCard qty). Default 1. */
+  quantity?: number;
+  /** Match parent quotation/SO formula material pricing flag for getItemCost. */
+  useMaterialFormulaPricing?: boolean;
+};
+
+/** Session cache keyed by itemId + qty + formula flag so search hits match selection cost. */
+const unitCostCache = new Map<string, number>();
+
+function listUnitPrice(item: CatalogItem): number {
+  const raw = item.perUnitPrice ?? item.default_unit_price ?? null;
+  if (raw == null || Number.isNaN(Number(raw))) return 0;
+  return Number(raw);
+}
+
+export function CatalogSearchResultRow({
+  item,
+  currencyCode = "GBP",
+  onSelect,
+  className = "",
+  resolveLiveCost = true,
+  quantity = 1,
+  useMaterialFormulaPricing = false,
+}: Props) {
+  const title = item.itemName || item.itemTitle || "—";
+  const subtitle =
+    catalogItemDescriptionLine(item) || item.itemSubtitle?.trim() || "";
+  const thumb = getItemPreviewSource(item);
+  const tag = catalogSearchTypeTag(item.item_type);
+  const stored = listUnitPrice(item);
+  const qty = Math.max(1, Math.floor(Number(quantity) || 1));
+  const cacheKey = `${item.id}:${qty}:${useMaterialFormulaPricing ? 1 : 0}`;
+  const cached = unitCostCache.get(cacheKey);
+  const [price, setPrice] = useState<number | null>(
+    cached != null ? cached : !resolveLiveCost && stored > 0 ? stored : null
+  );
+  const [loadingCost, setLoadingCost] = useState(
+    resolveLiveCost && cached == null
+  );
+
+  useEffect(() => {
+    if (!resolveLiveCost) {
+      setPrice(stored > 0 ? stored : 0);
+      setLoadingCost(false);
+      return;
+    }
+    const hit = unitCostCache.get(cacheKey);
+    if (hit != null) {
+      setPrice(hit);
+      setLoadingCost(false);
+      return;
+    }
+    let cancelled = false;
+    setLoadingCost(true);
+    quotationService
+      .getItemCost(item.id, qty, { useMaterialFormulaPricing })
+      .then((cost) => {
+        if (cancelled) return;
+        const priced = lineFieldsFromItemCost(cost, qty, 0);
+        const unit = Number(priced.price) || 0;
+        // Prefer live cost when positive; otherwise keep stored list price if any.
+        const next = unit > 0 ? unit : stored;
+        unitCostCache.set(cacheKey, next);
+        setPrice(next);
+      })
+      .catch(() => {
+        if (!cancelled) setPrice(stored);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingCost(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [item.id, qty, useMaterialFormulaPricing, cacheKey, resolveLiveCost, stored]);
+
+  const unitLabel = item.unit_of_measure?.trim() || "piece";
+  const perLabel = unitLabel.toLowerCase() === "piece" ? "per piece" : `per ${unitLabel}`;
+  const showPrice = price != null;
+
+  return (
+    <button
+      type="button"
+      role="option"
+      className={`q-catalog-search-option ${className}`.trim()}
+      onMouseDown={(e) => {
+        e.preventDefault();
+        onSelect(item);
+      }}
+      onClick={() => onSelect(item)}
+    >
+      <div className="q-catalog-search-option__thumb" aria-hidden>
+        {thumb ? (
+          <img src={thumb} alt="" className="q-catalog-search-option__thumb-img" />
+        ) : (
+          <Package className="q-catalog-search-option__thumb-fallback" strokeWidth={1.5} />
+        )}
+      </div>
+      <div className="q-catalog-search-option__body">
+        <div className="q-catalog-search-option__title-row">
+          <span className="q-catalog-search-option__name">{title}</span>
+          {tag ? (
+            <span
+              className={`q-catalog-search-option__tag q-catalog-search-option__tag--${tag}`}
+            >
+              {tag === "sell" ? "SELL" : "MAKE"}
+            </span>
+          ) : null}
+        </div>
+        {subtitle ? (
+          <p className="q-catalog-search-option__sub">{subtitle}</p>
+        ) : null}
+      </div>
+      {showPrice || loadingCost ? (
+        <div className="q-catalog-search-option__price">
+          <span className="q-catalog-search-option__amount">
+            {loadingCost && price == null
+              ? "…"
+              : `${getCurrencySymbol(currencyCode)}${Number(price || 0).toFixed(2)}`}
+          </span>
+          <span className="q-catalog-search-option__per">{perLabel}</span>
+        </div>
+      ) : null}
+    </button>
+  );
+}

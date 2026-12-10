@@ -1,0 +1,515 @@
+<section class="quotations-section">
+  <div class="quotations-top-row">
+    <div class="status-grid" id="statusGrid"></div>
+
+    <div class="quotations-actions">
+      <div class="search-shell">
+        <img src="/assets/menu-icons/search-icon.png" alt="Search" class="search-icon" />
+        <input id="searchInput" type="search" placeholder="Search inspections..." />
+      </div>
+      <button id="createInspectionBtn" class="new-quotation-btn">
+        + Create New Inspection
+      </button>
+      <button id="viewAllBtn" class="view-all-btn">
+        View All Inspections
+      </button>
+    </div>
+  </div>
+
+  <div class="quotations-card">
+    <div class="card-header">
+      <div>
+        <h2>Recent Inspections</h2>
+        <span class="card-subtitle">Quality Control</span>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table class="quotations-table">
+        <thead>
+          <tr>
+            <th>Inspection ID</th>
+            <th>Item/Part</th>
+            <th>Type</th>
+            <th>Status</th>
+            <th>Inspector</th>
+            <th>Date</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr>
+            <td colspan="7" class="table-placeholder">Loading inspections…</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<style>
+  .quotations-section {
+    background: #fff7f7;
+    border-radius: 30px;
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    font-family: "Poppins", sans-serif;
+  }
+
+  .quotations-top-row {
+    display: flex;
+    gap: 24px;
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+
+  .status-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(120px, 1fr));
+    gap: 16px;
+    flex: 1;
+    min-width: 320px;
+  }
+
+  .status-card {
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 22px;
+    background: #ffffff;
+    box-shadow: 0 16px 42px rgba(31, 26, 52, 0.14);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+
+  .status-card.active {
+    border-color: var(--status-color);
+    box-shadow: 0 18px 46px rgba(191, 11, 27, 0.2);
+    transform: translateY(-2px);
+  }
+
+  .status-label-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    color: #1f192f;
+    font-size: 12px;
+  }
+
+  .status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--status-color);
+    box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.08);
+  }
+
+  .status-count {
+    font-size: 24px;
+    font-weight: 700;
+    color: #1b1734;
+  }
+
+  .quotations-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-end;
+    min-width: 280px;
+  }
+
+  .search-shell {
+    position: relative;
+    width: 100%;
+    height: 42px;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    opacity: 0.7;
+  }
+
+  #searchInput {
+    width: 100%;
+    height: 100%;
+    border: none;
+    outline: none;
+    border-radius: 12px;
+    padding: 0 16px 0 44px;
+    font-size: 14px;
+    font-family: "Poppins", sans-serif;
+    color: #2f2746;
+  }
+
+  .new-quotation-btn {
+    width: 100%;
+    height: 42px;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(180deg, #d71123 0%, #bf0b1b 100%);
+    color: #ffffff;
+    font-family: "Nunito", sans-serif;
+    font-weight: 800;
+    font-size: 15px;
+    box-shadow: -24px 18px 45px rgba(27, 29, 66, 0.18);
+    cursor: pointer;
+    transition: transform 0.2s ease, filter 0.2s ease;
+  }
+
+  .new-quotation-btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(0.95);
+  }
+
+  .view-all-btn {
+    width: 100%;
+    height: 42px;
+    border-radius: 12px;
+    border: 2px solid #bf0b1b;
+    background: #ffffff;
+    color: #bf0b1b;
+    font-family: "Nunito", sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .view-all-btn:hover {
+    background: #bf0b1b;
+    color: #ffffff;
+  }
+
+  .quotations-card {
+    background: #ffffff;
+    border-radius: 28px;
+    box-shadow: 0 12px 50px rgba(15, 23, 42, 0.1);
+    padding: 26px 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .card-header h2 {
+    font-size: 24px;
+    font-weight: 700;
+    color: #1b1632;
+  }
+
+  .card-subtitle {
+    font-size: 14px;
+    font-weight: 600;
+    color: #bf0b1b;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .table-wrapper {
+    overflow-x: auto;
+  }
+
+  .quotations-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 760px;
+  }
+
+  .quotations-table thead th {
+    font-size: 13px;
+    font-weight: 600;
+    color: #8b86a3;
+    padding: 15px 18px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border-bottom: 1px solid #ece7f7;
+    background: #fbf9ff;
+  }
+
+  .quotations-table tbody td {
+    padding: 18px 18px;
+    font-size: 15px;
+    color: #2f2746;
+    border-bottom: 1px solid #f1ecfb;
+    vertical-align: middle;
+  }
+
+  .quotations-table tbody tr:hover {
+    background: rgba(159, 139, 255, 0.08);
+  }
+
+  .col-id {
+    font-weight: 700;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #1f192f;
+    background: rgba(92, 141, 255, 0.12);
+    border: 1px solid rgba(92, 141, 255, 0.16);
+  }
+
+  .status-pill .pill-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--pill-color, #5c8dff);
+    box-shadow: 0 0 0 4px rgba(92, 141, 255, 0.16);
+  }
+
+  .action-buttons {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .view-btn {
+    height: 34px;
+    padding: 0 16px;
+    width: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #d71123 0%, #bf0b1b 100%);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: "Poppins", sans-serif;
+    padding: 10px 18px;
+    cursor: pointer;
+    transition: transform 0.2s ease, filter 0.2s ease;
+  }
+
+  .view-btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(0.95);
+  }
+
+  .table-placeholder {
+    text-align: center;
+    padding: 48px 0;
+    font-size: 16px;
+    color: #8b86a3;
+  }
+
+  @media (max-width: 1024px) {
+    .status-grid {
+      grid-template-columns: repeat(3, minmax(120px, 1fr));
+    }
+  }
+
+  @media (max-width: 768px) {
+    .quotations-section {
+      padding: 22px;
+    }
+
+    .quotations-actions {
+      align-items: stretch;
+      width: 100%;
+    }
+
+    .status-grid {
+      grid-template-columns: repeat(2, minmax(120px, 1fr));
+      width: 100%;
+    }
+
+    .quotations-card {
+      padding: 20px;
+    }
+  }
+
+  @media (max-width: 540px) {
+    .status-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  (function () {
+    const SUMMARY_API = "/api/quality/inspection/summary";
+    const INSPECTIONS_API = "/api/quality/inspection/all?limit=10";
+
+    const STATUS_CONFIG = [
+      { key: "total", label: "Total", color: "#FF3D68" },
+      { key: "pending", label: "Pending", color: "#FFCF5C" },
+      { key: "inProgress", label: "In Progress", color: "#5C8DFF" },
+      { key: "passed", label: "Passed", color: "#4CD4A9" },
+      { key: "failed", label: "Failed", color: "#A0AEC0" },
+    ];
+
+    const STATUS_COLOR_MAP = {
+      "Draft": "#FFCF5C",
+      "Pending": "#FFCF5C",
+      "In Progress": "#5C8DFF",
+      "Passed": "#4CD4A9",
+      "Failed": "#A0AEC0",
+      "Rejected": "#A0AEC0",
+    };
+
+    let summary = { total: 0, pending: 0, inProgress: 0, passed: 0, failed: 0 };
+    let inspections = [];
+
+    const statusGrid = document.getElementById("statusGrid");
+    const searchInput = document.getElementById("searchInput");
+    const tableBody = document.getElementById("tableBody");
+
+    function formatDate(value) {
+      return window.formatDate(value);
+    }
+
+    function renderStatusCards() {
+      statusGrid.innerHTML = STATUS_CONFIG.map((config) => {
+        const count = summary[config.key] || 0;
+        return `
+          <div class="status-card" style="--status-color:${config.color}">
+            <div class="status-label-row">
+              <span class="status-dot"></span>
+              <span>${config.label}</span>
+            </div>
+            <div class="status-count">${count}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderTable() {
+      const searchTerm = searchInput.value.toLowerCase().trim();
+      let filtered = inspections;
+
+      if (searchTerm) {
+        filtered = inspections.filter((insp) => {
+          return (
+            insp.inspectionNumber?.toLowerCase().includes(searchTerm) ||
+            insp.itemNumber?.toLowerCase().includes(searchTerm) ||
+            insp.itemDescription?.toLowerCase().includes(searchTerm) ||
+            insp.inspectorName?.toLowerCase().includes(searchTerm)
+          );
+        });
+      }
+
+      if (!filtered.length) {
+        tableBody.innerHTML = `<tr><td colspan="7" class="table-placeholder">No inspections found.</td></tr>`;
+        return;
+      }
+
+      tableBody.innerHTML = filtered.map((insp) => {
+        const status = insp.status || "Draft";
+        const color = STATUS_COLOR_MAP[status] || "#9F8BFF";
+        const displayStatus = status.charAt(0).toUpperCase() + status.slice(1).replace(/([A-Z])/g, " $1");
+
+        return `
+          <tr>
+            <td class="col-id">${insp.inspectionNumber || `QC-${insp.id}`}</td>
+            <td>
+              <strong>${insp.itemNumber || "—"}</strong><br />
+              <span style="font-size: 13px; color: #8b86a3;">${insp.itemDescription || ""}</span>
+            </td>
+            <td>${insp.inspectionType || "—"}</td>
+            <td>
+              <span class="status-pill" style="--pill-color:${color}">
+                <span class="pill-dot"></span>${displayStatus}
+              </span>
+            </td>
+            <td>${insp.inspectorName || insp.inspected_by_user_name || "—"}</td>
+            <td>${formatDate(insp.inspectionDate || insp.createdAt)}</td>
+            <td class="action-cell">
+              <div class="action-buttons">
+                <button class="view-btn" data-id="${insp.id}">View</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      tableBody.onclick = (e) => {
+        const viewBtn = e.target.closest(".view-btn");
+        if (viewBtn) {
+          const id = viewBtn.dataset.id;
+          if (typeof loadView === "function") {
+            loadView(`views/quality-control/inspection-details.html?id=${id}`);
+          } else {
+            window.location.href = `/dashboard/index.html?view=inspection-details&id=${id}`;
+          }
+        }
+      };
+    }
+
+    async function fetchSummary() {
+      try {
+        const res = await fetch(SUMMARY_API, { credentials: "include" });
+        const data = await res.json();
+        if (data.ok && data.summary) {
+          summary = data.summary;
+          renderStatusCards();
+        }
+      } catch (err) {
+        console.error("Error fetching summary:", err);
+      }
+    }
+
+    async function fetchInspections() {
+      try {
+        const res = await fetch(INSPECTIONS_API, { credentials: "include" });
+        const data = await res.json();
+        if (data.success && Array.isArray(data.data)) {
+          inspections = data.data;
+          renderTable();
+        } else {
+          tableBody.innerHTML = `<tr><td colspan="7" class="table-placeholder">Error loading inspections.</td></tr>`;
+        }
+      } catch (err) {
+        console.error("Error fetching inspections:", err);
+        tableBody.innerHTML = `<tr><td colspan="7" class="table-placeholder">Error loading inspections.</td></tr>`;
+      }
+    }
+
+    searchInput.oninput = () => renderTable();
+
+    document.getElementById("createInspectionBtn").onclick = () => {
+      if (typeof loadView === "function") {
+        loadView("views/quality-control/create-inspection.html");
+      } else {
+        window.location.href = "/dashboard/index.html?view=create-inspection";
+      }
+    };
+
+    document.getElementById("viewAllBtn").onclick = () => {
+      if (typeof loadView === "function") {
+        loadView("views/quality-control/all-inspections.html");
+      } else {
+        window.location.href = "/dashboard/index.html?view=all-inspections";
+      }
+    };
+
+    fetchSummary();
+    fetchInspections();
+  })();
+</script>

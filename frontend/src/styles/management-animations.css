@@ -1,0 +1,77 @@
+/* Smooth GPU-accelerated entrance and chart draw animations for management dashboards */
+
+@keyframes mgmt-card-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mgmt-spark-draw {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0.25;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes mgmt-area-fade {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mgmt-bar-grow {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+.mgmt-card-enter {
+  animation: mgmt-card-enter 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mgmt-spark-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: mgmt-spark-draw 1.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mgmt-spark-area {
+  animation: mgmt-area-fade 1.1s ease-out both;
+}
+
+.mgmt-funnel-bar {
+  transform-origin: bottom center;
+  animation: mgmt-bar-grow 1.05s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mgmt-card-enter,
+  .mgmt-spark-line,
+  .mgmt-spark-area,
+  .mgmt-funnel-bar {
+    animation: none !important;
+    transition: none !important;
+  }
+}

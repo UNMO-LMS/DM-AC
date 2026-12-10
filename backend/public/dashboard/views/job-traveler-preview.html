@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Traveler</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      font-family: "Inter", sans-serif;
+      color: #1f2937;
+    }
+
+    body {
+      margin: 0;
+      padding: 28px 20px;
+      background: linear-gradient(180deg, #fff4f4 0%, #ffeef0 100%);
+    }
+
+    .preview-shell {
+      max-width: 900px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 24px 60px rgba(28, 23, 52, 0.12);
+    }
+
+    .preview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 24px 32px;
+      border-bottom: 1px solid #f1e7fb;
+      background: linear-gradient(133deg, rgba(191, 11, 27, 0.08), rgba(255, 204, 213, 0.12));
+    }
+
+    .preview-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      color: #bf0b1b;
+    }
+
+    .preview-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .preview-actions button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .preview-actions .primary {
+      background: linear-gradient(180deg, #d71123, #bf0b1b);
+      color: #fff;
+    }
+
+    .preview-actions .secondary {
+      background: #fff;
+      border: 1px solid #d1d5db;
+      color: #374151;
+    }
+
+    .screen-preview {
+      padding: 24px;
+      overflow-x: auto;
+      overflow-y: visible;
+    }
+
+    .screen-preview #screenClone,
+    .screen-preview #screenClone .pdf-page {
+      width: 100% !important;
+      max-width: 794px;
+      margin: 0 auto;
+      box-sizing: border-box;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 48px;
+      color: #6b7280;
+      font-weight: 600;
+    }
+
+    /* PDF template */
+    .pdf-template {
+      position: absolute;
+      top: -9999px;
+      left: -9999px;
+      width: 794px;
+      background: #fff;
+    }
+
+    .pdf-page {
+      width: 794px;
+      max-width: 100%;
+      min-height: 1123px;
+      background: #fff;
+      font-family: "Inter", sans-serif;
+      color: #111827;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-sizing: border-box;
+    }
+
+    .pdf-page *,
+    .pdf-page *::before,
+    .pdf-page *::after {
+      box-sizing: border-box;
+    }
+
+    .pdf-page::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: url("/assets/pdf/si14.png") no-repeat center 55%;
+      background-size: 42%;
+      opacity: 0.45;
+      z-index: 0;
+    }
+
+    .pdf-page>* {
+      position: relative;
+      z-index: 2;
+    }
+
+    .pdf-top-banner {
+      width: 100%;
+      line-height: 0;
+    }
+
+    .pdf-top-banner img,
+    .pdf-bottom-banner img {
+      width: 100%;
+      max-width: 100%;
+      display: block;
+      height: auto;
+    }
+
+    .pdf-body {
+      padding: 0 16px 24px;
+      flex: 1;
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 100%;
+      overflow: visible;
+    }
+
+    .jt-header {
+      display: grid;
+      grid-template-columns: 100px 1fr 160px;
+      gap: 16px;
+      align-items: start;
+      margin-top: 8px;
+      margin-bottom: 18px;
+    }
+
+    .jt-qr-wrap {
+      text-align: center;
+    }
+
+    #pdfQrCode {
+      width: 88px;
+      height: 88px;
+      margin: 0 auto;
+      background: #fff;
+      padding: 4px;
+      box-sizing: border-box;
+    }
+
+    #pdfQrCode img,
+    #pdfQrCode canvas {
+      display: block;
+      width: 88px !important;
+      height: 88px !important;
+    }
+
+    .jt-qr-wrap .qr-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #374151;
+      margin-top: 4px;
+    }
+
+    .jt-title-block h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .jt-logo img {
+      max-height: 52px;
+      width: auto;
+      display: block;
+      margin-left: auto;
+    }
+
+    /* Customer + stat boxes */
+    .jt-customer-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      max-width: 100%;
+    }
+
+    .jt-customer-info {
+      flex: 1;
+      min-width: 0;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      line-height: 1.6;
+    }
+
+    .jt-customer-info .lbl {
+      color: #6b7280;
+      margin-right: 4px;
+    }
+
+    .jt-customer-info .val {
+      color: #111827;
+    }
+
+    .jt-stat-boxes {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 1;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .jt-stat-box {
+      width: 96px;
+      height: 48px;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      background: #f9fafb;
+      display: table;
+      box-sizing: border-box;
+    }
+
+    .jt-stat-cell {
+      display: table-cell;
+      vertical-align: middle;
+      text-align: center;
+      padding: 4px 6px;
+    }
+
+    .jt-stat-box .jt-stat-lbl {
+      font-size: 7px;
+      font-weight: 700;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      line-height: 1.15;
+      margin: 0 0 2px;
+    }
+
+    .jt-stat-box .jt-stat-val {
+      font-size: 10px;
+      font-weight: 700;
+      color: #111827;
+      text-transform: none;
+      line-height: 1.15;
+      margin: 0;
+    }
+
+    /* Section header bar */
+    .jt-section-bar {
+      background: #e5e7eb;
+      padding: 5px 10px;
+      margin: 12px 0 0;
+    }
+
+    .jt-section-bar-text {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #111827;
+      text-transform: uppercase;
+    }
+
+    /* Content panel */
+    .jt-panel {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 12px 10px 10px;
+      border-left: 3px solid #bf0b1b;
+      border-bottom: 1px solid #e5e7eb;
+      background: #fff;
+    }
+
+    .jt-panel-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .jt-line-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #111827;
+      line-height: 1.45;
+    }
+
+    .jt-line-id {
+      font-size: 10px;
+      font-weight: 600;
+      color: #6b7280;
+      margin-right: 6px;
+    }
+
+    .jt-line-desc {
+      font-size: 11px;
+      color: #4b5563;
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+
+    .jt-line-note {
+      font-size: 10px;
+      color: #374151;
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .jt-line-note strong {
+      font-weight: 700;
+      color: #6b7280;
+    }
+
+    .jt-qty-col {
+      text-align: right;
+      flex-shrink: 0;
+      max-width: 38%;
+      min-width: 0;
+    }
+
+    .jt-qty-main {
+      font-size: 13px;
+      font-weight: 800;
+      color: #111827;
+      line-height: 1.2;
+    }
+
+    .jt-qty-sub {
+      font-size: 10px;
+      color: #6b7280;
+      font-weight: 600;
+      margin-top: 1px;
+    }
+
+    .jt-qty-inline {
+      font-size: 10px;
+      font-weight: 700;
+      color: #111827;
+      line-height: 1.3;
+      white-space: normal;
+      word-break: break-word;
+    }
+
+    .jt-qty-inline span {
+      font-size: 9px;
+      font-weight: 600;
+      color: #6b7280;
+      display: block;
+      margin-top: 1px;
+    }
+
+    /* Material rows */
+    .jt-material-entry {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      padding: 8px 10px 8px 8px;
+      border-left: 3px solid #bf0b1b;
+      border-bottom: 1px solid #e5e7eb;
+      background: #fff;
+      max-width: 100%;
+      overflow: hidden;
+    }
+
+    .jt-mat-badge-cell {
+      width: 42px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      align-self: center;
+    }
+
+    .jt-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 36px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 3px;
+      font-size: 7px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      border: 1px solid;
+      box-sizing: border-box;
+      line-height: 1;
+      text-align: center;
+    }
+
+    .jt-badge-buy {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-color: #bfdbfe;
+    }
+
+    .jt-badge-make {
+      background: #f0fdf4;
+      color: #15803d;
+      border-color: #bbf7d0;
+    }
+
+    .jt-badge-tool {
+      background: #faf5ff;
+      color: #7e22ce;
+      border-color: #e9d5ff;
+    }
+
+    .jt-badge-other {
+      background: #fff7ed;
+      color: #c2410c;
+      border-color: #fed7aa;
+    }
+
+    .jt-badge-default {
+      background: #f3f4f6;
+      color: #374151;
+      border-color: #d1d5db;
+    }
+
+    .jt-mat-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .jt-mat-inv {
+      margin-top: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      color: #374151;
+      text-transform: uppercase;
+    }
+
+    .jt-mat-inv .inv-lbl {
+      color: #6b7280;
+      font-weight: 700;
+    }
+
+    /* Operations: fixed layout; wrap width accounts for border-left */
+    .jt-ops-wrap {
+      border-left: 3px solid #bf0b1b;
+      width: calc(100% - 3px);
+      max-width: calc(100% - 3px);
+      font-size: 10px;
+      overflow: hidden;
+      box-sizing: border-box;
+    }
+
+    /* Override global dashboard `table { min-width: 900px }` that overflows the page */
+    .jt-ops-table {
+      width: 100% !important;
+      min-width: 0 !important;
+      max-width: 100% !important;
+      table-layout: fixed !important;
+      border-collapse: collapse;
+      border-spacing: 0;
+      font-size: 10px;
+    }
+
+    .jt-ops-table col.jt-col-op {
+      width: 30px;
+    }
+
+    .jt-ops-table col.jt-col-name {
+      width: auto;
+    }
+
+    .jt-ops-table col.jt-col-setup {
+      width: 86px;
+    }
+
+    .jt-ops-table col.jt-col-labor {
+      width: 86px;
+    }
+
+    .jt-ops-table th,
+    .jt-ops-table td {
+      vertical-align: top !important;
+      padding: 6px 4px !important;
+      border-bottom: 1px solid #e5e7eb;
+      box-sizing: border-box;
+      text-align: left;
+      white-space: normal !important;
+      font-size: 10px;
+      color: #111827;
+    }
+
+    .jt-ops-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .jt-ops-table thead th {
+      background: #e5e7eb;
+      border-bottom: 1px solid #d1d5db;
+      font-size: 8px;
+      color: #374151;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      padding: 5px 4px;
+    }
+
+    .jt-ops-cell-op {
+      padding-left: 6px !important;
+    }
+
+    .jt-ops-cell-name {
+      min-width: 0;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      word-break: break-word;
+    }
+
+    .jt-ops-cell-setup,
+    .jt-ops-cell-labor {
+      text-align: right !important;
+      white-space: nowrap !important;
+      vertical-align: top !important;
+      padding-right: 20px !important;
+    }
+
+    .jt-ops-table thead .jt-ops-cell-setup,
+    .jt-ops-table thead .jt-ops-cell-labor {
+      text-align: right;
+      padding-right: 20px !important;
+    }
+
+    .jt-op-num {
+      font-size: 11px;
+      font-weight: 700;
+      color: #374151;
+      white-space: nowrap;
+    }
+
+    .jt-op-name {
+      font-size: 11px;
+      font-weight: 800;
+      color: #111827;
+      text-transform: uppercase;
+      line-height: 1.35;
+      white-space: normal;
+      word-break: normal;
+      overflow-wrap: break-word;
+    }
+
+    .jt-op-sub {
+      font-size: 9px;
+      color: #6b7280;
+      margin-top: 2px;
+      line-height: 1.35;
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+
+    .jt-op-note-italic {
+      font-size: 9px;
+      color: #374151;
+      font-style: italic;
+      margin-top: 3px;
+      line-height: 1.35;
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+
+    .jt-op-time-val {
+      font-size: 9px;
+      font-weight: 700;
+      color: #111827;
+      font-family: "Courier New", monospace;
+      line-height: 1.2;
+      white-space: nowrap;
+      display: inline-block;
+      max-width: 100%;
+    }
+
+    #toastContainer {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 9999;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="toastContainer"></div>
+  <div class="preview-shell">
+    <div class="preview-header">
+      <div>
+        <h1 class="preview-title">Job Traveler</h1>
+        <div id="previewSubtitle" style="font-size:13px;color:#6b7280;font-weight:600;">Loading…</div>
+      </div>
+      <div class="preview-actions">
+        <button type="button" class="secondary" id="backBtn">Back</button>
+        <button type="button" class="primary" id="downloadPdfBtn">Download PDF</button>
+      </div>
+    </div>
+    <div class="screen-preview" id="screenPreview">
+      <div class="loading" id="loadingMsg">Loading traveler data…</div>
+    </div>
+  </div>
+
+  <div id="pdfTemplate" class="pdf-template">
+    <div class="pdf-page">
+      <div class="pdf-top-banner">
+        <img src="/assets/pdf/Vector52.png" alt="" />
+      </div>
+      <div class="pdf-body">
+        <div class="jt-header">
+          <div class="jt-qr-wrap">
+            <div id="pdfQrCode"></div>
+            <div class="qr-label">Traveler</div>
+          </div>
+          <div class="jt-title-block">
+            <h1 id="pdfJobTitle">Job — | Sales Order —</h1>
+          </div>
+          <div class="jt-logo">
+            <img src="/assets/pdf/si13.png" alt="Strategic Innovations" />
+          </div>
+        </div>
+
+        <div class="jt-customer-row">
+          <div class="jt-customer-info">
+            <div><span class="lbl">CUSTOMER:</span> <span class="val" id="pdfCustomer">—</span></div>
+            <div><span class="lbl">PO #:</span> <span class="val" id="pdfPo">—</span></div>
+          </div>
+          <div class="jt-stat-boxes">
+            <div class="jt-stat-box">
+              <div class="jt-stat-cell">
+                <div class="jt-stat-lbl">Production Due</div>
+                <div class="jt-stat-val" id="pdfDue">—</div>
+              </div>
+            </div>
+            <div class="jt-stat-box">
+              <div class="jt-stat-cell">
+                <div class="jt-stat-lbl">Priority</div>
+                <div class="jt-stat-val" id="pdfPriority">—</div>
+              </div>
+            </div>
+            <div class="jt-stat-box">
+              <div class="jt-stat-cell">
+                <div class="jt-stat-lbl">Quantity</div>
+                <div class="jt-stat-val" id="pdfQty">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="jt-section-bar"><span class="jt-section-bar-text">Item to make</span></div>
+        <div class="jt-panel" id="pdfItemBlock">
+          <div class="jt-panel-body" id="pdfItemBody"></div>
+          <div class="jt-qty-col" id="pdfItemQtyRight"></div>
+        </div>
+
+        <div class="jt-section-bar"><span class="jt-section-bar-text">Material</span></div>
+        <div id="pdfMaterialBlock"></div>
+
+        <div class="jt-section-bar"><span class="jt-section-bar-text">Operations</span></div>
+        <div class="jt-ops-wrap">
+          <table class="jt-ops-table" id="pdfOpsTable">
+            <colgroup>
+              <col class="jt-col-op" />
+              <col class="jt-col-name" />
+              <col class="jt-col-setup" />
+              <col class="jt-col-labor" />
+            </colgroup>
+            <thead id="pdfOpsHead">
+              <tr>
+                <th class="jt-ops-cell-op" scope="col">#</th>
+                <th class="jt-ops-cell-name" scope="col">Operation</th>
+                <th class="jt-ops-cell-setup" scope="col">Setup</th>
+                <th class="jt-ops-cell-labor" scope="col">Labor</th>
+              </tr>
+            </thead>
+            <tbody id="pdfOpsBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="pdf-bottom-banner">
+        <img src="/assets/pdf/Vector53.png" alt="" />
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const jobId = params.get("id");
+      let travelerData = null;
+      let pdfBlob = null;
+      let pdfObjectUrl = null;
+
+      document.getElementById("backBtn").onclick = () => {
+        if (jobId) {
+          window.location.href = `/dashboard/index.html?view=edit-job&id=${jobId}`;
+        } else {
+          window.history.back();
+        }
+      };
+
+      function escapeHtml(s) {
+        return String(s ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function freezeQrAsImage(el) {
+        const canvas = el.querySelector("canvas");
+        const existing = el.querySelector("img");
+        if (existing && existing.src && existing.src.startsWith("data:")) return;
+        const src =
+          canvas?.toDataURL?.("image/png") ||
+          existing?.src ||
+          "";
+        if (!src) return;
+        const img = document.createElement("img");
+        img.src = src;
+        img.width = 88;
+        img.height = 88;
+        img.alt = "Job QR code";
+        el.innerHTML = "";
+        el.appendChild(img);
+      }
+
+      function renderQr(url) {
+        const el = document.getElementById("pdfQrCode");
+        if (!el || !window.QRCode || !url) return;
+        lastQrUrl = url;
+        el.innerHTML = "";
+        el.title = url;
+        new QRCode(el, {
+          text: url,
+          width: 88,
+          height: 88,
+          colorDark: "#000000",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.H,
+        });
+        requestAnimationFrame(() => freezeQrAsImage(el));
+      }
+
+      function ensureQrReady() {
+        if (!travelerData?.qrUrl) return Promise.resolve();
+        if (lastQrUrl !== travelerData.qrUrl) renderQr(travelerData.qrUrl);
+        const el = document.getElementById("pdfQrCode");
+        if (!el?.querySelector("img[src^='data:']")) {
+          renderQr(travelerData.qrUrl);
+        }
+        return new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        });
+      }
+
+      function tagClass(tag) {
+        const t = (tag || "").toLowerCase();
+        if (t === "buy") return "jt-badge jt-badge-buy";
+        if (t === "make") return "jt-badge jt-badge-make";
+        if (t === "tool") return "jt-badge jt-badge-tool";
+        if (t === "other") return "jt-badge jt-badge-other";
+        return "jt-badge jt-badge-default";
+      }
+
+      function formatPriority(p) {
+        const n = Number(p);
+        if (!Number.isNaN(n) && String(p).trim() !== "") {
+          if (n >= 3) return "HIGH";
+          if (n === 2) return "MODERATE";
+          if (n <= 1) return "LOW";
+        }
+        return String(p || "—").replace(/_/g, " ").toUpperCase();
+      }
+
+      function formatOpTime(hms) {
+        const s = String(hms || "").trim();
+        if (!s || s === "—") return "00:00:00";
+        return s;
+      }
+
+      function fillPdfTemplate(d) {
+        const soPart = d.salesOrderNumber
+          ? `Sales Order ${d.salesOrderNumber}`
+          : d.salesOrderId
+            ? `Sales Order ${d.salesOrderId}`
+            : "";
+        document.getElementById("pdfJobTitle").textContent =
+          `Job ${d.jobNumber}${soPart ? " | " + soPart : ""}`;
+        document.getElementById("pdfCustomer").textContent = d.customerName || "—";
+        document.getElementById("pdfPo").textContent = d.customerPo || "—";
+        document.getElementById("pdfDue").textContent = d.productionDueDate || "—";
+        document.getElementById("pdfPriority").textContent = formatPriority(d.priority);
+        document.getElementById("pdfQty").textContent =
+          `${Number(d.quantity).toFixed(2)} ${d.quantityUom || "Pieces"}`;
+
+        const title = d.itemTitle || "—";
+        const desc = (d.itemDescription || "").trim();
+        const note = (d.itemNote || "").trim();
+        let itemHtml = `<div class="jt-line-title">${escapeHtml(title)}</div>`;
+        if (desc && desc.toLowerCase() !== String(title).toLowerCase()) {
+          itemHtml += `<div class="jt-line-desc">${escapeHtml(desc)}</div>`;
+        }
+        if (note) {
+          itemHtml += `<div class="jt-line-note"><strong>NOTE:</strong> ${escapeHtml(note)}</div>`;
+        }
+        document.getElementById("pdfItemBody").innerHTML = itemHtml;
+        document.getElementById("pdfItemQtyRight").innerHTML = `
+          <div class="jt-qty-main">${Number(d.quantity).toFixed(2)}</div>
+          <div class="jt-qty-sub">${escapeHtml(d.quantityUom || "Pieces")}</div>`;
+
+        const matBlock = document.getElementById("pdfMaterialBlock");
+        const mats = Array.isArray(d.materials) && d.materials.length
+          ? d.materials
+          : d.material
+            ? [d.material]
+            : [];
+        if (!mats.length) {
+          matBlock.innerHTML =
+            '<div class="jt-panel" style="border-left:3px solid #bf0b1b;"><div class="jt-panel-body" style="font-size:11px;color:#6b7280;">No material for this job.</div></div>';
+        } else {
+          matBlock.innerHTML = mats.map((m) => {
+            const title = m.title || m.description || "—";
+            const desc = (m.description || "").trim();
+            let body = `<div class="jt-line-title">${escapeHtml(title)}</div>`;
+            if (desc && desc.toLowerCase() !== String(title).toLowerCase()) {
+              body += `<div class="jt-line-desc">${escapeHtml(desc)}</div>`;
+            }
+            body += `<div class="jt-mat-inv"><span class="inv-lbl">INVENTORY:</span> ${escapeHtml(m.inventoryStatus || "—")}</div>`;
+            return `
+            <div class="jt-material-entry">
+              <div class="jt-mat-badge-cell">
+                <span class="${tagClass(m.tag)}">${escapeHtml(m.tag || "—")}</span>
+              </div>
+              <div class="jt-mat-body">${body}</div>
+              <div class="jt-qty-col">
+                <div class="jt-qty-inline">${escapeHtml(m.totalQty)} <span>${escapeHtml(m.perUnitQty)}</span></div>
+              </div>
+            </div>`;
+          }).join("");
+        }
+
+        const opsBody = document.getElementById("pdfOpsBody");
+        const opsHead = document.getElementById("pdfOpsHead");
+        opsBody.innerHTML = "";
+        if (!d.operations || !d.operations.length) {
+          if (opsHead) opsHead.style.display = "none";
+          const emptyRow = document.createElement("tr");
+          emptyRow.innerHTML =
+            '<td colspan="4" style="padding:10px 6px;color:#6b7280;">No operations defined.</td>';
+          opsBody.appendChild(emptyRow);
+        } else {
+          if (opsHead) opsHead.style.display = "";
+          d.operations.forEach((op, idx) => {
+            const opNum = idx + 1;
+            const row = document.createElement("tr");
+            row.innerHTML = `
+              <td class="jt-ops-cell-op"><span class="jt-op-num">#${opNum}</span></td>
+              <td class="jt-ops-cell-name">
+                <div class="jt-op-name">${escapeHtml(op.name)}</div>
+                <div class="jt-op-sub">${escapeHtml(op.detail)}</div>
+                ${op.notes ? `<div class="jt-op-note-italic">${escapeHtml(op.notes)}</div>` : ""}
+              </td>
+              <td class="jt-ops-cell-setup"><span class="jt-op-time-val">${escapeHtml(formatOpTime(op.setupTimeHms))}</span></td>
+              <td class="jt-ops-cell-labor"><span class="jt-op-time-val">${escapeHtml(formatOpTime(op.laborTimeHms))}</span></td>`;
+            opsBody.appendChild(row);
+          });
+        }
+
+        if (d.qrUrl) renderQr(d.qrUrl);
+      }
+
+      async function renderScreenPreview(d) {
+        fillPdfTemplate(d);
+        await ensureQrReady();
+        const host = document.getElementById("screenPreview");
+        host.innerHTML = "";
+        const clone = document.getElementById("pdfTemplate").cloneNode(true);
+        clone.id = "screenClone";
+        clone.classList.remove("pdf-template");
+        clone.style.position = "static";
+        clone.style.top = "auto";
+        clone.style.left = "auto";
+        clone.style.width = "100%";
+        clone.style.maxWidth = "794px";
+        const page = clone.querySelector(".pdf-page");
+        if (page) {
+          page.style.minHeight = "auto";
+          page.style.width = "100%";
+          page.style.maxWidth = "794px";
+        }
+        host.appendChild(clone);
+        document.getElementById("previewSubtitle").textContent =
+          `Job ${d.jobNumber}` + (d.salesOrderNumber ? ` · SO ${d.salesOrderNumber}` : "");
+      }
+
+      async function fetchTravelerPdfBlob() {
+        const res = await fetch(`/api/jobs/${jobId}/traveler/pdf`, { credentials: "include", cache: "no-store" });
+        if (!res.ok) {
+          const json = await res.json().catch(() => ({}));
+          throw new Error(json.message || "Failed to generate PDF");
+        }
+        return res.blob();
+      }
+
+      function showPdfPreview(blob) {
+        const host = document.getElementById("screenPreview");
+        if (pdfObjectUrl) URL.revokeObjectURL(pdfObjectUrl);
+        pdfObjectUrl = URL.createObjectURL(blob);
+        host.innerHTML =
+          `<iframe title="Job Traveler PDF" src="${pdfObjectUrl}#toolbar=0&navpanes=0&zoom=page-width" ` +
+          `style="width:100%;min-height:80vh;border:0;background:#fff;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,0.08);"></iframe>`;
+      }
+
+      async function generatePdf() {
+        const btn = document.getElementById("downloadPdfBtn");
+        btn.disabled = true;
+        btn.textContent = "Generating…";
+        try {
+          if (!pdfBlob) pdfBlob = await fetchTravelerPdfBlob();
+          const name = travelerData
+            ? `Job-Traveler-${travelerData.jobNumber}.pdf`
+            : "Job-Traveler.pdf";
+          const url = URL.createObjectURL(pdfBlob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = name;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+        } catch (err) {
+          console.error(err);
+          alert(err.message || "Failed to generate PDF. Please try again.");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Download PDF";
+        }
+      }
+
+      document.getElementById("downloadPdfBtn").onclick = generatePdf;
+
+      async function load() {
+        if (!jobId) {
+          document.getElementById("loadingMsg").textContent = "Missing job id in URL (?id=).";
+          return;
+        }
+        try {
+          const res = await fetch(`/api/jobs/${jobId}/traveler`, { credentials: "include" });
+          const json = await res.json();
+          if (!res.ok || !json.ok) throw new Error(json.message || "Failed to load traveler");
+          travelerData = json.traveler;
+          document.getElementById("previewSubtitle").textContent =
+            `Job ${travelerData.jobNumber}` + (travelerData.salesOrderNumber ? ` · SO ${travelerData.salesOrderNumber}` : "");
+          pdfBlob = await fetchTravelerPdfBlob();
+          showPdfPreview(pdfBlob);
+        } catch (err) {
+          document.getElementById("loadingMsg").textContent = err.message || "Error loading traveler.";
+        }
+      }
+
+      load();
+    })();
+  </script>
+</body>
+
+</html>

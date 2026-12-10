@@ -1,0 +1,1027 @@
+<section class="preview-shell">
+  <div class="preview-header">
+    <div class="preview-heading">
+      <h1 class="preview-title" id="inspectionNumberDisplay">Loading...</h1>
+      <div class="preview-meta" id="inspectionMeta">Quality Inspection Details</div>
+    </div>
+    <div class="preview-actions">
+      <button class="secondary" id="editBtn">Edit</button>
+      <button class="secondary" id="printBtn">Download PDF</button>
+      <button class="primary" id="approveBtn" style="display: none;">Approve</button>
+      <button class="secondary" id="rejectBtn" style="display: none;">Reject</button>
+      <button class="secondary" id="deleteBtn" style="display: none;">Delete</button>
+    </div>
+  </div>
+
+  <div class="preview-main">
+    <div class="preview-columns">
+      <!-- LEFT COLUMN -->
+      <div class="column-left">
+        <!-- Source Document -->
+        <div class="section-card" id="sourceSection" style="display: none;">
+          <h2>Source Document</h2>
+          <div id="sourceDocumentInfo"></div>
+        </div>
+
+        <!-- Item Information -->
+        <div class="section-card">
+          <h2>Item Information</h2>
+          <div class="detail-list">
+            <div class="detail-item">
+              <span>Item Number</span>
+              <span id="itemNumber"></span>
+            </div>
+            <div class="detail-item">
+              <span>Item Description</span>
+              <span id="itemDescription">—</span>
+            </div>
+            <div class="detail-item">
+              <span>Batch Number</span>
+              <span id="batchNumber">—</span>
+            </div>
+            <div class="detail-item">
+              <span>Lot Number</span>
+              <span id="lotNumber">—</span>
+            </div>
+            <div class="detail-item">
+              <span>Quantity Inspected</span>
+              <span id="quantityInspected">0</span>
+            </div>
+            <div class="detail-item">
+              <span>Quantity Passed</span>
+              <span id="quantityPassed">0</span>
+            </div>
+            <div class="detail-item">
+              <span>Quantity Failed</span>
+              <span id="quantityFailed">0</span>
+            </div>
+            <div class="detail-item">
+              <span>Sample Size</span>
+              <span id="sampleSize">0</span>
+            </div>
+            <div class="detail-item">
+              <span>Sample Method</span>
+              <span id="sampleMethod">—</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Inspection Checklist -->
+        <div class="section-card">
+          <h2>Inspection Checklist</h2>
+          <div id="checklistContainer">
+            <div class="empty-state">No checklist items available.</div>
+          </div>
+        </div>
+
+        <!-- Test Results -->
+        <div class="section-card">
+          <h2>Test Results</h2>
+          <table class="summary-table" id="testsTable">
+            <thead>
+              <tr>
+                <th>Test Name</th>
+                <th>Type</th>
+                <th>Specification</th>
+                <th>Measured Value</th>
+                <th>Unit</th>
+                <th>Tolerance</th>
+                <th>Result</th>
+              </tr>
+            </thead>
+            <tbody id="testsTableBody">
+              <tr>
+                <td colspan="7" class="empty-state">No test results available.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Non-Conformances -->
+        <div class="section-card" id="ncrSection" style="display: none;">
+          <h2>Non-Conformance Records</h2>
+          <div id="ncrContainer">
+            <div class="empty-state">No non-conformances recorded.</div>
+          </div>
+        </div>
+
+        <!-- Notes & Recommendations -->
+        <div class="section-card">
+          <h2>Notes & Recommendations</h2>
+          <div class="detail-list">
+            <div class="detail-item" style="flex-direction: column; align-items: flex-start; gap: 8px;">
+              <span>Notes</span>
+              <div class="note-box" id="notes">—</div>
+            </div>
+            <div class="detail-item"
+              style="flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 16px;">
+              <span>Recommendations</span>
+              <div class="note-box" id="recommendations">—</div>
+            </div>
+            <div class="detail-item"
+              style="flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 16px;">
+              <span>Corrective Actions</span>
+              <div class="note-box" id="correctiveActions">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN -->
+      <div class="column-right">
+        <!-- Inspection Details -->
+        <div class="section-card">
+          <h2>Inspection Details</h2>
+          <div class="detail-list">
+            <div class="detail-item">
+              <span>Inspection Type</span>
+              <span id="inspectionType">—</span>
+            </div>
+            <div class="detail-item">
+              <span>Status</span>
+              <span id="statusBadge"></span>
+            </div>
+            <div class="detail-item">
+              <span>Priority</span>
+              <span id="priority">—</span>
+            </div>
+            <div class="detail-item">
+              <span>Inspector</span>
+              <span id="inspectorName">—</span>
+            </div>
+            <div class="detail-item">
+              <span>Inspection Date</span>
+              <span id="inspectionDate">—</span>
+            </div>
+            <div class="detail-item">
+              <span>Scheduled Date</span>
+              <span id="scheduledDate">—</span>
+            </div>
+            <div class="detail-item">
+              <span>Completion Date</span>
+              <span id="completionDate">—</span>
+            </div>
+            <div class="detail-item">
+              <span>Overall Result</span>
+              <span id="overallResult">—</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quality Metrics -->
+        <div class="section-card">
+          <h2>Quality Metrics</h2>
+          <div class="detail-list">
+            <div class="detail-item">
+              <span>Total Defects</span>
+              <span id="defectCount">0</span>
+            </div>
+            <div class="detail-item">
+              <span>Critical Defects</span>
+              <span id="criticalDefects">0</span>
+            </div>
+            <div class="detail-item">
+              <span>Major Defects</span>
+              <span id="majorDefects">0</span>
+            </div>
+            <div class="detail-item">
+              <span>Minor Defects</span>
+              <span id="minorDefects">0</span>
+            </div>
+            <div class="detail-item">
+              <span>Pass Rate</span>
+              <span id="passRate">0%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Timeline -->
+        <div class="section-card">
+          <h2>Timeline</h2>
+          <div class="timeline-grid">
+            <div class="timeline-card">
+              <span>Created</span>
+              <strong id="createdAt">—</strong>
+            </div>
+            <div class="timeline-card">
+              <span>Last Updated</span>
+              <strong id="updatedAt">—</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  :root {
+    color-scheme: light;
+    font-family: "Nunito", sans-serif;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background: linear-gradient(180deg, #fff4f4 0%, #ffeef0 100%);
+    color: #221c35;
+    font-family: "Nunito", sans-serif;
+    min-height: 100vh;
+  }
+
+  .preview-shell {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+  }
+
+  .page-inner {
+    margin: 0;
+    padding: 0;
+  }
+
+  .preview-shell {
+    max-width: 1260px;
+    margin: 0 auto;
+    background: #ffffff;
+    border-radius: 32px;
+    box-shadow: 0 40px 90px rgba(28, 23, 52, 0.16);
+    overflow: hidden;
+    padding: 0;
+  }
+
+  .preview-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 32px 40px;
+    border-bottom: 1px solid #f1e7fb;
+    background: linear-gradient(135deg, rgba(191, 11, 27, 0.1) 0%, rgba(255, 204, 213, 0.15) 50%, rgba(239, 233, 255, 0.1) 100%);
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 0;
+    box-shadow: 0 2px 8px rgba(191, 11, 27, 0.08);
+  }
+
+  .preview-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .preview-title {
+    margin: 0;
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    background: linear-gradient(135deg, #bf0b1b 0%, #d71123 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .preview-meta {
+    font-size: 14px;
+    font-weight: 600;
+    color: #726c88;
+  }
+
+  .preview-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .preview-actions button {
+    border: none;
+    border-radius: 14px;
+    padding: 12px 22px;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  .preview-actions button.primary {
+    background: linear-gradient(135deg, #bf0b1b 0%, #d71123 100%);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(191, 11, 27, 0.3);
+    border: none;
+  }
+
+  .preview-actions button.primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(191, 11, 27, 0.4);
+    background: linear-gradient(135deg, #a00917 0%, #bf0b1b 100%);
+  }
+
+  .preview-actions button.secondary {
+    background: #ffffff;
+    color: #201c35;
+    border: 2px solid rgba(191, 11, 27, 0.2);
+    transition: all 0.3s ease;
+  }
+
+  .preview-actions button.secondary:hover {
+    transform: translateY(-2px);
+    border-color: rgba(191, 11, 27, 0.4);
+    box-shadow: 0 4px 12px rgba(191, 11, 27, 0.15);
+    background: #fff5f7;
+  }
+
+  .preview-main {
+    padding: 40px 48px 48px;
+    background: transparent;
+  }
+
+  .preview-columns {
+    display: flex;
+    gap: 32px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .column-left {
+    flex: 1.7;
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+    min-width: 0;
+  }
+
+  .column-right {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+    min-width: 300px;
+  }
+
+  .section-card {
+    background: linear-gradient(180deg, #ffffff 0%, #fff8f8 100%);
+    border: 1px solid rgba(191, 11, 27, 0.12);
+    border-radius: 20px;
+    box-shadow: 0 8px 24px rgba(191, 11, 27, 0.08), 0 2px 8px rgba(29, 19, 57, 0.06);
+    padding: 28px 32px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .section-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 32px rgba(191, 11, 27, 0.12), 0 4px 12px rgba(29, 19, 57, 0.08);
+  }
+
+  .section-card h2 {
+    margin: 0 0 18px 0;
+    font-size: 20px;
+    font-weight: 800;
+    color: #1f1a33;
+    letter-spacing: 0.01em;
+    text-align: center;
+  }
+
+  .detail-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .detail-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 18px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #5b5675;
+  }
+
+  .detail-item span:first-child {
+    color: #221c35;
+    font-weight: 800;
+  }
+
+  .summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid #efe6ff;
+    background: #fff;
+    margin-top: 10px;
+  }
+
+  .summary-table thead {
+    background: #fdf2f5;
+    text-transform: uppercase;
+    font-size: 11px;
+    color: #6a6487;
+    letter-spacing: 0.08em;
+  }
+
+  .summary-table th,
+  .summary-table td {
+    padding: 14px 18px;
+    text-align: left;
+    font-size: 13px;
+  }
+
+  .summary-table tbody tr+tr {
+    border-top: 1px solid #f3ecff;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 20px;
+    background: rgba(76, 212, 169, 0.15);
+    color: #1a8c64;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 8px 16px;
+    border: 2px solid rgba(76, 212, 169, 0.3);
+    box-shadow: 0 2px 6px rgba(76, 212, 169, 0.2);
+  }
+
+  .status-pill.passed {
+    background: rgba(76, 212, 169, 0.15);
+    color: #1a8c64;
+    border-color: rgba(76, 212, 169, 0.3);
+    box-shadow: 0 2px 6px rgba(76, 212, 169, 0.2);
+  }
+
+  .status-pill.failed {
+    background: rgba(220, 38, 38, 0.15);
+    color: #b91c1c;
+    border-color: rgba(220, 38, 38, 0.3);
+    box-shadow: 0 2px 6px rgba(220, 38, 38, 0.2);
+  }
+
+  .status-pill.pending {
+    background: rgba(255, 207, 92, 0.15);
+    color: #d97706;
+    border-color: rgba(255, 207, 92, 0.3);
+    box-shadow: 0 2px 6px rgba(255, 207, 92, 0.2);
+  }
+
+  .status-pill.in-progress {
+    background: rgba(92, 141, 255, 0.15);
+    color: #1e40af;
+    border-color: rgba(92, 141, 255, 0.3);
+    box-shadow: 0 2px 6px rgba(92, 141, 255, 0.2);
+  }
+
+  .status-pill.draft {
+    background: rgba(156, 163, 175, 0.15);
+    color: #4b5563;
+    border-color: rgba(156, 163, 175, 0.3);
+    box-shadow: 0 2px 6px rgba(156, 163, 175, 0.2);
+  }
+
+  .note-box {
+    background: #fff;
+    border: 1px dashed #e9daf5;
+    border-radius: 18px;
+    padding: 18px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #514872;
+    white-space: pre-wrap;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 18px;
+    border-radius: 18px;
+    border: 1px dashed #dfd2f7;
+    color: #766f92;
+    font-weight: 700;
+    background: #fbf8ff;
+  }
+
+  .checklist-item {
+    border: 1px solid #efe6ff;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 12px;
+    background: #fff;
+  }
+
+  .checklist-item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .checklist-item-title {
+    font-weight: 700;
+    font-size: 15px;
+    color: #1f1a33;
+  }
+
+  .checklist-item-body {
+    font-size: 14px;
+    color: #5b5675;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .ncr-item {
+    border: 1px solid #fee2e2;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 12px;
+    background: #fef2f2;
+  }
+
+  .ncr-item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .ncr-item-title {
+    font-weight: 700;
+    font-size: 15px;
+    color: #991b1b;
+  }
+
+  .ncr-type-badge {
+    display: inline-flex;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .ncr-type-badge.critical {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+
+  .ncr-type-badge.major {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  .ncr-type-badge.minor {
+    background: #dbeafe;
+    color: #1e40af;
+  }
+
+  .timeline-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 18px;
+    margin-top: 12px;
+  }
+
+  .timeline-card {
+    background: #fff;
+    border: 1px solid #f0e6ff;
+    border-radius: 18px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .timeline-card span {
+    font-size: 12px;
+    color: #6f6a8c;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .timeline-card strong {
+    font-size: 15px;
+    font-weight: 800;
+    color: #1f1a33;
+  }
+
+  @media (max-width: 768px) {
+    .preview-header {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .preview-actions {
+      width: 100%;
+    }
+
+    .preview-actions button {
+      flex: 1;
+    }
+
+    .preview-columns {
+      flex-direction: column;
+    }
+  }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous"
+  referrerpolicy="no-referrer"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous"
+  referrerpolicy="no-referrer"></script>
+<script>
+  (function () {
+    const urlParams = new URLSearchParams(window.location.search);
+    const inspectionId = urlParams.get("id");
+
+    if (!inspectionId) {
+      Swal.fire("Error", "No inspection ID provided.", "error").then(() => {
+        if (typeof loadView === "function") {
+          loadView("views/quality-control/all-inspections.html");
+        } else {
+          window.location.href = "/dashboard/index.html?view=all-inspections";
+        }
+      });
+      return;
+    }
+
+    function formatDate(value) {
+      return window.formatDate(value);
+    }
+
+    function formatDateShort(value) {
+      return window.formatDate(value);
+    }
+
+    function getStatusColor(status) {
+      const colors = {
+        Draft: "draft",
+        Pending: "pending",
+        "In Progress": "in-progress",
+        Passed: "passed",
+        Failed: "failed",
+        Rejected: "failed",
+      };
+      return colors[status] || "draft";
+    }
+
+    function getStatusLabel(status) {
+      if (!status) return "Draft";
+      return status.charAt(0).toUpperCase() + status.slice(1).replace(/([A-Z])/g, " $1");
+    }
+
+    async function loadInspection() {
+      try {
+        const res = await fetch(`/api/quality/inspection/${inspectionId}`, {
+          credentials: "include",
+        });
+        const data = await res.json();
+
+        if (!data.success || !data.data) {
+          Swal.fire("Error", "Inspection not found.", "error").then(() => {
+            if (typeof loadView === "function") {
+              loadView("views/quality-control/all-inspections.html");
+            } else {
+              window.location.href = "/dashboard/index.html?view=all-inspections";
+            }
+          });
+          return;
+        }
+
+        const insp = data.data;
+
+        // Header
+        document.getElementById("inspectionNumberDisplay").textContent =
+          insp.inspectionNumber || `QC-${insp.id}`;
+        document.getElementById("inspectionMeta").textContent = `${insp.inspectionType || ""} Inspection`;
+
+        // Inspection Details
+        document.getElementById("inspectionType").textContent = insp.inspectionType || "—";
+        const statusColor = getStatusColor(insp.status);
+        document.getElementById("statusBadge").innerHTML = `<span class="status-pill ${statusColor}">${getStatusLabel(insp.status)}</span>`;
+        document.getElementById("priority").textContent = insp.priority || "—";
+        document.getElementById("inspectorName").textContent =
+          insp.inspectorName || insp.inspected_by_user_name || "—";
+        document.getElementById("inspectionDate").textContent = formatDate(insp.inspectionDate);
+        document.getElementById("scheduledDate").textContent = formatDate(insp.scheduledDate) || "—";
+        document.getElementById("completionDate").textContent = formatDate(insp.completionDate) || "—";
+        document.getElementById("overallResult").textContent = insp.overallResult || "—";
+
+        // Item Information
+        document.getElementById("itemNumber").textContent = insp.itemNumber || "—";
+        document.getElementById("itemDescription").textContent = insp.itemDescription || "—";
+        document.getElementById("batchNumber").textContent = insp.batchNumber || "—";
+        document.getElementById("lotNumber").textContent = insp.lotNumber || "—";
+        document.getElementById("quantityInspected").textContent = insp.quantityInspected || 0;
+        document.getElementById("quantityPassed").textContent = insp.quantityPassed || 0;
+        document.getElementById("quantityFailed").textContent = insp.quantityFailed || 0;
+        document.getElementById("sampleSize").textContent = insp.sampleSize || 0;
+        document.getElementById("sampleMethod").textContent = insp.sampleMethod || "—";
+
+        // Quality Metrics
+        document.getElementById("defectCount").textContent = insp.defectCount || 0;
+        document.getElementById("criticalDefects").textContent = insp.criticalDefects || 0;
+        document.getElementById("majorDefects").textContent = insp.majorDefects || 0;
+        document.getElementById("minorDefects").textContent = insp.minorDefects || 0;
+
+        const qtyInspected = Number(insp.quantityInspected || 0);
+        const qtyPassed = Number(insp.quantityPassed || 0);
+        const passRate = qtyInspected > 0 ? ((qtyPassed / qtyInspected) * 100).toFixed(1) : 0;
+        document.getElementById("passRate").textContent = `${passRate}%`;
+
+        // Timeline
+        document.getElementById("createdAt").textContent = formatDateShort(insp.createdAt);
+        document.getElementById("updatedAt").textContent = formatDateShort(insp.updatedAt);
+
+        // Notes
+        document.getElementById("notes").textContent = insp.notes || "—";
+        document.getElementById("recommendations").textContent = insp.recommendations || "—";
+        document.getElementById("correctiveActions").textContent = insp.correctiveActions || "—";
+
+        // Source Document
+        if (insp.relatedDocument) {
+          document.getElementById("sourceSection").style.display = "block";
+          const docType = insp.relatedDocument.type;
+          const docNumber = insp.relatedDocument.number;
+          const docId = insp.relatedDocument.id;
+
+          let link = "";
+          if (docType === "Purchase Order") {
+            link = `<a href="/dashboard/index.html?view=purchase-orders/create-purchase-order&id=${docId}" target="_blank" style="color: #bf0b1b; text-decoration: none; font-weight: 700;">${docType}: ${docNumber}</a>`;
+          } else if (docType === "Job") {
+            link = `<a href="/dashboard/index.html?view=jobs-unified" target="_blank" style="color: #bf0b1b; text-decoration: none; font-weight: 700;">${docType}: ${docNumber}</a>`;
+          } else if (docType === "Sales Order") {
+            link = `<a href="/dashboard/index.html?view=sales-order-preview&id=${docId}" target="_blank" style="color: #bf0b1b; text-decoration: none; font-weight: 700;">${docType}: ${docNumber}</a>`;
+          } else {
+            link = `${docType}: ${docNumber}`;
+          }
+
+          document.getElementById("sourceDocumentInfo").innerHTML = `
+            <div class="detail-item">
+              <span>Source Type</span>
+              <span>${docType}</span>
+            </div>
+            <div class="detail-item">
+              <span>Document</span>
+              <span>${link}</span>
+            </div>
+          `;
+        }
+
+        // Checklist Items
+        const checklistContainer = document.getElementById("checklistContainer");
+        if (insp.checklistItems && insp.checklistItems.length > 0) {
+          checklistContainer.innerHTML = insp.checklistItems
+            .map((item) => {
+              const passedClass = item.passed ? "passed" : "failed";
+              return `
+            <div class="checklist-item">
+              <div class="checklist-item-header">
+                <div class="checklist-item-title">${item.checklistItemName || "Unnamed Item"}</div>
+                <span class="status-pill ${passedClass}">${item.passed ? "Passed" : "Failed"}</span>
+              </div>
+              <div class="checklist-item-body">
+                <div><strong>Type:</strong> ${item.checklistItemType || "—"}</div>
+                ${item.requirement ? `<div><strong>Requirement:</strong> ${item.requirement}</div>` : ""}
+                ${item.result ? `<div><strong>Result:</strong> ${item.result}</div>` : ""}
+                ${item.notes ? `<div><strong>Notes:</strong> ${item.notes}</div>` : ""}
+              </div>
+            </div>
+          `;
+            })
+            .join("");
+        } else {
+          checklistContainer.innerHTML = '<div class="empty-state">No checklist items available.</div>';
+        }
+
+        // Test Results
+        const testsTableBody = document.getElementById("testsTableBody");
+        if (insp.tests && insp.tests.length > 0) {
+          testsTableBody.innerHTML = insp.tests
+            .map((test) => {
+              const resultClass =
+                test.result === "Pass" || test.result === "Within Tolerance"
+                  ? "passed"
+                  : test.result === "Fail" || test.result === "Out of Tolerance"
+                    ? "failed"
+                    : "";
+              return `
+            <tr>
+              <td>${test.testName || "—"}</td>
+              <td>${test.testType || "—"}</td>
+              <td>${test.specification || "—"}</td>
+              <td>${test.measuredValue || "—"}</td>
+              <td>${test.unit || "—"}</td>
+              <td>${test.tolerance || "—"}</td>
+              <td><span class="status-pill ${resultClass}">${test.result || "—"}</span></td>
+            </tr>
+          `;
+            })
+            .join("");
+        } else {
+          testsTableBody.innerHTML = '<tr><td colspan="7" class="empty-state">No test results available.</td></tr>';
+        }
+
+        // Non-Conformances
+        const ncrContainer = document.getElementById("ncrContainer");
+        const ncrSection = document.getElementById("ncrSection");
+        if (insp.nonConformances && insp.nonConformances.length > 0) {
+          ncrSection.style.display = "block";
+          ncrContainer.innerHTML = insp.nonConformances
+            .map((ncr) => {
+              return `
+            <div class="ncr-item">
+              <div class="ncr-item-header">
+                <div class="ncr-item-title">${ncr.defectDescription || "NCR"}</div>
+                <span class="ncr-type-badge ${ncr.defectType?.toLowerCase() || "minor"}">${ncr.defectType || "Minor"}</span>
+              </div>
+              <div class="checklist-item-body">
+                ${ncr.defectLocation ? `<div><strong>Location:</strong> ${ncr.defectLocation}</div>` : ""}
+                <div><strong>Quantity Affected:</strong> ${ncr.quantityAffected || 0}</div>
+                <div><strong>Status:</strong> ${ncr.status || "Open"}</div>
+                ${ncr.assignedTo ? `<div><strong>Assigned To:</strong> ${ncr.assignedTo}</div>` : ""}
+                ${ncr.rootCause ? `<div><strong>Root Cause:</strong> ${ncr.rootCause}</div>` : ""}
+                ${ncr.correctiveAction ? `<div><strong>Corrective Action:</strong> ${ncr.correctiveAction}</div>` : ""}
+              </div>
+            </div>
+          `;
+            })
+            .join("");
+        } else {
+          ncrSection.style.display = "none";
+        }
+
+        // Show/hide action buttons based on status
+        const status = insp.status;
+        const approveBtn = document.getElementById("approveBtn");
+        const rejectBtn = document.getElementById("rejectBtn");
+
+        if (status === "In Progress" || status === "Pending") {
+          approveBtn.style.display = "block";
+          rejectBtn.style.display = "block";
+        } else {
+          approveBtn.style.display = "none";
+          rejectBtn.style.display = "none";
+        }
+      } catch (err) {
+        console.error("Error loading inspection:", err);
+        Swal.fire("Error", "Failed to load inspection details.", "error");
+      }
+    }
+
+    // Action handlers
+    document.getElementById("editBtn").onclick = function () {
+      if (typeof loadView === "function") {
+        loadView(`views/quality-control/create-inspection.html?id=${inspectionId}`);
+      } else {
+        window.location.href = `/dashboard/index.html?view=create-inspection&id=${inspectionId}`;
+      }
+    };
+
+    document.getElementById("deleteBtn").onclick = async function () {
+      const result = await Swal.fire({
+        title: "Are you sure?",
+        text: "You won't be able to revert this!",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#bf0b1b",
+        cancelButtonColor: "#565973",
+        confirmButtonText: "Yes, delete it!",
+      });
+
+      if (result.isConfirmed) {
+        try {
+          const res = await fetch(`/api/quality/inspection/${inspectionId}`, {
+            method: "DELETE",
+            credentials: "include",
+          });
+          const data = await res.json();
+
+          if (res.ok && data.success) {
+            Swal.fire("Deleted!", "Inspection has been deleted.", "success").then(() => {
+              if (typeof loadView === "function") {
+                loadView("views/quality-control/all-inspections.html");
+              } else {
+                window.location.href = "/dashboard/index.html?view=all-inspections";
+              }
+            });
+          } else {
+            Swal.fire("Error!", data.message || "Failed to delete.", "error");
+          }
+        } catch (err) {
+          console.error(err);
+          Swal.fire("Error!", "Server connection failed.", "error");
+        }
+      }
+    };
+
+    document.getElementById("approveBtn").onclick = async function () {
+      try {
+        const res = await fetch(`/api/quality/inspection/${inspectionId}/approve`, {
+          method: "POST",
+          credentials: "include",
+        });
+        const data = await res.json();
+
+        if (res.ok && data.success) {
+          Swal.fire("Approved!", "Inspection has been approved.", "success").then(() => {
+            loadInspection();
+          });
+        } else {
+          Swal.fire("Error!", data.message || "Failed to approve.", "error");
+        }
+      } catch (err) {
+        console.error(err);
+        Swal.fire("Error!", "Server connection failed.", "error");
+      }
+    };
+
+    document.getElementById("rejectBtn").onclick = async function () {
+      const result = await Swal.fire({
+        title: "Reject Inspection?",
+        text: "This will mark the inspection as failed.",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#bf0b1b",
+        cancelButtonColor: "#565973",
+        confirmButtonText: "Yes, reject it!",
+      });
+
+      if (result.isConfirmed) {
+        try {
+          const res = await fetch(`/api/quality/inspection/${inspectionId}/reject`, {
+            method: "POST",
+            credentials: "include",
+          });
+          const data = await res.json();
+
+          if (res.ok && data.success) {
+            Swal.fire("Rejected!", "Inspection has been rejected.", "success").then(() => {
+              loadInspection();
+            });
+          } else {
+            Swal.fire("Error!", data.message || "Failed to reject.", "error");
+          }
+        } catch (err) {
+          console.error(err);
+          Swal.fire("Error!", "Server connection failed.", "error");
+        }
+      }
+    };
+
+    document.getElementById("printBtn").onclick = async function () {
+      // Download PDF instead of printing
+      try {
+        // Create a temporary print view and convert to PDF
+        await ensurePdfLibraries();
+
+        // Use html2canvas and jsPDF to generate PDF
+        const element = document.querySelector('.preview-shell');
+        const canvas = await html2canvas(element, {
+          scale: 2,
+          useCORS: true,
+          logging: false,
+        });
+
+        const pdf = new window.jspdf.jsPDF('portrait', 'pt', 'a4');
+        const imgData = canvas.toDataURL('image/png', 1.0);
+        const imgWidth = pdf.internal.pageSize.getWidth();
+        const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+        pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
+        const inspectionNumber = document.getElementById('inspectionNumberDisplay').textContent || 'Inspection';
+        pdf.save(`QualityInspection-${inspectionNumber}.pdf`);
+
+        Swal.fire('Success', 'PDF downloaded successfully!', 'success');
+      } catch (err) {
+        console.error('PDF generation error:', err);
+        Swal.fire('Error', 'Failed to generate PDF. Please try again.', 'error');
+      }
+    };
+
+    // Load PDF libraries if needed
+    async function ensurePdfLibraries() {
+      if (typeof html2canvas === 'undefined') {
+        await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+      }
+      if (typeof window.jspdf === 'undefined') {
+        await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+      }
+    }
+
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = src;
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+      });
+    }
+
+    loadInspection();
+  })();
+</script>

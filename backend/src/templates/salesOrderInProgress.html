@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Your Order is In Progress</title>
+    <style>
+        body { font-family: 'Nunito', Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 0; }
+        .container { max-width: 600px; margin: 40px auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05); }
+        .header { background-color: #2563eb; color: #ffffff; padding: 24px; text-align: center; }
+        .header h1 { margin: 0; font-size: 24px; font-weight: 600; }
+        .content { padding: 32px; color: #334155; line-height: 1.6; }
+        .content p { margin: 0 0 16px 0; }
+        .button-container { text-align: center; margin-top: 32px; margin-bottom: 16px; }
+        .button { display: inline-block; background-color: #2563eb; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-weight: 600; }
+        .footer { background-color: #f1f5f9; padding: 16px; text-align: center; color: #64748b; font-size: 14px; }
+        .order-details { background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 16px; margin-bottom: 24px; }
+        .order-details strong { color: #0f172a; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Great news, your order is in progress!</h1>
+        </div>
+        <div class="content">
+            <p>Hi {{CUSTOMER_NAME}},</p>
+            <p>We wanted to let you know that our team has started production on your order.</p>
+            
+            <div class="order-details">
+                <p><strong>Order Number:</strong> {{SALES_ORDER_NUMBER}}</p>
+                <p><strong>Status:</strong> <span style="color: #2563eb; font-weight: bold;">In Progress</span></p>
+            </div>
+            
+            <p>We are working hard to fulfill your request and ensure everything meets our quality standards. We will notify you again once your order has been completed and is ready for delivery.</p>
+            
+            <p>Thank you for choosing Strategic Innovations!</p>
+        </div>
+        <div class="footer">
+            <p>&copy; 2026 Strategic Innovations. All rights reserved.</p>
+        </div>
+    </div>
+</body>
+</html>

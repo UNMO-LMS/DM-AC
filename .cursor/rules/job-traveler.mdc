@@ -1,0 +1,43 @@
+---
+description: Job Traveler PDF, inventory label sticker, and machine display rules
+globs:
+  - backend/src/services/jobTravelerService.ts
+  - backend/src/shared/travelerOperationMachineDisplay.ts
+  - backend/src/utils/jobTravelerPdfGenerator.ts
+  - backend/src/shared/operationDisplayResource.ts
+  - frontend/src/pages/jobs/JobDetail.tsx
+  - frontend/src/components/items/detail/PrintLabelModal.tsx
+---
+
+# Job Traveler & inventory label rules
+
+## Job Traveler PDF — machine display
+
+Use **`resolveTravelerOperationMachineDisplay`** (`backend/src/shared/travelerOperationMachineDisplay.ts`) for all Job Traveler PDF operation machine text. Do not emit category names, `(auto-assign)`, or `Work category` copy.
+
+Resolution order:
+
+1. **Running or completed** (shop-floor started): machine on the primary schedule assignment (actual machine that ran, including re-assignments picked by `pickPrimaryScheduleAssignment`).
+2. **Pending** with a planned/scheduled machine on the assignment: that machine name.
+3. **Pending** without assignment machine: **first active** machine in the work category (`is_active`, `status = active`), ordered by **`id` ASC** (no separate sort-order column on machines today).
+4. **Fixed routing** (`machineType` / required machine, not category-only): use that fixed type when no assignment machine applies.
+5. Otherwise: **`Unassigned`**.
+
+Format PDF lines with **`formatTravelerOperationPdfLines`**: **bold operation title = machine name (uppercase)**; never put routing step codes (e.g. `PROOF_*`) or category names in the PDF. Optional detail line only for human-readable operation names that are not internal proof labels.
+
+## Job Traveler UX
+
+- Download **directly** from Job Detail with `toast.loading("Generating PDF...")` — **no** preview modal or PDF fetch on mount.
+- PDF generation uses a **shared headless browser singleton** (`backend/src/pdf/pdfBrowserPool.ts`): new page per request, close page in `finally`, max concurrent renders queued, browser closed on SIGTERM/SIGINT.
+
+## Inventory “Print Label” sticker
+
+- Sticker-sized print (`100mm × 50mm`), **no** SI header/footer, **no** operations table.
+- Match Item Label **visual language**: navy hero title, muted subtitle, red accent, QR with “Scan to verify” caption, GRN batch pill + qty.
+- **Print Item** / assembly item reports: server PDF via manufacturing traveler API; routing section only when `isMake && routingOperations.length > 0`.
+
+## Tests (must pass in CI)
+
+- `travelerOperationMachineDisplay.test.ts` — machine resolution cases.
+- `jobTravelerPdf.integration.test.ts` — no forbidden category/auto-assign strings in HTML.
+- `itemManufacturingTravelerSections.test.ts` — routing section gating for assemblies/make items.

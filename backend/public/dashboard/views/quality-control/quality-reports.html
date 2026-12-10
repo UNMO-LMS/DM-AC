@@ -1,0 +1,2420 @@
+<section class="quotations-section">
+  <div class="quotations-top-row">
+    <div class="reports-header">
+      <h2>Quality Reports & Analytics</h2>
+      <span class="card-subtitle">Quality Control</span>
+    </div>
+
+    <div class="reports-filters">
+      <div class="filter-group">
+        <label>Start Date</label>
+        <input type="date" id="startDate" class="field-input" />
+      </div>
+      <div class="filter-group">
+        <label>End Date</label>
+        <input type="date" id="endDate" class="field-input" />
+      </div>
+      <button id="applyFiltersBtn" class="btn btn-primary">Apply Filters</button>
+      <button id="exportCsvBtn" class="btn btn-outline">Export CSV</button>
+    </div>
+  </div>
+
+  <div class="reports-grid">
+    <!-- Charts Row -->
+    <div class="chart-row">
+      <div class="chart-card">
+        <h3>Pass/Fail Ratio</h3>
+        <canvas id="passFailChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <h3>Inspections by Type</h3>
+        <canvas id="typeChart"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-row">
+      <div class="chart-card full-width">
+        <h3>Defect Rate Trend (Last 7 Days)</h3>
+        <canvas id="defectTrendChart"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-row">
+      <div class="chart-card full-width">
+        <div class="chart-header-with-controls">
+          <h3>Inspection Status Over Time</h3>
+          <div class="time-period-dropdown-wrapper">
+            <select id="timePeriodSelect" class="time-period-dropdown">
+              <option value="2">2 Days</option>
+              <option value="10">10 Days</option>
+              <option value="20">20 Days</option>
+              <option value="30" selected>30 Days</option>
+            </select>
+          </div>
+        </div>
+        <canvas id="statusTrendChart"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-row">
+      <div class="chart-card">
+        <h3>Defect Distribution by Severity</h3>
+        <canvas id="defectSeverityChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <h3>Inspection Completion Rate</h3>
+        <canvas id="completionRateChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total Inspections</div>
+        <div class="stat-value" id="statTotal">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Pass Rate</div>
+        <div class="stat-value" id="statPassRate">0%</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Defect Rate</div>
+        <div class="stat-value" id="statDefectRate">0%</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Avg Defects per Inspection</div>
+        <div class="stat-value" id="statAvgDefects">0</div>
+      </div>
+    </div>
+
+    <!-- Vendor Performance Table -->
+    <div class="quotations-card">
+      <h2 class="card-title">Vendor Quality Performance</h2>
+      <div class="table-wrapper">
+        <table class="quotations-table">
+          <thead>
+            <tr>
+              <th>Vendor Name</th>
+              <th>Total Inspections</th>
+              <th>Passed</th>
+              <th>Failed</th>
+              <th>Pass Rate</th>
+              <th>Defect Rate</th>
+            </tr>
+          </thead>
+          <tbody id="vendorTableBody">
+            <tr>
+              <td colspan="6" class="table-placeholder">Loading vendor performance data...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Item Quality History -->
+    <div class="quotations-card">
+      <h2 class="card-title">Item Quality History</h2>
+      <div class="table-wrapper">
+        <table class="quotations-table">
+          <thead>
+            <tr>
+              <th>Item Number</th>
+              <th>Total Inspections</th>
+              <th>Last Inspection</th>
+              <th>Pass Rate</th>
+              <th>Avg Defects</th>
+              <th>Related POs</th>
+            </tr>
+          </thead>
+          <tbody id="itemTableBody">
+            <tr>
+              <td colspan="5" class="table-placeholder">Loading item quality data...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Top Defect Categories -->
+    <div class="quotations-card">
+      <h2 class="card-title">Top Defect Categories</h2>
+      <div id="defectCategoriesContainer" class="defect-list">
+        <div class="table-placeholder">Loading defect categories...</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Right Sidebar Panel for Item Quality Details -->
+<div id="itemDetailsPanel" class="quality-sidebar-panel">
+  <div class="sidebar-header">
+    <div class="detail-panel-title" id="itemDetailsTitle">Item Quality Details</div>
+    <button class="sidebar-close-btn" onclick="closeItemPanel()">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </div>
+  <div class="sidebar-content">
+    <!-- Item Summary Card -->
+    <div class="sidebar-summary-card">
+      <div class="detail-panel-title" id="itemPanelNumber" style="margin-bottom: 8px;">-</div>
+      <p id="itemPanelDescription" class="item-description">-</p>
+      <div class="sidebar-stats-row">
+        <div class="sidebar-stat-box">
+          <label>Total Inspections</label>
+          <span id="itemPanelTotal" class="stat-value">0</span>
+        </div>
+        <div class="sidebar-stat-box success">
+          <label>Pass Rate</label>
+          <span id="itemPanelPassRate" class="stat-value success">0%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Inspection History Timeline -->
+    <div class="sidebar-section-card">
+      <h4>Inspection History</h4>
+      <div id="itemInspectionTimeline" class="inspection-timeline">
+        <div class="table-placeholder">Loading inspection history...</div>
+      </div>
+    </div>
+
+    <!-- Quality Trend Chart -->
+    <div class="sidebar-section-card">
+      <h4>Quality Trend (Last 6 Months)</h4>
+      <canvas id="itemQualityTrendChart" style="max-height: 200px;"></canvas>
+    </div>
+
+    <!-- Related Purchase Orders -->
+    <div class="sidebar-section-card">
+      <h4>Related Purchase Orders</h4>
+      <div id="itemRelatedPOs" class="po-list">
+        <div class="table-placeholder">No related POs</div>
+      </div>
+    </div>
+
+    <!-- Defect Analysis -->
+    <div class="sidebar-section-card">
+      <h4>Defect Analysis</h4>
+      <div id="itemDefectBreakdown" class="defect-breakdown">
+        <div class="defect-item">
+          <span>Critical</span>
+          <span id="itemCriticalDefects" class="defect-count critical">0</span>
+        </div>
+        <div class="defect-item">
+          <span>Major</span>
+          <span id="itemMajorDefects" class="defect-count major">0</span>
+        </div>
+        <div class="defect-item">
+          <span>Minor</span>
+          <span id="itemMinorDefects" class="defect-count minor">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="sidebar-actions">
+      <button class="sidebar-btn-primary" onclick="createInspectionForItem()">
+        Create New Inspection
+      </button>
+      <button class="sidebar-btn-outline" onclick="viewItemInInventory()">
+        View in Inventory
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Right Sidebar Panel for Vendor Quality Analytics -->
+<div id="vendorDetailsPanel" class="quality-sidebar-panel">
+  <div class="sidebar-header">
+    <div class="detail-panel-title" id="vendorDetailsTitle">Vendor Quality Analytics</div>
+    <button class="sidebar-close-btn" onclick="closeVendorPanel()">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </div>
+  <div class="sidebar-content">
+    <!-- Vendor Summary -->
+    <div class="sidebar-summary-card">
+      <div class="detail-panel-title" id="vendorPanelName" style="margin-bottom: 16px;">-</div>
+      <div class="sidebar-stats-grid">
+        <div class="sidebar-stat-box">
+          <label>Total Inspections</label>
+          <span id="vendorPanelTotal" class="stat-value">0</span>
+        </div>
+        <div class="sidebar-stat-box success">
+          <label>Pass Rate</label>
+          <span id="vendorPanelPassRate" class="stat-value success">0%</span>
+        </div>
+        <div class="sidebar-stat-box warning">
+          <label>Defect Rate</label>
+          <span id="vendorPanelDefectRate" class="stat-value warning">0%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Performance Trend Chart -->
+    <div class="sidebar-section-card">
+      <h4>Performance Trend (Last 12 Months)</h4>
+      <canvas id="vendorTrendChart" style="max-height: 200px;"></canvas>
+    </div>
+
+    <!-- Pass/Fail Distribution -->
+    <div class="sidebar-section-card">
+      <h4>Pass/Fail Distribution</h4>
+      <canvas id="vendorPassFailChart" style="max-height: 200px;"></canvas>
+    </div>
+
+    <!-- Defect Rate Over Time -->
+    <div class="sidebar-section-card">
+      <h4>Defect Rate Trend</h4>
+      <canvas id="vendorDefectTrendChart" style="max-height: 200px;"></canvas>
+    </div>
+
+    <!-- Recent Inspections -->
+    <div class="sidebar-section-card">
+      <h4>Recent Inspections</h4>
+      <div id="vendorRecentInspections" class="inspection-list">
+        <div class="table-placeholder">Loading recent inspections...</div>
+      </div>
+    </div>
+
+    <!-- Top Defect Categories -->
+    <div class="sidebar-section-card">
+      <h4>Top Defect Categories</h4>
+      <div id="vendorDefectCategories" class="defect-list">
+        <div class="table-placeholder">No defect data</div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="sidebar-actions">
+      <button class="sidebar-btn-primary" onclick="createInspectionForVendor()">
+        Create Inspection for PO
+      </button>
+      <button class="sidebar-btn-outline" onclick="viewVendorDetails()">
+        View Vendor Profile
+      </button>
+      <button class="sidebar-btn-outline" onclick="exportVendorReport()">
+        Export Report
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Overlay for sidebar -->
+<div id="sidebarOverlay" class="sidebar-overlay" onclick="closeAllPanels()"></div>
+
+<style>
+  .quotations-section {
+    background: #fff7f7;
+    border-radius: 30px;
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    font-family: "Poppins", sans-serif;
+    margin: 0;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: hidden;
+  }
+
+  body:has(.quotations-section) .view-wrapper {
+    padding-left: var(--page-padding-x-desktop) !important;
+    padding-right: var(--page-padding-x-desktop) !important;
+  }
+
+  .header-bar {
+    z-index: 10;
+  }
+
+  .header-brand-mobile {
+    display: none !important;
+  }
+
+  aside#sidebar.sidebar-wrapper .sidebar-logo,
+  aside#sidebar.sidebar-wrapper .sidebar-logo img,
+  aside#sidebar.sidebar-wrapper #sidebarLogo {
+    all: revert !important;
+  }
+
+  aside#sidebar.sidebar-wrapper .sidebar-logo {
+    display: flex !important;
+  }
+
+  aside#sidebar.sidebar-wrapper .sidebar-logo img,
+  aside#sidebar.sidebar-wrapper #sidebarLogo {
+    display: block !important;
+    width: 100% !important;
+    max-width: 180px !important;
+    height: auto !important;
+    max-height: 160px !important;
+    object-fit: contain !important;
+    margin: 0 auto 8px auto !important;
+  }
+
+  aside#sidebar.sidebar-wrapper.collapsed .sidebar-logo img,
+  aside#sidebar.sidebar-wrapper.collapsed #sidebarLogo {
+    max-width: 64px !important;
+    max-height: 64px !important;
+    margin: 0 auto !important;
+    width: 64px !important;
+    height: 64px !important;
+  }
+
+  .quotations-top-row {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .reports-header h2 {
+    font-size: 28px;
+    font-weight: 700;
+    color: #1b1632;
+    margin: 0;
+  }
+
+  .card-subtitle {
+    font-size: 14px;
+    font-weight: 600;
+    color: #bf0b1b;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .reports-filters {
+    display: flex;
+    gap: 16px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .filter-group label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #8b86a3;
+  }
+
+  .field-input {
+    border: 1px solid #ded7f0;
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-family: "Poppins", sans-serif;
+    font-weight: 600;
+    color: #2f2746;
+    background: #f8f6ff;
+    min-width: 150px;
+  }
+
+  .btn {
+    border-radius: 12px;
+    padding: 10px 18px;
+    border: none;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: "Poppins", sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .btn-primary {
+    background: linear-gradient(180deg, #d71123 0%, #bf0b1b 100%);
+    color: #ffffff;
+    box-shadow: 0 10px 24px rgba(191, 11, 27, 0.24);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    filter: brightness(0.95);
+  }
+
+  .btn-outline {
+    background: #ffffff;
+    color: #bf0b1b;
+    border: 2px solid #bf0b1b;
+  }
+
+  .btn-outline:hover {
+    background: #bf0b1b;
+    color: #ffffff;
+  }
+
+  .reports-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .chart-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+
+  .chart-card {
+    background: #ffffff;
+    border-radius: 28px;
+    box-shadow: 0 12px 50px rgba(15, 23, 42, 0.1);
+    padding: 26px 30px;
+  }
+
+  .chart-card.full-width {
+    grid-column: 1 / -1;
+  }
+
+  .chart-card h3 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1b1632;
+    margin: 0 0 20px 0;
+    text-align: center;
+  }
+
+  .chart-header-with-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .chart-header-with-controls h3 {
+    margin: 0;
+    flex: 1;
+    min-width: 200px;
+    text-align: left;
+  }
+
+  .time-period-dropdown-wrapper {
+    position: relative;
+  }
+
+  .time-period-dropdown {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 8px;
+    padding: 10px 40px 10px 16px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #1F192F;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: "Poppins", sans-serif;
+    min-width: 140px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23BF0B1B' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 12px;
+  }
+
+  .time-period-dropdown:hover {
+    border-color: #BF0B1B;
+    box-shadow: 0 2px 4px rgba(191, 11, 27, 0.1);
+  }
+
+  .time-period-dropdown:focus {
+    outline: none;
+    border-color: #BF0B1B;
+    box-shadow: 0 0 0 3px rgba(191, 11, 27, 0.1);
+  }
+
+  .time-period-dropdown option {
+    padding: 10px;
+    background: #FFFFFF;
+    color: #1F192F;
+  }
+
+  .chart-card canvas {
+    max-height: 300px;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+  }
+
+  .stat-card {
+    background: #ffffff;
+    border-radius: 22px;
+    padding: 24px;
+    box-shadow: 0 16px 42px rgba(31, 26, 52, 0.14);
+    text-align: center;
+  }
+
+  .stat-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #8b86a3;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 12px;
+  }
+
+  .stat-value {
+    font-size: 32px;
+    font-weight: 800;
+    color: #1b1734;
+  }
+
+  .quotations-card {
+    background: #ffffff;
+    border-radius: 28px;
+    box-shadow: 0 12px 50px rgba(15, 23, 42, 0.1);
+    padding: 26px 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .card-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1b1632;
+    margin: 0;
+  }
+
+  .table-wrapper {
+    overflow-x: auto;
+  }
+
+  .quotations-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 700px;
+  }
+
+  .quotations-table thead th {
+    font-size: 13px;
+    font-weight: 600;
+    color: #8b86a3;
+    padding: 15px 18px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border-bottom: 1px solid #ece7f7;
+    background: #fbf9ff;
+  }
+
+  .quotations-table tbody td {
+    padding: 18px 18px;
+    font-size: 15px;
+    color: #2f2746;
+    border-bottom: 1px solid #f1ecfb;
+    vertical-align: middle;
+  }
+
+  .quotations-table tbody tr:hover {
+    background: rgba(159, 139, 255, 0.08);
+  }
+
+  .table-placeholder {
+    text-align: center;
+    padding: 48px 0;
+    font-size: 16px;
+    color: #8b86a3;
+  }
+
+  .defect-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .defect-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px;
+    background: #f9fafb;
+    border-radius: 12px;
+    border-left: 4px solid #bf0b1b;
+  }
+
+  .defect-item-name {
+    font-weight: 700;
+    color: #1f192f;
+    font-size: 15px;
+  }
+
+  .defect-item-count {
+    font-weight: 800;
+    color: #bf0b1b;
+    font-size: 18px;
+  }
+
+  @media (max-width: 1024px) {
+    .chart-row {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .quotations-section {
+      padding: 22px;
+    }
+
+    .reports-filters {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .filter-group {
+      width: 100%;
+    }
+
+    .field-input {
+      width: 100%;
+    }
+
+    .stats-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* Right Sidebar Panel Styles - Matching Items Inventory Design */
+  .quality-sidebar-panel {
+    position: fixed;
+    top: 0;
+    right: -450px;
+    width: 450px;
+    height: 100vh;
+    background: #FFFFFF;
+    border-left: 1px solid #E5E7EB;
+    box-shadow: -4px 0 20px rgba(0, 0, 0, 0.15);
+    z-index: 1001;
+    transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .quality-sidebar-panel.open {
+    right: 0;
+  }
+
+  .sidebar-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.4);
+    z-index: 1000;
+    display: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    backdrop-filter: blur(2px);
+  }
+
+  .sidebar-overlay.show {
+    display: block;
+    opacity: 1;
+  }
+
+  .quality-sidebar-panel .sidebar-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid #E5E7EB;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #FFFFFF;
+    flex-shrink: 0;
+  }
+
+  .quality-sidebar-panel .sidebar-header .detail-panel-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #1F192F;
+    margin: 0;
+  }
+
+  .quality-sidebar-panel .sidebar-close-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    border: none;
+    background: #F3F4F6;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #6B7280;
+    font-size: 14px;
+    transition: all 0.2s;
+  }
+
+  .quality-sidebar-panel .sidebar-close-btn:hover {
+    background: #E5E7EB;
+    color: #1F192F;
+  }
+
+  .quality-sidebar-panel .sidebar-close-btn i {
+    font-size: 16px;
+  }
+
+  .quality-sidebar-panel .sidebar-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    background: #FFFFFF;
+  }
+
+  .quality-sidebar-panel .sidebar-content::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .quality-sidebar-panel .sidebar-content::-webkit-scrollbar-track {
+    background: #F3F4F6;
+  }
+
+  .quality-sidebar-panel .sidebar-content::-webkit-scrollbar-thumb {
+    background: #D1D5DB;
+    border-radius: 3px;
+  }
+
+  .quality-sidebar-panel .sidebar-content::-webkit-scrollbar-thumb:hover {
+    background: #9CA3AF;
+  }
+
+  .quality-sidebar-panel .sidebar-summary-card {
+    background: #FFFFFF;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    border: 1px solid #E5E7EB;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  }
+
+  .quality-sidebar-panel .sidebar-summary-card h4,
+  .quality-sidebar-panel .sidebar-summary-card .detail-panel-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #1F192F;
+    margin: 0 0 8px 0;
+  }
+
+  .item-description {
+    font-size: 14px;
+    color: #6B7280;
+    margin: 0 0 16px 0;
+    font-weight: 400;
+  }
+
+  .quality-sidebar-panel .sidebar-stats-row {
+    display: flex;
+    gap: 16px;
+  }
+
+  .quality-sidebar-panel .sidebar-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  .quality-sidebar-panel .sidebar-stat-box {
+    background: #F9FAFB;
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+    border: 1px solid #E5E7EB;
+  }
+
+  .quality-sidebar-panel .sidebar-stat-box.success {
+    border-color: #10B981;
+    background: rgba(16, 185, 129, 0.05);
+  }
+
+  .quality-sidebar-panel .sidebar-stat-box.warning {
+    border-color: #F59E0B;
+    background: rgba(245, 158, 11, 0.05);
+  }
+
+  .quality-sidebar-panel .sidebar-stat-box label {
+    display: block;
+    font-size: 11px;
+    color: #6B7280;
+    font-weight: 500;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .quality-sidebar-panel .sidebar-stat-box .stat-value {
+    display: block;
+    font-size: 20px;
+    font-weight: 700;
+    color: #1F192F;
+  }
+
+  .quality-sidebar-panel .sidebar-stat-box .stat-value.success {
+    color: #10B981;
+  }
+
+  .quality-sidebar-panel .sidebar-stat-box .stat-value.warning {
+    color: #F59E0B;
+  }
+
+  .quality-sidebar-panel .sidebar-section-card {
+    background: #FFFFFF;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+    border: 1px solid #E5E7EB;
+  }
+
+  .quality-sidebar-panel .sidebar-section-card h4 {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1F192F;
+    margin: 0 0 12px 0;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .inspection-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .timeline-item {
+    padding: 12px;
+    background: #F9FAFB;
+    border-radius: 6px;
+    border-left: 3px solid #BF0B1B;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 8px;
+  }
+
+  .timeline-item:hover {
+    background: #F3F4F6;
+    transform: translateX(2px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  }
+
+  .timeline-item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .timeline-item-id {
+    font-weight: 600;
+    color: #1F192F;
+    font-size: 13px;
+  }
+
+  .timeline-item-date {
+    font-size: 11px;
+    color: #6B7280;
+  }
+
+  .timeline-item-status {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .timeline-item-status.passed {
+    background: #10B981;
+    color: #fff;
+  }
+
+  .timeline-item-status.failed {
+    background: #EF4444;
+    color: #fff;
+  }
+
+  .timeline-item-status.in-progress {
+    background: #3B82F6;
+    color: #fff;
+  }
+
+  .po-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .po-item {
+    padding: 10px 12px;
+    background: #F9FAFB;
+    border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 6px;
+    border: 1px solid #E5E7EB;
+  }
+
+  .po-item:hover {
+    background: #F3F4F6;
+    border-color: #BF0B1B;
+  }
+
+  .po-item-number {
+    font-weight: 600;
+    color: #BF0B1B;
+    font-size: 13px;
+  }
+
+  .po-item-date {
+    font-size: 11px;
+    color: #6B7280;
+  }
+
+  .defect-breakdown {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .defect-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    background: #F9FAFB;
+    border-radius: 6px;
+    border: 1px solid #E5E7EB;
+  }
+
+  .defect-item span:first-child {
+    font-size: 13px;
+    color: #1F192F;
+    font-weight: 500;
+  }
+
+  .defect-count {
+    font-weight: 700;
+    font-size: 16px;
+  }
+
+  .defect-count.critical {
+    color: #EF4444;
+  }
+
+  .defect-count.major {
+    color: #F59E0B;
+  }
+
+  .defect-count.minor {
+    color: #EAB308;
+  }
+
+  .inspection-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .inspection-list-item {
+    padding: 12px;
+    background: #F9FAFB;
+    border-radius: 6px;
+    border-left: 3px solid #BF0B1B;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 8px;
+    border: 1px solid #E5E7EB;
+    border-left-width: 3px;
+  }
+
+  .inspection-list-item:hover {
+    background: #F3F4F6;
+    transform: translateX(2px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  }
+
+  .inspection-list-item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .inspection-list-item-id {
+    font-weight: 600;
+    color: #1F192F;
+    font-size: 13px;
+  }
+
+  .inspection-list-item-date {
+    font-size: 11px;
+    color: #6B7280;
+  }
+
+  .inspection-list-item-details {
+    font-size: 12px;
+    color: #6B7280;
+    margin-top: 6px;
+  }
+
+  .quality-sidebar-panel .sidebar-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid #E5E7EB;
+  }
+
+  .quality-sidebar-panel .sidebar-btn-primary,
+  .quality-sidebar-panel .sidebar-btn-outline {
+    width: 100%;
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    font-family: "Poppins", sans-serif;
+  }
+
+  .quality-sidebar-panel .sidebar-btn-primary {
+    background: #BF0B1B;
+    color: #ffffff;
+    box-shadow: 0 2px 4px rgba(191, 11, 27, 0.2);
+  }
+
+  .quality-sidebar-panel .sidebar-btn-primary:hover {
+    background: #9a0916;
+    box-shadow: 0 4px 8px rgba(191, 11, 27, 0.3);
+  }
+
+  .quality-sidebar-panel .sidebar-btn-outline {
+    background: #FFFFFF;
+    color: #BF0B1B;
+    border: 1px solid #BF0B1B;
+  }
+
+  .quality-sidebar-panel .sidebar-btn-outline:hover {
+    background: #BF0B1B;
+    color: #ffffff;
+  }
+
+  /* Make table rows clickable */
+  .quotations-table tbody tr.vendor-row,
+  .quotations-table tbody tr.item-row {
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+
+  .quotations-table tbody tr.vendor-row:hover,
+  .quotations-table tbody tr.item-row:hover {
+    background: rgba(191, 11, 27, 0.08);
+  }
+
+
+  @media (max-width: 1024px) {
+    .quality-sidebar-panel {
+      width: 100%;
+      right: -100%;
+    }
+  }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+  (function () {
+    let inspections = [];
+    let startDate = null;
+    let endDate = null;
+
+    const startDateInput = document.getElementById("startDate");
+    const endDateInput = document.getElementById("endDate");
+    const applyFiltersBtn = document.getElementById("applyFiltersBtn");
+    const exportCsvBtn = document.getElementById("exportCsvBtn");
+
+
+    let passFailChart = null;
+    let typeChart = null;
+    let defectTrendChart = null;
+    let statusTrendChart = null;
+    let defectSeverityChart = null;
+    let completionRateChart = null;
+    let statusTrendDays = 30; // Default to 30 days - dynamic time period for status trend chart
+
+    async function loadReports() {
+      try {
+        startDate = startDateInput.value;
+        endDate = endDateInput.value;
+
+        let url = `/api/quality/inspection/all?limit=1000`;
+
+        console.log("Fetching inspections from:", url);
+        const res = await fetch(url, { credentials: "include" });
+        const data = await res.json();
+
+        console.log("API Response:", data);
+
+        if (data.success && Array.isArray(data.data)) {
+          inspections = data.data;
+          console.log("Loaded inspections:", inspections.length);
+          console.log("Sample inspection:", inspections[0]);
+
+          if (inspections.length === 0) {
+            console.warn("No inspections found in database");
+          }
+
+          renderReports();
+        } else {
+          console.error("Failed to load inspections - API response:", data);
+          inspections = [];
+          renderReports(); // Render anyway to show empty state
+        }
+      } catch (err) {
+        console.error("Error loading reports:", err);
+        inspections = [];
+        renderReports(); // Render anyway to show empty state
+      }
+    }
+
+    function renderReports() {
+      renderStatistics();
+      renderCharts();
+      renderVendorPerformance();
+      renderItemQualityHistory();
+      renderDefectCategories();
+    }
+
+    function renderStatistics() {
+      const total = inspections.length;
+      const passed = inspections.filter((i) => i.status === "Passed").length;
+      const failed = inspections.filter((i) => i.status === "Failed" || i.status === "Rejected").length;
+      const passRate = total > 0 ? ((passed / total) * 100).toFixed(1) : 0;
+      const defectRate = total > 0 ? ((failed / total) * 100).toFixed(1) : 0;
+
+      const totalDefects = inspections.reduce((sum, i) => sum + (Number(i.defectCount) || 0), 0);
+      const avgDefects = total > 0 ? (totalDefects / total).toFixed(2) : 0;
+
+      document.getElementById("statTotal").textContent = total;
+      document.getElementById("statPassRate").textContent = `${passRate}%`;
+      document.getElementById("statDefectRate").textContent = `${defectRate}%`;
+      document.getElementById("statAvgDefects").textContent = avgDefects;
+    }
+
+    function renderCharts() {
+      console.log("Rendering charts with", inspections.length, "inspections");
+      console.log("Chart.js available:", typeof Chart !== 'undefined');
+
+      if (typeof Chart === 'undefined') {
+        console.error("Chart.js is not loaded! Cannot render charts.");
+        return;
+      }
+
+      const passed = inspections.filter((i) => i.status === "Passed").length;
+      const failed = inspections.filter((i) => i.status === "Failed" || i.status === "Rejected").length;
+      const inProgress = inspections.filter((i) => i.status === "In Progress").length;
+      const pending = inspections.filter((i) => i.status === "Pending").length;
+
+      console.log("Status counts - Passed:", passed, "Failed:", failed, "In Progress:", inProgress, "Pending:", pending);
+
+      const passFailCtx = document.getElementById("passFailChart");
+      if (!passFailCtx) {
+        console.error("passFailChart canvas element not found");
+        return;
+      }
+      if (passFailChart) passFailChart.destroy();
+      passFailChart = new Chart(passFailCtx, {
+        type: "doughnut",
+        data: {
+          labels: ["Passed", "Failed", "In Progress", "Pending"],
+          datasets: [
+            {
+              data: [passed, failed, inProgress, pending],
+              backgroundColor: ["#4CD4A9", "#A0AEC0", "#5C8DFF", "#FFCF5C"],
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: {
+            legend: {
+              position: "bottom",
+            },
+          },
+        },
+      });
+
+      const types = ["Incoming", "In-Process", "Final", "Outgoing"];
+      const typeCounts = types.map(
+        (type) => inspections.filter((i) => (i.inspectionType || i.inspection_type) === type).length
+      );
+
+      const typeCtx = document.getElementById("typeChart");
+      if (!typeCtx) {
+        console.error("typeChart canvas element not found");
+        return;
+      }
+      if (typeChart) typeChart.destroy();
+      typeChart = new Chart(typeCtx, {
+        type: "bar",
+        data: {
+          labels: types,
+          datasets: [
+            {
+              label: "Inspections",
+              data: typeCounts,
+              backgroundColor: "#bf0b1b",
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: {
+            legend: {
+              display: false,
+            },
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                stepSize: 1,
+              },
+            },
+          },
+        },
+      });
+
+      const last7Days = [];
+      const defectRates = [];
+      for (let i = 6; i >= 0; i--) {
+        const date = new Date();
+        date.setDate(date.getDate() - i);
+        const dateStr = date.toISOString().split("T")[0];
+        last7Days.push(date.toLocaleDateString("en-US", { month: "short", day: "numeric" }));
+
+        const dayInspections = inspections.filter((insp) => {
+          const inspDate = new Date(insp.inspectionDate || insp.inspection_date || insp.createdAt || insp.created_at).toISOString().split("T")[0];
+          return inspDate === dateStr;
+        });
+
+        const dayTotal = dayInspections.length;
+        const dayDefects = dayInspections.reduce((sum, i) => sum + (Number(i.defectCount || i.defect_count || 0)), 0);
+        const dayRate = dayTotal > 0 ? ((dayDefects / dayTotal) * 100).toFixed(1) : 0;
+        defectRates.push(parseFloat(dayRate));
+      }
+
+      const trendCtx = document.getElementById("defectTrendChart");
+      if (!trendCtx) {
+        console.error("defectTrendChart canvas element not found");
+        return;
+      }
+      if (defectTrendChart) defectTrendChart.destroy();
+      defectTrendChart = new Chart(trendCtx, {
+        type: "line",
+        data: {
+          labels: last7Days,
+          datasets: [
+            {
+              label: "Defect Rate (%)",
+              data: defectRates,
+              borderColor: "#bf0b1b",
+              backgroundColor: "rgba(191, 11, 27, 0.1)",
+              tension: 0.4,
+              fill: true,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: {
+            legend: {
+              display: false,
+            },
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                callback: function (value) {
+                  return value + "%";
+                },
+              },
+            },
+          },
+        },
+      });
+
+      renderStatusTrendChart();
+
+      const totalCritical = inspections.reduce((sum, i) => sum + (Number(i.criticalDefects || i.critical_defects || 0)), 0);
+      const totalMajor = inspections.reduce((sum, i) => sum + (Number(i.majorDefects || i.major_defects || 0)), 0);
+      const totalMinor = inspections.reduce((sum, i) => sum + (Number(i.minorDefects || i.minor_defects || 0)), 0);
+
+      const defectSeverityCtx = document.getElementById("defectSeverityChart");
+      if (!defectSeverityCtx) {
+        console.error("defectSeverityChart canvas element not found");
+        return;
+      }
+      if (defectSeverityChart) defectSeverityChart.destroy();
+      defectSeverityChart = new Chart(defectSeverityCtx, {
+        type: "pie",
+        data: {
+          labels: ["Critical", "Major", "Minor"],
+          datasets: [
+            {
+              data: [totalCritical, totalMajor, totalMinor],
+              backgroundColor: ["#DC2626", "#F59E0B", "#FCD34D"],
+              borderWidth: 2,
+              borderColor: "#ffffff",
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: {
+            legend: {
+              position: "bottom",
+            },
+          },
+        },
+      });
+
+      const totalInspections = inspections.length;
+      const completed = inspections.filter(i => i.status === "Passed" || i.status === "Failed" || i.status === "Rejected").length;
+      const inProgressCount = inspections.filter(i => i.status === "In Progress").length;
+      const pendingCount = inspections.filter(i => i.status === "Pending" || i.status === "Draft").length;
+
+      const completionRateCtx = document.getElementById("completionRateChart");
+      if (!completionRateCtx) {
+        console.error("completionRateChart canvas element not found");
+        return;
+      }
+      if (completionRateChart) completionRateChart.destroy();
+      completionRateChart = new Chart(completionRateCtx, {
+        type: "doughnut",
+        data: {
+          labels: ["Completed", "In Progress", "Pending/Draft"],
+          datasets: [
+            {
+              data: [completed, inProgressCount, pendingCount],
+              backgroundColor: ["#4CD4A9", "#5C8DFF", "#FFCF5C"],
+              borderWidth: 2,
+              borderColor: "#ffffff",
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: {
+            legend: {
+              position: "bottom",
+            },
+          },
+        },
+      });
+    }
+
+    function renderVendorPerformance() {
+      // Group by vendor (from Purchase Orders)
+      const vendorMap = new Map();
+
+      inspections.forEach((insp) => {
+        const po = insp.relatedPurchaseOrder || insp.related_purchase_order;
+        if (po) {
+          const vendor = po.vendor || {};
+          const vendorName = vendor.vendorName || vendor.vendor_name || po.vendorName || "Unknown";
+          if (!vendorMap.has(vendorName)) {
+            vendorMap.set(vendorName, {
+              name: vendorName,
+              total: 0,
+              passed: 0,
+              failed: 0,
+              defects: 0,
+            });
+          }
+
+          const vendorData = vendorMap.get(vendorName);
+          vendorData.total++;
+          if (insp.status === "Passed") vendorData.passed++;
+          if (insp.status === "Failed" || insp.status === "Rejected") vendorData.failed++;
+          vendorData.defects += Number(insp.defectCount || insp.defect_count || 0);
+        }
+      });
+
+      const vendorTableBody = document.getElementById("vendorTableBody");
+      if (vendorMap.size === 0) {
+        vendorTableBody.innerHTML = '<tr><td colspan="6" class="table-placeholder">No vendor performance data available.</td></tr>';
+        return;
+      }
+
+      const vendorData = Array.from(vendorMap.values())
+        .map((v) => ({
+          ...v,
+          passRate: v.total > 0 ? ((v.passed / v.total) * 100).toFixed(1) : 0,
+          defectRate: v.total > 0 ? ((v.failed / v.total) * 100).toFixed(1) : 0,
+        }))
+        .sort((a, b) => b.total - a.total);
+
+      vendorTableBody.innerHTML = vendorData
+        .map(
+          (v) => `
+        <tr class="vendor-row" data-vendor-name="${v.name}" onclick="openVendorPanel('${v.name}')">
+          <td><strong>${v.name}</strong></td>
+          <td>${v.total}</td>
+          <td>${v.passed}</td>
+          <td>${v.failed}</td>
+          <td>${v.passRate}%</td>
+          <td>${v.defectRate}%</td>
+        </tr>
+      `
+        )
+        .join("");
+    }
+
+    function renderItemQualityHistory() {
+      const itemMap = new Map();
+
+      inspections.forEach((insp) => {
+        const itemNum = insp.itemNumber || insp.item_number || "Unknown";
+        if (!itemMap.has(itemNum)) {
+          itemMap.set(itemNum, {
+            itemNumber: itemNum,
+            itemDescription: insp.itemDescription || insp.item_description || "",
+            total: 0,
+            passed: 0,
+            failed: 0,
+            defects: 0,
+            lastInspection: null,
+            relatedPOs: new Set(), // Track related purchase orders
+          });
+        }
+
+        const item = itemMap.get(itemNum);
+        item.total++;
+        if (insp.status === "Passed") item.passed++;
+        if (insp.status === "Failed" || insp.status === "Rejected") item.failed++;
+        item.defects += Number(insp.defectCount || insp.defect_count || 0);
+
+        if (insp.relatedPurchaseOrder && insp.relatedPurchaseOrder.poNumber) {
+          item.relatedPOs.add(insp.relatedPurchaseOrder.poNumber);
+        }
+
+        const inspDate = new Date(insp.inspectionDate || insp.inspection_date || insp.createdAt || insp.created_at);
+        if (!item.lastInspection || inspDate > item.lastInspection) {
+          item.lastInspection = inspDate;
+        }
+      });
+
+      const itemTableBody = document.getElementById("itemTableBody");
+      if (itemMap.size === 0) {
+        itemTableBody.innerHTML = '<tr><td colspan="6" class="table-placeholder">No item quality data available.</td></tr>';
+        return;
+      }
+
+      const itemData = Array.from(itemMap.values())
+        .map((i) => ({
+          ...i,
+          passRate: i.total > 0 ? ((i.passed / i.total) * 100).toFixed(1) : 0,
+          avgDefects: i.total > 0 ? (i.defects / i.total).toFixed(2) : 0,
+          poCount: i.relatedPOs.size,
+          poList: Array.from(i.relatedPOs).join(", "),
+        }))
+        .sort((a, b) => new Date(b.lastInspection) - new Date(a.lastInspection))
+        .slice(0, 20); // Top 20 items
+
+      itemTableBody.innerHTML = itemData
+        .map(
+          (i) => `
+        <tr class="item-row" data-item-number="${i.itemNumber}" onclick="openItemPanel('${i.itemNumber}')">
+          <td>
+            <strong>${i.itemNumber}</strong>
+            ${i.itemDescription ? `<br><small style="color: #8b86a3;">${i.itemDescription}</small>` : ""}
+          </td>
+          <td>${i.total}</td>
+          <td>${i.lastInspection ? window.formatDate(i.lastInspection) : "—"}</td>
+          <td>${i.passRate}%</td>
+          <td>${i.avgDefects}</td>
+          <td>
+            ${i.poCount > 0 ? `<span title="${i.poList}" style="color: #bf0b1b; font-weight: 600;">${i.poCount} PO${i.poCount > 1 ? 's' : ''}</span>` : '<span style="color: #8b86a3;">—</span>'}
+          </td>
+        </tr>
+      `
+        )
+        .join("");
+    }
+
+    function renderDefectCategories() {
+      const defectMap = new Map();
+
+      inspections.forEach((insp) => {
+        if (insp.nonConformances && Array.isArray(insp.nonConformances)) {
+          insp.nonConformances.forEach((ncr) => {
+            const type = ncr.defectType || "Unknown";
+            defectMap.set(type, (defectMap.get(type) || 0) + 1);
+          });
+        }
+      });
+
+      const container = document.getElementById("defectCategoriesContainer");
+      if (defectMap.size === 0) {
+        container.innerHTML = '<div class="table-placeholder">No defect categories data available.</div>';
+        return;
+      }
+
+      const defectData = Array.from(defectMap.entries())
+        .map(([type, count]) => ({ type, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 10); // Top 10
+
+      container.innerHTML = defectData
+        .map(
+          (d) => `
+        <div class="defect-item">
+          <span class="defect-item-name">${d.type} Defects</span>
+          <span class="defect-item-count">${d.count}</span>
+        </div>
+      `
+        )
+        .join("");
+    }
+
+    window.exportToCSV = function () {
+      console.log("Export CSV called, inspections count:", inspections.length);
+      if (inspections.length === 0) {
+        Swal.fire({
+          icon: "info",
+          title: "No Data",
+          text: "No inspection data available to export.",
+          confirmButtonColor: "#BF0B1B"
+        });
+        return;
+      }
+
+      try {
+        const headers = [
+          "Inspection Number",
+          "Item Number",
+          "Item Description",
+          "Inspection Type",
+          "Status",
+          "Inspector",
+          "Inspection Date",
+          "Overall Result",
+          "Defect Count",
+          "Critical Defects",
+          "Major Defects",
+          "Minor Defects",
+          "Quantity Inspected",
+          "Quantity Passed",
+          "Pass Rate (%)",
+          "Vendor Name",
+          "Purchase Order",
+        ];
+
+        const rows = inspections.map((insp) => {
+          const qtyInspected = Number(insp.quantityInspected || insp.quantity_inspected || 0);
+          const qtyPassed = Number(insp.quantityPassed || insp.quantity_passed || 0);
+          const passRate = qtyInspected > 0 ? ((qtyPassed / qtyInspected) * 100).toFixed(2) : 0;
+
+          const po = insp.relatedPurchaseOrder || insp.related_purchase_order || {};
+          const vendor = po.vendor || {};
+
+          const escapeCSV = (val) => {
+            if (val === null || val === undefined) return "";
+            const str = String(val);
+            if (str.includes(",") || str.includes('"') || str.includes("\n")) {
+              return `"${str.replace(/"/g, '""')}"`;
+            }
+            return str;
+          };
+
+          return [
+            escapeCSV(insp.inspectionNumber || insp.inspection_number || `QC-${insp.id}`),
+            escapeCSV(insp.itemNumber || insp.item_number || ""),
+            escapeCSV(insp.itemDescription || insp.item_description || ""),
+            escapeCSV(insp.inspectionType || insp.inspection_type || ""),
+            escapeCSV(insp.status || ""),
+            escapeCSV(insp.inspectorName || insp.inspected_by_user_name || ""),
+            escapeCSV((insp.inspectionDate || insp.inspection_date) ? window.formatDate(insp.inspectionDate || insp.inspection_date) : ""),
+            escapeCSV(insp.overallResult || ""),
+            escapeCSV(insp.defectCount || insp.defect_count || 0),
+            escapeCSV(insp.criticalDefects || insp.critical_defects || 0),
+            escapeCSV(insp.majorDefects || insp.major_defects || 0),
+            escapeCSV(insp.minorDefects || insp.minor_defects || 0),
+            escapeCSV(qtyInspected),
+            escapeCSV(qtyPassed),
+            escapeCSV(passRate),
+            escapeCSV(vendor.vendorName || vendor.vendor_name || ""),
+            escapeCSV(po.poNumber || po.po_number || ""),
+          ];
+        });
+
+        const csvContent = [headers.join(","), ...rows.map((row) => row.join(","))].join("\n");
+        const blob = new Blob(["\ufeff" + csvContent], { type: "text/csv;charset=utf-8;" }); // BOM for Excel compatibility
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `quality-reports-${new Date().toISOString().split("T")[0]}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+
+        Swal.fire({
+          icon: "success",
+          title: "Export Successful",
+          text: `Exported ${inspections.length} inspection records.`,
+          confirmButtonColor: "#BF0B1B",
+          timer: 2000,
+          showConfirmButton: false
+        });
+      } catch (error) {
+        console.error("Export error:", error);
+        Swal.fire({
+          icon: "error",
+          title: "Export Failed",
+          text: "An error occurred while exporting the data. Please try again.",
+          confirmButtonColor: "#BF0B1B"
+        });
+      }
+    }
+
+    function renderStatusTrendChart() {
+      const days = statusTrendDays;
+      const dateLabels = [];
+      const statusCounts = {
+        Passed: [],
+        Failed: [],
+        "In Progress": [],
+        Pending: [],
+      };
+
+      for (let i = days - 1; i >= 0; i--) {
+        const date = new Date();
+        date.setDate(date.getDate() - i);
+        const dateStr = date.toISOString().split("T")[0];
+
+        let labelFormat;
+        if (days <= 7) {
+          labelFormat = { weekday: "short", month: "short", day: "numeric" };
+        } else if (days <= 14) {
+          labelFormat = { month: "short", day: "numeric" };
+        } else {
+          labelFormat = { month: "short", day: "numeric" };
+        }
+        dateLabels.push(date.toLocaleDateString("en-US", labelFormat));
+
+        const dayInspections = inspections.filter((insp) => {
+          const inspDate = new Date(insp.inspectionDate || insp.inspection_date || insp.createdAt || insp.created_at).toISOString().split("T")[0];
+          return inspDate === dateStr;
+        });
+
+        statusCounts.Passed.push(dayInspections.filter(i => i.status === "Passed").length);
+        statusCounts.Failed.push(dayInspections.filter(i => i.status === "Failed" || i.status === "Rejected").length);
+        statusCounts['In Progress'].push(dayInspections.filter(i => i.status === "In Progress").length);
+        statusCounts.Pending.push(dayInspections.filter(i => i.status === "Pending").length);
+      }
+
+      const statusTrendCtx = document.getElementById("statusTrendChart");
+      if (!statusTrendCtx) {
+        console.error("statusTrendChart canvas element not found");
+        return;
+      }
+      if (statusTrendChart) statusTrendChart.destroy();
+      statusTrendChart = new Chart(statusTrendCtx, {
+        type: "line",
+        data: {
+          labels: dateLabels,
+          datasets: [
+            {
+              label: "Passed",
+              data: statusCounts.Passed,
+              borderColor: "#10B981",
+              backgroundColor: "rgba(16, 185, 129, 0.15)",
+              tension: 0.4,
+              fill: true,
+              pointRadius: 4,
+              pointHoverRadius: 6,
+              pointBackgroundColor: "#10B981",
+              pointBorderColor: "#ffffff",
+              pointBorderWidth: 2,
+            },
+            {
+              label: "Failed",
+              data: statusCounts.Failed,
+              borderColor: "#EF4444",
+              backgroundColor: "rgba(239, 68, 68, 0.15)",
+              tension: 0.4,
+              fill: true,
+              pointRadius: 4,
+              pointHoverRadius: 6,
+              pointBackgroundColor: "#EF4444",
+              pointBorderColor: "#ffffff",
+              pointBorderWidth: 2,
+            },
+            {
+              label: "In Progress",
+              data: statusCounts['In Progress'],
+              borderColor: "#3B82F6",
+              backgroundColor: "rgba(59, 130, 246, 0.15)",
+              tension: 0.4,
+              fill: true,
+              pointRadius: 4,
+              pointHoverRadius: 6,
+              pointBackgroundColor: "#3B82F6",
+              pointBorderColor: "#ffffff",
+              pointBorderWidth: 2,
+            },
+            {
+              label: "Pending",
+              data: statusCounts.Pending,
+              borderColor: "#F59E0B",
+              backgroundColor: "rgba(245, 158, 11, 0.15)",
+              tension: 0.4,
+              fill: true,
+              pointRadius: 4,
+              pointHoverRadius: 6,
+              pointBackgroundColor: "#F59E0B",
+              pointBorderColor: "#ffffff",
+              pointBorderWidth: 2,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          interaction: {
+            intersect: false,
+            mode: 'index',
+          },
+          plugins: {
+            legend: {
+              position: "top",
+              labels: {
+                usePointStyle: true,
+                padding: 15,
+                font: {
+                  size: 12,
+                  weight: '500',
+                  family: "'Poppins', sans-serif"
+                }
+              }
+            },
+            tooltip: {
+              backgroundColor: 'rgba(0, 0, 0, 0.8)',
+              padding: 12,
+              titleFont: {
+                size: 13,
+                weight: '600',
+                family: "'Poppins', sans-serif"
+              },
+              bodyFont: {
+                size: 12,
+                family: "'Poppins', sans-serif"
+              },
+              borderColor: 'rgba(255, 255, 255, 0.1)',
+              borderWidth: 1,
+              cornerRadius: 8,
+              displayColors: true,
+              callbacks: {
+                label: function (context) {
+                  return context.dataset.label + ': ' + context.parsed.y + ' inspection' + (context.parsed.y !== 1 ? 's' : '');
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: {
+                display: true,
+                color: 'rgba(0, 0, 0, 0.05)',
+                drawBorder: false,
+              },
+              ticks: {
+                font: {
+                  size: 11,
+                  family: "'Poppins', sans-serif"
+                },
+                maxRotation: days > 14 ? 45 : 0,
+                minRotation: days > 14 ? 45 : 0,
+              }
+            },
+            y: {
+              beginAtZero: true,
+              ticks: {
+                stepSize: 1,
+                font: {
+                  size: 11,
+                  family: "'Poppins', sans-serif"
+                },
+                callback: function (value) {
+                  return Number.isInteger(value) ? value : '';
+                }
+              },
+              grid: {
+                display: true,
+                color: 'rgba(0, 0, 0, 0.05)',
+                drawBorder: false,
+              }
+            },
+          },
+        },
+      });
+    }
+
+    function setupTimePeriodDropdown() {
+      const timePeriodSelect = document.getElementById('timePeriodSelect');
+      if (timePeriodSelect) {
+        timePeriodSelect.addEventListener('change', function () {
+          statusTrendDays = parseInt(this.value);
+          renderStatusTrendChart();
+        });
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', setupTimePeriodDropdown);
+    } else {
+      setupTimePeriodDropdown();
+    }
+
+    setTimeout(setupTimePeriodDropdown, 500);
+
+    applyFiltersBtn.onclick = loadReports;
+
+    if (exportCsvBtn) {
+      exportCsvBtn.onclick = function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        console.log("Export button clicked");
+        if (typeof window.exportToCSV === 'function') {
+          window.exportToCSV();
+        } else {
+          console.error("exportToCSV function not found");
+        }
+      };
+
+      exportCsvBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        console.log("Export button clicked (event listener)");
+        if (typeof window.exportToCSV === 'function') {
+          window.exportToCSV();
+        }
+      }, true);
+    } else {
+      console.error("Export CSV button not found in DOM");
+    }
+
+    function initReports() {
+      if (typeof Chart === 'undefined') {
+        console.warn("Chart.js not loaded yet, retrying in 100ms...");
+        setTimeout(initReports, 100);
+        return;
+      }
+      console.log("Chart.js loaded, initializing reports...");
+
+      setTimeout(() => {
+        loadReports();
+      }, 100);
+    }
+
+    document.addEventListener('viewLoaded', () => {
+      console.log("View loaded event received, initializing reports...");
+      initReports();
+    });
+
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+      setTimeout(initReports, 200);
+    }
+
+    let itemQualityTrendChart = null;
+    let vendorTrendChart = null;
+    let vendorPassFailChart = null;
+    let vendorDefectTrendChart = null;
+
+    function buildItemMap() {
+      const itemMap = new Map();
+      inspections.forEach((insp) => {
+        const itemNum = insp.itemNumber || insp.item_number || "Unknown";
+        if (!itemMap.has(itemNum)) {
+          itemMap.set(itemNum, {
+            itemNumber: itemNum,
+            itemDescription: insp.itemDescription || insp.item_description || "",
+            total: 0,
+            passed: 0,
+            failed: 0,
+            defects: 0,
+            lastInspection: null,
+            relatedPOs: new Set(),
+          });
+        }
+        const item = itemMap.get(itemNum);
+        item.total++;
+        if (insp.status === "Passed") item.passed++;
+        if (insp.status === "Failed" || insp.status === "Rejected") item.failed++;
+        item.defects += Number(insp.defectCount || insp.defect_count || 0);
+        const po = insp.relatedPurchaseOrder || insp.related_purchase_order;
+        if (po && (po.poNumber || po.po_number)) {
+          item.relatedPOs.add(po.poNumber || po.po_number);
+        }
+        const inspDate = new Date(insp.inspectionDate || insp.inspection_date || insp.createdAt || insp.created_at);
+        if (!item.lastInspection || inspDate > item.lastInspection) {
+          item.lastInspection = inspDate;
+        }
+      });
+      return itemMap;
+    }
+
+    window.openItemPanel = function (itemNumber) {
+      const panel = document.getElementById("itemDetailsPanel");
+      const overlay = document.getElementById("sidebarOverlay");
+
+      if (!panel || !overlay) {
+        console.error("Panel elements not found");
+        return;
+      }
+
+      const itemMap = buildItemMap();
+      const itemData = itemMap.get(itemNumber);
+
+      if (!itemData) {
+        console.error("Item not found:", itemNumber);
+        Swal.fire("Error", "Item data not found", "error");
+        return;
+      }
+
+      const passRate = itemData.total > 0 ? ((itemData.passed / itemData.total) * 100).toFixed(1) : 0;
+
+      const itemInspections = inspections.filter(insp =>
+        (insp.itemNumber || insp.item_number) === itemNumber
+      );
+
+      // Populate panel
+      document.getElementById("itemPanelNumber").textContent = itemData.itemNumber;
+      document.getElementById("itemPanelDescription").textContent = itemData.itemDescription || "No description";
+      document.getElementById("itemPanelTotal").textContent = itemData.total;
+      document.getElementById("itemPanelPassRate").textContent = `${passRate}%`;
+
+      const critical = itemInspections.reduce((sum, i) => sum + (Number(i.criticalDefects || i.critical_defects || 0)), 0);
+      const major = itemInspections.reduce((sum, i) => sum + (Number(i.majorDefects || i.major_defects || 0)), 0);
+      const minor = itemInspections.reduce((sum, i) => sum + (Number(i.minorDefects || i.minor_defects || 0)), 0);
+
+      document.getElementById("itemCriticalDefects").textContent = critical;
+      document.getElementById("itemMajorDefects").textContent = major;
+      document.getElementById("itemMinorDefects").textContent = minor;
+
+      const timelineContainer = document.getElementById("itemInspectionTimeline");
+      if (itemInspections.length > 0) {
+        timelineContainer.innerHTML = itemInspections
+          .sort((a, b) => new Date(b.inspectionDate || b.inspection_date || b.createdAt) - new Date(a.inspectionDate || a.inspection_date || a.createdAt))
+          .slice(0, 10)
+          .map(insp => {
+            const inspDate = new Date(insp.inspectionDate || insp.inspection_date || insp.createdAt);
+            const statusClass = insp.status === "Passed" ? "passed" : insp.status === "Failed" || insp.status === "Rejected" ? "failed" : "in-progress";
+            return `
+              <div class="timeline-item" onclick="window.open('?view=inspection-details&id=${insp.id}', '_blank')">
+                <div class="timeline-item-header">
+                  <span class="timeline-item-id">${insp.inspectionNumber || insp.inspection_number || `QC-${insp.id}`}</span>
+                  <span class="timeline-item-date">${window.formatDate(inspDate)}</span>
+                </div>
+                <div>
+                  <span class="timeline-item-status ${statusClass}">${insp.status}</span>
+                  <span style="margin-left: 8px; font-size: 12px; color: #6b7280;">${insp.inspectionType || insp.inspection_type || ""}</span>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      } else {
+        timelineContainer.innerHTML = '<div class="table-placeholder">No inspections found</div>';
+      }
+
+      const poContainer = document.getElementById("itemRelatedPOs");
+      if (itemData.relatedPOs.size > 0) {
+        const poList = Array.from(itemData.relatedPOs);
+        poContainer.innerHTML = poList.map(poNum => `
+          <div class="po-item" onclick="window.open('?view=purchase-order-preview&id=${poNum}', '_blank')">
+            <span class="po-item-number">${poNum}</span>
+            <span class="po-item-date">View PO</span>
+          </div>
+        `).join("");
+      } else {
+        poContainer.innerHTML = '<div class="table-placeholder">No related purchase orders</div>';
+      }
+
+      renderItemQualityTrendChart(itemInspections);
+
+      // Show panel
+      panel.classList.add("open");
+      overlay.classList.add("show");
+    };
+
+    window.closeItemPanel = function () {
+      const panel = document.getElementById("itemDetailsPanel");
+      const overlay = document.getElementById("sidebarOverlay");
+      if (panel) panel.classList.remove("open");
+      if (overlay) overlay.classList.remove("show");
+    };
+
+    function renderItemQualityTrendChart(itemInspections) {
+      const ctx = document.getElementById("itemQualityTrendChart");
+      if (!ctx) return;
+
+      const months = [];
+      const passRates = [];
+      const now = new Date();
+
+      for (let i = 5; i >= 0; i--) {
+        const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        months.push(date.toLocaleDateString("en-US", { month: "short", year: "numeric" }));
+
+        const monthInspections = itemInspections.filter(insp => {
+          const inspDate = new Date(insp.inspectionDate || insp.inspection_date || insp.createdAt);
+          return inspDate.getMonth() === date.getMonth() && inspDate.getFullYear() === date.getFullYear();
+        });
+
+        const passed = monthInspections.filter(i => i.status === "Passed").length;
+        const total = monthInspections.length;
+        const rate = total > 0 ? ((passed / total) * 100).toFixed(1) : 0;
+        passRates.push(parseFloat(rate));
+      }
+
+      if (itemQualityTrendChart) itemQualityTrendChart.destroy();
+      itemQualityTrendChart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: months,
+          datasets: [{
+            label: "Pass Rate (%)",
+            data: passRates,
+            borderColor: "#4CD4A9",
+            backgroundColor: "rgba(76, 212, 169, 0.1)",
+            tension: 0.4,
+            fill: true,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: {
+            legend: { display: false },
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100,
+              ticks: {
+                callback: function (value) {
+                  return value + "%";
+                },
+              },
+            },
+          },
+        },
+      });
+    }
+
+    window.openVendorPanel = function (vendorName) {
+      const panel = document.getElementById("vendorDetailsPanel");
+      const overlay = document.getElementById("sidebarOverlay");
+
+      if (!panel || !overlay) {
+        console.error("Panel elements not found");
+        return;
+      }
+
+      const vendorInspections = inspections.filter(insp => {
+        const po = insp.relatedPurchaseOrder || insp.related_purchase_order;
+        if (!po) return false;
+        const vendor = po.vendor || {};
+        const name = vendor.vendorName || vendor.vendor_name || po.vendorName || "";
+        return name === vendorName;
+      });
+
+      if (vendorInspections.length === 0) {
+        console.error("No inspections found for vendor:", vendorName);
+        Swal.fire("Error", "No inspection data found for this vendor", "error");
+        return;
+      }
+
+      const total = vendorInspections.length;
+      const passed = vendorInspections.filter(i => i.status === "Passed").length;
+      const failed = vendorInspections.filter(i => i.status === "Failed" || i.status === "Rejected").length;
+      const passRate = total > 0 ? ((passed / total) * 100).toFixed(1) : 0;
+      const defectRate = total > 0 ? ((failed / total) * 100).toFixed(1) : 0;
+
+      // Populate panel
+      document.getElementById("vendorPanelName").textContent = vendorName;
+      document.getElementById("vendorPanelTotal").textContent = total;
+      document.getElementById("vendorPanelPassRate").textContent = `${passRate}%`;
+      document.getElementById("vendorPanelDefectRate").textContent = `${defectRate}%`;
+
+      const recentContainer = document.getElementById("vendorRecentInspections");
+      const recentInspections = vendorInspections
+        .sort((a, b) => new Date(b.inspectionDate || b.inspection_date || b.createdAt) - new Date(a.inspectionDate || a.inspection_date || a.createdAt))
+        .slice(0, 5);
+
+      if (recentInspections.length > 0) {
+        recentContainer.innerHTML = recentInspections.map(insp => {
+          const inspDate = new Date(insp.inspectionDate || insp.inspection_date || insp.createdAt);
+          const statusClass = insp.status === "Passed" ? "passed" : insp.status === "Failed" || insp.status === "Rejected" ? "failed" : "in-progress";
+          return `
+            <div class="inspection-list-item" onclick="window.open('?view=inspection-details&id=${insp.id}', '_blank')">
+              <div class="inspection-list-item-header">
+                <span class="inspection-list-item-id">${insp.inspectionNumber || insp.inspection_number || `QC-${insp.id}`}</span>
+                <span class="inspection-list-item-date">${window.formatDate(inspDate)}</span>
+              </div>
+              <div class="inspection-list-item-details">
+                <span class="timeline-item-status ${statusClass}">${insp.status}</span>
+                ${insp.itemNumber ? `<span style="margin-left: 8px;">${insp.itemNumber}</span>` : ""}
+              </div>
+            </div>
+          `;
+        }).join("");
+      } else {
+        recentContainer.innerHTML = '<div class="table-placeholder">No recent inspections</div>';
+      }
+
+      const defectMap = new Map();
+      vendorInspections.forEach(insp => {
+        if (insp.nonConformances && Array.isArray(insp.nonConformances)) {
+          insp.nonConformances.forEach(ncr => {
+            const type = ncr.defectType || "Unknown";
+            defectMap.set(type, (defectMap.get(type) || 0) + 1);
+          });
+        }
+      });
+
+      const defectContainer = document.getElementById("vendorDefectCategories");
+      if (defectMap.size > 0) {
+        const defectData = Array.from(defectMap.entries())
+          .map(([type, count]) => ({ type, count }))
+          .sort((a, b) => b.count - a.count)
+          .slice(0, 5);
+
+        defectContainer.innerHTML = defectData.map(d => `
+          <div class="defect-item">
+            <span>${d.type}</span>
+            <span class="defect-count">${d.count}</span>
+          </div>
+        `).join("");
+      } else {
+        defectContainer.innerHTML = '<div class="table-placeholder">No defect data</div>';
+      }
+
+      renderVendorTrendChart(vendorInspections);
+      renderVendorPassFailChart(vendorInspections);
+      renderVendorDefectTrendChart(vendorInspections);
+
+      // Show panel
+      panel.classList.add("open");
+      overlay.classList.add("show");
+    };
+
+    window.closeVendorPanel = function () {
+      const panel = document.getElementById("vendorDetailsPanel");
+      const overlay = document.getElementById("sidebarOverlay");
+      if (panel) panel.classList.remove("open");
+      if (overlay) overlay.classList.remove("show");
+    };
+
+    function renderVendorTrendChart(vendorInspections) {
+      const ctx = document.getElementById("vendorTrendChart");
+      if (!ctx) return;
+
+      const months = [];
+      const passRates = [];
+      const now = new Date();
+
+      for (let i = 11; i >= 0; i--) {
+        const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        months.push(date.toLocaleDateString("en-US", { month: "short" }));
+
+        const monthInspections = vendorInspections.filter(insp => {
+          const inspDate = new Date(insp.inspectionDate || insp.inspection_date || insp.createdAt);
+          return inspDate.getMonth() === date.getMonth() && inspDate.getFullYear() === date.getFullYear();
+        });
+
+        const passed = monthInspections.filter(i => i.status === "Passed").length;
+        const total = monthInspections.length;
+        const rate = total > 0 ? ((passed / total) * 100).toFixed(1) : 0;
+        passRates.push(parseFloat(rate));
+      }
+
+      if (vendorTrendChart) vendorTrendChart.destroy();
+      vendorTrendChart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: months,
+          datasets: [{
+            label: "Pass Rate (%)",
+            data: passRates,
+            borderColor: "#4CD4A9",
+            backgroundColor: "rgba(76, 212, 169, 0.1)",
+            tension: 0.4,
+            fill: true,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: {
+            legend: { display: false },
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100,
+              ticks: {
+                callback: function (value) {
+                  return value + "%";
+                },
+              },
+            },
+          },
+        },
+      });
+    }
+
+    function renderVendorPassFailChart(vendorInspections) {
+      const ctx = document.getElementById("vendorPassFailChart");
+      if (!ctx) return;
+
+      const passed = vendorInspections.filter(i => i.status === "Passed").length;
+      const failed = vendorInspections.filter(i => i.status === "Failed" || i.status === "Rejected").length;
+      const inProgress = vendorInspections.filter(i => i.status === "In Progress").length;
+      const pending = vendorInspections.filter(i => i.status === "Pending" || i.status === "Draft").length;
+
+      if (vendorPassFailChart) vendorPassFailChart.destroy();
+      vendorPassFailChart = new Chart(ctx, {
+        type: "doughnut",
+        data: {
+          labels: ["Passed", "Failed", "In Progress", "Pending"],
+          datasets: [{
+            data: [passed, failed, inProgress, pending],
+            backgroundColor: ["#4CD4A9", "#DC2626", "#5C8DFF", "#FFCF5C"],
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: {
+            legend: { position: "bottom" },
+          },
+        },
+      });
+    }
+
+    function renderVendorDefectTrendChart(vendorInspections) {
+      const ctx = document.getElementById("vendorDefectTrendChart");
+      if (!ctx) return;
+
+      const months = [];
+      const defectRates = [];
+      const now = new Date();
+
+      for (let i = 5; i >= 0; i--) {
+        const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        months.push(date.toLocaleDateString("en-US", { month: "short" }));
+
+        const monthInspections = vendorInspections.filter(insp => {
+          const inspDate = new Date(insp.inspectionDate || insp.inspection_date || insp.createdAt);
+          return inspDate.getMonth() === date.getMonth() && inspDate.getFullYear() === date.getFullYear();
+        });
+
+        const failed = monthInspections.filter(i => i.status === "Failed" || i.status === "Rejected").length;
+        const total = monthInspections.length;
+        const rate = total > 0 ? ((failed / total) * 100).toFixed(1) : 0;
+        defectRates.push(parseFloat(rate));
+      }
+
+      if (vendorDefectTrendChart) vendorDefectTrendChart.destroy();
+      vendorDefectTrendChart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: months,
+          datasets: [{
+            label: "Defect Rate (%)",
+            data: defectRates,
+            borderColor: "#DC2626",
+            backgroundColor: "rgba(220, 38, 38, 0.1)",
+            tension: 0.4,
+            fill: true,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: {
+            legend: { display: false },
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100,
+              ticks: {
+                callback: function (value) {
+                  return value + "%";
+                },
+              },
+            },
+          },
+        },
+      });
+    }
+
+    window.closeAllPanels = function () {
+      closeItemPanel();
+      closeVendorPanel();
+    };
+
+    window.createInspectionForItem = function () {
+      const itemNumber = document.getElementById("itemPanelNumber").textContent;
+      if (itemNumber && itemNumber !== "-") {
+        window.open(`?view=create-inspection&itemNumber=${encodeURIComponent(itemNumber)}`, '_blank');
+      }
+    };
+
+    window.viewItemInInventory = function () {
+      const itemNumber = document.getElementById("itemPanelNumber").textContent;
+      if (itemNumber && itemNumber !== "-") {
+        window.open(`?view=inventory&mode=inventory&item=${encodeURIComponent(itemNumber)}`, '_blank');
+      }
+    };
+
+    window.createInspectionForVendor = function () {
+      window.open('?view=create-inspection', '_blank');
+    };
+
+    window.viewVendorDetails = function () {
+      console.log("View vendor details - to be implemented");
+    };
+
+    window.exportVendorReport = function () {
+      const vendorName = document.getElementById("vendorPanelName").textContent;
+      console.log("Export vendor report for:", vendorName);
+    };
+  })();
+</script>

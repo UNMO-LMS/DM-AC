@@ -1,0 +1,1662 @@
+<!-- Hide Dashboard Header for Full Height -->
+<style>
+  #mainHeader {
+    display: none !important;
+  }
+
+  .purchasing-planning-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    background: #f5f6f8;
+    overflow: hidden;
+    z-index: 1;
+    padding: 0;
+    margin: 0;
+  }
+
+  .purchasing-sidebar {
+    width: 60px;
+    background: #1F192F;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 0;
+    gap: 20px;
+    z-index: 100;
+  }
+
+  .purchasing-sidebar-icon {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    cursor: pointer;
+    color: #fff;
+    font-size: 20px;
+    transition: all 0.2s;
+  }
+
+  .purchasing-sidebar-icon.active {
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .purchasing-sidebar-icon:hover {
+    background: rgba(255, 255, 255, 0.15);
+  }
+
+  .purchasing-main-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: #FFFFFF;
+    overflow: hidden;
+    padding: 0 24px;
+    box-sizing: border-box;
+  }
+
+  .purchasing-header-bar {
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0;
+    background: #FFFFFF;
+    border-bottom: 1px solid #E5E7EB;
+    flex-shrink: 0;
+  }
+
+  .purchasing-header-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: #1F192F;
+  }
+
+  .purchasing-header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .purchasing-refresh-btn,
+  .purchasing-group-toggle {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: none;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .purchasing-refresh-btn {
+    background: #F3F4F6;
+    color: #1F192F;
+  }
+
+  .purchasing-refresh-btn:hover {
+    background: #E5E7EB;
+  }
+
+  .purchasing-group-toggle {
+    background: #BF0B1B;
+    color: #FFFFFF;
+  }
+
+  .purchasing-group-toggle:hover {
+    background: #9a0916;
+  }
+
+  .purchasing-summary-cards {
+    display: flex;
+    gap: 16px;
+    padding: 20px 0;
+    background: #FFFFFF;
+    border-bottom: 1px solid #E5E7EB;
+    margin: 0 -24px;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  .recommendation-card {
+    flex: 1;
+    padding: 16px;
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  }
+
+  .recommendation-card-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    background: linear-gradient(135deg, #BF0B1B 0%, #9a0916 100%);
+    color: #FFFFFF;
+  }
+
+  .recommendation-card-content {
+    flex: 1;
+  }
+
+  .recommendation-card-label {
+    font-size: 12px;
+    color: #6B7280;
+    margin-bottom: 4px;
+  }
+
+  .recommendation-card-value {
+    font-size: 18px;
+    font-weight: 600;
+    color: #1F192F;
+  }
+
+  .purchasing-search-filter {
+    padding: 16px 0;
+    background: #FFFFFF;
+    border-bottom: 1px solid #E5E7EB;
+    margin: 0 -24px;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  .purchasing-search-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .purchasing-search-input-wrapper {
+    flex: 1;
+    position: relative;
+  }
+
+  .purchasing-search-input {
+    width: 100%;
+    padding: 12px 16px 12px 44px;
+    border: 1px solid #E5E7EB;
+    border-radius: 8px;
+    font-size: 14px;
+    background: #FFFFFF;
+  }
+
+  .purchasing-search-input:focus {
+    outline: none;
+    border-color: #BF0B1B;
+  }
+
+  .purchasing-search-icon {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #6B7280;
+    font-size: 16px;
+  }
+
+  .purchasing-table-container {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: auto;
+    background: #FFFFFF;
+    margin: 0 -24px;
+    padding: 0 24px;
+  }
+
+  .purchasing-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .purchasing-table thead {
+    background: #F9FAFB;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .purchasing-table th {
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: #6B7280;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid #E5E7EB;
+  }
+
+  .purchasing-table td {
+    padding: 16px;
+    border-bottom: 1px solid #F3F4F6;
+  }
+
+  .purchasing-table tbody tr {
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .purchasing-table tbody tr:hover {
+    background: #F9FAFB;
+  }
+
+  .purchasing-table tbody tr.selected {
+    background: #1F192F;
+    color: #FFFFFF;
+  }
+
+  .item-cell {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .item-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .item-id {
+    font-size: 14px;
+    font-weight: 600;
+    color: inherit;
+  }
+
+  .item-name {
+    font-size: 13px;
+    color: #6B7280;
+  }
+
+  .urgency-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .urgency-badge.high {
+    background: #FEE2E2;
+    color: #DC2626;
+  }
+
+  .urgency-badge.medium {
+    background: #FEF3C7;
+    color: #F59E0B;
+  }
+
+  .urgency-badge.low {
+    background: #DBEAFE;
+    color: #3B82F6;
+  }
+
+  .purchasing-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .purchasing-action-btn {
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+  }
+
+  .purchasing-action-btn.create-po {
+    background: #BF0B1B;
+    color: #FFFFFF;
+  }
+
+  .purchasing-action-btn.create-po:hover {
+    background: #9a0916;
+  }
+
+  .purchasing-action-btn.view-details {
+    background: #F3F4F6;
+    color: #1F192F;
+  }
+
+  .purchasing-action-btn.view-details:hover {
+    background: #E5E7EB;
+  }
+
+  .purchasing-detail-panel {
+    width: 480px;
+    background: #FFFFFF;
+    border-left: 1px solid #E5E7EB;
+    display: none;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    right: 0;
+    height: 100vh;
+    z-index: 1000;
+    transform: translateX(100%);
+    transition: transform 0.3s ease;
+  }
+
+  .purchasing-detail-panel.open {
+    display: flex;
+    transform: translateX(0);
+  }
+
+  .detail-panel-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid #E5E7EB;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .detail-panel-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #1F192F;
+  }
+
+  .detail-panel-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    border: none;
+    background: #F3F4F6;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #6B7280;
+  }
+
+  .detail-panel-close:hover {
+    background: #E5E7EB;
+  }
+
+  .detail-panel-content {
+    flex: 1;
+    padding: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .detail-tabs-container {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid #E5E7EB;
+    padding: 0 24px;
+    flex-shrink: 0;
+    background: #FFFFFF;
+  }
+
+  .detail-tab-content {
+    flex: 1;
+    display: none !important;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    padding: 24px;
+    width: 100%;
+  }
+
+  .detail-tab-content.active {
+    display: flex !important;
+  }
+
+  .detail-section {
+    margin-bottom: 24px;
+  }
+
+  .detail-section-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1F192F;
+    margin-bottom: 12px;
+  }
+
+  .detail-metric {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid #F3F4F6;
+  }
+
+  .detail-metric-label {
+    font-size: 13px;
+    color: #6B7280;
+  }
+
+  .detail-metric-value {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1F192F;
+  }
+
+  .purchase-history-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+  }
+
+  .purchase-history-table th {
+    padding: 8px 0;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    color: #6B7280;
+    text-transform: uppercase;
+    border-bottom: 1px solid #E5E7EB;
+  }
+
+  .purchase-history-table td {
+    padding: 8px 0;
+    font-size: 12px;
+    border-bottom: 1px solid #F3F4F6;
+  }
+</style>
+
+<div class="purchasing-planning-container">
+  <!-- Left Sidebar -->
+  <div class="purchasing-sidebar">
+    <div class="purchasing-sidebar-icon active" title="Purchase Planning">
+      <i class="fa-solid fa-cart-shopping"></i>
+    </div>
+    <div class="purchasing-sidebar-icon" title="Purchase Orders">
+      <i class="fa-solid fa-file-invoice"></i>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="purchasing-main-content">
+    <!-- Header Bar -->
+    <div class="purchasing-header-bar">
+      <div class="purchasing-header-left">
+        <div class="purchasing-header-title">Purchase Planning</div>
+      </div>
+      <div class="purchasing-header-right">
+        <button class="purchasing-refresh-btn" id="refreshRecommendationsBtn">
+          <i class="fa-solid fa-arrow-rotate-right"></i> Refresh
+        </button>
+        <button class="purchasing-group-toggle" id="groupByMaterialBtn">
+          <i class="fa-solid fa-layer-group"></i> Group by Material Type
+        </button>
+      </div>
+    </div>
+
+    <!-- Summary Cards (Fulcrum Style) -->
+    <div class="purchasing-summary-cards">
+      <div class="recommendation-card"
+        style="background: linear-gradient(135deg, #F97316 0%, #EA580C 100%); color: #FFFFFF;">
+        <div class="recommendation-card-icon" style="background: rgba(255, 255, 255, 0.2);">
+          <i class="fa-solid fa-cart-shopping"></i>
+        </div>
+        <div class="recommendation-card-content">
+          <div class="recommendation-card-label" style="color: rgba(255, 255, 255, 0.9);">Purchase Recommended</div>
+          <div class="recommendation-card-value" id="purchaseRecommendedCount" style="color: #FFFFFF;">0</div>
+          <div class="recommendation-card-label" style="color: rgba(255, 255, 255, 0.8); font-size: 11px;"
+            id="purchaseRecommendedCost">£0</div>
+        </div>
+      </div>
+      <div class="recommendation-card"
+        style="background: linear-gradient(135deg, #F97316 0%, #EA580C 100%); color: #FFFFFF;">
+        <div class="recommendation-card-icon" style="background: rgba(255, 255, 255, 0.2);">
+          <i class="fa-solid fa-clock"></i>
+        </div>
+        <div class="recommendation-card-content">
+          <div class="recommendation-card-label" style="color: rgba(255, 255, 255, 0.9);">Timing Issue</div>
+          <div class="recommendation-card-value" id="timingIssuesCount" style="color: #FFFFFF;">0</div>
+        </div>
+      </div>
+      <div class="recommendation-card"
+        style="background: linear-gradient(135deg, #FCD34D 0%, #FBBF24 100%); color: #1F192F;">
+        <div class="recommendation-card-icon" style="background: rgba(0, 0, 0, 0.1);">
+          <i class="fa-solid fa-star"></i>
+        </div>
+        <div class="recommendation-card-content">
+          <div class="recommendation-card-label" style="color: rgba(31, 25, 47, 0.8);">High Priority</div>
+          <div class="recommendation-card-value" id="highPriorityCount" style="color: #1F192F;">0</div>
+          <div class="recommendation-card-label" style="color: rgba(31, 25, 47, 0.7); font-size: 11px;"
+            id="highPriorityCost">£0</div>
+        </div>
+      </div>
+      <div class="recommendation-card"
+        style="background: linear-gradient(135deg, #93C5FD 0%, #60A5FA 100%); color: #1F192F;">
+        <div class="recommendation-card-icon" style="background: rgba(0, 0, 0, 0.1);">
+          <i class="fa-solid fa-check-circle"></i>
+        </div>
+        <div class="recommendation-card-content">
+          <div class="recommendation-card-label" style="color: rgba(31, 25, 47, 0.8);">No Action Needed</div>
+          <div class="recommendation-card-value" id="noActionNeededCount" style="color: #1F192F;">0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="purchasing-search-filter">
+      <div class="purchasing-search-bar">
+        <div class="purchasing-search-input-wrapper">
+          <i class="fa-solid fa-magnifying-glass purchasing-search-icon"></i>
+          <input type="text" class="purchasing-search-input" id="recommendationsSearchInput"
+            placeholder="Search by Name, Vendor..." />
+        </div>
+      </div>
+    </div>
+
+    <!-- Recommendations Table -->
+    <div class="purchasing-table-container">
+      <table class="purchasing-table">
+        <thead>
+          <tr>
+            <th>Item Details</th>
+            <th>Vendor & Lead Time</th>
+            <th>On Hand</th>
+            <th>Demand</th>
+            <th>To Buy</th>
+            <th>Unit Cost</th>
+            <th>Total Cost</th>
+          </tr>
+        </thead>
+        <tbody id="recommendationsTableBody">
+          <tr>
+            <td colspan="8" style="text-align: center; padding: 48px; color: #6B7280;">
+              Loading recommendations...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Right Detail Panel -->
+  <div class="purchasing-detail-panel" id="recommendationDetailPanel">
+    <div class="detail-panel-header">
+      <div class="detail-panel-title" id="detailPanelItemId">-</div>
+      <button class="detail-panel-close" id="closeDetailPanel">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="detail-panel-content" id="detailPanelContent">
+      <!-- Content will be loaded here -->
+    </div>
+  </div>
+</div>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<style>
+  .detail-tab-btn {
+    padding: 10px 20px;
+    border: none;
+    background: transparent;
+    color: #6B7280;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .detail-tab-btn:hover {
+    color: #1F192F;
+    background: #F9FAFB;
+  }
+
+  .detail-tab-btn.active {
+    color: #BF0B1B;
+    border-bottom-color: #BF0B1B;
+    font-weight: 600;
+  }
+
+  .detail-tabs-container {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid #E5E7EB;
+    padding: 0 24px;
+    flex-shrink: 0;
+    background: #FFFFFF;
+  }
+
+  .detail-tab-content {
+    flex: 1;
+    display: none !important;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    padding: 24px;
+    width: 100%;
+  }
+
+  .detail-tab-content.active {
+    display: flex !important;
+  }
+
+  /* Vendors Tab Specific Styles */
+  .vendors-tab-content {
+    overflow: hidden !important;
+  }
+
+  .vendors-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .vendors-table thead {
+    display: block;
+    width: 100%;
+    border-bottom: 1px solid #E5E7EB;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+  }
+
+  .vendors-table thead tr {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 16px;
+    width: 100%;
+  }
+
+  .vendors-table thead th {
+    font-size: 11px;
+    font-weight: 600;
+    color: #6B7280;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 0;
+    text-align: left;
+  }
+
+  .vendors-table tbody {
+    display: block;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .vendors-table tbody::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .vendors-table tbody::-webkit-scrollbar-track {
+    background: #F3F4F6;
+    border-radius: 3px;
+  }
+
+  .vendors-table tbody::-webkit-scrollbar-thumb {
+    background: #D1D5DB;
+    border-radius: 3px;
+  }
+
+  .vendors-table tbody::-webkit-scrollbar-thumb:hover {
+    background: #9CA3AF;
+  }
+
+  .vendors-table tbody tr {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 16px;
+    width: 100%;
+    padding: 12px 0;
+    border-bottom: 1px solid #F3F4F6;
+    align-items: center;
+  }
+
+  .vendors-table tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  .vendors-table tbody td {
+    padding: 0;
+    vertical-align: top;
+  }
+
+  .vendor-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .vendor-status-badge.primary {
+    background: #FEF3C7;
+    color: #92400E;
+  }
+
+  .vendor-status-badge.secondary {
+    background: #F3F4F6;
+    color: #4B5563;
+  }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .status-dot.primary {
+    background: #F59E0B;
+  }
+
+  .status-dot.secondary {
+    background: #9CA3AF;
+  }
+</style>
+
+<script>
+  (function () {
+    const API_URL = "/api/purchasing";
+    let recommendations = [];
+    let selectedRecommendation = null;
+    let isGrouped = false;
+    let currentGraphData = null;
+    let currentChartInstance = null;
+    let currentItemDetails = null; // Store full details for tab switching
+    let storedTabContent = { // Store HTML content for each tab
+      expectedSupply: null,
+      vendors: null
+    };
+
+    function escapeHtml(text) {
+      if (!text) return '';
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Audio for missing PO alert
+    if (!document.getElementById('missingPoBeep')) {
+      const audio = document.createElement('audio');
+      audio.id = 'missingPoBeep';
+      audio.src = '/assets/sounds/notify.mp3';
+      audio.preload = 'auto';
+      document.body.appendChild(audio);
+    }
+
+    function init() {
+      setupEventListeners();
+      fetchRecommendations();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+
+    function setupEventListeners() {
+      document.getElementById('refreshRecommendationsBtn').onclick = () => {
+        fetchRecommendations();
+      };
+
+      document.getElementById('groupByMaterialBtn').onclick = () => {
+        isGrouped = !isGrouped;
+        document.getElementById('groupByMaterialBtn').textContent = isGrouped
+          ? '<i class="fa-solid fa-list"></i> Show List'
+          : '<i class="fa-solid fa-layer-group"></i> Group by Material Type';
+        renderRecommendations();
+      };
+
+      document.getElementById('closeDetailPanel').onclick = () => {
+        closeDetailPanel();
+      };
+
+      document.getElementById('recommendationsSearchInput').oninput = (e) => {
+        filterRecommendations(e.target.value);
+      };
+    }
+
+    async function fetchRecommendations() {
+      const tbody = document.getElementById('recommendationsTableBody');
+      if (tbody) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 48px; color: #6B7280;">Loading recommendations...</td></tr>';
+      }
+
+      try {
+        const endpoint = isGrouped
+          ? `${API_URL}/recommendations/by-material-type`
+          : `${API_URL}/recommendations`;
+
+        const res = await fetch(endpoint, { credentials: 'include' });
+        const data = await res.json();
+
+        if (data.ok && data.recommendations) {
+          recommendations = data.recommendations;
+          updateSummary(data.summary);
+          renderRecommendations();
+        } else if (data.ok && data.grouped) {
+          // Flatten grouped data for display
+          recommendations = Object.values(data.grouped).flat();
+          updateSummary(data.summary);
+          renderRecommendations();
+        } else {
+          recommendations = [];
+          renderRecommendations();
+        }
+      } catch (err) {
+        console.error('Error fetching recommendations:', err);
+        recommendations = [];
+        if (tbody) {
+          tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 48px; color: #EF4444;">Error loading recommendations. Please try again.</td></tr>`;
+        }
+      }
+    }
+
+    function updateSummary(summary) {
+      if (summary) {
+        document.getElementById('purchaseRecommendedCount').textContent = summary.purchaseRecommended || 0;
+        document.getElementById('purchaseRecommendedCost').textContent = formatCurrency(summary.purchaseRecommendedCost || 0);
+        document.getElementById('timingIssuesCount').textContent = summary.timingIssues || 0;
+        document.getElementById('highPriorityCount').textContent = summary.highPriority || 0;
+        document.getElementById('highPriorityCost').textContent = formatCurrency(summary.highPriorityCost || 0);
+        document.getElementById('noActionNeededCount').textContent = summary.noActionNeeded || 0;
+      }
+    }
+
+    function formatCurrency(amount) {
+      return new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' }).format(amount);
+    }
+
+    function renderRecommendations() {
+      const tbody = document.getElementById('recommendationsTableBody');
+      if (!tbody) return;
+
+      if (recommendations.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 48px; color: #6B7280;">No purchase recommendations at this time.</td></tr>';
+        return;
+      }
+
+      const beepAudio = document.getElementById('missingPoBeep');
+      let shouldBeep = false;
+
+      tbody.innerHTML = recommendations.map(rec => {
+        const itemImage = rec.itemImage ? `<img src="${rec.itemImage}" alt="${escapeHtml(rec.itemName)}" style="width: 40px; height: 40px; object-fit: cover; border-radius: 4px;" />` : '<div style="width: 40px; height: 40px; background: #E5E7EB; border-radius: 4px; display: flex; align-items: center; justify-content: center;"><i class="fa-solid fa-box" style="color: #9CA3AF;"></i></div>';
+        const vendorName = escapeHtml(rec.recommendedVendor?.name || 'No vendor');
+        const leadTimeText = rec.leadTime ? `${rec.leadTime} Days` : 'N/A';
+        const onHandText = `${rec.onHand || 0}`;
+        const minOnHandText = `${rec.minimumStock || 0} Min. On Hand`;
+
+        // Demand breakdown: show total with incoming breakdown
+        const demandTotal = rec.demand?.total || 0;
+        const demandIncoming = rec.incoming || 0;
+        const demandBreakdown = demandIncoming > 0 ? `${demandTotal} (${demandIncoming} Incoming / ${demandTotal - demandIncoming})` : `${demandTotal}`;
+
+        // To Buy with unit of measure
+        const toBuyQty = rec.toBuy || 0;
+        const toBuyText = toBuyQty > 0 ? `${toBuyQty} ${rec.unitOfMeasure || 'pieces'}` : '0';
+
+        // Unit Cost
+        const unitCost = rec.unitCost || 0;
+        const unitCostText = unitCost > 0 ? formatCurrency(unitCost) : '-';
+
+        // Total Cost
+        const totalCost = rec.totalCost || 0;
+        const totalCostText = totalCost > 0 ? formatCurrency(totalCost) : formatCurrency(0);
+
+        const missingPO = (rec.toBuy || 0) > 0 && (rec.incoming || 0) === 0;
+        if (missingPO) shouldBeep = true;
+        const missingPOIcon = missingPO ? `<span title="No PO created; click to create" style="display:inline-flex; align-items:center; gap:6px; color:#DC2626; font-size:12px;">
+          <i class="fa-solid fa-bell"></i> No PO
+        </span>` : '';
+
+        const hasSufficient = (rec.toBuy || 0) === 0 && (rec.onHand || 0) + (rec.incoming || 0) >= (rec.demand?.total || 0);
+        const suffIcon = hasSufficient ? `<span title="On-hand/incoming cover demand" style="display:inline-flex; align-items:center; gap:6px; color:#10B981; font-size:12px;">
+          <i class="fa-solid fa-circle-check"></i> Covered
+        </span>` : '';
+
+        return `
+        <tr data-item-id="${rec.itemId}" ${selectedRecommendation?.itemId === rec.itemId ? 'class="selected"' : ''} style="cursor: pointer;">
+          <td>
+            <div class="item-cell">
+              ${itemImage}
+              <div class="item-info">
+                <div class="item-name" style="font-weight: 600; color: #1F192F;">${escapeHtml(rec.itemName || '-')}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div>${vendorName}</div>
+            <div style="font-size: 12px; color: #6B7280; margin-top: 4px;">${leadTimeText}</div>
+          </td>
+          <td>
+            <div style="font-weight: 600; font-size: 15px; color: #1F192F;">${onHandText}</div>
+            <div style="font-size: 12px; color: #6B7280; margin-top: 4px;">${minOnHandText}</div>
+          </td>
+          <td>
+            <div style="font-weight: 600; font-size: 15px; color: #1F192F;">${demandTotal}</div>
+            ${rec.demand?.productionJobs > 0 ? `<div style="font-size: 12px; color: #6B7280; margin-top: 4px;">${rec.demand.productionJobs} from Jobs</div>` : ''}
+            ${rec.demand?.directSO > 0 ? `<div style="font-size: 12px; color: #6B7280; margin-top: 4px;">${rec.demand.directSO} from SOs</div>` : ''}
+            ${demandIncoming > 0 ? `<div style="font-size: 12px; color: #10B981; margin-top: 4px;">${demandIncoming} Incoming / ${demandTotal - demandIncoming}</div>` : ''}
+          </td>
+          <td>
+            <div style="font-weight: 700; font-size: 15px; color: ${toBuyQty > 0 ? '#EF4444' : '#6B7280'};">${toBuyText}</div>
+            ${rec.timingIssue ? '<div style="font-size: 12px; color: #EF4444; margin-top: 4px;">⚠ Timing Issue</div>' : ''}
+            ${toBuyQty > 0 && rec.minimumStock > 0 ? `<div style="font-size: 12px; color: #6B7280; margin-top: 4px;">${Math.ceil(toBuyQty / (rec.minimumStock || 1))} Min.</div>` : ''}
+            ${missingPOIcon}
+            ${suffIcon}
+          </td>
+          <td>
+            <div style="font-weight: 500;">${unitCostText}</div>
+          </td>
+          <td>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-weight: 600;">${totalCostText}</span>
+              ${toBuyQty > 0 ? `<button class="purchasing-action-btn create-po" style="padding: 4px 8px; font-size: 12px; background: #BF0B1B; color: white; border: none; border-radius: 4px; cursor: pointer;" onclick="event.stopPropagation(); createPOFromRecommendation(${rec.itemId}, ${toBuyQty}, ${rec.recommendedVendor?.id || 'null'}, ${unitCost})" title="Create Purchase Order">
+                +
+              </button>` : ''}
+            </div>
+          </td>
+        </tr>
+      `;
+      }).join('');
+
+      if (shouldBeep && beepAudio) {
+        try { beepAudio.play(); } catch (_) { }
+      }
+
+      // Add row click handlers
+      tbody.querySelectorAll('tr[data-item-id]').forEach(row => {
+        row.onclick = (e) => {
+          if (e.target.closest('button')) return; // Don't trigger on button clicks
+          const itemId = parseInt(row.dataset.itemId);
+          viewRecommendationDetails(itemId);
+        };
+      });
+    }
+
+    function filterRecommendations(searchTerm) {
+      const term = (searchTerm || '').toLowerCase().trim();
+      if (!term) {
+        renderRecommendations();
+        return;
+      }
+
+      const filtered = recommendations.filter(rec => {
+        const itemId = (rec.itemIdCode || '').toLowerCase();
+        const itemName = (rec.itemName || '').toLowerCase();
+        const vendorName = (rec.recommendedVendor?.name || '').toLowerCase();
+
+        return itemId.includes(term) || itemName.includes(term) || vendorName.includes(term);
+      });
+
+      const original = recommendations;
+      recommendations = filtered;
+      renderRecommendations();
+      recommendations = original;
+    }
+
+    async function viewRecommendationDetails(itemId) {
+      selectedRecommendation = recommendations.find(r => r.itemId === itemId);
+      if (!selectedRecommendation) return;
+
+      const panel = document.getElementById('recommendationDetailPanel');
+      panel.style.display = 'flex';
+      panel.classList.add('open');
+      document.getElementById('detailPanelItemId').textContent = selectedRecommendation.itemName || 'Item Details';
+
+      // Load detailed purchase planning data
+      let details = null;
+      try {
+        const res = await fetch(`${API_URL}/item/${itemId}/details`, { credentials: 'include' });
+        const data = await res.json();
+        if (data.ok) {
+          details = data;
+        } else {
+          details = { ok: false, message: data.message || 'Failed to load item details' };
+        }
+      } catch (err) {
+        console.error('Error loading item details:', err);
+        details = { ok: false, message: 'Network error. Please try again.' };
+      }
+
+      const content = document.getElementById('detailPanelContent');
+      if (!details || !details.ok) {
+        content.innerHTML = `
+        <div style="padding: 24px; text-align: center;">
+          <p style="color: #EF4444; margin-bottom: 8px;">Error loading item details</p>
+          <p style="font-size: 12px; color: #6B7280;">${details?.message || 'Please try again later.'}</p>
+        </div>
+      `;
+        return;
+      }
+
+      // Build Expected Supply graph data
+      const graphData = details.graphData || {};
+      const sourceTable = details.sourceTable || [];
+      currentGraphData = graphData; // Store graph data globally
+      currentItemDetails = details; // Store full details for tab switching
+
+      const suff = details.sufficiency || {};
+      const alerts = details.alerts || {};
+
+      const suggestionBanner = suff.hasSufficientStock
+        ? `<div style="padding: 10px 12px; background: #ECFEFF; border: 1px solid #BAE6FD; border-radius: 8px; color: #0EA5E9; font-size: 13px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+          <i class="fa-solid fa-lightbulb" style="color: #0284C7;"></i>
+          ${suff.suggestion || 'Enough on-hand/incoming to cover current demand'}
+        </div>`
+        : '';
+
+      const missingPOBanner = alerts.missingPO
+        ? `<div style="padding: 10px 12px; background: #FEF2F2; border: 1px solid #FECACA; border-radius: 8px; color: #DC2626; font-size: 13px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+          <i class="fa-solid fa-bell" style="color: #DC2626;"></i>
+          No open purchase orders for current demand. Create one?
+          <button style="margin-left: auto; padding: 6px 10px; background: #BF0B1B; color: white; border: none; border-radius: 6px; font-size: 12px; cursor: pointer;"
+            onclick="window.location.href='/dashboard/index.html?view=purchase-orders/create-purchase-order&itemId=${itemId}'">
+            Create PO
+          </button>
+        </div>`
+        : '';
+
+      content.innerHTML = `
+      <div class="detail-tabs-container">
+        <button class="detail-tab-btn active" data-tab="expected-supply">Expected Supply</button>
+        <button class="detail-tab-btn" data-tab="vendors">Vendors</button>
+      </div>
+
+      <div id="expectedSupplyTab" class="detail-tab-content active" style="overflow-y: auto; overflow-x: hidden;">
+        ${suggestionBanner}
+        ${missingPOBanner}
+        <div style="flex-shrink: 0; margin-bottom: 20px; width: 100%;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h3 style="font-size: 14px; font-weight: 600; color: #1F192F;">Expected On Hand Supply</h3>
+            <a href="#" id="hideGraphLink" style="font-size: 12px; color: #6B7280; text-decoration: none;">Hide Graph</a>
+          </div>
+          <div id="supplyGraphContainer" style="height: 180px; background: #F9FAFB; border-radius: 8px; padding: 12px;">
+            <canvas id="supplyGraph"></canvas>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; flex-shrink: 0; width: 100%;">
+          <div style="padding: 14px; background: #F9FAFB; border-radius: 8px;">
+            <div style="font-size: 12px; color: #6B7280; margin-bottom: 6px;">On Hand</div>
+            <div style="font-size: 20px; font-weight: 600; color: #1F192F;">${details.stock?.onHand || 0}</div>
+            <div style="font-size: 11px; color: #6B7280; margin-top: 4px;">${details.stock?.available || 0} Available</div>
+          </div>
+          <div style="padding: 14px; background: #F9FAFB; border-radius: 8px;">
+            <div style="font-size: 12px; color: #6B7280; margin-bottom: 6px;">
+              <span style="color: #10B981;">↑</span> Incoming
+            </div>
+            <div style="font-size: 20px; font-weight: 600; color: #1F192F;">${details.incoming?.total || 0}</div>
+            <div style="font-size: 11px; color: #6B7280; margin-top: 4px;">${details.incoming?.breakdown?.length || 0} POs</div>
+          </div>
+          <div style="padding: 14px; background: #F9FAFB; border-radius: 8px;">
+            <div style="font-size: 12px; color: #6B7280; margin-bottom: 6px;">
+              <span style="color: #EF4444;">↓</span> Demand
+            </div>
+            <div style="font-size: 20px; font-weight: 600; color: #1F192F;">${details.demand?.total || 0}</div>
+            <div style="font-size: 11px; color: #6B7280; margin-top: 4px;">${(details.demand?.directSO || 0) + (details.demand?.productionJobs || 0)} Jobs/SOs</div>
+          </div>
+        </div>
+
+        <div style="flex: 1; min-height: 200px; display: flex; flex-direction: column; margin-top: 20px; width: 100%; overflow: hidden; height: 0;">
+          <h3 style="font-size: 14px; font-weight: 600; color: #1F192F; margin-bottom: 12px; flex-shrink: 0;">Source</h3>
+          <div style="flex: 1; min-height: 0; overflow-y: auto; overflow-x: auto; border: 1px solid #E5E7EB; border-radius: 8px; background: #FFFFFF;">
+            <table style="width: 100%; min-width: 700px; border-collapse: collapse; font-size: 12px;">
+              <thead style="position: sticky; top: 0; background: #FFFFFF; z-index: 10; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+                <tr style="border-bottom: 2px solid #E5E7EB;">
+                  <th style="text-align: left; padding: 12px 16px; color: #6B7280; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; min-width: 180px;">Source</th>
+                  <th style="text-align: left; padding: 12px 16px; color: #6B7280; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; min-width: 100px;">Change</th>
+                  <th style="text-align: left; padding: 12px 16px; color: #6B7280; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; min-width: 120px;">Status</th>
+                  <th style="text-align: left; padding: 12px 16px; color: #6B7280; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; min-width: 100px;">Date</th>
+                  <th style="text-align: left; padding: 12px 16px; color: #6B7280; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; min-width: 140px;">Expected On Hand</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${sourceTable && sourceTable.length > 0 ? sourceTable.map((src, idx) => {
+        const isPO = src.type === 'PO';
+        const isJob = src.type === 'Job';
+        const isSO = src.type === 'SO';
+        const hasEditOption = (isPO && src.sourceId) || (isJob && src.sourceId);
+        const rowId = `source-row-${idx}`;
+        // Both Production and Scheduling jobs open to edit-job page (it handles both types)
+        const editUrl = isPO ? `/dashboard/index.html?view=purchase-orders/create-purchase-order&id=${src.sourceId}` :
+          isJob ? `/dashboard/index.html?view=edit-job&id=${src.sourceId}` : '';
+        return `
+                    <tr id="${rowId}" style="border-bottom: 1px solid #F3F4F6; position: relative; transition: background 0.2s;" 
+                        onmouseover="this.style.background='#F9FAFB'; ${hasEditOption ? `const editBtn = document.getElementById('edit-btn-${idx}'); if(editBtn) editBtn.style.display='inline-flex';` : ''}" 
+                        onmouseout="this.style.background='transparent'; ${hasEditOption ? `const editBtn = document.getElementById('edit-btn-${idx}'); if(editBtn) editBtn.style.display='none';` : ''}">
+                      <td style="padding: 12px 16px; color: #1F192F; font-weight: ${isPO || isJob ? '500' : '400'}; position: relative; white-space: nowrap;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                          ${isPO ? '📦 ' : isJob ? '⚙️ ' : isSO ? '📋 ' : ''}${src.source || 'N/A'}
+                        </div>
+                        ${hasEditOption ? `
+                          <button id="edit-btn-${idx}" onclick="event.stopPropagation(); ${isJob ? `sessionStorage.setItem('editJobId', ${src.sourceId}); ` : isPO ? `sessionStorage.setItem('editPOId', ${src.sourceId}); ` : ''}window.open('${editUrl}', '_blank');" 
+                                  style="display: none; align-items: center; gap: 4px; padding: 4px 10px; background: #BF0B1B; color: white; border: none; border-radius: 4px; font-size: 11px; font-weight: 500; cursor: pointer; transition: all 0.2s; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); z-index: 20; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                            <i class="fa-solid fa-pencil" style="font-size: 10px;"></i> Edit
+                          </button>
+                        ` : ''}
+                      </td>
+                      <td style="padding: 12px 16px; white-space: nowrap;">
+                        <span style="color: ${src.change > 0 ? '#10B981' : '#EF4444'}; font-weight: 500; font-size: 13px;">
+                          ${src.change > 0 ? '↑' : '↓'} ${Math.abs(src.change || 0)}
+                        </span>
+                      </td>
+                      <td style="padding: 12px 16px; white-space: nowrap;">
+                        <span style="display: inline-flex; align-items: center; gap: 6px;">
+                          <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: ${getStatusColor(src.status || 'Unknown')};"></span>
+                          <span style="color: #6B7280; font-size: 12px;">${src.status || 'Unknown'}</span>
+                        </span>
+                        ${src.grnMissing ? `<div style="font-size: 11px; color: #F97316; margin-top: 4px;">GRN not filled</div>` : ''}
+                      </td>
+                      <td style="padding: 12px 16px; color: #6B7280; font-size: 12px; white-space: nowrap;">${src.date ? (() => {
+            return window.formatDate(src.date);
+          })() : '-'}</td>
+                      <td style="padding: 12px 16px; color: #1F192F; font-weight: 500; font-size: 13px; white-space: nowrap;">${src.expectedOnHand !== undefined ? src.expectedOnHand : '-'}</td>
+                    </tr>
+                  `;
+      }).join('') : '<tr><td colspan="5" style="text-align: center; padding: 32px; color: #6B7280; font-size: 13px;">No purchase orders or jobs found for this item</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        ${details.purchaseOrderRecommendation ? `
+        <div style="margin-top: 24px; padding: 16px; background: #FEF3C7; border-radius: 8px; border-left: 4px solid #F59E0B;">
+          <h3 style="font-size: 14px; font-weight: 600; color: #1F192F; margin-bottom: 12px;">Purchase Order Recommendation</h3>
+          <div style="margin-bottom: 12px;">
+            <div style="font-size: 13px; color: #6B7280; margin-bottom: 8px;">Recommended Quantity: <strong style="color: #1F192F;">${details.purchaseOrderRecommendation.quantity} ${details.purchaseOrderRecommendation.unitOfMeasure}</strong></div>
+            ${details.purchaseOrderRecommendation.vendor ? `<div style="font-size: 13px; color: #6B7280; margin-bottom: 8px;">Vendor: <strong style="color: #1F192F;">${details.purchaseOrderRecommendation.vendor.name}</strong></div>` : ''}
+            <div style="font-size: 13px; color: #6B7280; margin-bottom: 8px;">Unit Cost: <strong style="color: #1F192F;">${formatCurrency(details.purchaseOrderRecommendation.unitCost)}</strong></div>
+            <div style="font-size: 13px; color: #6B7280; margin-bottom: 12px;">Estimated Total Cost: <strong style="color: #1F192F;">${formatCurrency(details.purchaseOrderRecommendation.estimatedTotalCost)}</strong></div>
+            <button onclick="createPOFromRecommendation(${details.item.id}, ${details.purchaseOrderRecommendation.quantity}, ${details.purchaseOrderRecommendation.vendor?.id || 'null'}, ${details.purchaseOrderRecommendation.unitCost})" style="padding: 8px 16px; background: #BF0B1B; color: white; border: none; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">
+              Create Purchase Order
+            </button>
+          </div>
+        </div>
+        ` : ''}
+      </div>
+
+      <div id="vendorsTab" class="detail-tab-content vendors-tab-content">
+        ${details.vendors && details.vendors.length > 0 ? `
+          <div style="flex: 1; display: flex; flex-direction: column; min-height: 0; height: 100%;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-shrink: 0;">
+              <h3 style="font-size: 14px; font-weight: 600; color: #1F192F; margin: 0;">Vendors</h3>
+              ${details.purchaseOrderRecommendation ? `
+                <button onclick="createPOFromRecommendation(${details.item.id}, ${details.purchaseOrderRecommendation.quantity || 0}, ${details.purchaseOrderRecommendation.vendor?.id || 'null'}, ${details.purchaseOrderRecommendation.unitCost || 0})" 
+                        style="padding: 8px 16px; background: #BF0B1B; color: white; border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;"
+                        onmouseover="this.style.background='#9A0917'"
+                        onmouseout="this.style.background='#BF0B1B'">
+                  <i class="fa-solid fa-plus" style="font-size: 11px;"></i> Create Purchase Order
+                </button>
+              ` : ''}
+            </div>
+            <div style="flex: 1; min-height: 0; display: flex; flex-direction: column;">
+              <table class="vendors-table">
+                <thead>
+                  <tr>
+                    <th style="text-align: left; padding-left: 0;">Vendor</th>
+                    <th style="text-align: left;">Status</th>
+                    <th style="text-align: left;">Lead Time</th>
+                    <th style="text-align: left;">Unit Cost</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${details.vendors.map(vendor => {
+        const isPrimary = vendor.status === 'Primary';
+
+        return `
+                      <tr class="vendor-row">
+                        <td style="padding-left: 0;">
+                          <div style="font-weight: ${isPrimary ? '600' : '500'}; color: #1F192F; font-size: 13px; line-height: 1.4;">${vendor.vendorName || 'Unknown Vendor'}</div>
+                          ${vendor.location ? `<div style="font-size: 11px; color: #6B7280; margin-top: 2px;">${vendor.location}</div>` : ''}
+                        </td>
+                        <td>
+                          <span class="vendor-status-badge ${isPrimary ? 'primary' : 'secondary'}">
+                            <span class="status-dot ${isPrimary ? 'primary' : 'secondary'}"></span>
+                            ${isPrimary ? 'Primary' : 'Secondary'}
+                          </span>
+                        </td>
+                        <td style="color: #1F192F; font-size: 13px; font-weight: 500;">${vendor.leadTime || 0} Days</td>
+                        <td style="color: #1F192F; font-size: 13px; font-weight: 500;">${formatCurrency(vendor.unitCost || 0)}</td>
+                      </tr>
+                    `;
+      }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ` : `
+          <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px 24px; text-align: center;">
+            <div style="padding: 32px; background: #F9FAFB; border-radius: 12px; max-width: 400px; width: 100%;">
+              <p style="color: #6B7280; margin-bottom: 8px; font-size: 14px; font-weight: 500;">No vendor information available.</p>
+              <p style="font-size: 12px; color: #9CA3AF; margin-bottom: 24px; line-height: 1.5;">Vendors can be added in the Items & Inventory page for this item.</p>
+              ${details.purchaseOrderRecommendation ? `
+                <button onclick="createPOFromRecommendation(${details.item.id}, ${details.purchaseOrderRecommendation.quantity || 0}, ${details.purchaseOrderRecommendation.vendor?.id || 'null'}, ${details.purchaseOrderRecommendation.unitCost || 0})" 
+                        style="padding: 12px 24px; background: #BF0B1B; color: white; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s;"
+                        onmouseover="this.style.background='#9A0917'"
+                        onmouseout="this.style.background='#BF0B1B'">
+                  <i class="fa-solid fa-plus"></i> Create Purchase Order
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `}
+      </div>
+    `;
+
+      // Store tab content HTML immediately after setting innerHTML
+      setTimeout(() => {
+        const expectedSupplyTab = document.getElementById('expectedSupplyTab');
+        const vendorsTab = document.getElementById('vendorsTab');
+        if (expectedSupplyTab && expectedSupplyTab.innerHTML.trim().length > 0) {
+          storedTabContent.expectedSupply = expectedSupplyTab.innerHTML;
+          console.log('[PurchasePlanning] Stored Expected Supply tab content, length:', storedTabContent.expectedSupply.length);
+        }
+        if (vendorsTab && vendorsTab.innerHTML.trim().length > 0) {
+          storedTabContent.vendors = vendorsTab.innerHTML;
+          console.log('[PurchasePlanning] Stored Vendors tab content, length:', storedTabContent.vendors.length);
+        }
+      }, 50);
+
+      // Initialize graph for Expected Supply tab (only if tab is active)
+      setTimeout(() => {
+        const expectedSupplyTab = document.getElementById('expectedSupplyTab');
+        if (expectedSupplyTab && expectedSupplyTab.classList.contains('active')) {
+          if (window.Chart && graphData.dates && graphData.onHandProjection && graphData.dates.length > 0) {
+            try {
+              initSupplyGraph(graphData);
+            } catch (err) {
+              console.error('Error initializing graph:', err);
+              const graphContainer = document.getElementById('supplyGraphContainer');
+              if (graphContainer) {
+                graphContainer.innerHTML = '<p style="color: #6B7280; padding: 16px; text-align: center;">Graph data unavailable</p>';
+              }
+            }
+          } else {
+            const graphContainer = document.getElementById('supplyGraphContainer');
+            if (graphContainer) {
+              graphContainer.innerHTML = '<p style="color: #6B7280; padding: 16px; text-align: center;">No graph data available</p>';
+            }
+          }
+        }
+      }, 100);
+
+      // Tab switching - preserve content and ensure proper display
+      document.querySelectorAll('.detail-tab-btn').forEach(btn => {
+        btn.onclick = () => {
+          // Remove active from all tabs
+          document.querySelectorAll('.detail-tab-btn').forEach(b => b.classList.remove('active'));
+
+          // Hide all tab content (but preserve HTML) - use class only, not inline styles
+          document.querySelectorAll('.detail-tab-content').forEach(c => {
+            c.classList.remove('active');
+            // CRITICAL: Remove any inline display styles to let CSS handle it
+            c.style.removeProperty('display');
+          });
+
+          // Activate clicked tab
+          btn.classList.add('active');
+          const tabName = btn.dataset.tab;
+          const tabElement = document.getElementById(`${tabName}Tab`);
+
+          if (tabElement) {
+            // CRITICAL: Check if content is missing and restore it
+            if (!tabElement.innerHTML || tabElement.innerHTML.trim().length === 0) {
+              console.warn(`[PurchasePlanning] Tab content missing for ${tabName}, restoring from stored content`);
+              const storedContent = storedTabContent[tabName === 'expected-supply' ? 'expectedSupply' : 'vendors'];
+              if (storedContent) {
+                tabElement.innerHTML = storedContent;
+              } else {
+                console.error(`[PurchasePlanning] No stored content available for ${tabName}`);
+              }
+            }
+
+            // Show the selected tab - use class only
+            tabElement.classList.add('active');
+            // CRITICAL: Remove any inline display styles to let CSS !important take effect
+            tabElement.style.removeProperty('display');
+
+            // Force reflow to ensure CSS is applied
+            void tabElement.offsetHeight;
+
+            // Verify content is visible
+            console.log(`[PurchasePlanning] Switching to tab: ${tabName}`);
+            console.log(`[PurchasePlanning] Tab element exists:`, !!tabElement);
+            console.log(`[PurchasePlanning] Tab element has active class:`, tabElement.classList.contains('active'));
+            console.log(`[PurchasePlanning] Tab element innerHTML length:`, tabElement.innerHTML.length);
+            console.log(`[PurchasePlanning] Computed display style:`, window.getComputedStyle(tabElement).display);
+
+            // Re-initialize graph if switching to Expected Supply tab
+            if (tabName === 'expected-supply') {
+              // Wait a bit to ensure DOM is ready and CSS is applied
+              setTimeout(() => {
+                const graphContainer = document.getElementById('supplyGraphContainer');
+                if (!graphContainer) {
+                  console.error('[PurchasePlanning] Graph container not found - Expected Supply tab may not be rendered');
+                  // Content might have been restored, try again
+                  setTimeout(() => {
+                    const retryContainer = document.getElementById('supplyGraphContainer');
+                    if (retryContainer && currentGraphData && currentGraphData.dates && currentGraphData.dates.length > 0) {
+                      let canvas = document.getElementById('supplyGraph');
+                      if (!canvas) {
+                        retryContainer.innerHTML = '<canvas id="supplyGraph"></canvas>';
+                        canvas = document.getElementById('supplyGraph');
+                      }
+                      if (canvas && currentChartInstance) {
+                        try {
+                          currentChartInstance.destroy();
+                        } catch (e) {
+                          console.warn('[PurchasePlanning] Error destroying chart:', e);
+                        }
+                        currentChartInstance = null;
+                      }
+                      if (canvas) {
+                        try {
+                          initSupplyGraph(currentGraphData);
+                        } catch (err) {
+                          console.error('[PurchasePlanning] Error re-initializing graph on retry:', err);
+                        }
+                      }
+                    }
+                  }, 100);
+                  return;
+                }
+
+                let canvas = document.getElementById('supplyGraph');
+
+                // Ensure canvas exists - recreate if needed (but preserve other content)
+                if (!canvas && graphContainer) {
+                  const existingContent = graphContainer.innerHTML;
+                  if (!existingContent.includes('<canvas')) {
+                    graphContainer.innerHTML = '<canvas id="supplyGraph"></canvas>';
+                    canvas = document.getElementById('supplyGraph');
+                  }
+                }
+
+                if (!canvas) {
+                  console.error('[PurchasePlanning] Canvas element not found for graph');
+                  return;
+                }
+
+                if (currentGraphData && currentGraphData.dates && currentGraphData.dates.length > 0) {
+                  // Destroy existing chart instance if it exists
+                  if (currentChartInstance) {
+                    try {
+                      currentChartInstance.destroy();
+                    } catch (e) {
+                      console.warn('[PurchasePlanning] Error destroying chart:', e);
+                    }
+                    currentChartInstance = null;
+                  }
+
+                  // Re-initialize the graph
+                  try {
+                    initSupplyGraph(currentGraphData);
+                  } catch (err) {
+                    console.error('[PurchasePlanning] Error re-initializing graph:', err);
+                    if (graphContainer) {
+                      graphContainer.innerHTML = '<p style="color: #6B7280; padding: 16px; text-align: center;">Error loading graph</p>';
+                    }
+                  }
+                } else {
+                  console.warn('[PurchasePlanning] No graph data available when switching to Expected Supply tab');
+                }
+              }, 200);
+            }
+          } else {
+            console.error(`[PurchasePlanning] Tab element not found: ${tabName}Tab`);
+          }
+        };
+      });
+
+      // Update selected row
+      renderRecommendations();
+    }
+
+    function getStatusColor(status) {
+      const colors = {
+        'Ordered': '#10B981',
+        'Not Started': '#EF4444',
+        'Needs Approval': '#A855F7',
+        'In Progress': '#10B981',
+      };
+      return colors[status] || '#6B7280';
+    }
+
+    function getStatusBadgeColor(status) {
+      const statusLower = (status || '').toLowerCase();
+      if (statusLower.includes('approved') || statusLower.includes('ordered') || statusLower.includes('received') || statusLower === 'active') {
+        return '#D1FAE5';
+      } else if (statusLower.includes('pending') || statusLower.includes('draft')) {
+        return '#FEF3C7';
+      } else if (statusLower.includes('cancelled') || statusLower.includes('rejected')) {
+        return '#FEE2E2';
+      }
+      return '#E5E7EB';
+    }
+
+    function getStatusTextColor(status) {
+      const statusLower = (status || '').toLowerCase();
+      if (statusLower.includes('approved') || statusLower.includes('ordered') || statusLower.includes('received') || statusLower === 'active') {
+        return '#065F46';
+      } else if (statusLower.includes('pending') || statusLower.includes('draft')) {
+        return '#92400E';
+      } else if (statusLower.includes('cancelled') || statusLower.includes('rejected')) {
+        return '#991B1B';
+      }
+      return '#6B7280';
+    }
+
+    function openPurchaseOrder(poId) {
+      if (typeof loadView === "function") {
+        loadView(`views/purchase-orders/all-purchase-orders.html?po_id=${poId}`);
+      } else {
+        window.location.href = `/dashboard/index.html?view=purchase-orders/all-purchase-orders&po_id=${poId}`;
+      }
+    }
+
+
+    function initSupplyGraph(graphData) {
+      const ctx = document.getElementById('supplyGraph');
+      if (!ctx) return;
+
+      // Destroy existing chart instance if it exists
+      if (currentChartInstance) {
+        currentChartInstance.destroy();
+        currentChartInstance = null;
+      }
+
+      // Format dates for display (show first 42 days, ~6 weeks)
+      const daysToShow = Math.min(42, graphData.dates.length);
+      const dates = graphData.dates.slice(0, daysToShow);
+      const projections = graphData.onHandProjection.slice(0, daysToShow);
+      const minStock = graphData.minimumStock || 0;
+
+      // Format date labels - show every 7 days
+      const formattedLabels = dates.map((date, index) => {
+        if (index === 0) return 'Today';
+        if (index % 7 === 0) {
+          const d = new Date(date);
+          return window.formatDate(d);
+        }
+        return '';
+      });
+
+      // Find today's index for vertical line
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const todayIndex = dates.findIndex(d => {
+        const date = new Date(d);
+        date.setHours(0, 0, 0, 0);
+        return date.getTime() === today.getTime();
+      });
+
+      currentChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: formattedLabels,
+          datasets: [{
+            label: 'Expected On Hand',
+            data: projections,
+            borderColor: '#3B82F6',
+            backgroundColor: 'rgba(59, 130, 246, 0.15)',
+            fill: true,
+            tension: 0.4,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            borderWidth: 2,
+          }, {
+            label: 'Minimum Stock',
+            data: new Array(daysToShow).fill(minStock),
+            borderColor: '#EF4444',
+            borderDash: [5, 5],
+            fill: false,
+            pointRadius: 0,
+            borderWidth: 2,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: false,
+            },
+            tooltip: {
+              mode: 'index',
+              intersect: false,
+              backgroundColor: 'rgba(0, 0, 0, 0.8)',
+              padding: 12,
+              titleFont: { size: 13, weight: '600' },
+              bodyFont: { size: 12 },
+              callbacks: {
+                title: function (context) {
+                  const index = context[0].dataIndex;
+                  const date = new Date(dates[index]);
+                  return window.formatDate(date);
+                },
+                label: function (context) {
+                  const label = context.dataset.label || '';
+                  const value = context.parsed.y;
+                  return `${label}: ${value.toFixed(0)}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: {
+                display: false,
+              },
+              ticks: {
+                font: { size: 11 },
+                color: '#6B7280',
+              }
+            },
+            y: {
+              beginAtZero: true,
+              grid: {
+                color: 'rgba(0, 0, 0, 0.05)',
+              },
+              ticks: {
+                font: { size: 11 },
+                color: '#6B7280',
+                callback: function (value) {
+                  return value.toFixed(0);
+                }
+              }
+            },
+          },
+          interaction: {
+            mode: 'index',
+            intersect: false,
+          },
+        },
+      });
+
+      // Add vertical line for today if found
+      if (todayIndex >= 0 && todayIndex < daysToShow) {
+        const chart = currentChartInstance;
+        const originalDraw = chart.draw.bind(chart);
+        chart.draw = function () {
+          originalDraw();
+          const ctx = chart.ctx;
+          const meta = chart.getDatasetMeta(0);
+          const x = meta.data[todayIndex].x;
+          const yScale = chart.scales.y;
+
+          ctx.save();
+          ctx.strokeStyle = '#EF4444';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.moveTo(x, yScale.top);
+          ctx.lineTo(x, yScale.bottom);
+          ctx.stroke();
+          ctx.restore();
+        };
+        chart.draw();
+      }
+    }
+
+    function closeDetailPanel() {
+      selectedRecommendation = null;
+      document.getElementById('recommendationDetailPanel').classList.remove('open');
+      renderRecommendations();
+    }
+
+    function createPOFromRecommendation(itemId, quantity, vendorId, unitCost) {
+      // Navigate to create PO page with pre-filled data
+      const params = new URLSearchParams({
+        item_id: itemId,
+        quantity: quantity,
+        ...(vendorId && vendorId !== 'null' ? { vendor_id: vendorId } : {}),
+        ...(unitCost && unitCost > 0 ? { unit_cost: unitCost } : {}),
+      });
+
+      if (typeof loadView === "function") {
+        loadView(`views/purchase-orders/create-purchase-order.html?${params.toString()}`);
+      } else {
+        window.location.href = `/dashboard/index.html?view=purchase-orders/create-purchase-order&${params.toString()}`;
+      }
+    }
+
+    function createPOFromVendor(itemId, vendorId, unitCost) {
+      // Create PO from a specific vendor with recommended quantity or default
+      const recommendation = currentItemDetails?.purchaseOrderRecommendation;
+      const quantity = recommendation?.quantity || 1;
+
+      createPOFromRecommendation(itemId, quantity, vendorId, unitCost);
+    }
+
+    // Expose functions globally
+    window.viewRecommendationDetails = viewRecommendationDetails;
+    window.createPOFromRecommendation = createPOFromRecommendation;
+    window.createPOFromVendor = createPOFromVendor;
+    window.openPurchaseOrder = openPurchaseOrder;
+  })();
+</script>

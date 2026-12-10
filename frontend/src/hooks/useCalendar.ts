@@ -1,0 +1,190 @@
+import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import toast from "react-hot-toast";
+import { calendarService } from "../api/calendarService";
+import type {
+  ApiCalendarEvent,
+  CalendarEvent,
+  CalendarFilters,
+  CalendarViewMode,
+} from "../types/calendar.types";
+import { CALENDAR_LAYER_DEFAULTS } from "../types/calendar.types";
+import {
+  addDays,
+  addMonths,
+  apiEventToCalendarEvent,
+  canNavigateToMonth,
+  clampCalendarAnchor,
+  isWithinCalendarNavBounds,
+  startOfWeek,
+} from "../lib/calendarUtils";
+
+export function useCalendar() {
+  const [loading, setLoading] = useState(true);
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [view, setView] = useState<CalendarViewMode>("month");
+  const [anchorDate, setAnchorDateState] = useState(() => clampCalendarAnchor(new Date()));
+  const [selectedDate, setSelectedDateState] = useState(() => clampCalendarAnchor(new Date()));
+
+  const setAnchorDate = useCallback<Dispatch<SetStateAction<Date>>>((value) => {
+    setAnchorDateState((prev) => {
+      const next = typeof value === "function" ? value(prev) : value;
+      return clampCalendarAnchor(next);
+    });
+  }, []);
+
+  const setSelectedDate = useCallback<Dispatch<SetStateAction<Date>>>((value) => {
+    setSelectedDateState((prev) => {
+      const next = typeof value === "function" ? value(prev) : value;
+      return clampCalendarAnchor(next);
+    });
+  }, []);
+  const [layers, setLayers] = useState({ ...CALENDAR_LAYER_DEFAULTS });
+  const [filters, setFilters] = useState<CalendarFilters>({
+    search: "",
+    priority: "all",
+    assignedUserId: "all",
+    fullDay: "all",
+  });
+
+  const refetch = useCallback(async () => {
+    setLoading(true);
+    try {
+      const raw = await calendarService.getAll();
+      setEvents(raw.map((e: ApiCalendarEvent) => apiEventToCalendarEvent(e)));
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Failed to load calendar");
+      setEvents([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refetch();
+  }, [refetch]);
+
+  const visibleEvents = useMemo(() => {
+    return events.filter((ev) => {
+      if (!layers[ev.type]) return false;
+
+      if (filters.search) {
+        const q = filters.search.toLowerCase().trim();
+        const haystack = [
+          ev.title,
+          ev.description,
+          ev.location,
+          ev.assignedUser?.fullName,
+          ev.type,
+          ev.linkedPO?.poNumber,
+          ev.linkedPO?.itemName,
+          ev.linkedEntityType,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+
+      if (filters.priority !== "all" && ev.priority !== filters.priority) return false;
+      // Absences (holidays/leaves) are always shown regardless of assignedUserId filter
+      if (ev.type !== "absence" && filters.assignedUserId !== "all" && !ev.assignedTo.includes(filters.assignedUserId)) return false;
+      if (filters.fullDay !== "all") {
+        const isFull = ev.allDay ? "1" : "0";
+        if (isFull !== filters.fullDay) return false;
+      }
+      return true;
+    });
+  }, [events, layers, filters]);
+
+  const goToday = useCallback(() => {
+    const now = clampCalendarAnchor(new Date());
+    setAnchorDate(now);
+    setSelectedDate(now);
+  }, [setAnchorDate, setSelectedDate]);
+
+  const goPrev = useCallback(() => {
+    setAnchorDate((d) => {
+      const prev =
+        view === "month" || view === "agenda"
+          ? addMonths(d, -1)
+          : view === "week"
+            ? addDays(d, -7)
+            : addDays(d, -1);
+      if (view === "month" || view === "agenda") {
+        if (!canNavigateToMonth(prev)) return d;
+      } else if (!isWithinCalendarNavBounds(prev)) {
+        return d;
+      }
+      return prev;
+    });
+  }, [view, setAnchorDate]);
+
+  const goNext = useCallback(() => {
+    setAnchorDate((d) => {
+      const next =
+        view === "month" || view === "agenda"
+          ? addMonths(d, 1)
+          : view === "week"
+            ? addDays(d, 7)
+            : addDays(d, 1);
+      if (view === "month" || view === "agenda") {
+        if (!canNavigateToMonth(next)) return d;
+      } else if (!isWithinCalendarNavBounds(next)) {
+        return d;
+      }
+      return next;
+    });
+  }, [view, setAnchorDate]);
+
+  const canGoPrev = useMemo(() => {
+    if (view === "month" || view === "agenda") {
+      return canNavigateToMonth(addMonths(anchorDate, -1));
+    }
+    const prev =
+      view === "week" ? addDays(anchorDate, -7) : addDays(anchorDate, -1);
+    return isWithinCalendarNavBounds(prev);
+  }, [anchorDate, view]);
+
+  const canGoNext = useMemo(() => {
+    if (view === "month" || view === "agenda") {
+      return canNavigateToMonth(addMonths(anchorDate, 1));
+    }
+    const next =
+      view === "week" ? addDays(anchorDate, 7) : addDays(anchorDate, 1);
+    return isWithinCalendarNavBounds(next);
+  }, [anchorDate, view]);
+
+  const weekDays = useMemo(() => {
+    const start = startOfWeek(anchorDate);
+    return Array.from({ length: 7 }, (_, i) => addDays(start, i));
+  }, [anchorDate]);
+
+  const myTasks = useMemo(
+    () => visibleEvents.filter((e) => e.type === "task").slice(0, 10),
+    [visibleEvents]
+  );
+
+  return {
+    loading,
+    events: visibleEvents,
+    allEvents: events,
+    view,
+    setView,
+    anchorDate,
+    setAnchorDate,
+    selectedDate,
+    setSelectedDate,
+    layers,
+    setLayers,
+    filters,
+    setFilters,
+    refetch,
+    goToday,
+    goPrev,
+    goNext,
+    canGoPrev,
+    canGoNext,
+    weekDays,
+    myTasks,
+  };
+}

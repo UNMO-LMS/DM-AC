@@ -1,0 +1,19 @@
+{
+  "rotated90": {
+    "viewBox": [0, 0, 612, 792],
+    "scale": 4.166666666666667,
+    "rotationDeg": 90,
+    "userUnit": 1,
+    "viewportPointFraction": { "x": 0.2, "y": 0.5 },
+    "inversePdfPointMin": { "x": -5, "y": -5 },
+    "finiteInverse": true
+  },
+  "nonZeroViewBox": {
+    "viewBox": [100, 50, 712, 842],
+    "scale": 4.166666666666667,
+    "rotationDeg": 0,
+    "userUnit": 1,
+    "pdfPoint": { "x": 150, "y": 80 },
+    "viewportPointMin": { "x": 0, "y": 0 }
+  }
+}

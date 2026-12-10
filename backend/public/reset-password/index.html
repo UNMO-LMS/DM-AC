@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Reset Password | MRP System</title>
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/assets/tailwind.css" />
+  </head>
+
+  <body
+    class="min-h-screen flex items-center justify-center bg-[#F0D9DB] font-[Poppins] text-[#454545] relative"
+  >
+    <!-- Toast -->
+    <div
+      id="toast"
+      class="hidden fixed top-6 right-6 px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium"
+    ></div>
+
+    <!-- Card -->
+    <div
+      class="bg-white w-[90%] max-w-[420px] rounded-2xl shadow-sm p-8 border border-[#0000000a]"
+    >
+      <h1 class="text-center text-[24px] font-semibold mb-2 text-[#9F111E]">
+        Reset Password
+      </h1>
+      <p class="text-center text-[14px] text-[#454545] mb-6 leading-snug">
+        Create a new password for your account.
+      </p>
+
+      <form id="resetForm" class="space-y-5">
+        <!-- New Password -->
+        <div class="space-y-2">
+          <label class="block text-[15px] text-[#454545]">New Password</label>
+          <input
+            id="newPass"
+            type="password"
+            class="w-full h-[52px] rounded-xl bg-[#9F111E29] px-4 text-[15px] outline-none text-[#454545] focus:ring-2 focus:ring-[#9F111E] focus:bg-white transition border border-transparent"
+            placeholder="••••••••"
+          />
+        </div>
+
+        <!-- Confirm New Password -->
+        <div class="space-y-2">
+          <label class="block text-[15px] text-[#454545]"
+            >Confirm Password</label
+          >
+          <input
+            id="confirmPass"
+            type="password"
+            class="w-full h-[52px] rounded-xl bg-[#9F111E29] px-4 text-[15px] outline-none text-[#454545] focus:ring-2 focus:ring-[#9F111E] focus:bg-white transition border border-transparent"
+            placeholder="••••••••"
+          />
+        </div>
+
+        <!-- Button -->
+        <button
+          type="submit"
+          class="w-full h-[50px] rounded-xl bg-[#9F111E] text-white text-[16px] font-semibold hover:opacity-90 transition"
+        >
+          Update Password
+        </button>
+
+        <!-- Back to login -->
+        <p class="text-center text-[14px] text-[#454545]">
+          Back to
+          <a
+            href="../login/index.html"
+            class="text-[#9F111E] font-medium hover:underline"
+          >
+            Log in
+          </a>
+        </p>
+      </form>
+    </div>
+
+<script>
+  const toast = document.getElementById("toast");
+
+  function showToast(msg, type = "error") {
+    toast.textContent = msg;
+    toast.className =
+      "fixed top-6 right-6 px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium " +
+      (type === "success" ? "bg-green-600" : "bg-[#9F111E]");
+    toast.style.opacity = "1";
+    toast.style.transition = "opacity 0.4s ease";
+    toast.classList.remove("hidden");
+
+    setTimeout(() => {
+      toast.style.opacity = "0";
+      setTimeout(() => toast.classList.add("hidden"), 400);
+    }, 3000);
+  }
+
+  // extract ?token= from URL
+  const params = new URLSearchParams(window.location.search);
+  const token = params.get("token");
+
+  const resetForm = document.getElementById("resetForm");
+  resetForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const newPassword = document.getElementById("newPass").value.trim();
+    const confirmPassword = document.getElementById("confirmPass").value.trim();
+
+    if (!newPassword || !confirmPassword) {
+      showToast("Please fill both password fields.", "error");
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      showToast("Passwords do not match.", "error");
+      return;
+    }
+
+    if (!token) {
+      showToast("Invalid or missing reset token.", "error");
+      return;
+    }
+
+    try {
+      const res = await fetch("/api/auth/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, newPassword, confirmPassword }),
+      });
+
+      const data = await res.json();
+
+      if (data.ok) {
+        showToast("Password updated successfully!", "success");
+        setTimeout(() => {
+          window.location.href = "../login/index.html";
+        }, 1000);
+      } else {
+        showToast(data.message || "Reset failed.", "error");
+      }
+    } catch (err) {
+      console.error(err);
+      showToast("Server not reachable. Please check backend.", "error");
+    }
+  });
+</script>
+
+
+  </body>
+</html>

@@ -1,0 +1,597 @@
+<div class="customer-container">
+    <style>
+        .file-actions {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 8px;
+            flex: 1 1 100%;
+        }
+
+        .file-list {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            font-size: 12px;
+            color: #6B7280;
+            max-width: 100%;
+            max-height: 72px;
+            overflow: auto;
+            padding-bottom: 2px;
+        }
+
+        .file-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 8px;
+            background: #F3F4F6;
+            border-radius: 8px;
+            max-width: 220px;
+        }
+
+        .file-pill span {
+            display: inline-block;
+            max-width: 140px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .file-pill a {
+            text-decoration: none;
+            color: #1D4ED8;
+            font-weight: 600;
+        }
+
+        .file-pill.pending {
+            background: #FEF3C7;
+        }
+
+        .file-pill button {
+            border: none;
+            background: transparent;
+            color: #B91C1C;
+            cursor: pointer;
+        }
+
+        .file-empty {
+            color: #9CA3AF;
+        }
+    </style>
+    <h3 class="section-title">Vendor Information</h3>
+    <div class="go-back-wrap">
+        <button id="goBack" class="go-back-btn" type="button"
+            onclick="loadView('views/all-customers.html?tab=vendors')">
+            <i class="fas fa-arrow-left"></i> Go Back
+        </button>
+
+        <form id="addVendorForm" class="customer-form" method="post" action="javascript:void(0);"
+            onsubmit="return false;">
+            <div>
+                <label>Vendor Name <span class="required">*</span></label>
+                <input id="vendorName" name="vendorName" type="text" autocomplete="name" required />
+            </div>
+
+            <div>
+                <label>Phone No. <span class="required">*</span></label>
+                <input id="vendorPhone" name="phoneNo" type="text" autocomplete="tel" required />
+            </div>
+
+            <div>
+                <label>Email Address <span class="required">*</span></label>
+                <input id="vendorEmail" name="emailAddress" type="text" autocomplete="email" required />
+            </div>
+
+            <div class="points-of-contact-section" style="margin-top: 20px; margin-bottom: 20px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+                    <label style="margin: 0;">Point of Contact</label>
+                    <button type="button" id="addPocBtn" class="add-poc-btn" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; background: #F3F4F6; border: 1px solid #D1D5DB; border-radius: 8px; cursor: pointer; font-size: 13px; color: #374151;">
+                        <i class="fas fa-plus"></i> Add Additional
+                    </button>
+                </div>
+                <div id="pocEntriesContainer">
+                    <div class="poc-entry" data-poc-index="0" style="padding: 16px; background: #F9FAFB; border-radius: 12px; margin-bottom: 12px; border: 1px solid #E5E7EB;">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 12px; align-items: end;">
+                            <div>
+                                <label style="font-size: 12px; color: #6B7280; margin-bottom: 4px; display: block;">Full Name</label>
+                                <input type="text" name="poc_name_0" class="poc-name" placeholder="e.g. John Smith" autocomplete="name" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 6px;" />
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; color: #6B7280; margin-bottom: 4px; display: block;">Phone Number</label>
+                                <input type="text" name="poc_phone_0" class="poc-phone" placeholder="e.g. +1 234 567 8900" autocomplete="tel" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 6px;" />
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; color: #6B7280; margin-bottom: 4px; display: block;">Email</label>
+                                <input type="text" name="poc_email_0" class="poc-email" placeholder="e.g. john@company.com" autocomplete="email" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 6px;" />
+                            </div>
+                            <div style="padding-bottom: 4px;">
+                                <button type="button" class="poc-remove-btn" title="Remove" style="padding: 8px 12px; background: #FEE2E2; color: #DC2626; border: none; border-radius: 6px; cursor: pointer;" disabled><i class="fas fa-times"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <label>Shipping Method <span class="required">*</span></label>
+                <input id="vendorShipping" name="shippingMethod" type="text" autocomplete="off" required />
+            </div>
+
+            <div>
+                <label>Vendor Address</label>
+                <input id="vendorAddress" name="address" type="text" autocomplete="street-address" />
+            </div>
+
+            <div>
+                <label>Shipping Address</label>
+                <input id="vendorShippingAddress" name="shippingAddress" type="text"
+                    value="Strategic Innovations, 63 Myrekirk Rd, Dundee DD2 4WB" />
+            </div>
+
+            <div>
+                <label>Billing Address</label>
+                <input id="vendorBillingAddress" name="billingAddress" type="text"
+                    value="Strategic Innovations, 63 Myrekirk Rd, Dundee DD2 4WB" />
+            </div>
+
+            <div>
+                <label>Payment Terms</label>
+                <input id="vendorTerms" name="paymentTerms" type="text" autocomplete="off" />
+            </div>
+
+            <div>
+                <label>Speciality</label>
+                <input id="vendorSpeciality" name="speciality" type="text" autocomplete="off" />
+            </div>
+
+            <div>
+                <label>Tags</label>
+                <div class="tag-manager-container" style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px;">
+                    <input id="vendorTagInput" type="text" placeholder="Type a tag and click add..." style="flex: 1; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 8px;" />
+                    <button type="button" id="vendorAddTagBtn" style="padding: 8px 16px; background: #BF0B1B; color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: background 0.2s;">
+                        <i class="fas fa-plus"></i> Add Tag
+                    </button>
+                </div>
+                <div id="vendorTagsList" style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;"></div>
+                <input id="vendorTags" name="tags" type="hidden" />
+            </div>
+
+            <div>
+                <label>Lead Time (Days)</label>
+                <input id="vendorLeadTime" name="leadTime" type="number" step="1" min="0" placeholder="Days" />
+                <small style="color: #6B7280; font-size: 11px; margin-top: 4px; display: block;">Default lead time for
+                    items from this vendor</small>
+            </div>
+
+            <div class="form-actions">
+                <div class="file-actions">
+                    <input id="vendorFileInput" type="file" class="hidden" multiple />
+                    <button type="button" id="vendorUploadBtn" class="btn-reset">Upload File</button>
+                    <div id="vendorFileList" class="file-list"></div>
+                </div>
+                <button type="button" class="btn-reset" id="vendorResetBtn">Reset Info</button>
+                <button type="button" class="btn-submit" id="vendorSaveBtn">Save Vendor Data</button>
+            </div>
+        </form>
+    </div>
+
+    <div id="vendorToast" class="toast">Vendor added successfully!</div>
+
+    <script src="https://kit.fontawesome.com/a2e0e6ad5d.js" crossorigin="anonymous"></script>
+    <script>
+        const vendorToast = document.getElementById("vendorToast");
+
+        function showVendorToast(message) {
+            vendorToast.textContent = message;
+            vendorToast.style.opacity = "1";
+            vendorToast.style.transform = "translateY(0)";
+            setTimeout(() => {
+                vendorToast.style.opacity = "0";
+                vendorToast.style.transform = "translateY(-10px)";
+            }, 1800);
+        }
+
+        const vendorUploadBtn = document.getElementById("vendorUploadBtn");
+        const vendorFileInput = document.getElementById("vendorFileInput");
+        const vendorFileList = document.getElementById("vendorFileList");
+
+        let pendingVendorFiles = [];
+        let vendorAttachments = [];
+        const vendorResetBtn = document.getElementById("vendorResetBtn");
+
+        function renderVendorFiles() {
+            if (!vendorFileList) return;
+            const items = [];
+            vendorAttachments.forEach((path) => {
+                const name = (path || '').split('/').pop();
+                items.push(`
+          <div class="file-pill">
+            <span>${name}</span>
+            <a href="${path}" target="_blank">View</a>
+          </div>
+        `);
+            });
+            pendingVendorFiles.forEach((file, idx) => {
+                items.push(`
+          <div class="file-pill pending">
+            <span>${file.name}</span>
+            <button type="button" onclick="window.removePendingVendorFile(${idx})">Remove</button>
+          </div>
+        `);
+            });
+            vendorFileList.innerHTML = items.length ? items.join("") : '<div class="file-empty">No files</div>';
+        }
+
+        window.removePendingVendorFile = function (idx) {
+            pendingVendorFiles.splice(idx, 1);
+            renderVendorFiles();
+        };
+
+        if (vendorUploadBtn && vendorFileInput) {
+            vendorUploadBtn.addEventListener("click", () => vendorFileInput.click());
+        }
+
+        if (vendorFileInput) {
+            vendorFileInput.addEventListener("change", (e) => {
+                const files = Array.from(e.target.files || []);
+                if (!files.length) return;
+                pendingVendorFiles.push(...files);
+                renderVendorFiles();
+                vendorFileInput.value = "";
+            });
+        }
+        // Visual Tag Builder Logic
+        const vendorTagInput = document.getElementById("vendorTagInput");
+        const vendorAddTagBtn = document.getElementById("vendorAddTagBtn");
+        const vendorTagsList = document.getElementById("vendorTagsList");
+        const vendorTagsHidden = document.getElementById("vendorTags");
+
+        let vendorTagsArr = [];
+
+        function renderVendorTags() {
+            if (!vendorTagsList) return;
+            vendorTagsList.innerHTML = "";
+            if (vendorTagsArr.length === 0) {
+                vendorTagsList.innerHTML = `<span style="color: #9CA3AF; font-size: 13px; font-style: italic;">No tags added yet</span>`;
+                if (vendorTagsHidden) vendorTagsHidden.value = "";
+                return;
+            }
+            vendorTagsArr.forEach((tag, idx) => {
+                const pill = document.createElement("span");
+                pill.style.cssText = "display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: #FEE2E2; color: #BF0B1B; border: 1px solid #FCA5A5; border-radius: 20px; font-size: 13px; font-weight: 600;";
+                pill.innerHTML = `
+                    ${tag}
+                    <button type="button" onclick="window.removeVendorTag(${idx})" style="background: none; border: none; color: #BF0B1B; cursor: pointer; font-weight: 700; font-size: 14px; padding: 0 2px; line-height: 1;">&times;</button>
+                `;
+                vendorTagsList.appendChild(pill);
+            });
+            if (vendorTagsHidden) vendorTagsHidden.value = vendorTagsArr.join(", ");
+        }
+
+        window.removeVendorTag = function(idx) {
+            vendorTagsArr.splice(idx, 1);
+            renderVendorTags();
+        };
+
+        function addTagFromInput() {
+            if (!vendorTagInput) return;
+            const val = vendorTagInput.value.trim().toLowerCase().replace(/,/g, "");
+            if (!val) return;
+            if (!vendorTagsArr.includes(val)) {
+                vendorTagsArr.push(val);
+                renderVendorTags();
+            }
+            vendorTagInput.value = "";
+        }
+
+        if (vendorAddTagBtn) {
+            vendorAddTagBtn.addEventListener("click", addTagFromInput);
+        }
+
+        if (vendorTagInput) {
+            vendorTagInput.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    addTagFromInput();
+                }
+            });
+        }
+
+        // Initialize tags list
+        renderVendorTags();
+
+        if (vendorResetBtn) {
+            vendorResetBtn.addEventListener("click", () => {
+                const form = document.getElementById("addVendorForm");
+                if (form) form.reset();
+                pendingVendorFiles = [];
+                vendorAttachments = [];
+                vendorTagsArr = [];
+                renderVendorTags();
+                renderVendorFiles();
+            });
+        }
+
+        const normalizeEmailList = (raw) => {
+            const emails = String(raw || "")
+                .split(/[\/,;\s]+/)
+                .map((entry) => entry.trim())
+                .filter(Boolean);
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            const invalid = emails.find((email) => !emailRegex.test(email));
+            if (invalid) {
+                return { ok: false, message: `Invalid email: ${invalid}` };
+            }
+            return { ok: true, value: emails.join(" / ") };
+        };
+
+        const syncAutofillValues = (formEl) => {
+            const inputs = formEl.querySelectorAll("input");
+            inputs.forEach((input) => {
+                input.focus();
+                input.blur();
+            });
+        };
+
+        const readPointsOfContact = () => {
+            const entries = document.querySelectorAll(".poc-entry");
+            const list = [];
+            entries.forEach((entry) => {
+                const name = entry.querySelector(".poc-name")?.value?.trim();
+                const phone = entry.querySelector(".poc-phone")?.value?.trim();
+                const email = entry.querySelector(".poc-email")?.value?.trim();
+                if (name || phone || email) {
+                    list.push({ fullName: name || "", phone: phone || "", email: email || "" });
+                }
+            });
+            return list;
+        };
+
+        let pocIndex = 1;
+        const addPocEntry = () => {
+            const container = document.getElementById("pocEntriesContainer");
+            const entry = document.createElement("div");
+            entry.className = "poc-entry";
+            entry.dataset.pocIndex = String(pocIndex);
+            entry.style.cssText = "padding: 16px; background: #F9FAFB; border-radius: 12px; margin-bottom: 12px; border: 1px solid #E5E7EB;";
+            entry.innerHTML = `
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 12px; align-items: end;">
+                    <div>
+                        <label style="font-size: 12px; color: #6B7280; margin-bottom: 4px; display: block;">Full Name</label>
+                        <input type="text" name="poc_name_${pocIndex}" class="poc-name" placeholder="e.g. John Smith" autocomplete="name" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 6px;" />
+                    </div>
+                    <div>
+                        <label style="font-size: 12px; color: #6B7280; margin-bottom: 4px; display: block;">Phone Number</label>
+                        <input type="text" name="poc_phone_${pocIndex}" class="poc-phone" placeholder="e.g. +1 234 567 8900" autocomplete="tel" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 6px;" />
+                    </div>
+                    <div>
+                        <label style="font-size: 12px; color: #6B7280; margin-bottom: 4px; display: block;">Email</label>
+                        <input type="text" name="poc_email_${pocIndex}" class="poc-email" placeholder="e.g. john@company.com" autocomplete="email" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 6px;" />
+                    </div>
+                    <div style="padding-bottom: 4px;">
+                        <button type="button" class="poc-remove-btn" title="Remove" style="padding: 8px 12px; background: #FEE2E2; color: #DC2626; border: none; border-radius: 6px; cursor: pointer;"><i class="fas fa-times"></i></button>
+                    </div>
+                </div>
+            `;
+            container.appendChild(entry);
+            entry.querySelector(".poc-remove-btn").addEventListener("click", () => {
+                entry.remove();
+                updatePocRemoveButtons();
+            });
+            pocIndex++;
+            updatePocRemoveButtons();
+        };
+
+        const updatePocRemoveButtons = () => {
+            const entries = document.querySelectorAll(".poc-entry");
+            entries.forEach((ent, i) => {
+                const btn = ent.querySelector(".poc-remove-btn");
+                if (btn) btn.disabled = entries.length <= 1;
+            });
+        };
+
+        document.getElementById("addPocBtn")?.addEventListener("click", addPocEntry);
+        document.querySelector(".poc-entry .poc-remove-btn")?.addEventListener("click", function () {
+            const entry = this.closest(".poc-entry");
+            if (document.querySelectorAll(".poc-entry").length > 1) {
+                entry?.remove();
+                updatePocRemoveButtons();
+            }
+        });
+
+        const addVendorForm = document.getElementById("addVendorForm");
+        const vendorSaveBtn = document.getElementById("vendorSaveBtn");
+        const readVendorFormValues = (formEl) => {
+            const formData = new FormData(formEl);
+            const getValue = (name, fallbackId) => {
+                const value = (formData.get(name) || "").toString().trim();
+                if (value) return value;
+                const el = document.getElementById(fallbackId);
+                return el ? el.value.trim() : "";
+            };
+            return {
+                vendorName: getValue("vendorName", "vendorName"),
+                phoneNo: getValue("phoneNo", "vendorPhone"),
+                emailRaw: getValue("emailAddress", "vendorEmail"),
+                shippingMethod: getValue("shippingMethod", "vendorShipping"),
+                address: getValue("address", "vendorAddress"),
+                shippingAddress: getValue("shippingAddress", "vendorShippingAddress"),
+                billingAddress: getValue("billingAddress", "vendorBillingAddress"),
+                paymentTerms: getValue("paymentTerms", "vendorTerms"),
+                speciality: getValue("speciality", "vendorSpeciality"),
+                tags: getValue("tags", "vendorTags"),
+                leadTime: getValue("leadTime", "vendorLeadTime"),
+            };
+        };
+
+        const setVendorSubmitting = (formEl, isSubmitting) => {
+            formEl.dataset.submitting = isSubmitting ? "true" : "false";
+            if (vendorSaveBtn) vendorSaveBtn.disabled = isSubmitting;
+        };
+
+        const handleVendorSubmit = async (formEl) => {
+            if (formEl.dataset.submitting === "true") return;
+            setVendorSubmitting(formEl, true);
+
+            // Force browser to register pasted/autofilled values
+            syncAutofillValues(formEl);
+            await new Promise(r => setTimeout(r, 150));
+
+            // Get values from form to capture autofill/suggestions
+            const values = readVendorFormValues(formEl);
+            const vendorName = values.vendorName;
+            const phoneNo = values.phoneNo;
+            const emailRaw = values.emailRaw;
+            const shippingMethod = values.shippingMethod;
+
+            const emailResult = normalizeEmailList(emailRaw);
+            if (!emailResult.ok) {
+                showVendorToast(`⚠️ ${emailResult.message}`);
+                setVendorSubmitting(formEl, false);
+                return;
+            }
+
+            // Validate required fields
+            if (!vendorName) {
+                showVendorToast("⚠️ Vendor Name is required");
+                document.getElementById('vendorName').focus();
+                setVendorSubmitting(formEl, false);
+                return;
+            }
+            if (!phoneNo) {
+                showVendorToast("⚠️ Phone No. is required");
+                document.getElementById('vendorPhone').focus();
+                setVendorSubmitting(formEl, false);
+                return;
+            }
+            if (!emailResult.value) {
+                showVendorToast("⚠️ Valid Email is required");
+                document.getElementById('vendorEmail').focus();
+                setVendorSubmitting(formEl, false);
+                return;
+            }
+            if (!shippingMethod) {
+                showVendorToast("⚠️ Shipping Method is required");
+                document.getElementById('vendorShipping').focus();
+                setVendorSubmitting(formEl, false);
+                return;
+            }
+
+            const pointsOfContact = readPointsOfContact();
+
+            const body = {
+                vendorName,
+                pointOfContact: pointsOfContact.length > 0 ? pointsOfContact[0].fullName : "",
+                phoneNo,
+                emailAddress: emailResult.value,
+                shippingMethod,
+                address: values.address,
+                shippingAddress: values.shippingAddress,
+                billingAddress: values.billingAddress,
+                paymentTerms: values.paymentTerms,
+                speciality: values.speciality,
+                tags: values.tags,
+                lead_time_days: values.leadTime ? parseInt(values.leadTime) : null,
+                pointsOfContact: pointsOfContact.length > 0 ? pointsOfContact : undefined,
+            };
+
+            try {
+                const res = await fetch("/api/vendors/add", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(body),
+                });
+                const data = await res.json();
+                if (data.ok) {
+                    const vendorId = data.vendor?.id;
+                    if (vendorId && pendingVendorFiles.length > 0) {
+                        for (const file of pendingVendorFiles) {
+                            const formData = new FormData();
+                            formData.append("file", file);
+                            formData.append("vendor_id", String(vendorId));
+                            try {
+                                const uploadRes = await fetch("/api/uploads", {
+                                    method: "POST",
+                                    body: formData,
+                                });
+                                const uploadData = await uploadRes.json();
+                                if (uploadRes.ok && uploadData.filePath) {
+                                    vendorAttachments.push(uploadData.filePath);
+                                }
+                            } catch (err) {
+                                console.error("Upload failed", err);
+                            }
+                        }
+                        pendingVendorFiles = [];
+                        renderVendorFiles();
+                    }
+                    showVendorToast("✅ Vendor added successfully!");
+                    formEl.reset();
+                    const container = document.getElementById("pocEntriesContainer");
+                    if (container) {
+                        const entries = container.querySelectorAll(".poc-entry");
+                        entries.forEach((e, i) => { if (i > 0) e.remove(); });
+                        const first = container.querySelector(".poc-entry");
+                        if (first) {
+                            first.querySelectorAll(".poc-name, .poc-phone, .poc-email").forEach((inp) => { inp.value = ""; });
+                        }
+                        pocIndex = 1;
+                        updatePocRemoveButtons();
+                    }
+
+                    // Call the callback if it exists
+                    if (typeof window.onVendorAdded === "function") {
+                        setTimeout(() => window.onVendorAdded(), 1200);
+                    } else {
+                        setTimeout(() => loadView("views/all-customers.html?tab=vendors"), 1200);
+                    }
+                } else {
+                    showVendorToast("⚠️ " + (data.message || "Failed to add vendor"));
+                }
+            } catch (err) {
+                console.error("Error while adding vendor:", err);
+                showVendorToast("❌ Something went wrong!");
+            } finally {
+                setVendorSubmitting(formEl, false);
+            }
+        };
+
+        if (addVendorForm) {
+            addVendorForm.setAttribute("novalidate", "novalidate");
+            setVendorSubmitting(addVendorForm, false);
+            addVendorForm.addEventListener("keydown", (e) => {
+                if (e.key !== "Enter") return;
+                if (e.target && e.target.tagName === "TEXTAREA") return;
+                e.preventDefault();
+                e.stopPropagation();
+
+                const formElements = Array.from(addVendorForm.querySelectorAll('input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])'))
+                    .filter(el => {
+                        // Check for visibility - offsetParent is null if display:none
+                        return el.offsetParent !== null && !el.classList.contains('hidden');
+                    });
+
+                const currentIndex = formElements.indexOf(e.target);
+
+                if (currentIndex > -1 && currentIndex < formElements.length - 1) {
+                    formElements[currentIndex + 1].focus();
+                } else {
+                    handleVendorSubmit(addVendorForm);
+                }
+            });
+        }
+
+        document.getElementById("addVendorForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            handleVendorSubmit(e.target);
+        });
+
+        if (vendorSaveBtn && addVendorForm) {
+            vendorSaveBtn.addEventListener("click", () => handleVendorSubmit(addVendorForm));
+        }
+
+        renderVendorFiles();
+    </script>
+</div>

@@ -1,0 +1,376 @@
+/* --- PORTFOLIO HERO --- */
+.portfolio-hero {
+    text-align: center;
+    background: #fff;
+    padding-bottom: 4rem;
+}
+
+.portfolio-hero-image-wrapper {
+    width: 100%;
+    height: 400px;
+    margin-bottom: 3rem;
+}
+
+.portfolio-hero-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 30%;
+}
+
+.portfolio-hero-content {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 0 5%;
+}
+
+.portfolio-hero-content h1 {
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: #111;
+    margin-bottom: 1rem;
+    line-height: 1.2;
+}
+
+.portfolio-hero-content p {
+    font-size: 1.1rem;
+    color: #666;
+    line-height: 1.6;
+}
+
+/* --- PORTFOLIO GRID --- */
+.portfolio-grid-section {
+    padding: 2rem 5% 4rem;
+    background: #fafafa;
+}
+
+.portfolio-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.portfolio-card {
+    background: #ffffff;
+    border: 1px solid #f0f0f0;
+    border-radius: 20px;
+    padding: 1.25rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.03);
+    text-align: left;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.portfolio-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+}
+
+.portfolio-img-placeholder {
+    width: 100%;
+    height: 240px;
+    background: linear-gradient(135deg, #f5f5f5 0%, #e0e0e0 100%);
+    border-radius: 12px;
+    margin-bottom: 1.5rem;
+}
+
+.portfolio-card-content {
+    padding: 0 0.5rem 1rem;
+}
+
+.portfolio-card-content h3 {
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: #111;
+    margin-bottom: 0.8rem;
+    line-height: 1.2;
+}
+
+.portfolio-card-content p {
+    font-size: 0.95rem;
+    color: #666;
+    line-height: 1.6;
+    margin: 0;
+}
+
+/* Pagination */
+.pagination-container {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 4rem;
+}
+
+.page-btn {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #eee;
+    background: #fff;
+    border-radius: 8px;
+    font-weight: 600;
+    color: #333;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.page-btn:hover:not(:disabled) {
+    background: #f5f5f5;
+}
+
+.page-btn.active {
+    background: #a00000;
+    color: #fff;
+    border-color: #a00000;
+}
+
+.page-dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    color: #888;
+}
+
+/* --- PORTFOLIO INFO SECTION --- */
+.portfolio-info-section {
+    display: flex;
+    flex-direction: column;
+    max-width: 1500px;
+    /* Widened to provide enough room on desktop for single-line bullets */
+    margin: 4rem auto 8rem;
+    padding: 0 5%;
+}
+
+.full-width-block {
+    margin-bottom: 2rem;
+    width: 100%;
+}
+
+.portfolio-info-bottom {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 4rem;
+}
+
+.portfolio-info-left {
+    flex: 1;
+    max-width: 1000px;
+    /* Widened to match Figma text wrapping */
+}
+
+.portfolio-info-right {
+    flex-shrink: 0;
+    /* Margin top to prevent the rotated top point from overlapping the Approach block above */
+    margin-top: 5rem;
+    /* Margin left to prevent the rotated left point from overlapping the Solution text */
+    margin-left: 5rem;
+}
+
+.info-block {
+    margin-bottom: 2.5rem;
+}
+
+.info-block h2 {
+    font-size: 1.4rem;
+    font-weight: 600;
+    color: #1F2B5B;
+    margin-bottom: 1.2rem;
+}
+
+.info-block p {
+    font-size: 0.95rem;
+    color: #666;
+    line-height: 1.8;
+}
+
+.check-list,
+.star-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.check-list li,
+.star-list li {
+    font-size: 0.95rem;
+    color: #666;
+    margin-bottom: 0.8rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    line-height: 1.6;
+}
+
+.check-list span,
+.star-list span {
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+    font-size: 0.95rem;
+    display: inline-block;
+}
+
+/* Diamond Image Container */
+.portfolio-info-image-wrapper {
+    width: 385px;
+    height: 385px;
+    position: relative;
+    transform: rotate(45deg);
+    border: none;
+    border-radius: 0;
+    overflow: hidden;
+    box-shadow: 10px 10px 20px rgba(0, 0, 0, 0.1);
+    background: transparent;
+
+}
+
+.portfolio-diamond-image {
+    position: absolute;
+    top: -20%;
+    left: -20%;
+    width: 140%;
+    height: 140%;
+    transform: rotate(-45deg);
+    object-fit: cover;
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+    .portfolio-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .portfolio-info-section {
+        flex-direction: column;
+    }
+
+    .portfolio-info-image-wrapper {
+        margin: 4rem auto 0;
+        width: 350px;
+        height: 350px;
+    }
+}
+
+@media (max-width: 600px) {
+    .portfolio-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .portfolio-info-image-wrapper {
+        width: 250px;
+        height: 250px;
+    }
+}
+
+@media (min-width: 1025px) {
+
+    .check-list li,
+    .star-list li {
+        white-space: nowrap;
+        /* Guarantee single-line bullet points on desktop */
+    }
+}
+
+/* Animations */
+.animate-on-scroll {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+}
+
+.animate-on-scroll.animate-in {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* --- 3D FLOATING DECORATIONS --- */
+.portfolio-main {
+    position: relative;
+    overflow: hidden;
+}
+
+.portfolio-hero,
+.portfolio-grid-section,
+.portfolio-info-section {
+    position: relative;
+}
+
+.floating-decor {
+    position: absolute;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.floating-decor img {
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 15px 30px rgba(0, 0, 0, 0.08));
+    animation: floatDecor 8s ease-in-out infinite alternate;
+}
+
+@keyframes floatDecor {
+    0% {
+        transform: translateY(0) rotate(calc(var(--base-rotation, 0deg) + var(--image-rotation, 0deg))) rotateY(-8deg) rotateX(8deg) scale(1);
+    }
+
+    50% {
+        transform: translateY(-20px) rotate(calc(var(--base-rotation, 0deg) + var(--image-rotation, 0deg) + 8deg)) rotateY(12deg) rotateX(-8deg) scale(1.03);
+    }
+
+    100% {
+        transform: translateY(0) rotate(calc(var(--base-rotation, 0deg) + var(--image-rotation, 0deg))) rotateY(-8deg) rotateX(8deg) scale(1);
+    }
+}
+
+/* Individual Decor Positioning */
+.decor-top-right {
+    top: 18%;
+    right: clamp(-64px, -6vw, -140px);
+    width: 180px;
+    --base-rotation: 24deg;
+    --image-rotation: 3deg;
+}
+
+.decor-bottom-left {
+    bottom: 12%;
+    left: clamp(-70px, -6vw, -140px);
+    width: 190px;
+    --base-rotation: -28deg;
+}
+
+.decor-approach-right {
+    top: 20px;
+    right: clamp(-64px, -6vw, -140px);
+    width: 180px;
+    --base-rotation: 24deg;
+    --image-rotation: 3deg;
+}
+
+.decor-star-left {
+    top: 65%;
+    left: clamp(-60px, -6vw, -120px);
+    width: 140px;
+    --base-rotation: -30deg;
+}
+
+@media (max-width: 1024px) {
+    .floating-decor:not(.star-decor) {
+        display: none !important;
+    }
+}
+
+/* Star decorations remain absolute inside sections (not sticky) */
+.floating-decor.star-decor {
+    position: absolute;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.floating-decor.star-decor img {
+    display: block;
+    height: auto;
+}
