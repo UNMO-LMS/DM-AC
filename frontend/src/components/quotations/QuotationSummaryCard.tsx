@@ -1,3 +1,4 @@
+import { SegmentedControl } from "../ui/segmented-control";
 import React, { useRef, useState } from "react";
 import { Plus, Trash2, X, ChevronDown, Package, FilePen, Handshake, Clock, AlertTriangle, Check } from "lucide-react";
 import type { QuotationLineItem } from "../../types/quotation.types";
@@ -204,7 +205,7 @@ export const QuotationSummaryCard: React.FC<Props> = ({
         <h2 className="q-card-title-lg"><CardIcon name="summary" />Summary</h2>
 
         {!readOnly && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="q-summary-actions flex flex-wrap items-center gap-3">
             {/* + Add adjustment Dropdown */}
             <div className="relative" ref={adjustmentMenuRef}>
               <SpotlightButton
@@ -732,30 +733,18 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                         : `${formatMoney(certificationCharge, currencyCode)} / item`}
                     </span>
                   </div>
-                  <div
-                    className="q-shipping-mode-switch q-certification-mode-switch"
-                    role="group"
+                  <SegmentedControl
                     aria-label="Certification charge scope"
-                  >
-                    <button
-                      type="button"
-                      className={`q-shipping-mode-switch__btn${certificationCostMode === "per_item" ? " is-active" : ""
-                        }`}
-                      disabled={readOnly}
-                      onClick={() => onCertificationCostModeChange?.("per_item")}
-                    >
-                      Per Item
-                    </button>
-                    <button
-                      type="button"
-                      className={`q-shipping-mode-switch__btn${certificationCostMode === "overall" ? " is-active" : ""
-                        }`}
-                      disabled={readOnly}
-                      onClick={() => onCertificationCostModeChange?.("overall")}
-                    >
-                      Overall
-                    </button>
-                  </div>
+                    tone="blue"
+                    className="mt-1.5"
+                    disabled={readOnly}
+                    value={certificationCostMode}
+                    onValueChange={(v) => onCertificationCostModeChange?.(v)}
+                    options={[
+                      { value: "per_item" as const, label: "Per Item" },
+                      { value: "overall" as const, label: "Overall" },
+                    ]}
+                  />
                 </div>
                 <div className="q-adjustment-metrics__col q-adjustment-metrics__col--amount">
                   <AdjustmentAmountCell
@@ -805,33 +794,19 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                         : `${formatMoney(shippingCost, currencyCode)} / shipment`}
                     </span>
                   </div>
-                  <div
-                    className="q-shipping-mode-switch"
-                    role="group"
+                  <SegmentedControl
                     aria-label="Shipping charge scope"
                     data-plumb-id="interactive-segmented-pill-switch"
-                  >
-                    <button
-                      type="button"
-                      className={`q-shipping-mode-switch__btn${shippingCostMode === "per_shipment" ? " is-active" : ""
-                        }`}
-                      data-plumb-id="per-shipment"
-                      disabled={readOnly}
-                      onClick={() => onShippingCostModeChange?.("per_shipment")}
-                    >
-                      Per Shipment
-                    </button>
-                    <button
-                      type="button"
-                      className={`q-shipping-mode-switch__btn${shippingCostMode === "overall" ? " is-active" : ""
-                        }`}
-                      data-plumb-id="overall"
-                      disabled={readOnly}
-                      onClick={() => onShippingCostModeChange?.("overall")}
-                    >
-                      Overall
-                    </button>
-                  </div>
+                    tone="purple"
+                    className="mt-1.5"
+                    disabled={readOnly}
+                    value={shippingCostMode}
+                    onValueChange={(v) => onShippingCostModeChange?.(v)}
+                    options={[
+                      { value: "per_shipment" as const, label: "Per Shipment" },
+                      { value: "overall" as const, label: "Overall" },
+                    ]}
+                  />
                 </div>
                 <div className="q-adjustment-metrics__col q-adjustment-metrics__col--amount">
                   <AdjustmentAmountCell

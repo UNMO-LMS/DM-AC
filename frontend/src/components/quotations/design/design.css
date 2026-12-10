@@ -771,3 +771,241 @@
     animation: none;
   }
 }
+
+/* change33: equal-height adjustment cards */
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned {
+  min-height: 112px !important;
+  box-sizing: border-box !important;
+  align-items: center !important;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-card__main {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: flex-start !important;
+  gap: 8px !important;
+  min-width: 0;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-card__title-row {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin-bottom: 0 !important;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-card__title,
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-pill {
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+/* change35: smaller summary action buttons */
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-summary-actions > div > button {
+  min-height: 34px !important;
+  min-width: 128px !important;
+  padding: 0 14px !important;
+  gap: 8px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  border-radius: 7px !important;
+  white-space: nowrap;
+  justify-content: center;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-summary-actions > div > button svg {
+  width: 14px !important;
+  height: 14px !important;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-summary-actions > div > button span {
+  font-size: 13px !important;
+}
+
+/* change37: item inspector typography */
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-inspector {
+  --c37-label: 11px;
+  --c37-value: 14px;
+  --c37-title: 14px;
+  --c37-head: 16px;
+  --c37-small: 12px;
+  --c37-stat: 18px;
+  font-family: inherit;
+}
+
+/* ---- header ---- */
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-inspector .q-item-inspector__title {
+  font-size: var(--c37-head) !important;
+  line-height: 22px !important;
+  font-weight: 700 !important;
+}
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-inspector .q-item-inspector__subtitle {
+  font-size: var(--c37-small) !important;
+  font-weight: 500 !important;
+}
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-inspector .q-item-inspector__badge {
+  font-size: var(--c37-label) !important;
+  font-weight: 600 !important;
+}
+
+/* ---- section titles (Item Details / File Attachments / Pricing / Production) ---- */
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-inspector .q-insp-section__title {
+  font-size: var(--c37-title) !important;
+  line-height: 20px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+}
+
+/* ---- labels (11px) ---- */
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-inspector :is(
+  .q-insp-detail-tile__label,
+  .q-insp-internal-note__label,
+  .q-insp-pricing-tile__label,
+  .q-insp-pricing-tile--qty .q-insp-pricing-tile__label,
+  .q-insp-kicker,
+  .q-insp-inv-stat__label,
+  .q-insp-cost-stat__label,
+  .q-insp-price-break__grid-head,
+  .q-insp-price-break__idx
+) {
+  font-size: var(--c37-label) !important;
+  line-height: 14px !important;
+}
+
+/* ---- values (14px) ---- */
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-inspector :is(
+  .q-insp-detail-tile__value,
+  .q-insp-internal-note__box,
+  .q-insp-pricing-tile__value,
+  .q-insp-pricing-tile--qty .q-insp-pricing-tile__value,
+  .q-insp-pricing-input
+) {
+  font-size: var(--c37-value) !important;
+  font-weight: 500 !important;
+}
+
+/* ---- Production block ---- */
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-inspector .q-insp-inv-stat__value {
+  font-size: var(--c37-stat) !important;
+  font-weight: 600 !important;
+}
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-inspector .q-insp-cost-stat__value {
+  font-size: var(--c37-value) !important;
+  font-weight: 600 !important;
+}
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-inspector :is(
+  .q-insp-toggle__label,
+  .q-insp-view-per-unit__label,
+  .q-insp-bom-btn,
+  .q-insp-bom-missing__text,
+  .q-insp-free-issue-edit__check,
+  .q-insp-free-issue-edit__date,
+  .q-insp-price-break__update-btn,
+  .q-insp-price-break__hint
+) {
+  font-size: var(--c37-small) !important;
+}
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-inspector .q-insp-bom-btn,
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-inspector .q-insp-bom-missing__text {
+  font-weight: 600 !important;
+}
+
+/* ---- price-break grid inputs ---- */
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-inspector .q-insp-price-break__cell .q-field-input,
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-inspector .q-insp-price-break__cell .q-field-currency {
+  font-size: var(--c37-small) !important;
+}
+
+/* change38: inspector fields like Details card */
+/* ---- Item Details tiles: label inside the box, value below ---- */
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-item-inspector .q-insp-details-grid .q-field-box {
+  position: relative !important;
+  height: var(--c28-field-h, 50px) !important;
+  min-height: var(--c28-field-h, 50px) !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+  overflow: hidden;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-item-inspector .q-insp-details-grid .q-field-box .q-field-label {
+  position: absolute !important;
+  top: 8px !important;
+  left: 14px !important;
+  right: 14px !important;
+  max-width: calc(100% - 28px) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  transform: none !important;
+  font-size: var(--c28-label, 11px) !important;
+  line-height: 13px !important;
+  font-weight: 500 !important;
+  color: #64748b !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-item-inspector .q-insp-details-grid .q-field-box .q-field-input {
+  display: block !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 21px 14px 7px !important;
+  font-size: var(--c28-value, 14px) !important;
+  line-height: 22px !important;
+  font-weight: 500 !important;
+  color: #0f172a !important;
+}
+
+/* ---- Internal Item Note: normal-case label like the other labels ---- */
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-item-inspector .q-insp-internal-note__label {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-size: var(--c28-label, 11px) !important;
+  font-weight: 500 !important;
+  color: #64748b !important;
+  margin-bottom: 4px !important;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-item-inspector .q-insp-internal-note__box {
+  font-size: var(--c28-value, 14px) !important;
+  line-height: 22px !important;
+  font-weight: 500 !important;
+  padding: 10px 14px !important;
+}
+
+/* ---- header buttons + icons ---- */
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-item-inspector :is(.q-item-inspector__header-link, .q-item-inspector__close) {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  border-radius: 8px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-item-inspector :is(.q-item-inspector__header-link, .q-item-inspector__close) svg {
+  width: 16px !important;
+  height: 16px !important;
+}

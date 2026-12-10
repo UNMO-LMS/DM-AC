@@ -1,3 +1,4 @@
+import { SegmentedControl } from "../ui/segmented-control";
 import React, { useRef, useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import type { PurchaseOrderItemDto } from "../../types/purchaseOrder.types";
@@ -395,32 +396,18 @@ export const PurchaseOrderSummaryCard: React.FC<Props> = ({
                   <p className="q-adjustment-card__desc">
                     ISO &amp; compliance sign-off and material testing
                   </p>
-                  <div
-                    className="q-shipping-mode-switch q-certification-mode-switch mt-1"
-                    role="group"
+                  <SegmentedControl
                     aria-label="Certification charge scope"
-                  >
-                    <button
-                      type="button"
-                      className={`q-shipping-mode-switch__btn ${
-                        certificationMode === "per_item" ? "is-active !bg-blue-600 !text-white" : ""
-                      }`}
-                      disabled={readOnly}
-                      onClick={() => setCertificationMode("per_item")}
-                    >
-                      Per Shipment
-                    </button>
-                    <button
-                      type="button"
-                      className={`q-shipping-mode-switch__btn ${
-                        certificationMode === "overall" ? "is-active !bg-blue-600 !text-white" : ""
-                      }`}
-                      disabled={readOnly}
-                      onClick={() => setCertificationMode("overall")}
-                    >
-                      Overall
-                    </button>
-                  </div>
+                    tone="blue"
+                    className="mt-1.5"
+                    disabled={readOnly}
+                    value={certificationMode}
+                    onValueChange={(v) => setCertificationMode(v)}
+                    options={[
+                      { value: "per_item" as const, label: "Per Shipment" },
+                      { value: "overall" as const, label: "Overall" },
+                    ]}
+                  />
                 </div>
                 <div className="q-adjustment-metrics__col q-adjustment-metrics__col--amount">
                   <AdjustmentAmountCell
@@ -466,32 +453,18 @@ export const PurchaseOrderSummaryCard: React.FC<Props> = ({
                   <p className="q-adjustment-card__desc">
                     Courier delivery &amp; logistics handling fee
                   </p>
-                  <div
-                    className="q-shipping-mode-switch mt-1"
-                    role="group"
+                  <SegmentedControl
                     aria-label="Shipping charge scope"
-                  >
-                    <button
-                      type="button"
-                      className={`q-shipping-mode-switch__btn ${
-                        shippingMode === "per_shipment" ? "is-active !bg-indigo-600 !text-white" : ""
-                      }`}
-                      disabled={readOnly}
-                      onClick={() => setShippingMode("per_shipment")}
-                    >
-                      Per Shipment
-                    </button>
-                    <button
-                      type="button"
-                      className={`q-shipping-mode-switch__btn ${
-                        shippingMode === "overall" ? "is-active !bg-indigo-600 !text-white" : ""
-                      }`}
-                      disabled={readOnly}
-                      onClick={() => setShippingMode("overall")}
-                    >
-                      Overall
-                    </button>
-                  </div>
+                    tone="purple"
+                    className="mt-1.5"
+                    disabled={readOnly}
+                    value={shippingMode}
+                    onValueChange={(v) => setShippingMode(v)}
+                    options={[
+                      { value: "per_shipment" as const, label: "Per Shipment" },
+                      { value: "overall" as const, label: "Overall" },
+                    ]}
+                  />
                 </div>
                 <div className="q-adjustment-metrics__col q-adjustment-metrics__col--amount">
                   <AdjustmentAmountCell

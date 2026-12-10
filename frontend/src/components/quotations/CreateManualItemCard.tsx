@@ -1,5 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { X, Loader2, Search, AlertTriangle, CheckCircle2, Package } from "lucide-react";
+import { X, Loader2, Search, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { LayoutListIcon } from "../ui/animated-icons/LayoutListIcon";
+import { NotebookPenIcon } from "../ui/animated-icons/NotebookPenIcon";
+import { HandshakeIcon, ClockIcon, type MenuIconHandle } from "../ui/animated-icons/MenuIcons";
 import toast from "react-hot-toast";
 import { api } from "../../lib/api";
 import { quotationService } from "../../api/quotationService";
@@ -599,6 +602,12 @@ export const CreateManualItemCard: React.FC<Props> = ({
     }
   };
 
+  const headerIconRef = useRef<MenuIconHandle>(null);
+  useEffect(() => {
+    const t = window.setTimeout(() => headerIconRef.current?.startAnimation(), 250);
+    return () => window.clearTimeout(t);
+  }, [mode]);
+
   const selectedVendor = useMemo(
     () => allVendors.find((v) => Number(v.id) === Number(selectedVendorId)) ?? null,
     [allVendors, selectedVendorId]
@@ -1061,8 +1070,21 @@ export const CreateManualItemCard: React.FC<Props> = ({
       {/* Red Header Bar */}
       <div className="q-cat-header bg-[#8B0000] px-4 sm:px-5 py-3 sm:py-3.5 flex items-center justify-between text-white gap-2 sm:gap-3">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="q-cat-icon q-anim-icon" aria-hidden>
-            <Package size={16} strokeWidth={2} />
+          <span
+            className="q-cat-icon"
+            aria-hidden
+            onMouseEnter={() => headerIconRef.current?.startAnimation()}
+            onMouseLeave={() => headerIconRef.current?.stopAnimation()}
+          >
+            {isCatalog ? (
+              <LayoutListIcon ref={headerIconRef} size={18} />
+            ) : mode === "subcontract" ? (
+              <HandshakeIcon ref={headerIconRef} size={18} />
+            ) : mode === "temporary" ? (
+              <ClockIcon ref={headerIconRef} size={18} />
+            ) : (
+              <NotebookPenIcon ref={headerIconRef} size={18} />
+            )}
           </span>
           <h2 className="q-card-title text-sm font-bold tracking-tight truncate">{headerTitle}</h2>
           {isTemporaryMode ? (
