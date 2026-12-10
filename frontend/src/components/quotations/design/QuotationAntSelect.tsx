@@ -2,7 +2,6 @@ import React from "react";
 import { QFieldShell } from "./QField";
 import { AnimatedSelect, type AnimatedSelectOption } from "./AnimatedSelect";
 import { DEFAULT_STATUS_TONE, STATUS_TONE, StatusIcon } from "./StatusIcon";
-import { StatusMorphPicker } from "./StatusMorphPicker";
 
 type Option = { value: string; label: string; disabled?: boolean };
 
@@ -40,7 +39,7 @@ const CURRENCY_SYMBOL: Record<string, string> = {
 function renderOption(value: string, label: string, status: boolean): React.ReactNode {
   if (status) {
     return (
-      <span className="q-st">
+      <span className="q-st q-st--status">
         <StatusIcon status={value} />
         {label}
       </span>
@@ -78,11 +77,6 @@ export const QuotationAntSelect: React.FC<Props> = ({
 }) => {
   const items = options.filter((o) => o.value !== "" && !o.disabled);
   const searchable = items.length > 6 && !statusField;
-  if (statusField) {
-    return (
-      <StatusMorphPicker label={label} value={value} options={items} onChange={onChange} disabled={disabled} error={error} />
-    );
-  }
   const labelText = typeof label === "string" ? label : undefined;
   const mapped: AnimatedSelectOption[] = items.map((o) => ({
     value: o.value,
@@ -99,6 +93,7 @@ export const QuotationAntSelect: React.FC<Props> = ({
       <AnimatedSelect
         ariaLabel={labelText ?? "Select"}
         value={value || undefined}
+        valueLabel={value || undefined}
         options={mapped}
         placeholder={placeholder}
         disabled={disabled}

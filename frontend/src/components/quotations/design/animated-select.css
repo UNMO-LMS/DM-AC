@@ -379,3 +379,21 @@
 .q-st__icon .q-st__motion svg * {
   animation: none;
 }
+
+/* ===== change2: status dropdown - icon right side, patla text ===== */
+.q-st.q-st--status {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  width: 100%;
+  font-weight: 400;
+}
+
+.q-as-item .q-st.q-st--status {
+  flex: 1;
+}
+
+/* ===== change3: status icon text ke foran right par ===== */
+.q-st.q-st--status {
+  justify-content: flex-end; /* row-reverse me flex-end = left side se pack */
+}
