@@ -353,3 +353,28 @@
 }
 
 /* change19: sharper corners (10px -> 6px) */
+
+/* change20-compact-dropdowns */
+.q-as-panel .q-as-item {
+  gap: 8px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+.q-as-panel .q-st {
+  gap: 8px;
+}
+.q-as-panel .q-st__icon {
+  width: 15px;
+  height: 15px;
+}
+.q-as-panel .q-as-empty {
+  padding: 10px 12px;
+  font-size: 12px;
+}
+.q-anchored-menu.q-sum-menu .q-anchored-menu__enter {
+  zoom: 0.85;
+}
+/* the Ready icon animates itself, so switch off the generic stroke draw for it */
+.q-st__icon .q-st__motion svg * {
+  animation: none;
+}

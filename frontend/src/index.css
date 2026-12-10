@@ -11317,3 +11317,8 @@ body:has(.q-bom-routing-overlay) {
   background: rgba(255, 255, 255, 0.3);
 }
 /* end change11-bom-stats-cards */
+
+/* change17-quotation-compact: scale the whole quotation form (14px text reads as about 12px) */
+#quotation-form {
+  zoom: 0.82;
+}

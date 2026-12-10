@@ -29,6 +29,10 @@ import type { LineDocumentFile } from "../../lib/lineDocuments";
 import { vendorService } from "../../api/vendorService";
 import { SubcontractVendorSummary } from "./SubcontractVendorSummary";
 import { QuotationItemPriceBreakPanel } from "./QuotationItemPriceBreakPanel";
+import { InspectorTitleIcon } from "./InspectorTitleIcon";
+import { InspectorCloseButton } from "./InspectorCloseButton";
+import { InspectorOpenItemLink } from "./InspectorOpenItemLink";
+import { ManualItemBadgeLabel } from "./ManualItemBadgeLabel";
 import { RealismButton } from "../ui/shiny-borders-button";
 import {
   resolvePriceBreakAmounts,
@@ -445,6 +449,7 @@ export const QuotationCatalogItemInspector: React.FC<Props> = ({
       <div className="q-item-inspector__header">
         <div className="q-item-inspector__header-main">
           <div className="q-item-inspector__title-row">
+            <InspectorTitleIcon key={item.key} />
             <h3 className="q-item-inspector__title" title={item.item_title || undefined}>
               {item.item_title}
             </h3>
@@ -468,7 +473,7 @@ export const QuotationCatalogItemInspector: React.FC<Props> = ({
                       : "q-item-inspector__badge q-item-inspector__badge--catalog"
                   }
                 >
-                  {isManualLine ? "Manual Item" : "Catalog"}
+                  {isManualLine ? <ManualItemBadgeLabel key={item.key} /> : "Catalog"}
                 </span>
               )}
               {linkedJobLabel ? (
@@ -485,19 +490,9 @@ export const QuotationCatalogItemInspector: React.FC<Props> = ({
           ) : null}
         </div>
         {item.itemId ? (
-          <a
-            href={itemDetailHref(item.itemId)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="q-item-inspector__header-link"
-            title="Open catalog item"
-          >
-            <ExternalLink className="w-3.5 h-3.5" />
-          </a>
+          <InspectorOpenItemLink href={itemDetailHref(item.itemId)} />
         ) : null}
-        <button type="button" onClick={onClose} className="q-item-inspector__close" aria-label="Close">
-          <X className="w-4 h-4" />
-        </button>
+        <InspectorCloseButton onClick={onClose} />
       </div>
 
       <div className="q-item-inspector__body">

@@ -1062,3 +1062,20 @@
   .q-item-inspector .q-insp-view-per-unit {
   gap: 8px !important;
 }
+
+/* change14-inspector-header-buttons: no rounded background behind header icons */
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-item-inspector :is(.q-item-inspector__header-link, .q-item-inspector__close),
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-item-inspector :is(.q-item-inspector__header-link, .q-item-inspector__close):hover {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+/* change19-summary-empty */
+html #quotation-form#quotation-form#quotation-form .q-summary-empty-bar {
+  font-size: 12px !important;
+  line-height: 18px;
+  min-height: 0;
+  padding: 10px 16px;
+}

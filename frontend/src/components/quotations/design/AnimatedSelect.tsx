@@ -75,8 +75,8 @@ export function AnimatedSelect({
   onSearchChange,
   filterLocal = true,
   emptyText = "No options",
-  itemHeight = 40,
-  itemGap = 4,
+  itemHeight = 32,
+  itemGap = 3,
   minPanelWidth = 0,
   onOpenChange,
 }: Props) {

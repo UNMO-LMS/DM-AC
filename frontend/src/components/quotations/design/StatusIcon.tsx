@@ -1,23 +1,22 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import {
-  CheckCheck,
   Circle,
-  CircleCheck,
   CircleX,
-  Clock,
-  Contrast,
   LoaderCircle,
   Package,
-  Pencil,
   Send,
-  ShieldCheck,
   SignalHigh,
   SignalLow,
   SignalMedium,
   Siren,
-  Trophy,
   type LucideIcon,
 } from "lucide-react";
+import { ContentWritingIcon } from "./ContentWritingIcon";
+import { ReadyCheckIcon } from "./ReadyCheckIcon";
+import { PartialMoonIcon } from "./PartialMoonIcon";
+import { RejectedBanIcon, WonPartyIcon } from "./StatusMotionIcons3";
+import { CompletedListIcon, ApprovedStampIcon } from "./StatusMotionIcons2";
+import { PendingClockIcon, SentSendIcon } from "./StatusMotionIcons";
 import { AnimatedSelectOpenContext } from "./selectOpenContext";
 
 /** Status / priority -> base colour. Used for the full-width row / value bar tint and the icon colour. */
@@ -45,19 +44,19 @@ export const STATUS_TONE: Record<string, string> = {
 
 export const DEFAULT_STATUS_TONE = "#64748B";
 
-const ICON: Record<string, LucideIcon> = {
-  draft: Pencil,
-  ready: CircleCheck,
-  pending: Clock,
-  sent: Send,
+const ICON: Record<string, LucideIcon | typeof ContentWritingIcon> = {
+  draft: ContentWritingIcon,
+  ready: ReadyCheckIcon,
+  pending: PendingClockIcon,
+  sent: SentSendIcon,
   issued: Send,
   ordered: Package,
   "in progress": LoaderCircle,
-  approved: ShieldCheck,
-  won: Trophy,
-  "partially won": Contrast,
-  completed: CheckCheck,
-  rejected: CircleX,
+  approved: ApprovedStampIcon,
+  won: WonPartyIcon,
+  "partially won": PartialMoonIcon,
+  completed: CompletedListIcon,
+  rejected: RejectedBanIcon,
   lost: CircleX,
   cancelled: CircleX,
   low: SignalLow,
