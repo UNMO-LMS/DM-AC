@@ -12010,3 +12010,154 @@ body:has(.q-bom-routing-overlay) {
   min-width: 100px;
   max-width: none;
 }
+
+/* ===== change48-black-shadows: BOM & Routing buttons / pills ke shadows black ===== */
+
+/* 1) Press-style buttons (Open full item, Add BOM Item): hard shadow pure black */
+.q-neo-btn {
+  --neo-shadow: #000000;
+}
+
+.q-bom-routing-overlay .q-neo-btn,
+.q-neo-btn {
+  box-shadow: var(--neo-x) var(--neo-y) 0 0 var(--neo-shadow) !important;
+}
+
+.q-bom-routing-overlay .q-neo-btn:hover,
+.q-bom-routing-overlay .q-neo-btn:active,
+.q-neo-btn:hover,
+.q-neo-btn:active {
+  box-shadow: 0 0 0 0 var(--neo-shadow) !important;
+}
+
+.q-neo-btn--reverse {
+  box-shadow: none !important;
+}
+
+.q-neo-btn--reverse:hover,
+.q-neo-btn--reverse:active {
+  box-shadow: var(--neo-x) var(--neo-y) 0 0 var(--neo-shadow) !important;
+}
+
+.q-neo-btn--noshadow,
+.q-neo-btn--noshadow:hover,
+.q-neo-btn--noshadow:active {
+  box-shadow: none !important;
+}
+
+/* 2) Operation pills: normal pill - black drop shadow */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip {
+  box-shadow:
+    inset 0 0.2rem 0.45rem rgba(255, 255, 255, 0.3),
+    inset 0 -0.05rem 0.15rem rgba(0, 0, 0, 0.7),
+    inset 0 -0.2rem 0.45rem rgba(255, 255, 255, 0.5),
+    0 0.45rem 0.5rem -0.3rem rgba(0, 0, 0, 0.9);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:hover {
+  box-shadow:
+    inset 0 0.2rem 0.3rem rgba(255, 255, 255, 0.4),
+    inset 0 -0.05rem 0.15rem rgba(0, 0, 0, 0.7),
+    inset 0 -0.2rem 0.45rem rgba(255, 255, 255, 0.7),
+    0 0.6rem 0.6rem -0.3rem rgba(0, 0, 0, 0.95);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:active {
+  box-shadow:
+    inset 0 0.2rem 0.3rem rgba(255, 255, 255, 0.5),
+    inset 0 -0.05rem 0.15rem rgba(0, 0, 0, 0.8),
+    inset 0 -0.2rem 0.45rem rgba(255, 255, 255, 0.4),
+    0 0.2rem 0.3rem -0.2rem rgba(0, 0, 0, 0.9);
+}
+
+/* 3) Selected pill (red): red glow hata kar black shadow */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip.is-selected {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.35),
+    inset 0 0.2rem 0.45rem rgba(255, 255, 255, 0.35),
+    inset 0 -0.05rem 0.15rem rgba(0, 0, 0, 0.7),
+    inset 0 -0.2rem 0.45rem rgba(255, 255, 255, 0.4),
+    0 0.5rem 0.6rem -0.3rem rgba(0, 0, 0, 0.95);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip.is-selected:hover {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.45),
+    inset 0 0.2rem 0.3rem rgba(255, 255, 255, 0.45),
+    inset 0 -0.05rem 0.15rem rgba(0, 0, 0, 0.7),
+    inset 0 -0.2rem 0.45rem rgba(255, 255, 255, 0.55),
+    0 0.6rem 0.7rem -0.3rem rgba(0, 0, 0, 1);
+}
+
+/* 4) Pill badge (number / !) ka red tint shadow bhi black */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip .q-bom-routing-overlay__routing-op-chip-badge {
+  box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+/* ===== change49-nav-anim: routing strip ke left/right arrows animated (no layout shift) ===== */
+
+/* wrapper: strip + dono arrows; arrows is wrapper ke upar overlay hote hain */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-scroll-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-nav-btn {
+  position: absolute;
+  top: 7px;
+  margin: 0;
+  width: 26px;
+  height: 26px;
+  z-index: 3;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  /* hidden state */
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transition:
+    opacity 0.22s ease,
+    transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1),
+    visibility 0s linear 0.26s,
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-nav-btn--left {
+  left: 4px;
+  transform: translateX(-10px) scale(0.6);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-nav-btn--right {
+  right: 4px;
+  transform: translateX(10px) scale(0.6);
+}
+
+/* visible state */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-nav-btn.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(0) scale(1);
+  transition-delay: 0s;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-nav-btn.is-visible:hover {
+  transform: scale(1.08);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-nav-btn.is-visible:active {
+  transform: scale(0.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .q-bom-routing-overlay .q-bom-routing-overlay__routing-nav-btn {
+    transition: none !important;
+  }
+}

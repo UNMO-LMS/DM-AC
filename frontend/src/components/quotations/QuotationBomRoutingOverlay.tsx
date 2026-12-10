@@ -918,17 +918,21 @@ export const QuotationBomRoutingOverlay: React.FC<Props> = ({
                     if (payload) void addFromResource(payload);
                   }}
                 >
-                  {canScrollTrackLeft ? (
+                  <div className="q-bom-routing-overlay__routing-scroll-wrap">
                     <button
                       type="button"
-                      className="q-bom-routing-overlay__routing-nav-btn q-bom-routing-overlay__routing-nav-btn--left"
+                      className={`q-bom-routing-overlay__routing-nav-btn q-bom-routing-overlay__routing-nav-btn--left${
+                        canScrollTrackLeft ? " is-visible" : ""
+                      }`}
+                      disabled={!canScrollTrackLeft}
+                      tabIndex={canScrollTrackLeft ? 0 : -1}
+                      aria-hidden={!canScrollTrackLeft}
                       onClick={() => scrollRoutingTrack(-160)}
                       title="Scroll left"
                       aria-label="Scroll left"
                     >
                       ‹
                     </button>
-                  ) : null}
                   <div
                     ref={routingTrackRef}
                     onMouseDown={handleRoutingTrackMouseDown}
@@ -991,17 +995,21 @@ export const QuotationBomRoutingOverlay: React.FC<Props> = ({
                       })
                     )}
                   </div>
-                  {canScrollTrackRight ? (
                     <button
                       type="button"
-                      className="q-bom-routing-overlay__routing-nav-btn q-bom-routing-overlay__routing-nav-btn--right"
+                      className={`q-bom-routing-overlay__routing-nav-btn q-bom-routing-overlay__routing-nav-btn--right${
+                        canScrollTrackRight ? " is-visible" : ""
+                      }`}
+                      disabled={!canScrollTrackRight}
+                      tabIndex={canScrollTrackRight ? 0 : -1}
+                      aria-hidden={!canScrollTrackRight}
                       onClick={() => scrollRoutingTrack(160)}
                       title="Scroll right"
                       aria-label="Scroll right"
                     >
                       ›
                     </button>
-                  ) : null}
+                  </div>
                   {!readOnly ? (
                     <div className="q-bom-routing-overlay__op-tools">
                       <button

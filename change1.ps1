@@ -1,26 +1,29 @@
-# change47.ps1 - BOM & Routing: drawer resize ke baad dono taraf responsive layout (FRONTEND ONLY)
-#  - Drawer ka content ab poori width fill karta hai (395px cap hata di)
-#  - Bill of Materials area tang ho to table columns chhote -> phir card rows; rollup/assembly bhi wrap
-# Zaroori: pehle change45.ps1 chali hui ho.
-# Files: QuotationBomRoutingSideRail.tsx + index.css
-# Run from Code2:  powershell -ExecutionPolicy Bypass -File .\change47.ps1
+# change49.ps1 - BOM & Routing: left/right navigation arrows ab animated aayenge (FRONTEND ONLY)
+#  - Arrows pehle achanak mount/unmount hote the (condition se) -> ab hamesha mounted, sirf fade + slide + pop
+#  - Arrows strip ke upar overlay hain (position:absolute) -> chips/strip me koi layout shift ya jhatka nahi
+#  - Hidden arrow par click/focus band (disabled + tabIndex -1 + aria-hidden)
+#  - Arrow shadow bhi black (change48 jaisa)
+# Files: QuotationBomRoutingOverlay.tsx + index.css  (backend untouched)
+# Run from Code2:  powershell -ExecutionPolicy Bypass -File .\change49.ps1
 
 $ErrorActionPreference = "Stop"
 $root = (Get-Location).Path
 if (-not (Test-Path (Join-Path $root "frontend\src"))) { $root = $PSScriptRoot }
-$tsxPath = Join-Path $root "frontend\src\components\quotations\QuotationBomRoutingSideRail.tsx"
+$tsxPath = Join-Path $root "frontend\src\components\quotations\QuotationBomRoutingOverlay.tsx"
 $cssPath = Join-Path $root "frontend\src\index.css"
-if (-not (Test-Path $tsxPath)) { throw "QuotationBomRoutingSideRail.tsx nahi mili. Script Code2 folder se chalayen." }
+if (-not (Test-Path $tsxPath)) { throw "QuotationBomRoutingOverlay.tsx nahi mili. Script Code2 folder se chalayen." }
 if (-not (Test-Path $cssPath)) { throw "index.css nahi mili. Script Code2 folder se chalayen." }
 
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $tsx = [System.IO.File]::ReadAllText($tsxPath)
 $css = [System.IO.File]::ReadAllText($cssPath)
 
-if (-not $tsx.Contains("bom-drawer-resize")) { throw "Pehle change45.ps1 chalayen (resize handle wali), phir yeh." }
-if ($tsx.Contains("bom-main-compact") -and $css.Contains("bom-main-compact")) {
-  Write-Host "[skip] already applied" -ForegroundColor Yellow
+if ($tsx.Contains("routing-scroll-wrap") -and $css.Contains("change49-nav-anim")) {
+  Write-Host "[skip] change49 already applied" -ForegroundColor Yellow
   exit 0
+}
+if ($tsx.Contains("routing-scroll-wrap") -or $css.Contains("change49-nav-anim")) {
+  throw "[fail] change49 aadha applied lagta hai (sirf tsx ya sirf css). Backups (.bak-change49) se restore karke dobara chalayen."
 }
 
 $nl = if ($tsx.Contains("`r`n")) { "`r`n" } else { "`n" }
@@ -33,153 +36,160 @@ function Rep([string]$text, [string]$old, [string]$new, [string]$label) {
   return $text.Replace($o, $n)
 }
 
-if (-not $tsx.Contains("bom-main-compact")) {
+# ---------- TSX: 4 chhoti replacements (sab ASCII anchors) ----------
 
-# 1) useEffect import
-$tsx = Rep $tsx 'import React, { useCallback, useMemo, useRef, useState } from "react";' 'import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";' "react import"
-
-# 2) Bill of Materials ke liye kam az kam 520px bachayen (pehle 360)
-$tsx = Rep $tsx "Math.min(parentW - 360, BOM_DRAWER_W_MAX)" "Math.min(parentW - 520, BOM_DRAWER_W_MAX)" "clamp max"
-
-# 3) main area ki width dekh kar data-bom-main (wide/compact/tight) set karein
-$resetOld = @'
-  const onDrawerResizeReset = () => {
-    setDrawerWidth(null);
-    persistDrawerWidth(null);
-  };
+# 1) Left button: condition hata kar hamesha render + wrapper shuru
+$old1 = @'
+                  {canScrollTrackLeft ? (
+                    <button
+                      type="button"
+                      className="q-bom-routing-overlay__routing-nav-btn q-bom-routing-overlay__routing-nav-btn--left"
 '@
-$resetNew = @'
-  const onDrawerResizeReset = () => {
-    setDrawerWidth(null);
-    persistDrawerWidth(null);
-  };
-
-  // bom-main-compact: Bill of Materials area tang ho to CSS compact/tight layout use kare
-  useEffect(() => {
-    const aside = drawerAsideRef.current;
-    const layout = aside?.parentElement;
-    if (!aside || !layout) return;
-    const update = () => {
-      const mainW = layout.clientWidth - aside.offsetWidth;
-      layout.dataset.bomMain = mainW < 560 ? "tight" : mainW < 780 ? "compact" : "wide";
-      const maxW = Math.max(BOM_DRAWER_W_MIN, Math.min(layout.clientWidth - 520, BOM_DRAWER_W_MAX));
-      if (drawerWidth != null && drawerWidth > maxW) setDrawerWidth(maxW);
-    };
-    update();
-    if (typeof ResizeObserver === "undefined") {
-      window.addEventListener("resize", update);
-      return () => window.removeEventListener("resize", update);
-    }
-    const ro = new ResizeObserver(update);
-    ro.observe(layout);
-    ro.observe(aside);
-    return () => ro.disconnect();
-  }, [open, drawerWidth]);
+$new1 = @'
+                  <div className="q-bom-routing-overlay__routing-scroll-wrap">
+                    <button
+                      type="button"
+                      className={`q-bom-routing-overlay__routing-nav-btn q-bom-routing-overlay__routing-nav-btn--left${
+                        canScrollTrackLeft ? " is-visible" : ""
+                      }`}
+                      disabled={!canScrollTrackLeft}
+                      tabIndex={canScrollTrackLeft ? 0 : -1}
+                      aria-hidden={!canScrollTrackLeft}
 '@
-$tsx = Rep $tsx $resetOld $resetNew "reset handler"
+$tsx = Rep $tsx $old1 $new1 "left nav button open"
 
+# 2) Left button ke baad wala ") : null}" hatao
+$old2 = @'
+                    </button>
+                  ) : null}
+                  <div
+                    ref={routingTrackRef}
+'@
+$new2 = @'
+                    </button>
+                  <div
+                    ref={routingTrackRef}
+'@
+$tsx = Rep $tsx $old2 $new2 "left nav button close"
+
+# 3) Right button: condition hata kar hamesha render
+$old3 = @'
+                  {canScrollTrackRight ? (
+                    <button
+                      type="button"
+                      className="q-bom-routing-overlay__routing-nav-btn q-bom-routing-overlay__routing-nav-btn--right"
+'@
+$new3 = @'
+                    <button
+                      type="button"
+                      className={`q-bom-routing-overlay__routing-nav-btn q-bom-routing-overlay__routing-nav-btn--right${
+                        canScrollTrackRight ? " is-visible" : ""
+                      }`}
+                      disabled={!canScrollTrackRight}
+                      tabIndex={canScrollTrackRight ? 0 : -1}
+                      aria-hidden={!canScrollTrackRight}
+'@
+$tsx = Rep $tsx $old3 $new3 "right nav button open"
+
+# 4) Right button ke baad ") : null}" hatao aur wrapper band karo
+$old4 = @'
+                    </button>
+                  ) : null}
+                  {!readOnly ? (
+                    <div className="q-bom-routing-overlay__op-tools">
+'@
+$new4 = @'
+                    </button>
+                  </div>
+                  {!readOnly ? (
+                    <div className="q-bom-routing-overlay__op-tools">
+'@
+$tsx = Rep $tsx $old4 $new4 "right nav button close"
+
+# ---------- CSS ----------
+$cssBlock = @'
+
+/* ===== change49-nav-anim: routing strip ke left/right arrows animated (no layout shift) ===== */
+
+/* wrapper: strip + dono arrows; arrows is wrapper ke upar overlay hote hain */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-scroll-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
 }
 
-if (-not $css.Contains("bom-main-compact")) {
-$add = @'
-
-
-/* ===== bom-main-compact: drawer resize ke baad dono taraf responsive ===== */
-
-/* 1) Drawer ka content poori width fill kare (pehle 395px par cap tha) */
-.q-bom-routing-overlay .q-bom-routing-overlay__routing-setting-ops-card,
-.q-bom-routing-overlay .q-bom-routing-overlay__routing-setting-notes-block {
-  max-width: none;
-  width: 100%;
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-nav-btn {
+  position: absolute;
+  top: 7px;
+  margin: 0;
+  width: 26px;
+  height: 26px;
+  z-index: 3;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  /* hidden state */
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transition:
+    opacity 0.22s ease,
+    transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1),
+    visibility 0s linear 0.26s,
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
 }
 
-/* drawer kitna bhi bada ho, Bill of Materials ke liye jagah bachi rahe */
-.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-open {
-  min-width: min(300px, 100%);
-  max-width: calc(100% - 520px);
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-nav-btn--left {
+  left: 4px;
+  transform: translateX(-10px) scale(0.6);
 }
 
-/* 2) COMPACT (main 560-780px): BOM columns chhote, identity ko zyada jagah */
-.q-bom-routing-overlay__layout[data-bom-main="compact"] .q-bom-routing-overlay__bom-table {
-  --bom-col-qty: 56px;
-  --bom-col-uom: 60px;
-  --bom-col-unit: 72px;
-  --bom-col-total: 72px;
-  --bom-col-actions: 32px;
-  --bom-lead-inset: 28px;
-  padding-right: 8px;
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-nav-btn--right {
+  right: 4px;
+  transform: translateX(10px) scale(0.6);
 }
 
-.q-bom-routing-overlay__layout[data-bom-main="compact"] .q-bom-routing-overlay__bom-head,
-.q-bom-routing-overlay__layout[data-bom-main="compact"] .q-bom-routing-overlay__bom-row-desktop {
-  grid-template-columns:
-    minmax(0, 1fr)
-    var(--bom-col-qty)
-    var(--bom-col-uom)
-    var(--bom-col-unit)
-    var(--bom-col-total)
-    var(--bom-col-actions);
+/* visible state */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-nav-btn.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(0) scale(1);
+  transition-delay: 0s;
 }
 
-.q-bom-routing-overlay__layout[data-bom-main="compact"] .q-bom-routing-overlay__rollup {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-nav-btn.is-visible:hover {
+  transform: scale(1.08);
 }
 
-/* 3) TIGHT (main < 560px): table ki jagah card rows (jo phone par use hoti hain) */
-.q-bom-routing-overlay__layout[data-bom-main="tight"] .q-bom-routing-overlay__bom-table {
-  padding-right: 0;
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-nav-btn.is-visible:active {
+  transform: scale(0.9);
 }
 
-.q-bom-routing-overlay .q-bom-routing-overlay__layout[data-bom-main="tight"] .q-bom-routing-overlay__bom-head,
-.q-bom-routing-overlay .q-bom-routing-overlay__layout[data-bom-main="tight"] .q-bom-routing-overlay__bom-row-desktop {
-  display: none !important;
-}
-
-.q-bom-routing-overlay .q-bom-routing-overlay__layout[data-bom-main="tight"] .q-bom-routing-overlay__bom-row-mobile {
-  display: block !important;
-}
-
-.q-bom-routing-overlay__layout[data-bom-main="tight"] .q-bom-routing-overlay__bom-comp-title,
-.q-bom-routing-overlay__layout[data-bom-main="tight"] .q-bom-routing-overlay__bom-comp-sub {
-  white-space: normal;
-  overflow: visible;
-  text-overflow: unset;
-}
-
-.q-bom-routing-overlay__layout[data-bom-main="tight"] .q-bom-routing-overlay__rollup {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.q-bom-routing-overlay__layout[data-bom-main="tight"] .q-bom-routing-overlay__bom-footer-bar {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-}
-
-.q-bom-routing-overlay__layout[data-bom-main="tight"] .q-bom-routing-overlay__assembly {
-  flex-wrap: wrap;
-  min-height: 0;
-  gap: 12px;
-}
-
-.q-bom-routing-overlay__layout[data-bom-main="tight"] .q-bom-routing-overlay__assembly-stats {
-  width: 100%;
-  flex-wrap: wrap;
-  flex-shrink: 1;
-  gap: 8px;
-}
-
-.q-bom-routing-overlay__layout[data-bom-main="tight"] .q-bom-routing-overlay__stat {
-  flex: 1 1 calc(33.333% - 6px);
-  width: auto;
-  min-width: 100px;
-  max-width: none;
+@media (prefers-reduced-motion: reduce) {
+  .q-bom-routing-overlay .q-bom-routing-overlay__routing-nav-btn {
+    transition: none !important;
+  }
 }
 '@
-$css = $css.TrimEnd() + $add + "`r`n"
-}
 
+$tsxBak = "$tsxPath.bak-change49"
+$cssBak = "$cssPath.bak-change49"
+if (-not (Test-Path $tsxBak)) { Copy-Item $tsxPath $tsxBak }
+if (-not (Test-Path $cssBak)) { Copy-Item $cssPath $cssBak }
+
+$cssBlock = $cssBlock -replace "`r?`n", $nl
+$css = $css.TrimEnd() + $nl + $cssBlock + $nl
+
+# dono tayyar hain -> ab likho
 [System.IO.File]::WriteAllText($tsxPath, $tsx, $utf8)
 [System.IO.File]::WriteAllText($cssPath, $css, $utf8)
-Write-Host "[ok] QuotationBomRoutingSideRail.tsx + index.css updated (responsive drawer + BOM)" -ForegroundColor Green
-Write-Host "Ab drawer ko drag karke chhota/bada karein: BOM table khud compact -> card rows ban jayegi." -ForegroundColor Cyan
+
+Write-Host "[ok] change49 applied: left/right arrows ab animated (fade + slide + pop), koi jhatka nahi." -ForegroundColor Green
+Write-Host "Backups: $tsxBak , $cssBak" -ForegroundColor DarkGray
+Write-Host "Ab browser me Ctrl+F5 karein." -ForegroundColor Cyan
