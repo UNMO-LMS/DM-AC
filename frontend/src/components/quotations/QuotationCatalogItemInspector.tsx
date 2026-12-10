@@ -29,6 +29,7 @@ import type { LineDocumentFile } from "../../lib/lineDocuments";
 import { vendorService } from "../../api/vendorService";
 import { SubcontractVendorSummary } from "./SubcontractVendorSummary";
 import { QuotationItemPriceBreakPanel } from "./QuotationItemPriceBreakPanel";
+import { RealismButton } from "../ui/shiny-borders-button";
 import {
   resolvePriceBreakAmounts,
 } from "../../lib/quotationMath";
@@ -792,15 +793,13 @@ export const QuotationCatalogItemInspector: React.FC<Props> = ({
                 onChange={setViewPerUnit}
               />
               {quotationLineSupportsBomRouting(item) ? (
-                <button
-                  type="button"
-                  className="q-insp-bom-btn"
+                <RealismButton
                   title="Quick BOM and routing for this item"
                   onClick={() => onOpenBomRouting?.()}
                 >
-                  <ExternalLink className="q-insp-bom-btn__icon" strokeWidth={2} aria-hidden />
+                  <ExternalLink className="h-3 w-3 shrink-0" strokeWidth={2} aria-hidden />
                   <span>BOM / Routing</span>
-                </button>
+                </RealismButton>
               ) : null}
             </div>
           </div>

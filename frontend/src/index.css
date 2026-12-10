@@ -9983,3 +9983,44 @@ input[type="number"] {
   line-height: 14px;
   color: #94a3b8;
 }
+
+/* change45: bom routing overlay open/close animation */
+@keyframes q-bomr-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes q-bomr-backdrop-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes q-bomr-sheet-in {
+  from { opacity: 0; transform: translateY(28px) scale(0.97); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes q-bomr-sheet-out {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateY(18px) scale(0.98); }
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__backdrop {
+  animation: q-bomr-backdrop-in 0.22s ease-out both;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__sheet {
+  animation: q-bomr-sheet-in 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.q-bom-routing-overlay.q-bom-routing-overlay--closing {
+  pointer-events: none;
+}
+
+.q-bom-routing-overlay.q-bom-routing-overlay--closing .q-bom-routing-overlay__backdrop {
+  animation: q-bomr-backdrop-out 0.22s ease-in forwards;
+}
+
+.q-bom-routing-overlay.q-bom-routing-overlay--closing .q-bom-routing-overlay__sheet {
+  animation: q-bomr-sheet-out 0.22s ease-in forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .q-bom-routing-overlay .q-bom-routing-overlay__backdrop,
+  .q-bom-routing-overlay .q-bom-routing-overlay__sheet,
+  .q-bom-routing-overlay.q-bom-routing-overlay--closing .q-bom-routing-overlay__backdrop,
+  .q-bom-routing-overlay.q-bom-routing-overlay--closing .q-bom-routing-overlay__sheet {
+    animation: none;
+  }
+}

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { GripVertical, Loader2, Plus, Trash2, X } from "lucide-react";
+import { GripVertical, Plus, Trash2, X } from "lucide-react";
+import { QuotationBomRoutingSkeleton } from "./QuotationBomRoutingSkeleton";
 import toast from "react-hot-toast";
 import type { QuotationLineItem } from "../../types/quotation.types";
 import { bomService } from "../../api/bomService";
@@ -101,6 +102,7 @@ export const QuotationBomRoutingOverlay: React.FC<Props> = ({
   const qty = Math.max(1, Number(line.quantity) || 1);
 
   const [loading, setLoading] = useState(true);
+  const [closing, setClosing] = useState(false);
   const [catalogItem, setCatalogItem] = useState<CatalogItem | null>(null);
   const [bomRows, setBomRows] = useState<any[]>([]);
   const [operations, setOperations] = useState<Record<string, unknown>[]>([]);
@@ -699,7 +701,12 @@ export const QuotationBomRoutingOverlay: React.FC<Props> = ({
   const totalLineCost = unitCost * qty;
 
   const handleClose = () => {
-    void refreshCost(true).finally(onClose);
+    if (closing) return;
+    setClosing(true);
+    // let the exit animation play, refresh the cost in parallel, then unmount
+    const minWait = new Promise<void>((resolve) => window.setTimeout(resolve, 240));
+    const costDone = refreshCost(true).catch(() => undefined);
+    void Promise.all([costDone, minWait]).then(() => onClose());
   };
 
   const clearBomRowSelectionUnlessRow = (e: React.MouseEvent) => {
@@ -711,7 +718,7 @@ export const QuotationBomRoutingOverlay: React.FC<Props> = ({
 
   const overlay = (
     <div
-      className="q-bom-routing-overlay"
+      className={`q-bom-routing-overlay${closing ? " q-bom-routing-overlay--closing" : ""}`}
       data-plumb-id="bom-routing"
       role="dialog"
       aria-modal="true"
@@ -828,10 +835,7 @@ export const QuotationBomRoutingOverlay: React.FC<Props> = ({
           onMouseDown={clearBomRowSelectionUnlessRow}
         >
           {loading ? (
-            <div className="q-bom-routing-overlay__loading">
-              <Loader2 className="h-6 w-6 animate-spin text-[#A00000]" aria-hidden />
-              <span>Loading BOM and routing…</span>
-            </div>
+            <QuotationBomRoutingSkeleton />
           ) : (
             <>
               <header className="q-bom-routing-overlay__intro flex flex-wrap items-center justify-between gap-2.5 pb-2 mb-3 border-b border-gray-100">
