@@ -3,9 +3,12 @@ import { createPortal } from "react-dom";
 import { GripVertical, Plus, X } from "lucide-react";
 import { AnimatedTrash } from "../ui/animated-icons/AnimatedTrash";
 import { QuotationBomRoutingSkeleton } from "./QuotationBomRoutingSkeleton";
+import { BomRollupIconTile } from "./BomRollupIconTile";
+import { BomMaterialCostTotal } from "./BomMaterialCostTotal";
+import { OpenFullItemLink } from "./OpenFullItemLink";
 import { AssemblyCodeThumb } from "./AssemblyCodeThumb";
 import { BomDragHandle, BomReorderGroup, BomReorderRow, BomScrollBody } from "./BomReorderRow";
-import { NeoButton, neoButtonVariants } from "../ui/neo-button";
+import { NeoButton } from "../ui/neo-button";
 import toast from "react-hot-toast";
 import type { QuotationLineItem } from "../../types/quotation.types";
 import { bomService } from "../../api/bomService";
@@ -839,14 +842,7 @@ export const QuotationBomRoutingOverlay: React.FC<Props> = ({
                 </div>
                 <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 ml-auto">
                   {Number.isFinite(itemId) && itemId > 0 ? (
-                    <a
-                      href={itemDetailHref(itemId, { tab: "bom" })}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={neoButtonVariants({ variant: "default", size: "sm" })}
-                    >
-                      Open full item
-                    </a>
+                    <OpenFullItemLink href={itemDetailHref(itemId, { tab: "bom" })} />
                   ) : null}
                   <button
                     type="button"
@@ -1049,9 +1045,14 @@ export const QuotationBomRoutingOverlay: React.FC<Props> = ({
                     variant="default"
                     size="sm"
                     data-testid="bom-routing-add-bom"
+                    className="group"
                     onClick={openBomPanel}
                   >
-                    <Plus className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
+                    <Plus
+                      className="h-3.5 w-3.5 transition-transform duration-500 group-hover:rotate-180 group-hover:scale-110 group-focus-visible:rotate-180 motion-reduce:transition-none"
+                      strokeWidth={2.5}
+                      aria-hidden
+                    />
                     Add BOM Item
                   </NeoButton>
                 </div>
@@ -1270,19 +1271,15 @@ export const QuotationBomRoutingOverlay: React.FC<Props> = ({
                 <span className="q-bom-routing-overlay__bom-lines-label">BOM Lines:</span>
                 <span className="q-bom-routing-overlay__bom-lines-count">{bomRows.length} Allocated</span>
               </p>
-              <p className="q-bom-routing-overlay__bom-material-total">
-                <span className="q-bom-routing-overlay__bom-material-label">Total Material Cost</span>
-                <span className="q-bom-routing-overlay__bom-material-value">
-                  {formatMoney(materialTotal, currencyCode)}
-                </span>
-              </p>
+              <BomMaterialCostTotal value={formatMoney(materialTotal, currencyCode)} />
             </div>
             <div className="q-bom-routing-overlay__rollup">
-              <RollupTile label="Total Operation" value={String(routingSummary.count)} />
-              <RollupTile label="Total Setup Time" value={formatDurationMinutes(routingSummary.setup)} />
-              <RollupTile label="Total Runtime" value={formatDurationMinutes(routingSummary.runtime)} />
-              <RollupTile label="Total Time" value={formatDurationMinutes(routingSummary.total)} />
-              <RollupTile
+              <BomRollupIconTile icon="operation" label="Total Operation" value={String(routingSummary.count)} />
+              <BomRollupIconTile icon="setup" label="Total Setup Time" value={formatDurationMinutes(routingSummary.setup)} />
+              <BomRollupIconTile icon="runtime" label="Total Runtime" value={formatDurationMinutes(routingSummary.runtime)} />
+              <BomRollupIconTile icon="time" label="Total Time" value={formatDurationMinutes(routingSummary.total)} />
+              <BomRollupIconTile
+                icon="cost"
                 label="Total Cost"
                 value={formatMoney(routingCost + materialTotal, currencyCode)}
                 emphasize
@@ -1309,11 +1306,3 @@ function StatTile({ label, value, emphasize }: { label: string; value: string; e
   );
 }
 
-function RollupTile({ label, value, emphasize }: { label: string; value: string; emphasize?: boolean }) {
-  return (
-    <div className={`q-bom-routing-overlay__rollup-tile${emphasize ? " q-bom-routing-overlay__rollup-tile--emph" : ""}`}>
-      <span className="q-bom-routing-overlay__rollup-label">{label}</span>
-      <span className="q-bom-routing-overlay__rollup-value">{value}</span>
-    </div>
-  );
-}

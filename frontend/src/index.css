@@ -11008,3 +11008,312 @@ body:has(.q-bom-routing-overlay) {
 .q-bom-routing-overlay .q-bom-routing-overlay__assembly-thumb--icon a {
   cursor: pointer;
 }
+/* change4-bom-columns: header and rows share one grid, labels sit exactly over their values */
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-table {
+  --bom-col-qty: 96px;
+  --bom-col-uom: 96px;
+  --bom-col-unit: 112px;
+  --bom-col-total: 112px;
+  --bom-col-actions: 44px;
+  --bom-cell-pad: 16px;
+  --bom-lead-inset: 42px; /* drag margin 2 + drag 22 + accent 10 + identity padding 8 */
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-head,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-row-desktop {
+  grid-template-columns:
+    minmax(0, 1fr)
+    var(--bom-col-qty)
+    var(--bom-col-uom)
+    var(--bom-col-unit)
+    var(--bom-col-total)
+    var(--bom-col-actions) !important;
+  column-gap: 0;
+  box-sizing: border-box;
+}
+
+/* rows have a 1px border; give the header the same so the tracks line up to the pixel */
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-head {
+  border: 1px solid transparent;
+  border-bottom-color: #e2e8f0;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 8px;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-head > span {
+  display: block;
+  min-width: 0;
+  padding: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-head > span:first-child {
+  padding-left: var(--bom-lead-inset);
+  text-align: left;
+}
+
+/* Quantity, UOM: centered (same as their cells) */
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-head > span:nth-child(2),
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-head > span:nth-child(3) {
+  text-align: center;
+  padding: 0;
+}
+
+/* Unit Cost, Total: right-aligned with the same right padding as their cells */
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-head > span:nth-child(4),
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-head > span:nth-child(5) {
+  text-align: right;
+  padding-right: var(--bom-cell-pad);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-head-spacer {
+  width: auto;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-row-qty,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-row-uom {
+  justify-content: center;
+  padding: 0;
+  text-align: center;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-row-money,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-row-ext {
+  justify-content: flex-end;
+  padding-right: var(--bom-cell-pad);
+  white-space: nowrap;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-row-actions {
+  justify-content: center;
+  padding: 0;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-qty-text {
+  margin: 0;
+}
+
+@media (max-width: 1100px) {
+  .q-bom-routing-overlay .q-bom-routing-overlay__bom-table {
+    --bom-col-qty: 72px;
+    --bom-col-uom: 72px;
+    --bom-col-unit: 92px;
+    --bom-col-total: 92px;
+    --bom-col-actions: 36px;
+    --bom-cell-pad: 10px;
+  }
+}
+/* end change4-bom-columns */
+/* change5-bom-footer-tint: bottom sticky summary bar uses the same tint as the top header */
+.q-bom-routing-overlay .q-bom-routing-overlay__footer {
+  border-top: 1px solid rgba(160, 0, 0, 0.12);
+  background:
+    linear-gradient(90deg, rgba(160, 0, 0, 0.09) 0%, rgba(160, 0, 0, 0.03) 100%),
+    #ffffff;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__footer .q-bom-routing-overlay__bom-footer-bar {
+  border-top-color: rgba(160, 0, 0, 0.12);
+  border-bottom-color: rgba(160, 0, 0, 0.12);
+}
+/* end change5-bom-footer-tint */
+/* change6-bom-rollup-icons: animated icons in the bottom summary cards */
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-tile-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-tile-top .q-bom-routing-overlay__rollup-label {
+  min-width: 0;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  margin: -6px -6px 0 0;
+  border-radius: 8px;
+  background: rgba(160, 0, 0, 0.07);
+  color: #a00000;
+  transition: background-color 0.2s ease;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-tile--icon:hover .q-bom-routing-overlay__rollup-icon {
+  background: rgba(160, 0, 0, 0.13);
+}
+/* end change6-bom-rollup-icons */
+/* change7-bom-pound-icons: pound icon beside Total Material Cost */
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-material-total--icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-material-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: rgba(160, 0, 0, 0.07);
+  color: #a00000;
+  transition: background-color 0.2s ease;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-material-total--icon:hover .q-bom-routing-overlay__bom-material-icon {
+  background: rgba(160, 0, 0, 0.13);
+}
+/* end change7-bom-pound-icons */
+/* change8-bom-color-fill: color flood on summary cards, icons without the light-red box */
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-icon,
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-tile--icon:hover .q-bom-routing-overlay__rollup-icon,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-material-icon,
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-material-total--icon:hover .q-bom-routing-overlay__bom-material-icon {
+  background: transparent;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-icon {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-material-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* keep the app's card shape / padding (ColorFillCard defaults are bigger) */
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-tile.q-bom-routing-overlay__rollup-tile--fill {
+  border-radius: 12px;
+  padding: 12px 16px;
+  cursor: default;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-tile-content {
+  flex: 1 1 auto;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* filled state: everything inside turns white */
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-tile--fill .q-bom-routing-overlay__rollup-label,
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-tile--fill .q-bom-routing-overlay__rollup-value,
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-tile--fill .q-bom-routing-overlay__rollup-icon {
+  transition: color 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-tile--fill[data-filled="true"] .q-bom-routing-overlay__rollup-label,
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-tile--fill[data-filled="true"] .q-bom-routing-overlay__rollup-value,
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-tile--fill[data-filled="true"] .q-bom-routing-overlay__rollup-icon {
+  color: #ffffff;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-tile--fill:focus-visible {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #a00000;
+}
+/* end change8-bom-color-fill */
+/* change11-bom-stats-cards: stats-card look, hover color-fill, no dots, no icon ring */
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-tile--stats {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 16px;
+  padding: 14px 16px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px -6px rgba(15, 23, 42, 0.08);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-tile--stats::before,
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-tile--stats::after {
+  content: none;
+  display: none;
+}
+
+/* fill layer sits above the card, under the text */
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-tile--stats > div[aria-hidden="true"] {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-tile--stats > .q-bom-routing-overlay__rollup-tile-content {
+  position: relative;
+  z-index: 2;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-tile--stats .q-bom-routing-overlay__rollup-tile-top {
+  align-items: center;
+}
+
+/* icon: no ring, no background */
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-icon-bubble {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-tile--stats .q-bom-routing-overlay__rollup-icon {
+  width: auto;
+  height: auto;
+  background: transparent;
+  color: #800000;
+  transition: color 0.5s ease;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-tile-bottom {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  min-width: 0;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-tile--stats .q-bom-routing-overlay__rollup-value {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-line {
+  flex: 1 1 auto;
+  height: 3px;
+  margin-bottom: 5px;
+  border-radius: 9999px;
+  background: rgba(128, 0, 0, 0.1);
+  transition: background-color 0.5s ease;
+}
+
+/* hover (filled) state */
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-tile--stats[data-filled="true"] .q-bom-routing-overlay__rollup-icon,
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-tile--stats[data-filled="true"] .q-bom-routing-overlay__rollup-value {
+  color: #ffffff;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-tile--stats[data-filled="true"] .q-bom-routing-overlay__rollup-label {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__rollup-tile--stats[data-filled="true"] .q-bom-routing-overlay__rollup-line {
+  background: rgba(255, 255, 255, 0.3);
+}
+/* end change11-bom-stats-cards */
