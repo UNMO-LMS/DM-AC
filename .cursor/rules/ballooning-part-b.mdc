@@ -1,0 +1,17 @@
+---
+description: Ballooning Part B — report naming, job-scoped report visibility, traveler merge
+globs:
+  - backend/src/services/dimensionalInspection/**
+  - backend/src/services/jobAttachmentUnity.ts
+  - backend/src/utils/jobTravelerPdfGenerator.ts
+  - backend/src/controllers/jobController.ts
+  - frontend/src/pages/jobs/JobDetail.tsx
+  - frontend/src/lib/jobTravelerPdf.ts
+---
+
+# Ballooning Part B
+
+- SI-QC-043 filenames: `SI-QC-043 Inspection Report - <JobNo> - <ItemCode> - v<N> - <date>.pdf`.
+- Never append inspection reports to `Item.attachments` (no attach-to-job in product flows).
+- Final reports may appear on unified job attachments as read-only `dimensional_report` entries (job-scoped URLs).
+- Job Traveler merge uses `pdf-lib`; preserve page size/orientation per appended report. Do not change traveler machine-vs-category display rules.

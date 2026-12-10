@@ -1,0 +1,15 @@
+---
+description: Ballooning Part A — job-file picker and job-scoped drawing uploads
+globs:
+  - frontend/src/components/jobs/detail/ballooning/**
+  - frontend/src/components/jobs/detail/JobDimensionalTab.tsx
+  - backend/src/services/dimensionalInspection/**
+  - backend/src/routes/jobDimensionalInspectionRoutes.ts
+---
+
+# Ballooning Part A
+
+- Drawing PDFs uploaded from the Ballooning tab go to `/uploads/dimensional-inspection/job-{jobId}/drawings/` with ref source `ballooning_upload`. Never append to `Item.attachments`.
+- Picking from job files uses `GET /api/jobs/:jobId/attachments` PDFs only + `patchVersion({ drawingAttachmentRef })` — no re-upload.
+- Clients must not set `drawingFilePath`; only `drawingAttachmentRef`.
+- Ballooning tab visibility is role-based (director/admin), not job-type based.
