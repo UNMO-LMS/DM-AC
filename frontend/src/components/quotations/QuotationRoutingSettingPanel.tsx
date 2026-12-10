@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { ArrowRight, Trash2 } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { AnimatedTrash } from "../ui/animated-icons/AnimatedTrash";
 import drawerOpChevronIcon from "../../assets/BOM_ROUTING/chevron.svg";
 
 type Props = {
@@ -175,7 +176,7 @@ export const QuotationRoutingSettingPanel: React.FC<Props> = ({
                               void onDeleteOp(id as number | string);
                             }}
                           >
-                            <Trash2 strokeWidth={2.25} aria-hidden />
+                            <AnimatedTrash size={14} strokeWidth={2.25} />
                           </button>
                           <button
                             type="button"

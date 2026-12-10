@@ -1,6 +1,8 @@
 import { SegmentedControl } from "../ui/segmented-control";
+import { ShineBorder } from "../ui/honest-shine-border";
 import React, { useRef, useState } from "react";
-import { Plus, Trash2, X, ChevronDown, Package, FilePen, Handshake, Clock, AlertTriangle, Check } from "lucide-react";
+import { Plus, X, ChevronDown, Package, FilePen, Handshake, Clock, AlertTriangle, Check } from "lucide-react";
+import { AnimatedTrash } from "../ui/animated-icons/AnimatedTrash";
 import type { QuotationLineItem } from "../../types/quotation.types";
 import {
   formatMoney,
@@ -444,8 +446,8 @@ export const QuotationSummaryCard: React.FC<Props> = ({
         ) : (
           <table className="q-summary-table">
             <colgroup>
-              <col style={{ width: "4%" }} />
-              <col style={{ width: !readOnly ? "36%" : "42%" }} />
+              <col style={{ width: "9%" }} />
+              <col style={{ width: !readOnly ? "31%" : "37%" }} />
               <col style={{ width: "15%" }} />
               <col style={{ width: "11%" }} />
               <col style={{ width: "14%" }} />
@@ -499,10 +501,40 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                       }
                     }}
                     className={`group transition-colors ${isSelected ? "q-summary-row--selected" : ""
-                      } ${!readOnly || onSelectItem ? "cursor-pointer" : ""}`}
+                      } ${!readOnly || onSelectItem ? "cursor-pointer q-summary-row--clickable" : ""}`}
+                    tabIndex={!readOnly || onSelectItem ? 0 : undefined}
+                    onKeyDown={(e) => {
+                      if (e.target !== e.currentTarget) return;
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        e.currentTarget.click();
+                      }
+                    }}
                   >
                     <td className="text-center q-table-cell q-table-cell--muted">
-                      {idx + 1}
+                      <div className="q-row-index">
+                        {!readOnly || onSelectItem ? (
+                          <span
+                            className={`q-row-radio${isSelected ? " q-row-radio--on" : ""}`}
+                            role="radio"
+                            aria-checked={isSelected}
+                            aria-label="Select line"
+                          />
+                        ) : null}
+                        <span>{idx + 1}</span>
+                      </div>
+                      {!readOnly || onSelectItem ? (
+                        <ShineBorder
+                          className="q-row-shine"
+                          borderWidth={2}
+                          duration={isSelected ? 10 : 12}
+                          colors={
+                            isSelected
+                              ? ["#ffffff", "#fecaca", "#fde68a", "#fdba74", "#fda4af"]
+                              : ["#a00000", "#ef4444", "#fb923c", "#fbbf24", "#fb7185", "#fca5a5"]
+                          }
+                        />
+                      ) : null}
                     </td>
 
                     <td
@@ -651,7 +683,7 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                           }`}
                           title="Remove line"
                           >
-                          <Trash2 className="w-3.5 h-3.5" strokeWidth={2} />
+                          <AnimatedTrash size={14} />
                         </button>
                       </td>
                       )}

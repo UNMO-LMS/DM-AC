@@ -2,6 +2,7 @@ import { AppSelect } from "../../components/ui/app-combobox";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, FileText, Loader2, Mail, Minus, Plus, Search, Trash2, Upload, Users, X, Package } from "lucide-react";
+import { AnimatedTrash } from "../../components/ui/animated-icons/AnimatedTrash";
 import toast from "react-hot-toast";
 import { bomService } from "../../api/bomService";
 import { FormSection } from "../../components/forms/FormSection";
@@ -2857,7 +2858,7 @@ export const QuotationItemsCanvas: React.FC<Props> = ({
                                 title="Remove item"
                                 className="p-1.5 text-red-500 hover:text-red-700 transition-colors shrink-0"
                               >
-                                <Trash2 size={18} />
+                                <AnimatedTrash size={18} />
                               </button>
                             ) : (
                               <span

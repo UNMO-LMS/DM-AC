@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { GripVertical, Plus, Trash2, X } from "lucide-react";
+import { GripVertical, Plus, X } from "lucide-react";
+import { AnimatedTrash } from "../ui/animated-icons/AnimatedTrash";
 import { QuotationBomRoutingSkeleton } from "./QuotationBomRoutingSkeleton";
 import toast from "react-hot-toast";
 import type { QuotationLineItem } from "../../types/quotation.types";
@@ -1218,7 +1219,7 @@ export const QuotationBomRoutingOverlay: React.FC<Props> = ({
                                     void removeBomRow(rowId);
                                   }}
                                 >
-                                  <Trash2 className="h-4 w-4" strokeWidth={1.75} />
+                                  <AnimatedTrash size={16} strokeWidth={1.75} />
                                 </button>
                               ) : null}
                             </div>
@@ -1271,7 +1272,7 @@ export const QuotationBomRoutingOverlay: React.FC<Props> = ({
                                       void removeBomRow(rowId);
                                     }}
                                   >
-                                    <Trash2 className="h-5 w-5" strokeWidth={1.75} />
+                                    <AnimatedTrash size={20} strokeWidth={1.75} />
                                   </button>
                                 ) : null}
                               </div>

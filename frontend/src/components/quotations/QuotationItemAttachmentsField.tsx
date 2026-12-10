@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ExternalLink, FileText, Loader2, Paperclip, Plus, Trash2 } from "lucide-react";
+import { ExternalLink, FileText, Loader2, Paperclip, Plus } from "lucide-react";
+import { AnimatedTrash } from "../ui/animated-icons/AnimatedTrash";
 import type { LineDocumentFile } from "../../lib/lineDocuments";
 import { isImagePathNormalized, isPdfPathNormalized, normalizeUploadPath } from "../../lib/itemDetailUtils";
 import { AttachmentPreview } from "../shared/AttachmentPreview";
@@ -212,7 +213,7 @@ export const QuotationItemAttachmentsField: React.FC<Props> = ({
                       onClick={() => onRemove(idx)}
                       aria-label={`Remove ${f.name}`}
                     >
-                      <Trash2 className="w-3 h-3" />
+                      <AnimatedTrash size={12} />
                     </button>
                   ) : null}
                 </div>

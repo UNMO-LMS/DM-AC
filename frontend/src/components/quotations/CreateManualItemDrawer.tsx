@@ -1,6 +1,7 @@
 import { AppSelect } from "../ui/app-combobox";
 import React, { useEffect, useRef, useState } from "react";
-import { Paperclip, X, Loader2, Trash2 } from "lucide-react";
+import { Paperclip, X, Loader2 } from "lucide-react";
+import { AnimatedTrash } from "../ui/animated-icons/AnimatedTrash";
 import toast from "react-hot-toast";
 import { api } from "../../lib/api";
 import type { QuotationLineItem } from "../../types/quotation.types";
@@ -455,7 +456,7 @@ export const CreateManualItemDrawer: React.FC<Props> = ({
                       className="text-gray-400 hover:text-red-600 transition-colors"
                       title="Remove file"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <AnimatedTrash size={14} />
                     </button>
                   </li>
                 ))}

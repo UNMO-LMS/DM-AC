@@ -10024,3 +10024,409 @@ input[type="number"] {
     animation: none;
   }
 }
+
+/* change1: summary row hover / click affordance */
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable {
+  cursor: pointer;
+  outline: none;
+}
+
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable td {
+  transition: box-shadow 0.15s ease;
+}
+
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable .q-summary-list-cell {
+  position: relative;
+}
+
+/* hover + keyboard focus (not selected): soft red tint + left accent bar */
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable:not(.q-summary-row--selected):hover,
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable:not(.q-summary-row--selected):focus-visible {
+  background: #fff1f2;
+}
+
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable:not(.q-summary-row--selected):hover td:first-child,
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable:not(.q-summary-row--selected):focus-visible td:first-child {
+  box-shadow: inset 3px 0 0 #a00000;
+}
+
+/* title turns red + underlined */
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable:not(.q-summary-row--selected):hover .q-line-item-title,
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable:not(.q-summary-row--selected):focus-visible .q-line-item-title {
+  color: #a00000;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* pressed */
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable:not(.q-summary-row--selected):active {
+  background: #ffe4e6;
+}
+
+/* keyboard focus ring (also on the selected row) */
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable:focus-visible td:first-child {
+  box-shadow: inset 3px 0 0 #a00000, inset 0 2px 0 #a00000, inset 0 -2px 0 #a00000;
+}
+
+/* "Details >" hint pill: hidden by default, slides in on hover / focus */
+.q-row-open-hint {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translate(6px, -50%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+  padding: 1px 7px;
+  border: 1px solid #fecaca;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #a00000;
+  font-size: 8px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.q-row-open-hint::after {
+  content: " \203A";
+}
+
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable:hover .q-row-open-hint,
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable:focus-visible .q-row-open-hint {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .q-row-open-hint,
+  :is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable td {
+    transition: none;
+  }
+}
+
+/* change2: summary row radio indicator */
+.q-row-radio {
+  position: relative;
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  border: 1.5px solid #94a3b8;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.q-row-radio::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: 50%;
+  background: #a00000;
+  opacity: 0;
+  transform: scale(0.2);
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+/* keep the subtitle lined up with the title (radio width 12 + margin 6) */
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable .q-line-subtitle {
+  padding-left: 18px;
+}
+
+/* hover / keyboard focus: red ring + glow + faint dot preview */
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable:not(.q-summary-row--selected):hover .q-row-radio,
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable:not(.q-summary-row--selected):focus-visible .q-row-radio {
+  border-color: #a00000;
+  box-shadow: 0 0 0 3px rgba(160, 0, 0, 0.14);
+}
+
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable:not(.q-summary-row--selected):hover .q-row-radio::after,
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable:not(.q-summary-row--selected):focus-visible .q-row-radio::after {
+  opacity: 0.35;
+  transform: scale(1);
+}
+
+/* selected row (red background): white ring + solid white dot */
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--selected .q-row-radio {
+  border-color: #ffffff;
+  background: transparent;
+}
+
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--selected .q-row-radio::after {
+  background: #ffffff;
+  opacity: 1;
+  transform: scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .q-row-radio,
+  .q-row-radio::after {
+    transition: none;
+  }
+}
+
+/* change3: summary row radio column, delete animation, shine border */
+
+/* --- radio now lives in the first column, next to the row number --- */
+.q-row-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.q-row-index .q-row-radio {
+  margin-right: 0;
+}
+
+/* subtitle no longer needs the radio offset */
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable .q-line-subtitle {
+  padding-left: 0;
+}
+
+/* --- delete (trash) icon: wiggle like the attachment trash + hover / press feedback --- */
+:is(#quotation-form, #sales-order-form) .q-summary-table .q-row-delete {
+  transition: opacity 0.15s ease, transform 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+:is(#quotation-form, #sales-order-form) .q-summary-table .q-row-delete svg {
+  transform-origin: 50% 90%;
+}
+
+:is(#quotation-form, #sales-order-form) .q-summary-table .q-row-delete:hover {
+  transform: scale(1.15);
+}
+
+:is(#quotation-form, #sales-order-form) .q-summary-table .q-row-delete:hover svg {
+  animation: q-att-trash-wiggle 520ms ease-in-out;
+}
+
+:is(#quotation-form, #sales-order-form) .q-summary-table .q-row-delete:active {
+  transform: scale(0.9);
+}
+
+/* --- shine border: animated red border runs around the row on hover --- */
+@keyframes q-row-shine {
+  0%   { background-position: 0% 0%; }
+  50%  { background-position: 100% 100%; }
+  100% { background-position: 0% 0%; }
+}
+
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable {
+  position: relative;
+}
+
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 1.5px;
+  border-radius: 8px;
+  pointer-events: none;
+  background-image: radial-gradient(transparent, transparent, #a00000, #f87171, transparent, transparent);
+  background-size: 300% 300%;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  animation: q-row-shine 2.5s linear infinite;
+}
+
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable:hover::after,
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable:focus-visible::after {
+  opacity: 1;
+}
+
+/* selected (red) row: white shine so it stays visible */
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--selected.q-summary-row--clickable::after {
+  background-image: radial-gradient(transparent, transparent, #ffffff, #fecaca, transparent, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable::after {
+    animation: none;
+  }
+  :is(#quotation-form, #sales-order-form) .q-summary-table .q-row-delete,
+  :is(#quotation-form, #sales-order-form) .q-summary-table .q-row-delete svg {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* change4: shine border multi-color, left/right/bottom only */
+@property --q-row-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes q-row-angle-spin {
+  to { --q-row-angle: 360deg; }
+}
+
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable::after {
+  padding: 2.5px;
+  border-radius: 0 0 8px 8px;
+  clip-path: inset(3px 0 0 0);
+  background-size: auto;
+  background-image: conic-gradient(
+    from var(--q-row-angle),
+    rgba(160, 0, 0, 0.30) 0%,
+    #fca5a5 10%,
+    #fb7185 20%,
+    #ef4444 30%,
+    #a00000 40%,
+    #fb923c 52%,
+    #fbbf24 60%,
+    #fda4af 70%,
+    rgba(160, 0, 0, 0.30) 80%,
+    rgba(160, 0, 0, 0.30) 100%
+  );
+  filter: drop-shadow(0 0 4px rgba(239, 68, 68, 0.55));
+  animation: q-row-angle-spin 2.2s linear infinite;
+}
+
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--selected.q-summary-row--clickable::after {
+  background-image: conic-gradient(
+    from var(--q-row-angle),
+    rgba(255, 255, 255, 0.35) 0%,
+    #ffffff 12%,
+    #fecaca 24%,
+    #fda4af 36%,
+    #fde68a 48%,
+    #fdba74 60%,
+    #ffffff 72%,
+    rgba(255, 255, 255, 0.35) 84%,
+    rgba(255, 255, 255, 0.35) 100%
+  );
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.6));
+}
+
+/* "Details" pill: bottom-right of the item cell (does not cover badges) */
+.q-row-open-hint {
+  top: auto;
+  bottom: 5px;
+  transform: translate(6px, 0);
+}
+
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable:hover .q-row-open-hint,
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable:focus-visible .q-row-open-hint {
+  transform: translate(0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable::after {
+    animation: none;
+  }
+}
+
+/* change5: ShineBorder component on summary rows (full border) */
+
+/* old pseudo-element border (change3 / change4) is replaced by the ShineBorder component */
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable::after,
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--selected.q-summary-row--clickable::after {
+  display: none;
+  animation: none;
+}
+
+/* hidden until hover / keyboard focus, then fades in around the WHOLE row */
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr .q-row-shine {
+  z-index: 2;
+  border-radius: 8px;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  filter: drop-shadow(0 0 4px rgba(239, 68, 68, 0.55));
+}
+
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable:hover .q-row-shine,
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable:focus-visible .q-row-shine {
+  opacity: 1;
+}
+
+/* selected (red) row: white glow */
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--selected .q-row-shine {
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.6));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(#quotation-form, #sales-order-form) .q-summary-table tbody tr .q-row-shine {
+    transition: none;
+  }
+}
+
+/* change6: no left bar, Details pill aligned */
+
+/* remove the dark-red left bar on hover / focus (set by change1) */
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable:not(.q-summary-row--selected):hover td:first-child,
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable:not(.q-summary-row--selected):focus-visible td:first-child,
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable:focus-visible td:first-child {
+  box-shadow: none;
+}
+
+/* "Details >" pill: vertically centered, right side of the item cell */
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable .q-summary-list-cell {
+  padding-right: 80px;
+}
+
+.q-row-open-hint {
+  top: 50%;
+  bottom: auto;
+  right: 10px;
+  transform: translate(6px, -50%);
+}
+
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable:hover .q-row-open-hint,
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable:focus-visible .q-row-open-hint {
+  transform: translate(0, -50%);
+}
+
+/* change7: no Details pill */
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--clickable .q-summary-list-cell {
+  padding-right: 8px;
+}
+
+.q-row-open-hint {
+  display: none;
+}
+
+/* change8: animated Trash2 icon replaces css wiggle */
+:is(#quotation-form, #sales-order-form) .q-summary-table .q-row-delete:hover svg,
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments__card-remove:hover svg {
+  animation: none;
+}
+
+/* change9: no shine border on selected row */
+:is(#quotation-form, #sales-order-form) .q-summary-table tbody tr.q-summary-row--selected .q-row-shine {
+  display: none;
+}
+
+/* change11: animated trash no clip, responsive price break delete */
+.q-animated-trash svg {
+  overflow: visible;
+}
+
+/* Price Breaks delete button: fixed square, centered, scales with screen width */
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-insp-price-break__remove {
+  align-self: center;
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: clamp(28px, 2.6vw, 36px);
+  height: clamp(28px, 2.6vw, 36px);
+  padding: 0;
+  border-radius: 10px;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-insp-price-break__remove svg {
+  width: clamp(16px, 1.5vw, 20px);
+  height: clamp(16px, 1.5vw, 20px);
+}
