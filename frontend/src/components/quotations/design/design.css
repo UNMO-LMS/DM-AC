@@ -929,50 +929,6 @@
 }
 
 /* change38: inspector fields like Details card */
-/* ---- Item Details tiles: label inside the box, value below ---- */
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
-  .q-item-inspector .q-insp-details-grid .q-field-box {
-  position: relative !important;
-  height: var(--c28-field-h, 50px) !important;
-  min-height: var(--c28-field-h, 50px) !important;
-  padding: 0 !important;
-  box-sizing: border-box !important;
-  overflow: hidden;
-}
-
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
-  .q-item-inspector .q-insp-details-grid .q-field-box .q-field-label {
-  position: absolute !important;
-  top: 8px !important;
-  left: 14px !important;
-  right: 14px !important;
-  max-width: calc(100% - 28px) !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  background: transparent !important;
-  transform: none !important;
-  font-size: var(--c28-label, 11px) !important;
-  line-height: 13px !important;
-  font-weight: 500 !important;
-  color: #64748b !important;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  pointer-events: none;
-}
-
-:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
-  .q-item-inspector .q-insp-details-grid .q-field-box .q-field-input {
-  display: block !important;
-  height: auto !important;
-  margin: 0 !important;
-  padding: 21px 14px 7px !important;
-  font-size: var(--c28-value, 14px) !important;
-  line-height: 22px !important;
-  font-weight: 500 !important;
-  color: #0f172a !important;
-}
-
 /* ---- Internal Item Note: normal-case label like the other labels ---- */
 :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
   .q-item-inspector .q-insp-internal-note__label {
@@ -1008,4 +964,101 @@
   .q-item-inspector :is(.q-item-inspector__header-link, .q-item-inspector__close) svg {
   width: 16px !important;
   height: 16px !important;
+}
+
+/* change40: inspector header like Details card */
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-item-inspector .q-item-inspector__header {
+  background: linear-gradient(90deg, rgba(160, 0, 0, 0.09) 0%, rgba(160, 0, 0, 0.03) 100%) !important;
+  border-bottom: 1px solid rgba(160, 0, 0, 0.12) !important;
+  color: #0f172a !important;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-item-inspector .q-item-inspector__title {
+  color: #0f172a !important;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-item-inspector .q-item-inspector__subtitle {
+  color: #64748b !important;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-item-inspector .q-item-inspector__badge:not(.q-item-inspector__badge--won):not(.q-item-inspector__badge--job) {
+  background: rgba(160, 0, 0, 0.08) !important;
+  color: #a00000 !important;
+  border: 1px solid rgba(160, 0, 0, 0.25) !important;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-item-inspector :is(.q-item-inspector__header-link, .q-item-inspector__close) {
+  background: rgba(160, 0, 0, 0.08) !important;
+  color: #a00000 !important;
+  border: none !important;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-item-inspector :is(.q-item-inspector__header-link, .q-item-inspector__close):hover {
+  background: rgba(160, 0, 0, 0.16) !important;
+}
+
+/* Internal Item Note (antd field): same row gap as the Details card */
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-item-inspector .q-insp-details-grid + .q-f {
+  margin-top: var(--c28-row-gap, 14px) !important;
+}
+
+/* change41: price break rows */
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  :is(.q-insp-price-break__grid-head, .q-insp-price-break__grid-row) {
+  grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 0.85fr) minmax(0, 1.1fr) 32px !important;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-insp-price-break__remove {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 8px !important;
+  padding: 0 !important;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-insp-price-break__remove svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+
+/* change42: view per unit switch size */
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-item-inspector .q-insp-toggle__track--compact {
+  width: 32px !important;
+  height: 18px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  background: #cbd5e1 !important;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-item-inspector .q-insp-toggle__track--compact.q-insp-toggle__track--on {
+  background: #a00000 !important;
+  padding: 0 !important;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-item-inspector .q-insp-toggle__knob--compact {
+  width: 14px !important;
+  height: 14px !important;
+  top: 2px !important;
+  left: 2px !important;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-item-inspector .q-insp-toggle__track--compact.q-insp-toggle__track--on .q-insp-toggle__knob--compact {
+  transform: translateX(14px) !important;
+}
+
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form)
+  .q-item-inspector .q-insp-view-per-unit {
+  gap: 8px !important;
 }

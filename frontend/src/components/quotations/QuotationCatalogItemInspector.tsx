@@ -1,4 +1,7 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useContext, useEffect, useMemo, useState } from "react";
+import { QuotationDesignContext } from "./design/designContext";
+import { QuotationTextField } from "./design/QuotationTextField";
+import { QTextArea } from "./design/QField";
 import { AlertTriangle, ExternalLink, X } from "lucide-react";
 import type { QuotationLineItem } from "../../types/quotation.types";
 import { quotationService } from "../../api/quotationService";
@@ -90,21 +93,19 @@ function InspectorToggle({
   );
 }
 
-function DetailTile({ label, value, truncate }: { label: string; value: string; truncate?: boolean }) {
-  const text = value || "—";
+function DetailTile({ label, value }: { label: string; value: string; truncate?: boolean }) {
+  const id = `q-insp-${React.useId()}`;
+  const required = label.endsWith(" *");
   return (
-    <div className="q-field-box q-field-box--readonly q-field-box--filled relative min-h-0 h-auto">
-      <span className="q-field-label">{label}</span>
-      <span
-        className={`q-field-input block${truncate ? " truncate" : ""}`}
-        title={truncate && text !== "—" ? text : undefined}
-      >
-        {text}
-      </span>
-    </div>
+    <QuotationTextField
+      id={id}
+      label={required ? label.slice(0, -2) : label}
+      required={required}
+      value={value || "\u2014"}
+      locked
+    />
   );
 }
-
 function ViewPerUnitToggle({
   on,
   onChange,
@@ -186,6 +187,7 @@ export const QuotationCatalogItemInspector: React.FC<Props> = ({
     loading: boolean;
   }>({ onHand: null, reserved: null, available: null, loading: false });
   const notesReadOnly = readOnly && !allowNotesWhenReadOnly;
+  const design = useContext(QuotationDesignContext);
   const [noteDraft, setNoteDraft] = useState(item.item_notes ?? (item as any).notes ?? "");
   const [subconVendor, setSubconVendor] = useState<VendorOption | null>(null);
   const [allVendors, setAllVendors] = useState<VendorOption[]>([]);
@@ -552,6 +554,27 @@ export const QuotationCatalogItemInspector: React.FC<Props> = ({
               </>
             ) : null}
           </div>
+          {design ? (
+            <QTextArea
+              id="q-insp-internal-note"
+              label="Internal Item Note"
+              readOnly={notesReadOnly}
+              value={noteDraft}
+              placeholder={"\u2014"}
+              onChange={(v) => setNoteDraft(v)}
+              onBlur={() => {
+                if (notesReadOnly) return;
+                const trimmed = noteDraft.trim();
+                const currentNote = String(item.item_notes ?? (item as any).notes ?? "").trim();
+                if (trimmed !== currentNote) {
+                  onUpdateItem({
+                    item_notes: trimmed || null,
+                    notes: trimmed || null,
+                  } as Partial<QuotationLineItem>);
+                }
+              }}
+            />
+          ) : (
           <div className="q-insp-internal-note">
             <label className="q-insp-internal-note__label" htmlFor="q-insp-internal-note">
               Internal Item Note
@@ -577,6 +600,7 @@ export const QuotationCatalogItemInspector: React.FC<Props> = ({
               }}
             />
           </div>
+          )}
         </section>
 
         {afterItemDetailsSlot}

@@ -1,5 +1,5 @@
-import React from "react";
-import { Trash2 } from "lucide-react";
+import React, { useRef } from "react";
+import { TrashIcon, type MenuIconHandle } from "../ui/animated-icons/TrashIcon";
 import toast from "react-hot-toast";
 import type { QuotationLineItem } from "../../types/quotation.types";
 import {
@@ -9,6 +9,26 @@ import {
   roundMoney,
 } from "../../lib/quotationMath";
 import { inferPricingMode } from "../../types/quotation.types";
+
+/** Delete button with the animated trash icon (plays on hover / keyboard focus). */
+function RemoveTierButton({ onClick }: { onClick: () => void }) {
+  const iconRef = useRef<MenuIconHandle>(null);
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      onMouseEnter={() => iconRef.current?.startAnimation()}
+      onMouseLeave={() => iconRef.current?.stopAnimation()}
+      onFocus={() => iconRef.current?.startAnimation()}
+      onBlur={() => iconRef.current?.stopAnimation()}
+      className="q-insp-price-break__remove p-0.5 rounded text-[#94a3b8] hover:text-[#a00000] hover:bg-red-50 transition-colors inline-flex items-center justify-center justify-self-center"
+      title="Remove price break"
+      aria-label="Remove price break"
+    >
+      <TrashIcon ref={iconRef} size={16} />
+    </button>
+  );
+}
 
 type Props = {
   item: QuotationLineItem;
@@ -234,15 +254,7 @@ export const QuotationItemPriceBreakPanel: React.FC<Props> = ({
                   </div>
 
                   {!readOnly ? (
-                    <button
-                      type="button"
-                      onClick={() => removeTier(tierIdx)}
-                      className="q-insp-price-break__remove p-0.5 rounded text-[#94a3b8] hover:text-[#a00000] hover:bg-red-50 transition-colors inline-flex items-center justify-center justify-self-center"
-                      title="Remove price break"
-                      aria-label="Remove price break"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" strokeWidth={2} />
-                    </button>
+                    <RemoveTierButton onClick={() => removeTier(tierIdx)} />
                   ) : (
                     <span />
                   )}
