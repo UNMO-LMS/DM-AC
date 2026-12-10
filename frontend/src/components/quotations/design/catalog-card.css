@@ -1,0 +1,311 @@
+/* catalog-card (change1): Add Catalogue Item card - layout sirf design tokens (CSS variables) se.
+   Variables tokens.ts ke cssVars ma hain: --q-field-h, --q-gap, --q-pad, --q-field-r, --q-btn-h. */
+
+#quotation-form#quotation-form .q-cat-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-gap, 12px);
+  padding: var(--q-pad, 20px);
+}
+
+#quotation-form#quotation-form .q-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--q-gap, 12px);
+}
+
+#quotation-form#quotation-form .q-cat-grid--full {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 640px) {
+  #quotation-form#quotation-form .q-cat-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* read-only fields: same height as inputs, soft grey, readable text */
+#quotation-form#quotation-form .q-f--ro .ant-input,
+#quotation-form#quotation-form .q-f--ro .ant-input-affix-wrapper {
+  border-radius: var(--q-field-r, 8px);
+}
+
+/* checkbox field: same height / border as other fields */
+#quotation-form#quotation-form .q-cb {
+  display: flex;
+  align-items: center;
+  height: var(--q-field-h, 58px);
+  min-width: 0;
+  background: var(--q-surface, #fff);
+  border: 1px solid var(--q-border, #cbd5e1);
+  border-radius: var(--q-field-r, 8px);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+#quotation-form#quotation-form .q-cb:hover {
+  border-color: #94a3b8;
+}
+
+#quotation-form#quotation-form .q-cb--on {
+  border-color: var(--q-primary, #a00000);
+  background: var(--q-primary-soft, #fdf0f0);
+}
+
+#quotation-form#quotation-form .q-cb .ant-checkbox-wrapper {
+  width: 100%;
+  height: 100%;
+  padding: 0 14px;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 500;
+  color: #334155;
+}
+
+/* submit button (change2 use karega): token height */
+#quotation-form#quotation-form .q-cat-submit {
+  height: var(--q-btn-h, 44px);
+  border-radius: var(--q-field-r, 8px);
+}
+
+
+/* ===== change2: Add Catalogue Item card = Details card jaisa (header, background, field typography / size) =====
+   Sab sizes Details ke variables se: --c28-field-h, --c28-label, --c28-value, --c28-row-gap */
+
+/* icon sirf Quotation form ma dikhta ha */
+.q-cat-icon { display: none; }
+
+/* ---- card + header ---- */
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card {
+  background: #ffffff;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-cat-header {
+  background: linear-gradient(90deg, rgba(160, 0, 0, 0.09) 0%, rgba(160, 0, 0, 0.03) 100%) !important;
+  border-bottom: 1px solid rgba(160, 0, 0, 0.12);
+  border-radius: calc(var(--q-radius, 10px) - 1px) calc(var(--q-radius, 10px) - 1px) 0 0;
+  color: #0f172a !important;
+  padding: 10px 14px !important;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-cat-header h2 {
+  color: #0f172a;
+  font-size: var(--c28-card-title, 13px);
+  line-height: 18px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-cat-header .q-cat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-right: 2px;
+  color: var(--q-primary, #a00000);
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-cat-header .q-cat-close {
+  color: var(--q-primary, #a00000);
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-cat-header .q-cat-close:hover {
+  background: rgba(160, 0, 0, 0.08);
+}
+
+/* ---- body + grids (Details jaisa gap) ---- */
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-cat-body {
+  background: #ffffff;
+  padding: 16px !important;
+  gap: var(--c28-row-gap, 14px) !important;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-cat-grid {
+  gap: var(--c28-row-gap, 14px) 12px !important;
+}
+
+/* ---- fields: label andar upar-left, value neeche ---- */
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) {
+  height: var(--c28-field-h, 50px);
+  min-height: var(--c28-field-h, 50px);
+  justify-content: flex-end;
+  padding: 0 14px 6px 14px;
+  border: 1px solid var(--q-border, #cbd5e1);
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: none;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) .q-field-label {
+  position: absolute;
+  z-index: 2;
+  top: 8px !important;
+  left: 14px;
+  right: 36px;
+  transform: none !important;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent !important;
+  font-size: var(--c28-label, 11px) !important;
+  line-height: 13px !important;
+  font-weight: 500 !important;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) .q-field-input {
+  font-size: var(--c28-value, 14px);
+  line-height: 22px;
+  font-weight: 500;
+  color: #0f172a;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox):hover:not(.q-field-box--readonly):not(:focus-within) {
+  border-color: #94a3b8;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox):focus-within,
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox).q-field-box--open {
+  border-color: #a00000;
+  box-shadow: 0 0 0 3px rgba(160, 0, 0, 0.12);
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox):focus-within .q-field-label,
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox).q-field-box--open .q-field-label {
+  color: #a00000;
+}
+
+/* read-only (Unit Price calculated, Origin, UOM, Item Type, Material ETA) */
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox).q-field-box--readonly {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox).q-field-box--readonly:focus-within {
+  border-color: #cbd5e1;
+  box-shadow: none;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox).q-field-box--readonly .q-field-input {
+  color: #334155;
+}
+
+/* Item Name search icon: value ke saath vertically center */
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box .q-field-search {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+/* ---- Free Issue Material: baqi fields jitna height ---- */
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box--checkbox {
+  height: var(--c28-field-h, 50px);
+  min-height: var(--c28-field-h, 50px);
+  justify-content: center;
+  padding: 0 14px;
+  border: 1px solid var(--q-border, #cbd5e1);
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box--checkbox .q-field-label {
+  position: static !important;
+  transform: none !important;
+  padding: 0;
+  background: transparent !important;
+  font-size: var(--c28-value, 14px) !important;
+  line-height: 20px !important;
+  font-weight: 500 !important;
+  color: #334155;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-free-issue-checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: #a00000;
+}
+
+/* ---- change2: Free Issue checkbox + Material ETA date picker sit in one aligned row ---- */
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-material-estimate-row {
+  align-items: stretch;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-material-estimate-row .q-field-box--free-issue {
+  height: auto;
+  min-height: var(--c28-field-h, 50px);
+  align-self: stretch;
+}
+
+.q-material-eta-field .q-dp-trigger,
+.q-material-eta-field .q-f__label {
+  transition: opacity 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.q-material-eta-field:not(.is-enabled) .q-dp-trigger {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* multi-line (manual item description) */
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box--multiline {
+  border: 1px solid var(--q-border, #cbd5e1);
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+/* ---- Add / Update button ---- */
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-cat-submit {
+  height: var(--q-btn-h, 44px);
+  padding-block: 0 !important;
+  font-size: 14px !important;
+  border-radius: 6px;
+}
+
+/* ===== change31: Item Description label = Item Name label (same size / colour / position) ===== */
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box--multiline {
+  padding: 0 !important;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box--multiline .q-field-label {
+  position: absolute;
+  z-index: 2;
+  top: 8px !important;
+  left: 14px;
+  right: 36px;
+  transform: none !important;
+  margin: 0;
+  padding: 0;
+  background: transparent !important;
+  font-size: var(--c28-label, 11px) !important;
+  line-height: 13px !important;
+  font-weight: 500 !important;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box--multiline .q-field-input {
+  padding: 24px 14px 8px 14px !important;
+  font-size: var(--c28-value, 14px);
+  line-height: 22px;
+  font-weight: 500;
+  color: #0f172a;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box--multiline:hover:not(:focus-within) {
+  border-color: #94a3b8;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box--multiline:focus-within {
+  border-color: #a00000;
+  box-shadow: 0 0 0 3px rgba(160, 0, 0, 0.12);
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box--multiline:focus-within .q-field-label {
+  color: #a00000;
+}

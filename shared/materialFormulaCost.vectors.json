@@ -1,0 +1,460 @@
+{
+  "roundQty12": {
+    "input": {
+      "odMm": 50,
+      "lengthPerPieceMm": 235,
+      "allowanceMm": 5,
+      "densityGcm3": 7.85,
+      "pricePerKg": 4.8,
+      "stockLengthMm": 3000,
+      "qty": 12,
+      "minReusableMm": 300
+    },
+    "expect": {
+      "cutLengthMm": 240,
+      "piecesPerBar": 12,
+      "scrapLengthMm": 120,
+      "unitPrice": 18.4961,
+      "unitPriceDp": 4
+    }
+  },
+  "roundQty8Cut300NoScrap": {
+    "input": {
+      "odMm": 50,
+      "lengthPerPieceMm": 295,
+      "allowanceMm": 5,
+      "densityGcm3": 7.85,
+      "pricePerKg": 4.8,
+      "stockLengthMm": 3000,
+      "qty": 8,
+      "minReusableMm": 300
+    },
+    "expect": {
+      "cutLengthMm": 300,
+      "piecesPerBar": 10,
+      "lastBarParts": 8,
+      "leftoverLastBarMm": 600,
+      "scrapLengthMm": 0,
+      "scrapCost": 0
+    }
+  },
+  "hollowOd60Id40": {
+    "input": {
+      "odMm": 60,
+      "idMm": 40,
+      "lengthPerPieceMm": 100,
+      "allowanceMm": 5,
+      "densityGcm3": 8,
+      "pricePerKg": 5,
+      "stockLengthMm": 3000,
+      "qty": 1,
+      "minReusableMm": 300
+    },
+    "expect": {
+      "cutLengthMm": 105,
+      "materialPerPieceMoney2": 6.6
+    }
+  },
+  "billetPerBillet15P3": {
+    "input": {
+      "xMm": 320,
+      "yMm": 60,
+      "zMm": 50,
+      "finishedLengthMm": 100,
+      "cleanupAllowanceMm": 3,
+      "densityGcm3": 7.85,
+      "price": 15,
+      "priceBasis": "per_billet",
+      "partsPerBilletOverride": 3,
+      "blockMode": "cut"
+    },
+    "expect": {
+      "qty3UnitPrice": 5,
+      "qty4UnitPrice": 7.5,
+      "qty1UnitPrice": 15,
+      "qty4BilletsNeeded": 2
+    }
+  },
+  "billetPerKg320x60x50": {
+    "input": {
+      "xMm": 320,
+      "yMm": 60,
+      "zMm": 50,
+      "finishedLengthMm": 100,
+      "cleanupAllowanceMm": 3,
+      "densityGcm3": 7.85,
+      "price": 2,
+      "priceBasis": "per_kg",
+      "qty": 3,
+      "blockMode": "cut"
+    },
+    "expect": {
+      "billetCost": 15.072,
+      "partsPerBillet": 3
+    }
+  },
+  "billetCutModeUnitPrices": {
+    "input": {
+      "xMm": 320,
+      "yMm": 60,
+      "zMm": 50,
+      "finishedLengthMm": 100,
+      "cleanupAllowanceMm": 3,
+      "densityGcm3": 7.85,
+      "price": 2,
+      "priceBasis": "per_kg",
+      "blockMode": "cut"
+    },
+    "expect": {
+      "billetCost": 15.072,
+      "qty1UnitPrice": 15.072,
+      "qty3UnitPrice": 5.024,
+      "qty4UnitPrice": 7.536,
+      "qty12UnitPrice": 5.024
+    }
+  },
+  "mixedQuotePerParent": {
+    "description": "One billet (cut, £2/kg) + round bar (Ø50, cut 240) + hollow (OD60/ID40, cut 105) per parent; 1 pc each",
+    "billet": {
+      "xMm": 320,
+      "yMm": 60,
+      "zMm": 50,
+      "finishedLengthMm": 100,
+      "cleanupAllowanceMm": 3,
+      "densityGcm3": 7.85,
+      "price": 2,
+      "priceBasis": "per_kg",
+      "blockMode": "cut"
+    },
+    "roundBar": {
+      "odMm": 50,
+      "lengthPerPieceMm": 235,
+      "allowanceMm": 5,
+      "densityGcm3": 7.85,
+      "pricePerKg": 4.8,
+      "stockLengthMm": 3000,
+      "minReusableMm": 300
+    },
+    "hollowBar": {
+      "odMm": 60,
+      "idMm": 40,
+      "lengthPerPieceMm": 100,
+      "allowanceMm": 5,
+      "densityGcm3": 8,
+      "pricePerKg": 5,
+      "stockLengthMm": 3000,
+      "minReusableMm": 300
+    },
+    "expect": {
+      "parentQty1": 39.4256,
+      "parentQty3": 29.3776,
+      "parentQty12": 30.1175,
+      "unitPriceDp": 4
+    }
+  },
+  "hexAf24BarScrap": {
+    "input": {
+      "numericAfMm": 24,
+      "lengthPerPieceMm": 50,
+      "facingMm": 2,
+      "kerfMm": 3,
+      "densityGcm3": 7.85,
+      "pricePerKg": 2.5,
+      "stockLengthMm": 3000,
+      "minReusableMm": 300
+    },
+    "expect": {
+      "qty1UnitPrice": 0.5384,
+      "qty54UnitPrice": 0.5439,
+      "qty500UnitPrice": 0.5437,
+      "unitPriceDp": 4,
+      "tolerance": 0.001
+    }
+  },
+  "mixedQuoteHexRoundHollow": {
+    "description": "One hex (A/F 24, cut 55) + round bar (Ø50, cut 240) + hollow (OD60/ID40, cut 105) per parent; 1 pc each",
+    "hex": {
+      "numericAfMm": 24,
+      "lengthPerPieceMm": 50,
+      "facingMm": 2,
+      "kerfMm": 3,
+      "densityGcm3": 7.85,
+      "pricePerKg": 2.5,
+      "stockLengthMm": 3000,
+      "minReusableMm": 300
+    },
+    "roundBar": {
+      "odMm": 50,
+      "lengthPerPieceMm": 235,
+      "allowanceMm": 5,
+      "densityGcm3": 7.85,
+      "pricePerKg": 4.8,
+      "stockLengthMm": 3000,
+      "minReusableMm": 300
+    },
+    "hollowBar": {
+      "odMm": 60,
+      "idMm": 40,
+      "lengthPerPieceMm": 100,
+      "allowanceMm": 5,
+      "densityGcm3": 8,
+      "pricePerKg": 5,
+      "stockLengthMm": 3000,
+      "minReusableMm": 300
+    },
+    "expect": {
+      "parentQty1": 24.8921,
+      "parentQty3": 24.8921,
+      "parentQty12": 25.6319,
+      "unitPriceDp": 4
+    }
+  },
+  "round500PiecesNotBars": {
+    "input": {
+      "odMm": 50,
+      "lengthPerPieceMm": 235,
+      "allowanceMm": 5,
+      "densityGcm3": 7.85,
+      "pricePerKg": 4.8,
+      "stockLengthMm": 3000,
+      "qty": 500,
+      "minReusableMm": 300
+    },
+    "expect": {
+      "piecesPerBar": 12,
+      "pricedOnPieces": 500,
+      "barsIfStockUtil": 42
+    }
+  },
+  "sheetZeroAllowancesQty12": {
+    "input": {
+      "partLengthMm": 500,
+      "partWidthMm": 500,
+      "sheetLengthMm": 2500,
+      "sheetWidthMm": 1250,
+      "thicknessMm": 3,
+      "kerfMm": 0,
+      "spacingMm": 0,
+      "borderMarginMm": 0,
+      "densityGcm3": 7.85,
+      "price": 100,
+      "priceBasis": "per_sheet",
+      "qty": 12,
+      "partsPerSheetOverride": null
+    },
+    "expect": {
+      "partsPerSheet": 12,
+      "gridFit": 10,
+      "skeletonScrapMm2": 125000,
+      "unitPrice": 8.3333,
+      "unitPriceDp": 4,
+      "tolerance": 0.001
+    }
+  },
+  "sheetDefaultsQty11": {
+    "input": {
+      "partLengthMm": 500,
+      "partWidthMm": 500,
+      "sheetLengthMm": 2500,
+      "sheetWidthMm": 1250,
+      "thicknessMm": 3,
+      "kerfMm": 1.5,
+      "spacingMm": 5,
+      "borderMarginMm": 10,
+      "densityGcm3": 7.85,
+      "price": 100,
+      "priceBasis": "per_sheet",
+      "qty": 11,
+      "partsPerSheetOverride": null
+    },
+    "expect": {
+      "partsPerSheet": 11,
+      "gridFit": 8,
+      "skeletonScrapMm2": 228435.25,
+      "unitPrice": 9.0909,
+      "unitPriceDp": 4,
+      "tolerance": 0.001
+    }
+  },
+  "sheetDefaultsQty12": {
+    "input": {
+      "partLengthMm": 500,
+      "partWidthMm": 500,
+      "sheetLengthMm": 2500,
+      "sheetWidthMm": 1250,
+      "thicknessMm": 3,
+      "kerfMm": 1.5,
+      "spacingMm": 5,
+      "borderMarginMm": 10,
+      "densityGcm3": 7.85,
+      "price": 100,
+      "priceBasis": "per_sheet",
+      "qty": 12,
+      "partsPerSheetOverride": null
+    },
+    "expect": {
+      "partsPerSheet": 11,
+      "unitPrice": 16.6667,
+      "unitPriceDp": 4,
+      "tolerance": 0.001
+    }
+  },
+  "sheetOverride8Qty8": {
+    "input": {
+      "partLengthMm": 500,
+      "partWidthMm": 500,
+      "sheetLengthMm": 2500,
+      "sheetWidthMm": 1250,
+      "thicknessMm": 3,
+      "kerfMm": 1.5,
+      "spacingMm": 5,
+      "borderMarginMm": 10,
+      "densityGcm3": 7.85,
+      "price": 100,
+      "priceBasis": "per_sheet",
+      "qty": 8,
+      "partsPerSheetOverride": 8
+    },
+    "expect": {
+      "partsPerSheet": 8,
+      "unitPrice": 12.5,
+      "unitPriceDp": 4,
+      "tolerance": 0.001
+    }
+  },
+  "sheetOverride8Qty9": {
+    "input": {
+      "partLengthMm": 500,
+      "partWidthMm": 500,
+      "sheetLengthMm": 2500,
+      "sheetWidthMm": 1250,
+      "thicknessMm": 3,
+      "kerfMm": 1.5,
+      "spacingMm": 5,
+      "borderMarginMm": 10,
+      "densityGcm3": 7.85,
+      "price": 100,
+      "priceBasis": "per_sheet",
+      "qty": 9,
+      "partsPerSheetOverride": 8
+    },
+    "expect": {
+      "partsPerSheet": 8,
+      "unitPrice": 22.2222,
+      "unitPriceDp": 4,
+      "tolerance": 0.001
+    }
+  },
+  "sheetPerKgDefaultsQty11": {
+    "input": {
+      "partLengthMm": 500,
+      "partWidthMm": 500,
+      "sheetLengthMm": 2500,
+      "sheetWidthMm": 1250,
+      "thicknessMm": 3,
+      "kerfMm": 1.5,
+      "spacingMm": 5,
+      "borderMarginMm": 10,
+      "densityGcm3": 7.85,
+      "price": 1.5,
+      "priceBasis": "per_kg",
+      "qty": 11,
+      "partsPerSheetOverride": null
+    },
+    "expect": {
+      "partsPerSheet": 11,
+      "unitPrice": 10.0355,
+      "unitPriceDp": 4,
+      "tolerance": 0.001
+    }
+  },
+  "roundEn8Od10Base": {
+    "input": {
+      "odMm": 10,
+      "lengthPerPieceMm": 100,
+      "allowanceMm": 5,
+      "densityGcm3": 7.85,
+      "pricePerKg": 10,
+      "stockLengthMm": 4000,
+      "minReusableMm": 300
+    },
+    "expect": {
+      "cutLengthMm": 105,
+      "piecesPerBar": 38,
+      "unitPriceDp": 4
+    }
+  },
+  "roundEn8Od10Qty35": {
+    "input": {
+      "odMm": 10,
+      "lengthPerPieceMm": 100,
+      "allowanceMm": 5,
+      "densityGcm3": 7.85,
+      "pricePerKg": 10,
+      "stockLengthMm": 4000,
+      "qty": 35,
+      "minReusableMm": 300
+    },
+    "expect": {
+      "scrapLengthMm": 0,
+      "unitPrice": 0.6474,
+      "lineCost": 22.66,
+      "lineCostDp": 2
+    }
+  },
+  "roundEn8Od10Qty36": {
+    "input": {
+      "odMm": 10,
+      "lengthPerPieceMm": 100,
+      "allowanceMm": 5,
+      "densityGcm3": 7.85,
+      "pricePerKg": 10,
+      "stockLengthMm": 4000,
+      "qty": 36,
+      "minReusableMm": 300
+    },
+    "expect": {
+      "scrapLengthMm": 220,
+      "unitPrice": 0.685,
+      "lineCost": 24.66,
+      "lineCostDp": 2,
+      "marginalFrom35": 2
+    }
+  },
+  "roundEn8Od10Qty37": {
+    "input": {
+      "odMm": 10,
+      "lengthPerPieceMm": 100,
+      "allowanceMm": 5,
+      "densityGcm3": 7.85,
+      "pricePerKg": 10,
+      "stockLengthMm": 4000,
+      "qty": 37,
+      "minReusableMm": 300
+    },
+    "expect": {
+      "scrapLengthMm": 115,
+      "unitPrice": 0.6665,
+      "lineCost": 24.66,
+      "lineCostDp": 2
+    }
+  },
+  "roundEn8Od10Qty38": {
+    "input": {
+      "odMm": 10,
+      "lengthPerPieceMm": 100,
+      "allowanceMm": 5,
+      "densityGcm3": 7.85,
+      "pricePerKg": 10,
+      "stockLengthMm": 4000,
+      "qty": 38,
+      "minReusableMm": 300
+    },
+    "expect": {
+      "scrapLengthMm": 10,
+      "unitPrice": 0.649,
+      "lineCost": 24.66,
+      "lineCostDp": 2
+    }
+  }
+}

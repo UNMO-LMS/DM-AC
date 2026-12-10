@@ -1,0 +1,35 @@
+/**
+ * Global z-index scale for portaled dropdowns / anchored panels.
+ * Dropdowns sit above sticky headers, cards, and sidebars; below modals and the profile menu.
+ */
+:root {
+  --app-z-base: 1;
+  --app-z-sticky: 100;
+  --app-z-dropdown: 4500;
+  --app-z-modal: 8000;
+  --app-z-modal-elevated: 9000;
+  --app-z-profile-menu: 10050;
+
+  /* Anchored menu surface tokens (Phase 1) */
+  --app-menu-gap-trigger: 6px;
+  --app-menu-radius: 10px;
+  --app-menu-max-height: 240px;
+  --app-menu-opt-height: 36px;
+  --app-menu-opt-height-status: 32px;
+  --app-menu-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+  --app-menu-border-color: #e5e7eb;
+}
+
+.app-anchored-panel {
+  z-index: var(--app-z-dropdown);
+}
+/* app-thin-scroll: thin gray scrollbar for dropdowns */
+.app-scroll,
+[role="listbox"],
+[class*="q-anchored-menu"],
+.ant-select-dropdown * {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+.ant-select-dropdown .ant-select-item-option-content { min-width: 0; }
+.ant-select-dropdown [class*="scrollbar-thumb"] { background: #cbd5e1 !important; }

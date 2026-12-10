@@ -1,0 +1,1044 @@
+<section class="quotations-section">
+    <div class="quotations-top-row">
+        <div class="status-grid" id="jobStatusGrid"></div>
+
+        <div class="quotations-actions">
+            <div class="search-shell">
+                <img src="/assets/menu-icons/search-icon.png" alt="Search" class="search-icon" />
+                <input id="jobSearch" type="search" placeholder="Search by Job ID, Customer or Item..." />
+            </div>
+        </div>
+    </div>
+
+    <div class="quotations-card">
+        <div class="card-header">
+            <div>
+                <h2>Production Jobs</h2>
+                <span class="card-subtitle">MRP Production Planning</span>
+            </div>
+
+            <div class="card-controls">
+                <label for="sortSelect">Sort by</label>
+                <select id="sortSelect">
+                    <option value="newest" selected>Newest</option>
+                    <option value="oldest">Oldest</option>
+                    <option value="due-date">Due Date</option>
+                    <option value="priority">Priority</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="table-wrapper">
+            <table class="quotations-table">
+                <thead>
+                    <tr>
+                        <th>Job ID</th>
+                        <th>Item Name</th>
+                        <th>Sales Order</th>
+                        <th>Status</th>
+                        <th>Priority</th>
+                        <th>Due Date</th>
+                        <th>Ordered Qty</th>
+                        <th>Produced Qty</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="jobTableBody">
+                    <tr>
+                        <td colspan="9" class="table-placeholder">Loading production jobs…</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card-footer">
+            <span id="tableSummary">Showing 0 of 0 entries</span>
+            <div id="pagination" class="pagination"></div>
+        </div>
+    </div>
+</section>
+
+<!-- Production Job Detail Modal -->
+<div id="productionJobModal" class="production-job-modal">
+    <div class="production-job-modal-content">
+        <div class="production-job-modal-header">
+            <h2>Production Job Details</h2>
+            <button class="production-job-modal-close" onclick="closeProductionJobModal()">×</button>
+        </div>
+        <div class="production-job-modal-body" id="productionJobModalBody">
+            <!-- Content will be loaded here -->
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Reusing styles from view-all-jobs.html */
+    .quotations-section {
+        background: #fff7f7;
+        border-radius: 30px;
+        padding: 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+        font-family: "Poppins", sans-serif;
+    }
+
+    .quotations-top-row {
+        display: flex;
+        gap: 24px;
+        align-items: stretch;
+        flex-wrap: wrap;
+    }
+
+    .status-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(150px, 1fr));
+        gap: 16px;
+        flex: 1;
+        min-width: 320px;
+    }
+
+    .status-card {
+        border: 1px solid rgba(255, 255, 255, 0.6);
+        border-radius: 22px;
+        background: #ffffff;
+        box-shadow: 0 16px 42px rgba(31, 26, 52, 0.14);
+        padding: 16px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        cursor: pointer;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .status-card.active {
+        border-color: var(--status-color);
+        box-shadow: 0 18px 46px rgba(191, 11, 27, 0.2);
+        transform: translateY(-2px);
+    }
+
+    .status-label-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+        color: #1f192f;
+    }
+
+    .status-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--status-color);
+        box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.08);
+    }
+
+    .status-count {
+        font-size: 26px;
+        font-weight: 700;
+        color: #1b1734;
+    }
+
+    .status-total {
+        font-size: 13px;
+        font-weight: 600;
+        color: #8b86a3;
+    }
+
+    .quotations-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        align-items: flex-end;
+        min-width: 280px;
+    }
+
+    .search-shell {
+        position: relative;
+        width: 100%;
+        height: 42px;
+        border-radius: 12px;
+        background: #ffffff;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+    }
+
+    .search-icon {
+        position: absolute;
+        left: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 18px;
+        opacity: 0.7;
+    }
+
+    #jobSearch {
+        width: 100%;
+        height: 100%;
+        border: none;
+        outline: none;
+        border-radius: 12px;
+        padding: 0 16px 0 44px;
+        font-size: 14px;
+        font-family: "Poppins", sans-serif;
+        color: #2f2746;
+    }
+
+    .quotations-card {
+        background: #ffffff;
+        border-radius: 28px;
+        box-shadow: 0 12px 50px rgba(15, 23, 42, 0.1);
+        padding: 26px 30px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .card-header h2 {
+        font-size: 24px;
+        font-weight: 700;
+        color: #1b1632;
+    }
+
+    .card-subtitle {
+        font-size: 14px;
+        font-weight: 600;
+        color: #bf0b1b;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .card-controls {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+        color: #8b86a3;
+    }
+
+    .card-controls select {
+        height: 36px;
+        border-radius: 12px;
+        border: 1px solid #ded7f0;
+        padding: 0 12px;
+        font-size: 14px;
+        font-family: "Poppins", sans-serif;
+        font-weight: 600;
+        color: #2f2746;
+        background: #f8f6ff;
+    }
+
+    .table-wrapper {
+        overflow-x: auto;
+    }
+
+    .quotations-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 760px;
+    }
+
+    .quotations-table thead th {
+        font-size: 13px;
+        font-weight: 600;
+        color: #8b86a3;
+        padding: 15px 18px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        border-bottom: 1px solid #ece7f7;
+        background: #fbf9ff;
+    }
+
+    .quotations-table tbody td {
+        padding: 18px 18px;
+        font-size: 15px;
+        color: #2f2746;
+        border-bottom: 1px solid #f1ecfb;
+        vertical-align: middle;
+    }
+
+    .quotations-table tbody tr:hover {
+        background: rgba(159, 139, 255, 0.08);
+    }
+
+    .col-id {
+        font-weight: 700;
+    }
+
+    .item-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .item-cell strong {
+        font-weight: 700;
+        color: #1f192f;
+    }
+
+    .item-subtext {
+        font-size: 12px;
+        color: #807a95;
+    }
+
+    .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 16px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #1f192f;
+        background: rgba(92, 141, 255, 0.12);
+        border: 1px solid rgba(92, 141, 255, 0.16);
+    }
+
+    .status-pill .pill-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--pill-color, #5c8dff);
+        box-shadow: 0 0 0 4px rgba(92, 141, 255, 0.16);
+    }
+
+    .action-buttons {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .view-btn {
+        border: none;
+        border-radius: 12px;
+        background: linear-gradient(180deg, #d71123 0%, #bf0b1b 100%);
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 700;
+        font-family: "Poppins", sans-serif;
+        padding: 10px 18px;
+        cursor: pointer;
+        transition: transform 0.2s ease, filter 0.2s ease;
+    }
+
+    .view-btn:hover {
+        transform: translateY(-2px);
+        filter: brightness(0.95);
+    }
+
+    .table-placeholder {
+        text-align: center;
+        padding: 48px 0;
+        font-size: 16px;
+        color: #8b86a3;
+    }
+
+    .card-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+        font-size: 13px;
+        color: #8b86a3;
+    }
+
+    .pagination {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .pagination button {
+        min-width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        border: none;
+        background: #f2efff;
+        color: #8b86a3;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .pagination button.active {
+        background: #bf0b1b;
+        color: #ffffff;
+        box-shadow: 0 10px 24px rgba(191, 11, 27, 0.24);
+    }
+
+    .pagination button:not(.active):hover {
+        background: rgba(191, 11, 27, 0.12);
+        color: #bf0b1b;
+    }
+
+    /* Production Job Modal Styles */
+    .production-job-modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 10000;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .production-job-modal.open {
+        display: flex;
+    }
+
+    .production-job-modal-content {
+        background: white;
+        border-radius: 16px;
+        width: 90%;
+        max-width: 1000px;
+        max-height: 90vh;
+        overflow-y: auto;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    .production-job-modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 24px 30px;
+        border-bottom: 1px solid #e5e7eb;
+    }
+
+    .production-job-modal-header h2 {
+        font-size: 24px;
+        font-weight: 700;
+        color: #1f192f;
+        margin: 0;
+    }
+
+    .production-job-modal-close {
+        background: none;
+        border: none;
+        font-size: 32px;
+        color: #6b7280;
+        cursor: pointer;
+        padding: 0;
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        transition: background 0.2s;
+    }
+
+    .production-job-modal-close:hover {
+        background: #f3f4f6;
+    }
+
+    .production-job-modal-body {
+        padding: 30px;
+    }
+
+    .job-info-section {
+        margin-bottom: 30px;
+    }
+
+    .job-info-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+        margin-bottom: 20px;
+    }
+
+    .job-info-item {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .job-info-label {
+        font-size: 13px;
+        font-weight: 600;
+        color: #6b7280;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .job-info-value {
+        font-size: 16px;
+        font-weight: 600;
+        color: #1f192f;
+    }
+
+    .bom-components-section {
+        margin-top: 30px;
+    }
+
+    .bom-components-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: #1f192f;
+        margin-bottom: 20px;
+    }
+
+    .bom-components-table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .bom-components-table thead {
+        background: #f9fafb;
+    }
+
+    .bom-components-table th {
+        padding: 16px;
+        text-align: left;
+        font-size: 13px;
+        font-weight: 600;
+        color: #6b7280;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        border-bottom: 2px solid #e5e7eb;
+    }
+
+    .bom-components-table td {
+        padding: 16px;
+        border-bottom: 1px solid #e5e7eb;
+        font-size: 14px;
+        color: #1f192f;
+    }
+
+    .bom-components-table tbody tr:hover {
+        background: #f9fafb;
+    }
+
+    .shortage-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 12px;
+        border-radius: 12px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .shortage-badge.has-shortage {
+        background: #fee2e2;
+        color: #dc2626;
+    }
+
+    .shortage-badge.no-shortage {
+        background: #d1fae5;
+        color: #059669;
+    }
+
+    .job-edit-form {
+        margin-top: 30px;
+        padding-top: 30px;
+        border-top: 1px solid #e5e7eb;
+    }
+
+    .form-group {
+        margin-bottom: 20px;
+    }
+
+    .form-group label {
+        display: block;
+        font-size: 14px;
+        font-weight: 600;
+        color: #374151;
+        margin-bottom: 8px;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        font-size: 14px;
+        font-family: "Poppins", sans-serif;
+    }
+
+    .form-group textarea {
+        resize: vertical;
+        min-height: 100px;
+    }
+
+    .form-actions {
+        display: flex;
+        gap: 12px;
+        margin-top: 24px;
+    }
+
+    .btn {
+        padding: 12px 24px;
+        border: none;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .btn-primary {
+        background: linear-gradient(180deg, #d71123 0%, #bf0b1b 100%);
+        color: white;
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        filter: brightness(0.95);
+    }
+
+    .btn-secondary {
+        background: #f3f4f6;
+        color: #374151;
+    }
+
+    .btn-secondary:hover {
+        background: #e5e7eb;
+    }
+
+    @media (max-width: 768px) {
+        .quotations-section {
+            padding: 22px;
+        }
+
+        .status-grid {
+            grid-template-columns: repeat(2, minmax(150px, 1fr));
+        }
+
+        .job-info-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    (function () {
+        const API_URL = "/api/production-jobs/all";
+        const ROWS_PER_PAGE = 8;
+
+        const STATUS_FILTERS = [
+            { key: "all", label: "All", color: "#FF3D68" },
+            { key: "active", label: "Active", color: "#5C8DFF" },
+            { key: "in-progress", label: "In Progress", color: "#5C8DFF" },
+            { key: "on-hold", label: "On Hold", color: "#9F8BFF" },
+            { key: "completed", label: "Completed", color: "#4CD4A9" },
+            { key: "cancelled", label: "Cancelled", color: "#A0AEC0" },
+        ];
+
+        const STATUS_COLOR_MAP = {
+            "active": "#5C8DFF",
+            "in-progress": "#5C8DFF",
+            "on-hold": "#9F8BFF",
+            "completed": "#4CD4A9",
+            "cancelled": "#A0AEC0",
+        };
+
+        let jobs = [];
+        let filtered = [];
+        let activeStatus = "all";
+        let currentPage = 1;
+        let searchTerm = "";
+
+        const statusGrid = document.getElementById("jobStatusGrid");
+        const searchInput = document.getElementById("jobSearch");
+        const sortSelect = document.getElementById("sortSelect");
+        const tableBody = document.getElementById("jobTableBody");
+        const tableSummary = document.getElementById("tableSummary");
+        const paginationEl = document.getElementById("pagination");
+
+        function formatDate(value) {
+            if (!value) return "—";
+            const parsed = new Date(value);
+            return isNaN(parsed.getTime())
+                ? value
+                : window.formatDate(parsed);
+        }
+
+        function normalizeStatus(status) {
+            return (status || "").toLowerCase().trim();
+        }
+
+        function getStatusKey(status) {
+            const normalized = normalizeStatus(status);
+            if (normalized === "active") return "active";
+            if (normalized.includes("progress")) return "in-progress";
+            if (normalized.includes("hold")) return "on-hold";
+            if (normalized.includes("complete")) return "completed";
+            if (normalized.includes("cancel")) return "cancelled";
+            return "active";
+        }
+
+        function matchesStatus(filterKey, status) {
+            if (filterKey === "all") return true;
+            return getStatusKey(status) === filterKey;
+        }
+
+        function renderStatusFilters() {
+            statusGrid.innerHTML = STATUS_FILTERS.map(status => `
+                <button class="status-card${status.key === activeStatus ? " active" : ""}" 
+                    data-status="${status.key}" style="--status-color:${status.color}">
+                    <div class="status-label-row"><span class="status-dot"></span><span>${status.label}</span></div>
+                    <div class="status-count" data-count="${status.key}">0</div>
+                </button>
+            `).join("");
+
+            statusGrid.querySelectorAll(".status-card").forEach(card => {
+                card.onclick = () => {
+                    activeStatus = card.dataset.status;
+                    renderStatusFilters();
+                    applyFilters();
+                };
+            });
+            updateStatusCounts();
+        }
+
+        function updateStatusCounts() {
+            STATUS_FILTERS.forEach(({ key }) => {
+                const collection = key === "all" ? jobs : jobs.filter(j => matchesStatus(key, j.status));
+                const countEl = document.querySelector(`[data-count="${key}"]`);
+                if (countEl) countEl.textContent = collection.length;
+            });
+        }
+
+        function applyFilters() {
+            const term = searchTerm.toLowerCase();
+            filtered = jobs.filter(job => {
+                const statusMatch = matchesStatus(activeStatus, job.status);
+                const searchMatch = !term || [
+                    job.id,
+                    job.job_number,
+                    job.customer_name,
+                    job.item_title,
+                    job.sales_order_number
+                ].some(val => String(val || "").toLowerCase().includes(term));
+                return statusMatch && searchMatch;
+            });
+            currentPage = 1;
+            applySort();
+        }
+
+        function applySort() {
+            const sorter = sortSelect.value;
+            filtered.sort((a, b) => {
+                if (sorter === "newest") return new Date(b.created_at) - new Date(a.created_at);
+                if (sorter === "oldest") return new Date(a.created_at) - new Date(b.created_at);
+                if (sorter === "due-date") {
+                    const aDate = a.due_date ? new Date(a.due_date) : new Date(0);
+                    const bDate = b.due_date ? new Date(b.due_date) : new Date(0);
+                    return aDate - bDate;
+                }
+                if (sorter === "priority") {
+                    const priorityOrder = { "High": 3, "Moderate": 2, "Low": 1 };
+                    return (priorityOrder[b.priority] || 0) - (priorityOrder[a.priority] || 0);
+                }
+                return 0;
+            });
+            renderTable();
+        }
+
+        function renderTable() {
+            if (!filtered.length) {
+                tableBody.innerHTML = `<tr><td colspan="9" class="table-placeholder">No production jobs found.</td></tr>`;
+                tableSummary.textContent = "Showing 0 of 0 jobs";
+                paginationEl.innerHTML = "";
+                return;
+            }
+
+            const start = (currentPage - 1) * ROWS_PER_PAGE;
+            const end = Math.min(start + ROWS_PER_PAGE, filtered.length);
+            const pageItems = filtered.slice(start, end);
+
+            tableBody.innerHTML = pageItems.map(job => {
+                const statusKey = getStatusKey(job.status);
+                const pillColor = STATUS_COLOR_MAP[statusKey] || "#5C8DFF";
+                const displayStatus = job.status ? job.status.replace(/\b\w/g, ch => ch.toUpperCase()) : "Active";
+                const priority = job.priority || "—";
+                return `
+                    <tr>
+                        <td class="col-id">#${job.job_number || "J-" + job.id}</td>
+                        <td class="item-cell">
+                            <strong>${job.item_title || "—"}</strong>
+                            <span class="item-subtext">${job.item_subtitle || ""}</span>
+                            ${(job.item_tags || []).length > 0 ? `
+                                <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px;">
+                                    ${job.is_fully_subcontracted ? `
+                                        <span class="item-tag-badge" style="display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; background: #EEF2FF; color: #4338CA; border: 1px solid #C7D2FE;">SUBCONTRACTED</span>
+                                    ` : ''}
+                                    ${job.item_tags.map(tag => `
+                                        <span class="item-tag-badge" style="display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; background: #f3f4f6; color: #4b5563; border: 1px solid #e5e7eb;">${tag}</span>
+                                    `).join('')}
+                                </div>
+                            ` : ''}
+                        </td>
+                        <td>${job.sales_order_number || "—"}</td>
+                        <td><span class="status-pill" style="--pill-color:${pillColor}"><span class="pill-dot"></span>${displayStatus}</span></td>
+                        <td><span style="color: ${priorityColor}; font-weight: 600;">${priority}</span></td>
+                        <td>${formatDate(job.due_date)}</td>
+                        <td>${job.ordered_qty || 0}</td>
+                        <td>${job.produced_qty || 0}</td>
+                        <td class="action-cell">
+                            <div class="action-buttons">
+                                <button class="view-btn" data-id="${job.id}">View Details</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+
+            tableSummary.textContent = `Showing ${start + 1} to ${end} of ${filtered.length} jobs`;
+            renderPagination();
+        }
+
+        function renderPagination() {
+            const totalPages = Math.ceil(filtered.length / ROWS_PER_PAGE) || 1;
+            paginationEl.innerHTML = "";
+            for (let i = 1; i <= totalPages; i++) {
+                const btn = document.createElement("button");
+                btn.textContent = i;
+                if (i === currentPage) btn.classList.add("active");
+                btn.onclick = () => { currentPage = i; renderTable(); };
+                paginationEl.appendChild(btn);
+            }
+        }
+
+        async function fetchJobs() {
+            try {
+                const res = await fetch(API_URL, { credentials: "include" });
+                const data = await res.json();
+
+                if (!data.ok) {
+                    jobs = [];
+                    renderStatusFilters();
+                    applyFilters();
+                    return;
+                }
+
+                jobs = data.jobs || [];
+            } catch (err) {
+                console.error('Error fetching production jobs:', err);
+                Swal.fire("Error", "Failed to load production jobs. Please refresh the page.", "error");
+                jobs = [];
+            }
+            renderStatusFilters();
+            applyFilters();
+        }
+
+        async function viewJobDetails(jobId) {
+            try {
+                const res = await fetch(`/api/production-jobs/${jobId}`, { credentials: "include" });
+                const data = await res.json();
+
+                if (!data.ok) {
+                    Swal.fire("Error", data.message || "Failed to load job details.", "error");
+                    return;
+                }
+
+                const job = data.job;
+                const modalBody = document.getElementById("productionJobModalBody");
+
+                modalBody.innerHTML = `
+                    <div class="job-info-section">
+                        <div class="job-info-grid">
+                            <div class="job-info-item">
+                                <span class="job-info-label">Job ID</span>
+                                <span class="job-info-value">#${job.job_number || "J-" + job.id}</span>
+                            </div>
+                            <div class="job-info-item">
+                                <span class="job-info-label">Item</span>
+                                <span class="job-info-value">${job.item_title || "—"}</span>
+                            </div>
+                            <div class="job-info-item">
+                                <span class="job-info-label">Sales Order</span>
+                                <span class="job-info-value">${job.sales_order_number || "—"}</span>
+                            </div>
+                            <div class="job-info-item">
+                                <span class="job-info-label">Customer</span>
+                                <span class="job-info-value">${job.customer_name || "—"}</span>
+                            </div>
+                            <div class="job-info-item">
+                                <span class="job-info-label">Status</span>
+                                <span class="job-info-value">${job.status || "Active"}</span>
+                            </div>
+                            <div class="job-info-item">
+                                <span class="job-info-label">Priority</span>
+                                <span class="job-info-value">${job.priority || "—"}</span>
+                            </div>
+                            <div class="job-info-item">
+                                <span class="job-info-label">Due Date</span>
+                                <span class="job-info-value">${formatDate(job.due_date)}</span>
+                            </div>
+                            <div class="job-info-item">
+                                <span class="job-info-label">Ordered Quantity</span>
+                                <span class="job-info-value">${job.ordered_qty || 0}</span>
+                            </div>
+                            <div class="job-info-item">
+                                <span class="job-info-label">Produced Quantity</span>
+                                <span class="job-info-value">${job.produced_qty || 0}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bom-components-section">
+                        <h3 class="bom-components-title">BOM Components</h3>
+                        ${job.bom_components && job.bom_components.length > 0 ? `
+                            <table class="bom-components-table">
+                                <thead>
+                                    <tr>
+                                        <th>Component Item</th>
+                                        <th>Qty per Unit</th>
+                                        <th>Required Qty</th>
+                                        <th>On Hand</th>
+                                        <th>Shortage</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${job.bom_components.map(comp => {
+                    const hasShortage = comp.shortage > 0;
+                    return `
+                                            <tr>
+                                                <td>
+                                                    <strong>${comp.componentItem?.itemName || comp.componentItem?.itemId || "—"}</strong>
+                                                    ${comp.componentItem?.itemSubtitle ? `<br><span style="font-size: 12px; color: #6b7280;">${comp.componentItem.itemSubtitle}</span>` : ""}
+                                                </td>
+                                                <td>${comp.quantityPerUnit || 0} ${comp.unitOfMeasure || ""}</td>
+                                                <td>${comp.totalDemand || 0}</td>
+                                                <td>${comp.onHand || 0}</td>
+                                                <td>
+                                                    <span class="shortage-badge ${hasShortage ? 'has-shortage' : 'no-shortage'}">
+                                                        ${comp.shortage || 0}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        `;
+                }).join("")}
+                                </tbody>
+                            </table>
+                        ` : `
+                            <p style="color: #6b7280; padding: 20px; text-align: center;">No BOM components found for this item.</p>
+                        `}
+                        ${job.bom_components && job.bom_components.some(c => (c.shortage || 0) > 0) ? `
+                            <div class="shortage-cta" style="margin-top: 16px; padding: 12px 16px; background: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px; color: #92400e; display: flex; align-items: center; flex-wrap: wrap; gap: 12px;">
+                                <i class="fa-solid fa-exclamation-triangle"></i>
+                                <span>Required resources are not fully available. Create a purchase order for the short items to supply this job.</span>
+                                <button type="button" class="btn btn-primary" style="background: #d97706; border-color: #d97706;" onclick="(function(){ var p = new URLSearchParams(); p.set('job_id', '${job.id}'); ${job.sales_order_id ? "p.set('sales_order_id', '" + job.sales_order_id + "');" : ''} window.location.href='/dashboard/index.html?view=purchase-orders/create-purchase-order&' + p.toString(); })()">Create purchase order for these resources</button>
+                            </div>
+                        ` : ""}
+                    </div>
+
+                    <div class="job-edit-form">
+                        <h3 style="font-size: 18px; font-weight: 700; color: #1f192f; margin-bottom: 20px;">Update Production Job</h3>
+                        <form id="updateJobForm">
+                            <div class="form-group">
+                                <label>Status</label>
+                                <select id="editStatus" name="status">
+                                    <option value="Active" ${job.status === "Active" ? "selected" : ""}>Active</option>
+                                    <option value="In Progress" ${job.status === "In Progress" ? "selected" : ""}>In Progress</option>
+                                    <option value="Completed" ${job.status === "Completed" ? "selected" : ""}>Completed</option>
+                                    <option value="On Hold" ${job.status === "On Hold" ? "selected" : ""}>On Hold</option>
+                                    <option value="Cancelled" ${job.status === "Cancelled" ? "selected" : ""}>Cancelled</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Priority</label>
+                                <select id="editPriority" name="priority">
+                                    <option value="">—</option>
+                                    <option value="Low" ${job.priority === "Low" ? "selected" : ""}>Low</option>
+                                    <option value="Moderate" ${job.priority === "Moderate" ? "selected" : ""}>Moderate</option>
+                                    <option value="High" ${job.priority === "High" ? "selected" : ""}>High</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Produced Quantity</label>
+                                <input type="number" id="editProducedQty" name="produced_qty" value="${job.produced_qty || 0}" min="0" />
+                            </div>
+                            <div class="form-group">
+                                <label>Notes</label>
+                                <textarea id="editJobNotes" name="job_notes">${job.job_notes || ""}</textarea>
+                            </div>
+                            <div class="form-actions">
+                                <button type="button" class="btn btn-primary" onclick="updateProductionJob(${job.id})">Save Changes</button>
+                                <button type="button" class="btn btn-secondary" onclick="closeProductionJobModal()">Cancel</button>
+                            </div>
+                        </form>
+                    </div>
+                `;
+
+                document.getElementById("productionJobModal").classList.add("open");
+            } catch (err) {
+                console.error('Error loading job details:', err);
+                Swal.fire("Error", "Failed to load job details.", "error");
+            }
+        }
+
+        window.updateProductionJob = async function (jobId) {
+            try {
+                const status = document.getElementById("editStatus").value;
+                const priority = document.getElementById("editPriority").value;
+                const produced_qty = parseInt(document.getElementById("editProducedQty").value) || 0;
+                const job_notes = document.getElementById("editJobNotes").value;
+
+                const res = await fetch(`/api/production-jobs/${jobId}`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    credentials: "include",
+                    body: JSON.stringify({
+                        status,
+                        priority,
+                        produced_qty,
+                        job_notes,
+                    }),
+                });
+
+                const data = await res.json();
+
+                if (!data.ok) {
+                    Swal.fire("Error", data.message || "Failed to update job.", "error");
+                    return;
+                }
+
+                Swal.fire("Success", "Production job updated successfully.", "success");
+                closeProductionJobModal();
+                fetchJobs();
+            } catch (err) {
+                console.error('Error updating job:', err);
+                Swal.fire("Error", "Failed to update job.", "error");
+            }
+        };
+
+        window.closeProductionJobModal = function () {
+            document.getElementById("productionJobModal").classList.remove("open");
+        };
+
+        searchInput.oninput = (e) => {
+            searchTerm = e.target.value.trim();
+            applyFilters();
+        };
+        sortSelect.onchange = applySort;
+
+        tableBody.onclick = (e) => {
+            const viewBtn = e.target.closest(".view-btn");
+            if (viewBtn) {
+                const id = viewBtn.dataset.id;
+                viewJobDetails(id);
+            }
+        };
+
+        fetchJobs();
+    })();
+</script>

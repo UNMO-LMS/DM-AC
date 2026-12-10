@@ -1,0 +1,611 @@
+<section class="employees-section">
+  <div class="employees-header">
+    <div class="employees-title-row">
+      <h2 class="employees-title">Employees</h2>
+      <p class="employees-subtitle">Manage roles and status. Changes take effect immediately.</p>
+    </div>
+    <div class="employees-stats">
+      <div class="stat-card">
+        <span class="stat-label">Total Employees</span>
+        <span class="stat-number" id="totalEmployees">0</span>
+      </div>
+      <div class="search-wrap">
+        <input type="text" id="employeeSearch" placeholder="Search by name, email, or designation..." />
+      </div>
+    </div>
+  </div>
+
+  <div id="machinistRequestsSection" class="machinist-requests-section" style="display: none;">
+    <h3 class="machinist-requests-title">Pending machinist requests</h3>
+    <p class="machinist-requests-desc">Admin/director users who asked to become a machinist. Approve to grant them machinist portal access.</p>
+    <div id="machinistRequestsList" class="machinist-requests-list"></div>
+  </div>
+
+  <div id="attendanceManagementSection" class="attendance-management-section" style="display: none;">
+    <h3 class="attendance-management-title">Attendance Management</h3>
+    <p class="attendance-management-desc">View, edit, add, or delete clock sessions. Correct timezone issues or forgotten clock-outs.</p>
+    <div class="attendance-filters">
+      <div class="attendance-filter-item">
+        <label>From Date</label>
+        <input type="date" id="attendanceFrom" />
+      </div>
+      <div class="attendance-filter-item">
+        <label>To Date</label>
+        <input type="date" id="attendanceTo" />
+      </div>
+      <div class="attendance-filter-item">
+        <label>Employee</label>
+        <select id="attendanceUserId">
+          <option value="">All employees</option>
+        </select>
+      </div>
+      <button type="button" id="attendanceLoadBtn" class="btn-load-attendance">Load Sessions</button>
+      <button type="button" id="attendanceAddBtn" class="btn-add-attendance">+ Add Session</button>
+    </div>
+    <div class="attendance-table-wrap">
+      <table class="attendance-table">
+        <thead>
+          <tr>
+            <th>Employee</th>
+            <th>Date</th>
+            <th>Clock In</th>
+            <th>Clock Out</th>
+            <th>Duration</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="attendanceBody"></tbody>
+      </table>
+      <div id="attendanceEmpty" class="attendance-empty">No sessions found. Adjust filters or add a session.</div>
+    </div>
+  </div>
+
+  <div id="addSessionModal" class="attendance-modal hidden">
+    <div class="attendance-modal-content">
+      <h3>Add Clock Session</h3>
+      <form id="addSessionForm">
+        <div class="form-group">
+          <label>Employee *</label>
+          <select id="addSessionUserId" required>
+            <option value="">Select employee</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Date *</label>
+          <input type="date" id="addSessionDate" required />
+          <p class="attendance-hint">Use the shift <strong>start</strong> date. For night shifts (e.g. in 20:00, out 06:00), clock-out is saved on the next calendar day automatically.</p>
+        </div>
+        <div class="form-group">
+          <label>Clock In Time *</label>
+          <input type="time" id="addSessionClockIn" required />
+        </div>
+        <div class="form-group">
+          <label>Clock Out Time (optional)</label>
+          <input type="time" id="addSessionClockOut" />
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn-save">Save</button>
+          <button type="button" id="addSessionCancel" class="btn-cancel">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="editSessionModal" class="attendance-modal hidden">
+    <div class="attendance-modal-content">
+      <h3>Edit Clock Session</h3>
+      <form id="editSessionForm">
+        <input type="hidden" id="editSessionId" />
+        <div class="form-group">
+          <label>Date *</label>
+          <input type="date" id="editSessionDate" required />
+          <p class="attendance-hint">Shift start date. Night shifts: earlier clock-out time is treated as the following morning.</p>
+        </div>
+        <div class="form-group">
+          <label>Clock In Time *</label>
+          <input type="time" id="editSessionClockIn" required />
+        </div>
+        <div class="form-group">
+          <label>Clock Out Time (optional)</label>
+          <input type="time" id="editSessionClockOut" />
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn-save">Save</button>
+          <button type="button" id="editSessionCancel" class="btn-cancel">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="employees-table-wrap">
+    <table class="employees-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Designation</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="employeeRows"></tbody>
+    </table>
+    <div id="employeesEmpty" class="employees-empty">No employees found.</div>
+  </div>
+</section>
+
+<style>
+.employees-section { padding: 24px; max-width: 1200px; margin: 0 auto; }
+.employees-header { margin-bottom: 24px; }
+.employees-title { font-size: 22px; font-weight: 700; color: #111; margin: 0 0 4px; }
+.employees-subtitle { font-size: 13px; color: #6b7280; margin: 0 0 20px; }
+.employees-stats { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.stat-card { background: #fff; padding: 16px 24px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.stat-label { font-size: 11px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px; display: block; }
+.stat-number { font-size: 24px; font-weight: 700; color: #111; }
+.search-wrap { margin-left: auto; }
+.search-wrap input { padding: 10px 16px; border: 1px solid #e5e7eb; border-radius: 8px; min-width: 260px; font-size: 14px; }
+.employees-table-wrap { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); overflow: hidden; }
+.employees-table { width: 100%; border-collapse: collapse; }
+.employees-table th { text-align: left; padding: 14px 16px; font-weight: 600; color: #374151; background: #f9fafb; border-bottom: 2px solid #e5e7eb; font-size: 13px; }
+.employees-table td { padding: 14px 16px; border-bottom: 1px solid #f3f4f6; font-size: 14px; }
+.employees-table tr:hover { background: #fafafa; }
+.employees-table tr.you-row { background: #f0fdf4; }
+.you-badge { display: inline-block; margin-left: 6px; padding: 2px 8px; font-size: 11px; font-weight: 600; background: #16a34a; color: #fff; border-radius: 6px; }
+.role-select { padding: 6px 10px; border: 1px solid #e5e7eb; border-radius: 6px; font-size: 13px; min-width: 120px; }
+.btn-approve { padding: 6px 12px; font-size: 12px; border: 1px solid #16a34a; color: #16a34a; background: transparent; border-radius: 6px; cursor: pointer; font-weight: 500; }
+.btn-approve:hover { background: #16a34a; color: #fff; }
+.btn-block { padding: 6px 12px; font-size: 12px; border: 1px solid #dc2626; color: #dc2626; background: transparent; border-radius: 6px; cursor: pointer; font-weight: 500; }
+.btn-block:hover { background: #dc2626; color: #fff; }
+.btn-unblock { padding: 6px 12px; font-size: 12px; border: 1px solid #2563eb; color: #2563eb; background: transparent; border-radius: 6px; cursor: pointer; font-weight: 500; }
+.btn-unblock:hover { background: #2563eb; color: #fff; }
+.status-badge { font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 6px; }
+.status-active { background: #dcfce7; color: #16a34a; }
+.status-pending { background: #fef3c7; color: #d97706; }
+.status-blocked { background: #fee2e2; color: #dc2626; }
+.employees-empty { display: none; padding: 48px; text-align: center; color: #6b7280; font-size: 14px; }
+.machinist-requests-section { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); padding: 20px; margin-bottom: 24px; }
+.machinist-requests-title { font-size: 16px; font-weight: 700; color: #111; margin: 0 0 4px; }
+.machinist-requests-desc { font-size: 13px; color: #6b7280; margin: 0 0 12px; }
+.machinist-requests-list { display: flex; flex-direction: column; gap: 10px; }
+.machinist-request-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #f9fafb; border-radius: 8px; border: 1px solid #e5e7eb; }
+.machinist-request-item span { font-size: 14px; color: #374151; }
+.machinist-request-actions { display: flex; gap: 8px; }
+.role-and-machinist { display: inline-block; }
+.role-and-machinist .machinist-badge { font-size: 11px; color: #16a34a; font-weight: 600; margin-left: 4px; }
+
+.attendance-management-section { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); padding: 20px; margin-bottom: 24px; }
+.attendance-management-title { font-size: 16px; font-weight: 700; color: #111; margin: 0 0 4px; }
+.attendance-management-desc { font-size: 13px; color: #6b7280; margin: 0 0 16px; }
+.attendance-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 16px; }
+.attendance-filter-item { display: flex; flex-direction: column; gap: 4px; }
+.attendance-filter-item label { font-size: 11px; font-weight: 600; color: #6b7280; text-transform: uppercase; }
+.attendance-filter-item input, .attendance-filter-item select { padding: 8px 12px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 14px; min-width: 140px; }
+.btn-load-attendance, .btn-add-attendance { padding: 8px 16px; font-size: 14px; font-weight: 600; border-radius: 8px; cursor: pointer; border: none; }
+.btn-load-attendance { background: #111; color: #fff; }
+.btn-load-attendance:hover { background: #333; }
+.btn-add-attendance { background: #16a34a; color: #fff; }
+.btn-add-attendance:hover { background: #15803d; }
+.attendance-table-wrap { overflow-x: auto; border: 1px solid #e5e7eb; border-radius: 8px; }
+.attendance-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.attendance-table th { text-align: left; padding: 12px 16px; font-weight: 600; color: #374151; background: #f9fafb; border-bottom: 2px solid #e5e7eb; }
+.attendance-table td { padding: 12px 16px; border-bottom: 1px solid #f3f4f6; }
+.attendance-table tr:hover { background: #fafafa; }
+.attendance-empty { display: none; padding: 32px; text-align: center; color: #6b7280; font-size: 14px; }
+.btn-edit-session, .btn-delete-session { padding: 4px 10px; font-size: 12px; border-radius: 6px; cursor: pointer; border: 1px solid; margin-right: 4px; }
+.btn-edit-session { background: #eff6ff; color: #2563eb; border-color: #2563eb; }
+.btn-edit-session:hover { background: #2563eb; color: #fff; }
+.btn-delete-session { background: #fef2f2; color: #dc2626; border-color: #dc2626; }
+.btn-delete-session:hover { background: #dc2626; color: #fff; }
+.attendance-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+.attendance-modal.hidden { display: none; }
+.attendance-modal-content { background: #fff; padding: 24px; border-radius: 12px; min-width: 360px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); }
+.attendance-modal-content h3 { margin: 0 0 20px; font-size: 18px; }
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #374151; }
+.form-group input, .form-group select { width: 100%; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 14px; }
+.attendance-hint { margin: 6px 0 0; font-size: 12px; color: #6b7280; line-height: 1.4; }
+.form-actions { display: flex; gap: 12px; margin-top: 24px; }
+.btn-save { padding: 10px 20px; background: #16a34a; color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+.btn-save:hover { background: #15803d; }
+.btn-cancel { padding: 10px 20px; background: #f3f4f6; color: #374151; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+.btn-cancel:hover { background: #e5e7eb; }
+</style>
+
+<script>
+(function() {
+  let employees = [];
+
+  async function loadMachinistRequests() {
+    const section = document.getElementById("machinistRequestsSection");
+    const listEl = document.getElementById("machinistRequestsList");
+    if (!section || !listEl) return;
+    try {
+      const res = await fetch("/api/auth/machinist-requests", { credentials: "include" });
+      if (!res.ok) { section.style.display = "none"; return; }
+      const data = await res.json();
+      const requests = data.requests || [];
+      if (requests.length === 0) {
+        section.style.display = "none";
+        return;
+      }
+      section.style.display = "block";
+      listEl.innerHTML = requests.map(r => {
+        const u = r.user || {};
+        const name = escapeHtml(u.fullName || u.email || "User #" + r.userId);
+        const email = escapeHtml(u.email || "");
+        return `<div class="machinist-request-item" data-request-id="${r.id}">
+          <span><strong>${name}</strong> ${email ? "(" + email + ")" : ""} — requested machinist access</span>
+          <div class="machinist-request-actions">
+            <button type="button" class="btn-approve machinist-request-approve" data-id="${r.id}">Approve</button>
+            <button type="button" class="btn-block machinist-request-reject" data-id="${r.id}">Reject</button>
+          </div>
+        </div>`;
+      }).join("");
+      listEl.querySelectorAll(".machinist-request-approve").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const id = btn.dataset.id;
+          try {
+            const res = await fetch(`/api/auth/machinist-requests/${id}/approve`, { method: "POST", credentials: "include" });
+            const data = await res.json();
+            if (data.ok) { loadMachinistRequests(); loadEmployees(); }
+            else alert(data.message || "Failed to approve");
+          } catch (e) { alert("Failed to approve"); }
+        });
+      });
+      listEl.querySelectorAll(".machinist-request-reject").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("Reject this machinist request?")) return;
+          const id = btn.dataset.id;
+          try {
+            const res = await fetch(`/api/auth/machinist-requests/${id}/reject`, { method: "POST", credentials: "include" });
+            const data = await res.json();
+            if (data.ok) { loadMachinistRequests(); loadEmployees(); }
+            else alert(data.message || "Failed to reject");
+          } catch (e) { alert("Failed to reject"); }
+        });
+      });
+    } catch (err) {
+      section.style.display = "none";
+    }
+  }
+
+  async function loadEmployees() {
+    try {
+      const res = await fetch("/api/auth/employees", { credentials: "include" });
+      if (!res.ok) {
+        if (res.status === 403) {
+          document.getElementById("employeeRows").innerHTML = "<tr><td colspan='6' style='padding: 24px; text-align: center; color: #6b7280;'>You do not have permission to view employees.</td></tr>";
+          return;
+        }
+        throw new Error("Failed to load employees");
+      }
+      const data = await res.json();
+      employees = data.employees || [];
+      renderEmployees(employees);
+      document.getElementById("totalEmployees").textContent = employees.length;
+      loadMachinistRequests();
+    } catch (err) {
+      console.error("Load employees error:", err);
+      document.getElementById("employeeRows").innerHTML = "<tr><td colspan='6' style='padding: 24px; text-align: center; color: #dc2626;'>Failed to load employees.</td></tr>";
+    }
+  }
+
+  function renderEmployees(list) {
+    const tbody = document.getElementById("employeeRows");
+    const empty = document.getElementById("employeesEmpty");
+    const currentUserId = window.currentUserId || window.currentUser?.id;
+    if (!list.length) {
+      tbody.innerHTML = "";
+      empty.style.display = "block";
+      return;
+    }
+    empty.style.display = "none";
+    const roleLabels = { director: "Director", admin: "Admin", accountant: "Accountant", machinist: "Machinist" };
+    const alsoMachinist = (emp) => !!(emp.alsoMachinistApprovedAt && (emp.role === "director" || emp.role === "admin"));
+    tbody.innerHTML = list.map(emp => {
+      const role = emp.role || "admin";
+      const status = emp.approvalStatus === "blocked" ? "Blocked" : emp.approvalStatus === "pending" ? "Pending" : "Active";
+      const statusClass = emp.approvalStatus === "blocked" ? "status-blocked" : emp.approvalStatus === "pending" ? "status-pending" : "status-active";
+      const isYou = currentUserId && emp.id === parseInt(currentUserId, 10);
+      let actionBtn = "";
+      if (emp.approvalStatus === "pending") {
+        actionBtn = `<button type="button" class="btn-approve approve-btn" data-id="${emp.id}">Approve</button>`;
+      } else if (emp.approvalStatus === "blocked") {
+        actionBtn = `<button type="button" class="btn-unblock unblock-btn" data-id="${emp.id}">Unblock</button>`;
+      } else {
+        actionBtn = `<button type="button" class="btn-block block-btn" data-id="${emp.id}">Block</button>`;
+      }
+      return `
+        <tr class="${isYou ? "you-row" : ""}">
+          <td>${escapeHtml(emp.fullName || "-")}${isYou ? '<span class="you-badge">You</span>' : ""}</td>
+          <td>${escapeHtml(emp.email || "-")}</td>
+          <td>${escapeHtml(emp.designation || "-")}</td>
+          <td>
+            <select class="role-select" data-id="${emp.id}">
+              <option value="director" ${role === "director" ? "selected" : ""}>Director</option>
+              <option value="admin" ${role === "admin" ? "selected" : ""}>Admin</option>
+              <option value="accountant" ${role === "accountant" ? "selected" : ""}>Accountant</option>
+              <option value="machinist" ${role === "machinist" ? "selected" : ""}>Machinist</option>
+            </select>
+            ${alsoMachinist(emp) ? '<span class="machinist-badge"> & Machinist</span>' : ""}
+          </td>
+          <td><span class="status-badge ${statusClass}">${status}</span></td>
+          <td>${actionBtn}</td>
+        </tr>
+      `;
+    }).join("");
+
+    tbody.querySelectorAll(".role-select").forEach(sel => {
+      sel.addEventListener("change", async () => {
+        const id = sel.dataset.id;
+        const role = sel.value;
+        try {
+          const res = await fetch(`/api/auth/employees/${id}/role`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify({ role }),
+          });
+          const data = await res.json();
+          if (data.ok) {
+            const emp = employees.find(e => e.id === parseInt(id, 10));
+            if (emp) emp.role = role;
+          } else {
+            alert(data.message || "Failed to update role");
+            loadEmployees();
+          }
+        } catch (err) {
+          alert("Failed to update role");
+          loadEmployees();
+        }
+      });
+    });
+
+    tbody.querySelectorAll(".block-btn").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        if (!confirm("Block this user? They will not be able to log in.")) return;
+        const id = btn.dataset.id;
+        try {
+          const res = await fetch(`/api/auth/employees/${id}/block`, { method: "POST", credentials: "include" });
+          const data = await res.json();
+          if (data.ok) loadEmployees();
+          else alert(data.message || "Failed to block user");
+        } catch (err) {
+          alert("Failed to block user");
+        }
+      });
+    });
+    tbody.querySelectorAll(".approve-btn").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const id = btn.dataset.id;
+        try {
+          const res = await fetch(`/api/auth/employees/${id}/approve`, { method: "POST", credentials: "include" });
+          const data = await res.json();
+          if (data.ok) loadEmployees();
+          else alert(data.message || "Failed to approve user");
+        } catch (err) {
+          alert("Failed to approve user");
+        }
+      });
+    });
+    tbody.querySelectorAll(".unblock-btn").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const id = btn.dataset.id;
+        try {
+          const res = await fetch(`/api/auth/employees/${id}/unblock`, { method: "POST", credentials: "include" });
+          const data = await res.json();
+          if (data.ok) loadEmployees();
+          else alert(data.message || "Failed to unblock user");
+        } catch (err) {
+          alert("Failed to unblock user");
+        }
+      });
+    });
+  }
+
+  function escapeHtml(s) {
+    if (!s) return "";
+    const d = document.createElement("div");
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  document.getElementById("employeeSearch")?.addEventListener("input", (e) => {
+    const q = (e.target.value || "").toLowerCase().trim();
+    const filtered = q ? employees.filter(emp =>
+      (emp.fullName || "").toLowerCase().includes(q) ||
+      (emp.email || "").toLowerCase().includes(q) ||
+      (emp.designation || "").toLowerCase().includes(q)
+    ) : employees;
+    renderEmployees(filtered);
+  });
+
+  function setDefaultAttendanceDates() {
+    const t = new Date();
+    const y = t.getFullYear(), m = String(t.getMonth() + 1).padStart(2, "0"), d = String(t.getDate()).padStart(2, "0");
+    const toEl = document.getElementById("attendanceTo");
+    if (toEl) toEl.value = y + "-" + m + "-" + d;
+    const start = new Date(t);
+    start.setDate(start.getDate() - 7);
+    const ys = start.getFullYear(), ms = String(start.getMonth() + 1).padStart(2, "0"), ds = String(start.getDate()).padStart(2, "0");
+    const fromEl = document.getElementById("attendanceFrom");
+    if (fromEl) fromEl.value = ys + "-" + ms + "-" + ds;
+  }
+
+  async function loadAttendanceEmployees() {
+    const sel = document.getElementById("attendanceUserId");
+    const addSel = document.getElementById("addSessionUserId");
+    if (!sel || !addSel) return;
+    try {
+      const res = await fetch("/api/auth/employees", { credentials: "include" });
+      const data = await res.json();
+      const list = (data.employees || []).filter(e => ["director","admin","machinist"].includes(e.role || ""));
+      const opts = '<option value="">All employees</option>' + list.map(u => `<option value="${u.id}">${escapeHtml(u.fullName || u.email || "User " + u.id)}</option>`).join("");
+      sel.innerHTML = opts;
+      addSel.innerHTML = '<option value="">Select employee</option>' + list.map(u => `<option value="${u.id}">${escapeHtml(u.fullName || u.email || "User " + u.id)}</option>`).join("");
+    } catch (e) { console.warn("Failed to load employees for attendance", e); }
+  }
+
+  async function loadAttendanceSessions() {
+    const from = document.getElementById("attendanceFrom")?.value;
+    const to = document.getElementById("attendanceTo")?.value;
+    const userId = document.getElementById("attendanceUserId")?.value;
+    let url = "/api/clock/records?";
+    if (from) url += "from=" + encodeURIComponent(from) + "&";
+    if (to) url += "to=" + encodeURIComponent(to) + "&";
+    if (userId) url += "userId=" + encodeURIComponent(userId) + "&";
+    const tbody = document.getElementById("attendanceBody");
+    const empty = document.getElementById("attendanceEmpty");
+    if (!tbody || !empty) return;
+    try {
+      const res = await fetch(url, { credentials: "include" });
+      const data = await res.json();
+      if (!data.ok) { tbody.innerHTML = ""; empty.style.display = "block"; empty.textContent = "Failed to load sessions."; return; }
+      const list = data.records || [];
+      if (list.length === 0) {
+        tbody.innerHTML = "";
+        empty.style.display = "block";
+        empty.textContent = "No sessions found. Adjust filters or add a session.";
+        return;
+      }
+      empty.style.display = "none";
+      const fmt = (d) => d ? new Date(d).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "—";
+      const fmtDuration = (mins) => mins != null ? (Math.floor(mins / 60) + "h " + (mins % 60) + "m") : "—";
+      tbody.innerHTML = list.map(r => {
+        const mins = r.durationMinutes != null ? r.durationMinutes : r.totalMinutes;
+        return `<tr data-id="${r.id}">
+          <td>${escapeHtml(r.fullName || "—")}</td>
+          <td>${escapeHtml(r.date || "—")}</td>
+          <td>${fmt(r.clockInAt)}</td>
+          <td>${fmt(r.clockOutAt)}</td>
+          <td>${fmtDuration(mins)}</td>
+          <td>
+            <button type="button" class="btn-edit-session" data-id="${r.id}" data-date="${r.date}" data-clockin="${r.clockInAt}" data-clockout="${r.clockOutAt}">Edit</button>
+            <button type="button" class="btn-delete-session" data-id="${r.id}">Delete</button>
+          </td>
+        </tr>`;
+      }).join("");
+      tbody.querySelectorAll(".btn-edit-session").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.id, date = btn.dataset.date, clockIn = btn.dataset.clockin, clockOut = btn.dataset.clockout;
+          const editId = document.getElementById("editSessionId");
+          const editDate = document.getElementById("editSessionDate");
+          const editClockIn = document.getElementById("editSessionClockIn");
+          const editClockOut = document.getElementById("editSessionClockOut");
+          if (editId) editId.value = id || "";
+          if (editDate) editDate.value = date || "";
+          if (editClockIn && clockIn) {
+            const d = new Date(clockIn);
+            editClockIn.value = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+          }
+          if (editClockOut) editClockOut.value = clockOut ? (() => { const d = new Date(clockOut); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); })() : "";
+          document.getElementById("editSessionModal")?.classList.remove("hidden");
+        });
+      });
+      tbody.querySelectorAll(".btn-delete-session").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("Delete this clock session?")) return;
+          const id = btn.dataset.id;
+          try {
+            const res = await fetch("/api/clock/sessions/" + id, { method: "DELETE", credentials: "include" });
+            const data = await res.json();
+            if (data.ok) loadAttendanceSessions();
+            else alert(data.message || "Failed to delete");
+          } catch (e) { alert("Failed to delete session"); }
+        });
+      });
+    } catch (e) {
+      tbody.innerHTML = "";
+      empty.style.display = "block";
+      empty.textContent = "Failed to load sessions.";
+    }
+  }
+
+  function bindAttendanceHandlersOnce() {
+    if (window.__attendanceMgmtHandlersBound) return;
+    window.__attendanceMgmtHandlersBound = true;
+
+    document.getElementById("attendanceLoadBtn")?.addEventListener("click", loadAttendanceSessions);
+    document.getElementById("attendanceAddBtn")?.addEventListener("click", () => {
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById("addSessionDate").value = today;
+      document.getElementById("addSessionClockIn").value = "09:00";
+      document.getElementById("addSessionClockOut").value = "";
+      document.getElementById("addSessionModal")?.classList.remove("hidden");
+    });
+    document.getElementById("addSessionCancel")?.addEventListener("click", () => document.getElementById("addSessionModal")?.classList.add("hidden"));
+    document.getElementById("editSessionCancel")?.addEventListener("click", () => document.getElementById("editSessionModal")?.classList.add("hidden"));
+
+    document.getElementById("addSessionForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (window.__attendanceAddInFlight) return;
+      window.__attendanceAddInFlight = true;
+      try {
+        const userId = document.getElementById("addSessionUserId")?.value;
+        const date = document.getElementById("addSessionDate")?.value;
+        const clockIn = document.getElementById("addSessionClockIn")?.value;
+        const clockOut = document.getElementById("addSessionClockOut")?.value || null;
+        if (!userId || !date || !clockIn) { alert("Please fill required fields."); return; }
+        const res = await fetch("/api/clock/sessions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ userId: parseInt(userId, 10), date, clockInAt: clockIn, clockOutAt: clockOut }),
+        });
+        const data = await res.json();
+        if (data.ok) {
+          document.getElementById("addSessionModal")?.classList.add("hidden");
+          await loadAttendanceSessions();
+        } else alert(data.message || "Failed to add session");
+      } catch (e) { alert("Failed to add session"); }
+      finally { window.__attendanceAddInFlight = false; }
+    });
+
+    document.getElementById("editSessionForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("editSessionId")?.value;
+      const date = document.getElementById("editSessionDate")?.value;
+      const clockIn = document.getElementById("editSessionClockIn")?.value;
+      const clockOut = document.getElementById("editSessionClockOut")?.value || null;
+      if (!id || !date || !clockIn) { alert("Please fill required fields."); return; }
+      try {
+        const res = await fetch("/api/clock/sessions/" + id, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ date, clockInAt: clockIn, clockOutAt: clockOut === "" ? null : clockOut }),
+        });
+        const data = await res.json();
+        if (data.ok) {
+          document.getElementById("editSessionModal")?.classList.add("hidden");
+          await loadAttendanceSessions();
+        } else alert(data.message || "Failed to update session");
+      } catch (e) { alert("Failed to update session"); }
+    });
+  }
+
+  function initAttendanceManagement() {
+    if (window.currentUserRole !== "director") return;
+    const section = document.getElementById("attendanceManagementSection");
+    if (!section) return;
+    section.style.display = "block";
+    setDefaultAttendanceDates();
+    loadAttendanceEmployees();
+    loadAttendanceSessions();
+    bindAttendanceHandlersOnce();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => { loadEmployees(); initAttendanceManagement(); });
+  } else {
+    loadEmployees();
+    initAttendanceManagement();
+  }
+
+  document.addEventListener("viewLoaded", (e) => {
+    if (e.detail?.path?.includes("employees.html")) { loadEmployees(); initAttendanceManagement(); }
+  });
+})();
+</script>

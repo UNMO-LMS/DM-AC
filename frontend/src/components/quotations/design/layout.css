@@ -1,0 +1,155 @@
+/* The doubled id wins over the older #quotation-form rules in index.css */
+
+/* overflow "hidden" would break position: sticky; "clip" does not */
+#quotation-form#quotation-form > div {
+  overflow-x: clip;
+}
+
+#quotation-form#quotation-form {
+  padding-bottom: 120px; /* room for the floating buttons */
+}
+
+#quotation-form#quotation-form .q-quotation-card {
+  border: 1px solid var(--q-border);
+  border-radius: var(--q-radius);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 16px rgba(15, 23, 42, 0.04);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+#quotation-form#quotation-form .q-quotation-card:focus-within {
+  border-color: rgba(160, 0, 0, 0.35);
+  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
+}
+
+#quotation-form#quotation-form .q-quotation-card--missing {
+  border-color: #f87171;
+}
+
+#quotation-form#quotation-form .q-quotation-card__header {
+  padding: 12px 16px;
+}
+
+#quotation-form#quotation-form .q-quotation-card__header-main h2 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+#quotation-form#quotation-form .q-field-box {
+  border-radius: 5px;
+}
+
+@media (min-width: 1024px) {
+  #quotation-form#quotation-form .q-left-col {
+    align-self: stretch;
+  }
+}
+
+#quotation-form#quotation-form .q-page-title {
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  padding-left: 14px;
+  border-left: 5px solid var(--q-primary);
+}
+
+#quotation-form#quotation-form .q-create-btn {
+  min-height: 46px;
+  padding-inline: 32px;
+  font-size: 14px;
+  border-radius: 6px;
+  box-shadow: 0 6px 16px rgba(160, 0, 0, 0.22);
+}
+/* ---- floating labels ---- */
+#quotation-form#quotation-form .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) {
+  height: 44px;
+  min-height: 44px;
+  justify-content: center;
+  padding-top: 2px;
+  padding-bottom: 0;
+}
+
+#quotation-form#quotation-form .q-field-box--filled:not([class*="--status"]) {
+  background: #ffffff;
+}
+
+#quotation-form#quotation-form .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) .q-field-label {
+  position: absolute;
+  z-index: 2;
+  left: 8px;
+  top: 0 !important;
+  transform: translateY(-50%) !important;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: #ffffff;
+  font-size: 10px !important;
+  line-height: 14px !important;
+  transition: top 0.18s ease, font-size 0.18s ease, color 0.18s ease;
+}
+
+/* empty and not focused: label sits inside, like a placeholder */
+#quotation-form#quotation-form .q-field-box:not(:focus-within):not(.q-field-box--open):not(.q-field-box--filled):not(.q-field-box--readonly):not(.q-field-box--date):not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox):not(:has(input:not(:placeholder-shown):not([role="combobox"]))) .q-field-label {
+  top: 50% !important;
+  background: transparent;
+  font-size: 12px !important;
+}
+
+#quotation-form#quotation-form .q-ant-field .q-ant-select.ant-select {
+  padding-top: 0;
+}
+
+#quotation-form#quotation-form .q-ant-field .q-ant-select.ant-select .ant-select-suffix {
+  margin-top: 0;
+}
+
+/* the beam needs a positioned card */
+#quotation-form#quotation-form .q-quotation-card {
+  position: relative;
+}
+
+
+/* ---- bridge: cards not yet moved to antd use the same type scale ---- */
+#quotation-form#quotation-form .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) {
+  height: 48px;
+  min-height: 48px;
+}
+
+#quotation-form#quotation-form .q-field-input,
+#quotation-form#quotation-form .q-app-select {
+  font-size: 15px;
+  font-weight: 500;
+  color: #0f172a;
+}
+
+#quotation-form#quotation-form .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) .q-field-label {
+  font-size: 12px !important;
+  font-weight: 600;
+  color: #475569;
+}
+
+/* the Details / Billing grids get a little more air for the bigger controls */
+#quotation-form#quotation-form .q-quotation-card__body .grid {
+  row-gap: 18px;
+}
+
+#quotation-form#quotation-form .q-quotation-card__body .space-y-\[9px\] > * + * {
+  margin-top: 18px;
+}
+
+/* card-header-tint: card headers ko halka theme (red) color */
+#quotation-form#quotation-form .q-quotation-card__header {
+  background: linear-gradient(90deg, rgba(160, 0, 0, 0.09) 0%, rgba(160, 0, 0, 0.03) 100%);
+  border-bottom: 1px solid rgba(160, 0, 0, 0.12);
+  border-radius: calc(var(--q-radius) - 1px) calc(var(--q-radius) - 1px) 0 0;
+}
+
+/* card collapse ho to header ke neeche ke corners bhi round */
+#quotation-form#quotation-form .q-quotation-card__header:has(+ .q-quotation-card__body-wrap--collapsed) {
+  border-bottom-color: transparent;
+  border-radius: calc(var(--q-radius) - 1px);
+}
+
+#quotation-form#quotation-form .q-quotation-card__collapse {
+  color: #A00000;
+}

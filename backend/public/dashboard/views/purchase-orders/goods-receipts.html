@@ -1,0 +1,917 @@
+<section class="grn-dashboard">
+  <!-- Header -->
+  <div class="dash-header">
+    <div>
+      <h1 class="dash-title">Goods Receipts</h1>
+      <p class="dash-subtitle">Manage inbound logistics, verify quality, and track vendor performance.</p>
+    </div>
+    <div class="dash-actions">
+      <button id="grnRefreshBtn" class="btn-secondary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M23 4v6h-6"></path>
+          <path d="M1 20v-6h6"></path>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+        </svg>
+        Refresh
+      </button>
+      <button id="grnDownloadCsv" class="btn-primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        Export CSV
+      </button>
+    </div>
+  </div>
+
+  <!-- Metrics Grid -->
+  <div class="metrics-grid">
+    <!-- Total GRNs -->
+    <div class="metric-card">
+      <div class="metric-icon icon-purple">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+          <polyline points="10 9 9 9 8 9"></polyline>
+        </svg>
+      </div>
+      <div class="metric-content">
+        <div class="metric-value" id="statTotal">0</div>
+        <div class="metric-label">Total Receipts</div>
+      </div>
+    </div>
+
+    <!-- Acceptance Rate -->
+    <div class="metric-card">
+      <div class="metric-icon icon-green">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+          <polyline points="22 4 12 14.01 9 11.01"></polyline>
+        </svg>
+      </div>
+      <div class="metric-content">
+        <div class="metric-value" id="statRate">0%</div>
+        <div class="metric-label">Quality Score</div>
+      </div>
+    </div>
+
+    <!-- Actionable (Pending/Rejected) -->
+    <div class="metric-card">
+      <div class="metric-icon icon-orange">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+      </div>
+      <div class="metric-content">
+        <div class="metric-value" id="statIssues">0</div>
+        <div class="metric-label">Issues / Pending</div>
+      </div>
+    </div>
+
+    <!-- Volume -->
+    <div class="metric-card">
+      <div class="metric-icon icon-blue">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path
+            d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
+          </path>
+          <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+          <line x1="12" y1="22.08" x2="12" y2="12"></line>
+        </svg>
+      </div>
+      <div class="metric-content">
+        <div class="metric-value" id="statVolume">0</div>
+        <div class="metric-label">Items Received</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Content Grid: Charts & Table -->
+  <div class="content-grid">
+    <!-- Charts Section -->
+    <div class="charts-section">
+      <div class="chart-card">
+        <div class="card-head">
+          <h3>Quality Breakdown</h3>
+        </div>
+        <div class="chart-body">
+          <canvas id="grnAcceptanceChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="card-head">
+          <h3>Vendor Volume (Top 5)</h3>
+        </div>
+        <div class="chart-body">
+          <canvas id="grnVendorChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Table Section -->
+    <div class="table-card">
+      <div class="table-header">
+        <div class="table-title">
+          <h2>Recent Receipts</h2>
+          <span id="entriesCount" class="badge-soft">0 entries</span>
+        </div>
+        <div class="search-wrap">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input id="grnSearch" type="text" placeholder="Search GRN, PO, Vendor..." />
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="premium-table">
+          <thead>
+            <tr>
+              <th>Receipt</th>
+              <th>Lot Number</th>
+              <th>PO Reference</th>
+              <th>Vendor</th>
+              <th>Status</th>
+              <th class="text-right">Received</th>
+              <th class="text-right">Pending</th>
+              <th class="text-right">Accepted</th>
+              <th class="text-right">Rejected</th>
+              <th>Received date</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="grnTableBody">
+            <tr>
+              <td colspan="10" class="text-center py-8 text-gray-400">Loading data...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-footer">
+        <span id="grnTableSummary" class="text-xs text-gray-500">Showing 0 of 0 entries</span>
+        <div id="grnPagination" class="pagination"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  :root {
+    --primary: #bf0b1b;
+    --primary-light: #fff0f1;
+    --text-main: #111827;
+    --text-sec: #6B7280;
+    --bg-page: #F3F4F6;
+    --card-bg: #ffffff;
+  }
+
+  /* Reset & Layout */
+  .grn-dashboard {
+    font-family: 'Poppins', 'Inter', sans-serif;
+    color: var(--text-main);
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding-bottom: 40px;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  .dash-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .dash-title {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--text-main);
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+
+  .dash-subtitle {
+    font-size: 14px;
+    color: var(--text-sec);
+    margin-top: 4px;
+    max-width: 600px;
+  }
+
+  .dash-actions {
+    display: flex;
+    gap: 12px;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    color: white;
+    box-shadow: 0 4px 12px rgba(191, 11, 27, 0.2);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(191, 11, 27, 0.3);
+  }
+
+  .btn-secondary {
+    background: white;
+    color: var(--text-main);
+    border: 1px solid #E5E7EB;
+  }
+
+  .btn-secondary:hover {
+    background: #F9FAFB;
+    border-color: #D1D5DB;
+  }
+
+  /* Metrics */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 20px;
+  }
+
+  .metric-card {
+    background: var(--card-bg);
+    border-radius: 16px;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    border: 1px solid rgba(0, 0, 0, 0.02);
+    transition: transform 0.2s;
+  }
+
+  .metric-card:hover {
+    transform: translateY(-2px);
+  }
+
+  .metric-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .icon-purple {
+    background: #F3E8FF;
+    color: #9333EA;
+  }
+
+  .icon-green {
+    background: #DCFCE7;
+    color: #16A34A;
+  }
+
+  .icon-orange {
+    background: #FFEDD5;
+    color: #EA580C;
+  }
+
+  .icon-blue {
+    background: #DBEAFE;
+    color: #2563EB;
+  }
+
+  .metric-value {
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.2;
+    color: var(--text-main);
+  }
+
+  .metric-label {
+    font-size: 13px;
+    color: var(--text-sec);
+    font-weight: 500;
+  }
+
+  /* Content Grid */
+  .content-grid {
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  @media (max-width: 1200px) {
+    .content-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .charts-section {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .charts-section {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* Charts */
+  .charts-section {
+    display: grid;
+    grid-template-rows: auto auto;
+    gap: 24px;
+  }
+
+  .chart-card {
+    background: white;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.03);
+    border: 1px solid #F3F4F6;
+  }
+
+  .card-head h3 {
+    margin: 0 0 16px 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  .chart-body {
+    position: relative;
+    height: 220px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Table Card */
+  .table-card {
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.03);
+    border: 1px solid #F3F4F6;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .table-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid #F3F4F6;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .table-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .table-title h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .badge-soft {
+    font-size: 11px;
+    font-weight: 600;
+    background: #F3F4F6;
+    color: #6B7280;
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+
+  .search-wrap {
+    position: relative;
+    width: 280px;
+  }
+
+  .search-wrap input {
+    width: 100%;
+    height: 38px;
+    background: #F9FAFB;
+    border: 1px solid #E5E7EB;
+    border-radius: 8px;
+    padding: 0 12px 0 36px;
+    font-size: 13px;
+    transition: all 0.2s;
+  }
+
+  .search-wrap input:focus {
+    background: white;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(191, 11, 27, 0.1);
+    outline: none;
+  }
+
+  .search-wrap .search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #9CA3AF;
+  }
+
+  /* Premium Table */
+  .table-responsive {
+    overflow-x: auto;
+  }
+
+  .premium-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+
+  .premium-table th {
+    background: #FAFAFA;
+    font-weight: 600;
+    color: #6B7280;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    padding: 12px 24px;
+    text-align: left;
+    border-bottom: 1px solid #F3F4F6;
+  }
+
+  .premium-table td {
+    padding: 16px 24px;
+    color: #374151;
+    border-bottom: 1px solid #F9FAFB;
+    vertical-align: middle;
+  }
+
+  .premium-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .premium-table tr:hover td {
+    background: #FAFAFA;
+  }
+
+  .text-right {
+    text-align: right;
+  }
+
+  .text-center {
+    text-align: center;
+  }
+
+  /* Cell Styling */
+  .cell-strong {
+    font-weight: 600;
+    color: #111827;
+    display: block;
+  }
+
+  .cell-light {
+    font-size: 12px;
+    color: #9CA3AF;
+    margin-top: 2px;
+    display: block;
+  }
+
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .status-received {
+    background: #DCFCE7;
+    color: #166534;
+  }
+
+  .status-partially-received {
+    background: #FEF3C7;
+    color: #92400E;
+  }
+
+  .status-pending {
+    background: #E0E7FF;
+    color: #4338CA;
+  }
+
+  .status-draft {
+    background: #F3F4F6;
+    color: #6B7280;
+  }
+
+  .status-unknown {
+    background: #F3F4F6;
+    color: #6B7280;
+  }
+
+  /* Footer & Pagination */
+  .table-footer {
+    padding: 16px 24px;
+    border-top: 1px solid #F3F4F6;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .pagination {
+    display: flex;
+    gap: 4px;
+  }
+
+  .pagination button {
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    border: 1px solid #E5E7EB;
+    background: white;
+    cursor: pointer;
+    font-size: 12px;
+    color: #4B5563;
+    transition: all 0.2s;
+  }
+
+  .pagination button:hover {
+    background: #F3F4F6;
+  }
+
+  .pagination button.active {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+  }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+  (function () {
+    const API_URL = "/api/goods-receipts";
+    const SUMMARY_URL = "/api/goods-receipts/summary";
+    const ROWS_PER_PAGE = 8;
+
+    // State
+    const state = {
+      grns: [],
+      filtered: [],
+      summary: {},
+      currentPage: 1,
+      searchTerm: "",
+      charts: { acceptance: null, vendor: null }
+    };
+
+    // Elements
+    const els = {
+      statTotal: document.getElementById("statTotal"),
+      statRate: document.getElementById("statRate"),
+      statIssues: document.getElementById("statIssues"),
+      statVolume: document.getElementById("statVolume"),
+      tableBody: document.getElementById("grnTableBody"),
+      tableSummary: document.getElementById("grnTableSummary"),
+      pagination: document.getElementById("grnPagination"),
+      search: document.getElementById("grnSearch"),
+      btnRefresh: document.getElementById("grnRefreshBtn"),
+      btnCsv: document.getElementById("grnDownloadCsv"),
+      entriesCount: document.getElementById("entriesCount"),
+      chartAcceptance: document.getElementById("grnAcceptanceChart"),
+      chartVendor: document.getElementById("grnVendorChart")
+    };
+
+    // Helpers
+    const formatDate = (str) => {
+      if (!str) return "—";
+      const s = String(str).trim().slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+        const [y, mo, d] = s.split("-").map((x) => parseInt(x, 10));
+        const dt = new Date(y, mo - 1, d);
+        return dt.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+      }
+      const d = new Date(str);
+      if (Number.isNaN(d.getTime())) return "—";
+      return typeof window.formatDate === "function" ? window.formatDate(d) : d.toLocaleDateString();
+    };
+
+    const formatNum = (n) => Number(n || 0).toLocaleString();
+
+    // Logic
+    async function fetchData() {
+      try {
+        els.tableBody.innerHTML = `<tr><td colspan="10" class="text-center py-12 text-gray-400">Refreshing data...</td></tr>`;
+
+        const [sumRes, listRes] = await Promise.all([
+          fetch(SUMMARY_URL, { credentials: "include" }),
+          fetch(API_URL, { credentials: "include" })
+        ]);
+
+        if (!sumRes.ok || !listRes.ok) throw new Error("API Error");
+
+        const sumData = await sumRes.json();
+        const listData = await listRes.json();
+
+        state.summary = sumData.summary || {};
+        state.grns = listData.data || [];
+
+        updateMetrics();
+        updateCharts();
+        applyFilters();
+      } catch (err) {
+        console.error(err);
+        els.tableBody.innerHTML = `<tr><td colspan="10" class="text-center py-12 text-red-400">Failed to load data. <button onclick="window.__grnReload()" class="underline">Retry</button></td></tr>`;
+      }
+    }
+
+    function updateMetrics() {
+      const s = state.summary;
+      const total = Number(s.total || 0);
+      const received = Number(s.totalReceivedQty || 0);
+      const accepted = Number(s.totalAcceptedQty || 0);
+      const rejected = Number(s.totalRejectedQty || 0);
+      const pending = received - accepted - rejected; // Heuristic
+      const rate = received > 0 ? Math.round((accepted / received) * 100) : 0;
+
+      els.statTotal.textContent = total;
+      els.statRate.textContent = `${rate}%`;
+      els.statIssues.textContent = (rejected + (pending > 0 ? pending : 0)); // Treat pending as actionable
+      els.statVolume.textContent = formatNum(received);
+    }
+
+    function updateCharts(retryCount = 0) {
+      if (typeof Chart === 'undefined') {
+        if (retryCount < 20) setTimeout(() => updateCharts(retryCount + 1), 100);
+        return;
+      }
+      if (!els.chartAcceptance || !els.chartVendor) return;
+      const s = state.summary;
+      const acc = Number(s.totalAcceptedQty || 0);
+      const rej = Number(s.totalRejectedQty || 0);
+      const rec = Number(s.totalReceivedQty || 0);
+      const other = Math.max(0, rec - acc - rej);
+
+      // 1. Acceptance Doughnut
+      if (state.charts.acceptance) state.charts.acceptance.destroy();
+      state.charts.acceptance = new Chart(els.chartAcceptance, {
+        type: 'doughnut',
+        data: {
+          labels: ['Accepted', 'Rejected', 'Pending'],
+          datasets: [{
+            data: [acc, rej, other],
+            backgroundColor: ['#16A34A', '#EF4444', '#E5E7EB'],
+            borderWidth: 0,
+            hoverOffset: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '70%',
+          plugins: {
+            legend: { position: 'bottom', labels: { usePointStyle: true, padding: 20 } }
+          }
+        }
+      });
+
+      // 2. Vendor Bar
+      if (state.charts.vendor) state.charts.vendor.destroy();
+
+      const vendorTally = {};
+      state.grns.forEach(g => {
+        const vName = g.purchaseOrder?.vendor?.vendorName || 'Unknown';
+        vendorTally[vName] = (vendorTally[vName] || 0) + Number(g.totalReceivedQty || 0);
+      });
+
+      const sortedVendors = Object.entries(vendorTally)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5); // Top 5
+
+      state.charts.vendor = new Chart(els.chartVendor, {
+        type: 'bar',
+        data: {
+          labels: sortedVendors.map(v => v[0]),
+          datasets: [{
+            label: 'Qty Received',
+            data: sortedVendors.map(v => v[1]),
+            backgroundColor: '#BF0B1B',
+            borderRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#F3F4F6' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    function applyFilters() {
+      const q = state.searchTerm.toLowerCase();
+      state.filtered = state.grns.filter(g => {
+        const txt = [
+          g.grnNumber,
+          g.purchaseOrder?.poNumber,
+          g.purchaseOrder?.vendor?.vendorName
+        ].join(' ').toLowerCase();
+        return txt.includes(q);
+      });
+      state.currentPage = 1;
+      renderTable();
+    }
+
+    function renderTable() {
+      const total = state.filtered.length;
+      els.entriesCount.textContent = `${total} entries`;
+
+      if (total === 0) {
+        els.tableBody.innerHTML = `<tr><td colspan="10" class="text-center py-12 text-gray-400">No matching receipts found.</td></tr>`;
+        els.pagination.innerHTML = '';
+        els.tableSummary.textContent = 'Showing 0 of 0 entries';
+        return;
+      }
+
+      const start = (state.currentPage - 1) * ROWS_PER_PAGE;
+      const end = Math.min(start + ROWS_PER_PAGE, total);
+      const pageData = state.filtered.slice(start, end);
+
+      els.tableBody.innerHTML = pageData.map(g => {
+        const po = g.purchaseOrder || {};
+        const v = po.vendor || {};
+        const items = g.items || [];
+        const totalOrdered = items.reduce((s, i) => s + Number(i.orderedQty ?? i.ordered_qty ?? 0), 0);
+        const totalReceived = items.reduce((s, i) => s + Number(i.receivedQty ?? i.received_qty ?? 0), 0) || Number(g.totalReceivedQty || 0);
+        const totalPending = Math.max(0, totalOrdered - totalReceived);
+        const grnStatus = (g.status || '').toLowerCase();
+        const poStatus = (po.status || '').toLowerCase();
+        let displayStatus, statusClass;
+        if (grnStatus === 'draft') {
+          displayStatus = 'Pending';
+          statusClass = 'status-pending';
+        } else if (totalPending > 0 || poStatus === 'partially received') {
+          displayStatus = 'Partially Received';
+          statusClass = 'status-partially-received';
+        } else {
+          displayStatus = 'Received';
+          statusClass = 'status-received';
+        }
+        const displayId = g.grnNumber || `GRN-${g.id}`;
+        let grnDisplay = displayId;
+        let lotDisplay = g.lotNumber || '—';
+
+        // Legacy handling: if grn_number contains "LOT No.", swap for display
+        if (String(grnDisplay).startsWith("LOT No.") && (!g.lotNumber || g.lotNumber === '—')) {
+          lotDisplay = grnDisplay;
+          grnDisplay = `GRN-${g.id}-LEGACY`;
+        }
+
+        const receiptTitle = `${grnDisplay} (#${g.id})`;
+
+        return `
+          <tr class="hover:bg-gray-50 transition cursor-pointer view-btn" data-po="${po.id}" data-grn="${g.id}">
+             <td>
+               <span class="cell-strong text-blue-600 hover:underline" title="${receiptTitle}">${grnDisplay}</span>
+               <span class="cell-light">Receipt #${g.id}</span>
+             </td>
+             <td>
+               <span class="cell-strong" style="color: #6B7280;">${lotDisplay}</span>
+             </td>
+             <td>
+               <span class="cell-strong">${po.poNumber || '-'}</span>
+             </td>
+             <td>
+                <span class="cell-strong">${v.vendorName || 'Unknown Vendor'}</span>
+                <span class="cell-light">${v.city || '—'}</span>
+             </td>
+             <td>
+               <span class="status-badge ${statusClass}">${displayStatus}</span>
+             </td>
+             <td class="text-right font-medium">${formatNum(totalReceived)}</td>
+             <td class="text-right" style="${totalPending > 0 ? 'color:#b45309;font-weight:600' : ''}">${formatNum(totalPending)}</td>
+             <td class="text-right text-green-600">${g.totalAcceptedQty || 0}</td>
+             <td class="text-right text-red-500">${g.totalRejectedQty || 0}</td>
+             <td>
+                <span class="text-gray-600">${formatDate(g.receivedDate || g.updatedAt)}</span>
+             </td>
+             <td>
+                <button class="text-gray-400 hover:text-primary">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg>
+                </button>
+             </td>
+          </tr>
+        `;
+      }).join('');
+
+      els.tableSummary.textContent = `Showing ${start + 1} to ${end} of ${total} entries`;
+      renderPagination(Math.ceil(total / ROWS_PER_PAGE));
+    }
+
+    function renderPagination(bg) {
+      els.pagination.innerHTML = '';
+      if (bg <= 1) return;
+
+      for (let i = 1; i <= bg; i++) {
+        const btn = document.createElement('button');
+        btn.textContent = i;
+        if (i === state.currentPage) btn.classList.add('active');
+        btn.onclick = () => { state.currentPage = i; renderTable(); };
+        els.pagination.appendChild(btn);
+      }
+    }
+
+    // Handlers
+    els.search.addEventListener('input', e => {
+      state.searchTerm = e.target.value;
+      applyFilters();
+    });
+
+    els.btnRefresh.addEventListener('click', fetchData);
+
+    els.btnCsv.addEventListener('click', () => {
+      const rows = [['GRN', 'PO', 'Vendor', 'Status', 'Received', 'Pending', 'Accepted', 'Rejected', 'Date']];
+      state.filtered.forEach(g => {
+        const items = g.items || [];
+        const totalOrdered = items.reduce((s, i) => s + Number(i.orderedQty ?? i.ordered_qty ?? 0), 0);
+        const totalReceived = items.reduce((s, i) => s + Number(i.receivedQty ?? i.received_qty ?? 0), 0) || Number(g.totalReceivedQty || 0);
+        const totalPending = Math.max(0, totalOrdered - totalReceived);
+        const poStatus = (g.purchaseOrder?.status || '').toLowerCase();
+        let displayStatus = (g.status || '').toLowerCase() === 'draft' ? 'Pending' : (totalPending > 0 || poStatus === 'partially received') ? 'Partially Received' : 'Received';
+        rows.push([
+          g.grnNumber || g.id,
+          g.purchaseOrder?.poNumber || '',
+          g.purchaseOrder?.vendor?.vendorName || '',
+          displayStatus,
+          g.totalReceivedQty,
+          totalPending,
+          g.totalAcceptedQty,
+          g.totalRejectedQty,
+          g.receivedDate || g.updatedAt
+        ]);
+      });
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'goods-receipts.csv';
+      a.click();
+    });
+
+    els.tableBody.addEventListener('click', e => {
+      const row = e.target.closest('tr');
+      if (row && row.dataset.po) {
+        window.open(`/dashboard/index.html?view=purchase-orders/create-purchase-order&id=${row.dataset.po}&showGrn=1`, '_blank');
+      }
+    });
+
+    window.__grnReload = fetchData;
+
+    // Init
+    fetchData();
+
+  })();
+</script>

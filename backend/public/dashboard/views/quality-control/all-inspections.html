@@ -1,0 +1,789 @@
+<section class="quotations-section">
+  <div class="quotations-top-row">
+    <div class="status-grid" id="statusGrid"></div>
+
+    <div class="quotations-actions">
+      <div class="search-shell">
+        <img src="/assets/menu-icons/search-icon.png" alt="Search" class="search-icon" />
+        <input id="searchInput" type="search" placeholder="Search inspections..." />
+      </div>
+      <button id="createBtn" class="new-quotation-btn">
+        + Create New Inspection
+      </button>
+    </div>
+  </div>
+
+  <div class="quotations-card">
+    <div class="card-header">
+      <div>
+        <h2>All Inspections</h2>
+        <span class="card-subtitle">Quality Control</span>
+      </div>
+
+      <div class="card-controls">
+        <label for="sortSelect">Sort by</label>
+        <select id="sortSelect">
+          <option value="newest" selected>Newest</option>
+          <option value="oldest">Oldest</option>
+          <option value="status">Status</option>
+          <option value="inspector">Inspector</option>
+        </select>
+        <label for="typeFilter" style="margin-left: 16px;">Type</label>
+        <select id="typeFilter">
+          <option value="">All Types</option>
+          <option value="Incoming">Incoming</option>
+          <option value="In-Process">In-Process</option>
+          <option value="Final">Final</option>
+          <option value="Outgoing">Outgoing</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table class="quotations-table">
+        <thead>
+          <tr>
+            <th>Inspection ID</th>
+            <th>Item/Part</th>
+            <th>Type</th>
+            <th>Status</th>
+            <th>Inspector</th>
+            <th>Related Document</th>
+            <th>Date</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr>
+            <td colspan="8" class="table-placeholder">Loading inspections…</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card-footer">
+      <span id="tableSummary">Showing 0 of 0 entries</span>
+      <div id="pagination" class="pagination"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .quotations-section {
+    background: #fff7f7;
+    border-radius: 30px;
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    font-family: "Poppins", sans-serif;
+  }
+
+  .quotations-top-row {
+    display: flex;
+    gap: 24px;
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+
+  .status-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(120px, 1fr));
+    gap: 16px;
+    flex: 1;
+    min-width: 320px;
+  }
+
+  .status-card {
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 22px;
+    background: #ffffff;
+    box-shadow: 0 16px 42px rgba(31, 26, 52, 0.14);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+
+  .status-card.active {
+    border-color: var(--status-color);
+    box-shadow: 0 18px 46px rgba(191, 11, 27, 0.2);
+    transform: translateY(-2px);
+  }
+
+  .status-label-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    color: #1f192f;
+    font-size: 12px;
+  }
+
+  .status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--status-color);
+    box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.08);
+  }
+
+  .status-count {
+    font-size: 24px;
+    font-weight: 700;
+    color: #1b1734;
+  }
+
+  .quotations-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-end;
+    min-width: 280px;
+  }
+
+  .search-shell {
+    position: relative;
+    width: 100%;
+    height: 42px;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    opacity: 0.7;
+  }
+
+  #searchInput {
+    width: 100%;
+    height: 100%;
+    border: none;
+    outline: none;
+    border-radius: 12px;
+    padding: 0 16px 0 44px;
+    font-size: 14px;
+    font-family: "Poppins", sans-serif;
+    color: #2f2746;
+  }
+
+  .new-quotation-btn {
+    width: 100%;
+    height: 42px;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(180deg, #d71123 0%, #bf0b1b 100%);
+    color: #ffffff;
+    font-family: "Nunito", sans-serif;
+    font-weight: 800;
+    font-size: 15px;
+    box-shadow: -24px 18px 45px rgba(27, 29, 66, 0.18);
+    cursor: pointer;
+    transition: transform 0.2s ease, filter 0.2s ease;
+  }
+
+  .new-quotation-btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(0.95);
+  }
+
+  .quotations-card {
+    background: #ffffff;
+    border-radius: 28px;
+    box-shadow: 0 12px 50px rgba(15, 23, 42, 0.1);
+    padding: 26px 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .card-header h2 {
+    font-size: 24px;
+    font-weight: 700;
+    color: #1b1632;
+  }
+
+  .card-subtitle {
+    font-size: 14px;
+    font-weight: 600;
+    color: #bf0b1b;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .card-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: #8b86a3;
+    flex-wrap: wrap;
+  }
+
+  .card-controls select {
+    height: 36px;
+    border-radius: 12px;
+    border: 1px solid #ded7f0;
+    padding: 0 12px;
+    font-size: 14px;
+    font-family: "Poppins", sans-serif;
+    font-weight: 600;
+    color: #2f2746;
+    background: #f8f6ff;
+  }
+
+  .table-wrapper {
+    overflow-x: auto;
+  }
+
+  .quotations-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 900px;
+  }
+
+  .quotations-table thead th {
+    font-size: 13px;
+    font-weight: 600;
+    color: #8b86a3;
+    padding: 15px 18px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border-bottom: 1px solid #ece7f7;
+    background: #fbf9ff;
+  }
+
+  .quotations-table tbody td {
+    padding: 18px 18px;
+    font-size: 15px;
+    color: #2f2746;
+    border-bottom: 1px solid #f1ecfb;
+    vertical-align: middle;
+  }
+
+  .quotations-table tbody tr:hover {
+    background: rgba(159, 139, 255, 0.08);
+  }
+
+  .col-id {
+    font-weight: 700;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #1f192f;
+    background: rgba(92, 141, 255, 0.12);
+    border: 1px solid rgba(92, 141, 255, 0.16);
+  }
+
+  .status-pill .pill-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--pill-color, #5c8dff);
+    box-shadow: 0 0 0 4px rgba(92, 141, 255, 0.16);
+  }
+
+  .action-buttons {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .view-btn {
+    height: 34px;
+    padding: 0 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #d71123 0%, #bf0b1b 100%);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: "Poppins", sans-serif;
+    cursor: pointer;
+    transition: transform 0.2s ease, filter 0.2s ease;
+  }
+
+  .edit-btn {
+    height: 34px;
+    padding: 0 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #bf0b1b;
+    border-radius: 12px;
+    background: #ffffff;
+    color: #bf0b1b;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: "Poppins", sans-serif;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .edit-btn:hover {
+    background: #bf0b1b;
+    color: #ffffff;
+  }
+
+  .delete-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 12px;
+    background: #fff;
+    border: 1px solid #bf0b1b;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    padding: 0;
+  }
+
+  .delete-btn img {
+    width: 18px;
+    height: 18px;
+    filter: invert(16%) sepia(84%) saturate(7483%) hue-rotate(357deg) brightness(92%) contrast(118%);
+    transition: all 0.2s;
+  }
+
+  .delete-btn:hover {
+    background: #bf0b1b;
+  }
+
+  .delete-btn:hover img {
+    filter: brightness(0) invert(1);
+  }
+
+  .view-btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(0.95);
+  }
+
+  .table-placeholder {
+    text-align: center;
+    padding: 48px 0;
+    font-size: 16px;
+    color: #8b86a3;
+  }
+
+  .card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: #8b86a3;
+  }
+
+  .pagination {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .pagination button {
+    min-width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: none;
+    background: #f2efff;
+    color: #8b86a3;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+
+  .pagination button.active {
+    background: #bf0b1b;
+    color: #ffffff;
+    box-shadow: 0 10px 24px rgba(191, 11, 27, 0.24);
+  }
+
+  .pagination button:not(.active):hover {
+    background: rgba(191, 11, 27, 0.12);
+    color: #bf0b1b;
+  }
+
+  .related-doc-link {
+    color: #bf0b1b;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 13px;
+  }
+
+  .related-doc-link:hover {
+    text-decoration: underline;
+  }
+
+  @media (max-width: 1024px) {
+    .status-grid {
+      grid-template-columns: repeat(3, minmax(120px, 1fr));
+    }
+  }
+
+  @media (max-width: 768px) {
+    .quotations-section {
+      padding: 22px;
+    }
+
+    .quotations-actions {
+      align-items: stretch;
+      width: 100%;
+    }
+
+    .status-grid {
+      grid-template-columns: repeat(2, minmax(120px, 1fr));
+      width: 100%;
+    }
+
+    .quotations-card {
+      padding: 20px;
+    }
+  }
+
+  @media (max-width: 540px) {
+    .status-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+  (function () {
+    const API_URL = "/api/quality/inspection/all";
+    const ROWS_PER_PAGE = 15;
+
+    const STATUS_FILTERS = [
+      { key: "all", label: "All", color: "#FF3D68" },
+      { key: "Draft", label: "Draft", color: "#FFCF5C" },
+      { key: "Pending", label: "Pending", color: "#FFCF5C" },
+      { key: "In Progress", label: "In Progress", color: "#5C8DFF" },
+      { key: "Passed", label: "Passed", color: "#4CD4A9" },
+      { key: "Failed", label: "Failed", color: "#A0AEC0" },
+    ];
+
+    const STATUS_COLOR_MAP = {
+      "Draft": "#FFCF5C",
+      "Pending": "#FFCF5C",
+      "In Progress": "#5C8DFF",
+      "Passed": "#4CD4A9",
+      "Failed": "#A0AEC0",
+      "Rejected": "#A0AEC0",
+    };
+
+    let inspections = [];
+    let filtered = [];
+    let activeStatus = "all";
+    let currentPage = 1;
+    let searchTerm = "";
+    let typeFilter = "";
+
+    const statusGrid = document.getElementById("statusGrid");
+    const searchInput = document.getElementById("searchInput");
+    const sortSelect = document.getElementById("sortSelect");
+    const typeFilterSelect = document.getElementById("typeFilter");
+    const tableBody = document.getElementById("tableBody");
+    const tableSummary = document.getElementById("tableSummary");
+    const paginationEl = document.getElementById("pagination");
+
+    function formatDate(value) {
+      if (!value) return "—";
+      const parsed = new Date(value);
+      return isNaN(parsed.getTime())
+        ? value
+        : window.formatDate(parsed);
+    }
+
+    function matchesStatus(filterKey, status) {
+      if (filterKey === "all") return true;
+      return status === filterKey;
+    }
+
+    async function deleteInspection(id) {
+      const result = await Swal.fire({
+        title: "Are you sure?",
+        text: "You won't be able to revert this!",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#bf0b1b",
+        cancelButtonColor: "#565973",
+        confirmButtonText: "Yes, delete it!",
+      });
+
+      if (result.isConfirmed) {
+        try {
+          const res = await fetch(`/api/quality/inspection/${id}`, {
+            method: "DELETE",
+            credentials: "include",
+          });
+          const data = await res.json();
+
+          if (res.ok && data.success) {
+            Swal.fire("Deleted!", "Inspection has been deleted.", "success");
+            fetchInspections();
+          } else {
+            Swal.fire("Error!", data.message || "Failed to delete.", "error");
+          }
+        } catch (err) {
+          console.error(err);
+          Swal.fire("Error!", "Server connection failed.", "error");
+        }
+      }
+    }
+
+    function renderStatusFilters() {
+      statusGrid.innerHTML = STATUS_FILTERS.map(
+        (status) => `
+          <button class="status-card${status.key === activeStatus ? " active" : ""}" 
+              data-status="${status.key}" style="--status-color:${status.color}">
+              <div class="status-label-row"><span class="status-dot"></span><span>${status.label}</span></div>
+              <div class="status-count" data-count="${status.key}">0</div>
+          </button>
+        `
+      ).join("");
+
+      statusGrid.querySelectorAll(".status-card").forEach((card) => {
+        card.onclick = () => {
+          activeStatus = card.dataset.status;
+          renderStatusFilters();
+          applyFilters();
+        };
+      });
+      updateStatusCounts();
+    }
+
+    function updateStatusCounts() {
+      STATUS_FILTERS.forEach(({ key }) => {
+        const matches =
+          key === "all"
+            ? inspections
+            : inspections.filter((insp) => matchesStatus(key, insp.status));
+        const countEl = document.querySelector(`[data-count="${key}"]`);
+        if (countEl) countEl.textContent = matches.length;
+      });
+    }
+
+    function applyFilters() {
+      const term = searchTerm.toLowerCase();
+      filtered = inspections.filter((insp) => {
+        const statusMatch = matchesStatus(activeStatus, insp.status);
+        const typeMatch = !typeFilter || insp.inspectionType === typeFilter;
+        const searchMatch =
+          !searchTerm ||
+          [
+            insp.inspectionNumber,
+            insp.itemNumber,
+            insp.batchNumber,
+            insp.lotNumber,
+            insp.inspectorName,
+            insp.inspected_by_user_name,
+          ].some((val) => String(val || "").toLowerCase().includes(term));
+        return statusMatch && typeMatch && searchMatch;
+      });
+      currentPage = 1;
+      applySort();
+    }
+
+    function applySort() {
+      const sorter = sortSelect.value;
+      filtered.sort((a, b) => {
+        if (sorter === "newest")
+          return (
+            new Date(b.inspectionDate || b.createdAt) -
+            new Date(a.inspectionDate || a.createdAt)
+          );
+        if (sorter === "oldest")
+          return (
+            new Date(a.inspectionDate || a.createdAt) -
+            new Date(b.inspectionDate || b.createdAt)
+          );
+        if (sorter === "status") return (a.status || "").localeCompare(b.status || "");
+        if (sorter === "inspector")
+          return (a.inspectorName || "").localeCompare(b.inspectorName || "");
+        return 0;
+      });
+      renderTable();
+    }
+
+    function renderTable() {
+      if (!filtered.length) {
+        tableBody.innerHTML = `<tr><td colspan="8" class="table-placeholder">No inspections found.</td></tr>`;
+        tableSummary.textContent = "Showing 0 of 0 entries";
+        paginationEl.innerHTML = "";
+        return;
+      }
+
+      const start = (currentPage - 1) * ROWS_PER_PAGE;
+      const end = Math.min(start + ROWS_PER_PAGE, filtered.length);
+      const pageItems = filtered.slice(start, end);
+
+      tableBody.innerHTML = pageItems
+        .map((insp) => {
+          const status = insp.status || "Draft";
+          const color = STATUS_COLOR_MAP[status] || "#9F8BFF";
+          const displayStatus =
+            status.charAt(0).toUpperCase() +
+            status.slice(1).replace(/([A-Z])/g, " $1");
+
+          let relatedDoc = "—";
+          if (insp.relatedDocument) {
+            const docType = insp.relatedDocument.type;
+            const docNumber = insp.relatedDocument.number;
+            if (docType === "Purchase Order") {
+              relatedDoc = `<a href="/dashboard/index.html?view=purchase-orders/create-purchase-order&id=${insp.relatedDocument.id}" class="related-doc-link" target="_blank">PO: ${docNumber}</a>`;
+            } else if (docType === "Job") {
+              relatedDoc = `<a href="/dashboard/index.html?view=jobs-unified" class="related-doc-link" target="_blank">${docNumber}</a>`;
+            } else if (docType === "Sales Order") {
+              relatedDoc = `<a href="/dashboard/index.html?view=sales-order-preview&id=${insp.relatedDocument.id}" class="related-doc-link" target="_blank">SO: ${docNumber}</a>`;
+            }
+          }
+
+          return `
+          <tr>
+            <td class="col-id">${insp.inspectionNumber || `QC-${insp.id}`}</td>
+            <td>
+              <strong>${insp.itemNumber || "—"}</strong><br />
+              <span style="font-size: 13px; color: #8b86a3;">${insp.itemDescription || ""}</span>
+            </td>
+            <td>${insp.inspectionType || "—"}</td>
+            <td>
+              <span class="status-pill" style="--pill-color:${color}">
+                <span class="pill-dot"></span>${displayStatus}
+              </span>
+            </td>
+            <td>${insp.inspectorName || insp.inspected_by_user_name || "—"}</td>
+            <td>${relatedDoc}</td>
+            <td>${formatDate(insp.inspectionDate || insp.createdAt)}</td>
+            <td class="action-cell">
+              <div class="action-buttons">
+                <button class="view-btn" data-id="${insp.id}">View</button>
+                <button class="edit-btn" data-id="${insp.id}">Edit</button>
+                <button class="delete-btn" data-id="${insp.id}">
+                  <img src="https://cdn-icons-png.flaticon.com/512/3405/3405244.png" alt="Delete" />
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+        })
+        .join("");
+
+      tableSummary.textContent = `Showing ${start + 1} to ${end} of ${filtered.length} entries`;
+      renderPagination();
+
+      tableBody.onclick = (e) => {
+        const viewBtn = e.target.closest(".view-btn");
+        if (viewBtn) {
+          const id = viewBtn.dataset.id;
+          if (typeof loadView === "function") {
+            loadView(`views/quality-control/inspection-details.html?id=${id}`);
+          } else {
+            window.location.href = `/dashboard/index.html?view=inspection-details&id=${id}`;
+          }
+          return;
+        }
+
+        const editBtn = e.target.closest(".edit-btn");
+        if (editBtn) {
+          const id = editBtn.dataset.id;
+          if (typeof loadView === "function") {
+            loadView(`views/quality-control/create-inspection.html?id=${id}`);
+          } else {
+            window.location.href = `/dashboard/index.html?view=create-inspection&id=${id}`;
+          }
+          return;
+        }
+
+        const delBtn = e.target.closest(".delete-btn");
+        if (delBtn) {
+          const id = delBtn.dataset.id;
+          deleteInspection(id);
+        }
+      };
+    }
+
+    function renderPagination() {
+      const totalPages = Math.ceil(filtered.length / ROWS_PER_PAGE) || 1;
+      paginationEl.innerHTML = "";
+      for (let i = 1; i <= totalPages; i++) {
+        const btn = document.createElement("button");
+        btn.textContent = i;
+        if (i === currentPage) btn.classList.add("active");
+        btn.onclick = () => {
+          currentPage = i;
+          renderTable();
+        };
+        paginationEl.appendChild(btn);
+      }
+    }
+
+    async function fetchInspections() {
+      try {
+        const res = await fetch(API_URL + "?v=" + Date.now(), {
+          credentials: "include",
+        });
+        const data = await res.json();
+        if (data.success && Array.isArray(data.data)) {
+          inspections = data.data;
+          renderStatusFilters();
+          updateStatusCounts();
+          applyFilters();
+        } else {
+          tableBody.innerHTML = `<tr><td colspan="8" class="table-placeholder">Error loading inspections.</td></tr>`;
+        }
+      } catch (err) {
+        console.error(err);
+        tableBody.innerHTML = `<tr><td colspan="8" class="table-placeholder">Error loading inspections.</td></tr>`;
+      }
+    }
+
+    searchInput.oninput = (e) => {
+      searchTerm = e.target.value.trim();
+      applyFilters();
+    };
+
+    sortSelect.onchange = applySort;
+
+    typeFilterSelect.onchange = (e) => {
+      typeFilter = e.target.value;
+      applyFilters();
+    };
+
+    document.getElementById("createBtn").onclick = () => {
+      if (typeof loadView === "function") {
+        loadView("views/quality-control/create-inspection.html");
+      } else {
+        window.location.href = "/dashboard/index.html?view=create-inspection";
+      }
+    };
+
+    fetchInspections();
+  })();
+</script>

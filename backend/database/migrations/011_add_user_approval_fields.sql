@@ -1,0 +1,6 @@
+ALTER TABLE users
+  ADD COLUMN approval_status VARCHAR(20) NOT NULL DEFAULT 'approved',
+  ADD COLUMN approval_token VARCHAR(255) NULL,
+  ADD COLUMN approved_at DATETIME NULL,
+  ADD COLUMN rejected_at DATETIME NULL,
+  ADD COLUMN blocked_at DATETIME NULL;

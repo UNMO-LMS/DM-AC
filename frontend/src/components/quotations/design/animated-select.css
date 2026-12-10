@@ -1,0 +1,399 @@
+/* animated-select: great-ui animated select look, quotation field style (label inside box via .q-f__label) */
+
+.q-as-trigger {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 58px;
+  padding: 16px 14px 0;
+  box-sizing: border-box;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+  transition: border-radius 0.2s ease, border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.q-f--lg .q-as-trigger {
+  height: 66px;
+  padding-top: 20px;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.q-as-trigger:not(.is-disabled):not(.is-open):not(.is-error):hover {
+  border-color: rgba(160, 0, 0, 0.55);
+  box-shadow: 0 2px 8px rgba(160, 0, 0, 0.1);
+  background-color: #fffafa;
+}
+
+.q-as-trigger:focus-visible,
+.q-as-trigger.is-open {
+  border-color: #a00000;
+}
+
+.q-as-trigger.is-open {
+  border-radius: 6px 6px 0 0;
+  box-shadow: none;
+  background-color: #ffffff;
+}
+
+.q-as-trigger.is-open.is-up {
+  border-radius: 0 0 6px 6px;
+}
+
+.q-as-trigger.is-error {
+  border-color: #dc2626;
+}
+
+.q-as-trigger.is-disabled {
+  background: #f1f5f9;
+  color: #334155;
+  cursor: not-allowed;
+}
+
+.q-as-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 24px;
+}
+
+.q-f--lg .q-as-value {
+  line-height: 28px;
+}
+
+.q-as-placeholder {
+  font-weight: 300;
+  color: #94a3b8;
+}
+
+.q-f--lg .q-as-placeholder {
+  font-size: 17px;
+}
+
+.q-as-search {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 24px;
+}
+
+.q-f--lg .q-as-search {
+  line-height: 28px;
+}
+
+.q-as-search::placeholder {
+  font-weight: 300;
+  color: #94a3b8;
+  opacity: 1;
+}
+
+.q-f--lg .q-as-search::placeholder {
+  font-size: 17px;
+}
+
+.q-as-prefix {
+  display: flex;
+  align-items: center;
+  color: #94a3b8;
+}
+
+.q-as-suffix {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  color: #64748b;
+}
+
+.q-as-trigger.is-open .q-as-suffix {
+  color: #a00000;
+}
+
+/* ---- panel (portal) ---- */
+.q-as-panel {
+  box-sizing: border-box;
+  border: 1px solid #a00000;
+  border-top: 0;
+  border-radius: 0 0 6px 6px;
+  background: #ffffff;
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.14);
+  font-family: Inter, sans-serif;
+}
+
+.q-as-panel--up {
+  border-top: 1px solid #a00000;
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+}
+
+.q-as-scroll {
+  scrollbar-width: thin;
+}
+
+.q-as-item {
+  position: absolute;
+  top: 0;
+  left: 4px;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #0f172a;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.q-as-item:hover {
+  background: #f1f5f9;
+}
+
+.q-as-item--selected {
+  background: #fdf0f0;
+  color: #a00000;
+  font-weight: 600;
+}
+
+.q-as-item--selected:hover {
+  background: #fbe4e4;
+}
+
+.q-as-empty {
+  padding: 16px 14px;
+  color: #64748b;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.q-as-item .q-opt-customer {
+  min-width: 0;
+  width: 100%;
+}
+
+.q-as-item .q-opt-customer > div {
+  min-width: 0;
+  width: 100%;
+}
+
+.q-opt-customer__name,
+.q-as-item .q-opt-customer__sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.q-opt-customer__name {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .q-as-trigger,
+  .q-as-item {
+    transition: none;
+  }
+}
+
+/* ===== change8: customer value alignment =====
+   Trigger ke andar selected customer: sirf naam, ek line, Status jaisa size. Email sirf list mein. */
+.q-as-trigger .q-opt-customer {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.q-as-trigger .q-opt-customer > div {
+  display: block;
+  min-width: 0;
+}
+
+.q-as-trigger .q-opt-customer__sub {
+  display: none;
+}
+
+.q-as-trigger .q-opt-customer__name {
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+/* ===== change11: status dropdown - full-bar colour + animated icons (no dot) ===== */
+.q-st {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.q-st__icon {
+  display: inline-flex;
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.q-st__icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* every option row = full-width coloured bar, like the Draft row */
+.q-as-item.q-as-item--tone {
+  background: color-mix(in srgb, var(--q-tone) 13%, #ffffff);
+  color: color-mix(in srgb, var(--q-tone) 68%, #000000);
+  font-weight: 600;
+}
+
+.q-as-item.q-as-item--tone:hover {
+  background: color-mix(in srgb, var(--q-tone) 22%, #ffffff);
+}
+
+.q-as-item.q-as-item--tone.q-as-item--selected,
+.q-as-item.q-as-item--tone.q-as-item--selected:hover {
+  background: color-mix(in srgb, var(--q-tone) 26%, #ffffff);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--q-tone) 55%, #ffffff);
+  font-weight: 700;
+}
+
+/* the closed value bar takes the selected status colour too */
+.q-as-trigger.q-as-trigger--tone {
+  background-color: color-mix(in srgb, var(--q-tone) 12%, #ffffff);
+  border-color: color-mix(in srgb, var(--q-tone) 45%, #ffffff);
+  color: color-mix(in srgb, var(--q-tone) 68%, #000000);
+}
+
+.q-as-trigger.q-as-trigger--tone:not(.is-disabled):not(.is-open):not(.is-error):hover {
+  background-color: color-mix(in srgb, var(--q-tone) 20%, #ffffff);
+  border-color: color-mix(in srgb, var(--q-tone) 70%, #ffffff);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--q-tone) 22%, transparent);
+}
+
+.q-as-trigger.q-as-trigger--tone.is-open,
+.q-as-trigger.q-as-trigger--tone:focus-visible {
+  border-color: #a00000;
+}
+
+.q-as-trigger.q-as-trigger--tone.is-error {
+  border-color: #dc2626;
+}
+
+.q-as-trigger.q-as-trigger--tone.is-disabled {
+  background-color: color-mix(in srgb, var(--q-tone) 12%, #ffffff);
+  color: color-mix(in srgb, var(--q-tone) 68%, #000000);
+}
+
+.q-as-trigger.q-as-trigger--tone .q-as-suffix,
+.q-as-trigger.q-as-trigger--tone.is-open .q-as-suffix {
+  color: inherit;
+}
+
+/* ===== change12: status icons animate like the Details card icon (pop + draw, replay on hover / open) ===== */
+.q-st__icon {
+  animation: q-st-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) var(--q-delay, 0s) backwards;
+}
+
+.q-st__icon svg * {
+  animation: q-st-draw 0.9s ease-out var(--q-delay, 0s) backwards;
+}
+
+/* list rows: draw one after another, same rhythm as the row spring (45ms per row) */
+.q-as-item .q-st__icon {
+  --q-delay: calc(var(--q-i, 0) * 0.045s + 0.1s);
+}
+
+/* hover replay starts immediately */
+.q-as-item .q-st__icon.is-replay,
+[data-st-host] .q-st__icon.is-replay,
+.q-as-trigger .q-st__icon.is-replay {
+  --q-delay: 0s;
+}
+
+@keyframes q-st-pop {
+  from { transform: scale(0.6); opacity: 0; }
+  to   { transform: scale(1); opacity: 1; }
+}
+
+@keyframes q-st-draw {
+  from { stroke-dasharray: 70; stroke-dashoffset: 70; }
+  to   { stroke-dasharray: 70; stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .q-st__icon,
+  .q-st__icon svg * {
+    animation: none;
+  }
+}
+
+/* change19: sharper corners (10px -> 6px) */
+
+/* change20-compact-dropdowns */
+.q-as-panel .q-as-item {
+  gap: 8px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+.q-as-panel .q-st {
+  gap: 8px;
+}
+.q-as-panel .q-st__icon {
+  width: 15px;
+  height: 15px;
+}
+.q-as-panel .q-as-empty {
+  padding: 10px 12px;
+  font-size: 12px;
+}
+.q-anchored-menu.q-sum-menu .q-anchored-menu__enter {
+  zoom: 0.85;
+}
+/* the Ready icon animates itself, so switch off the generic stroke draw for it */
+.q-st__icon .q-st__motion svg * {
+  animation: none;
+}
+
+/* ===== change2: status dropdown - icon right side, patla text ===== */
+.q-st.q-st--status {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  width: 100%;
+  font-weight: 400;
+}
+
+.q-as-item .q-st.q-st--status {
+  flex: 1;
+}
+
+/* ===== change3: status icon text ke foran right par ===== */
+.q-st.q-st--status {
+  justify-content: flex-end; /* row-reverse me flex-end = left side se pack */
+}

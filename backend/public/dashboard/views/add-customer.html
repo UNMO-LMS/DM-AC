@@ -1,0 +1,497 @@
+<div class="customer-container">
+  <style>
+    .file-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      flex: 1 1 100%;
+    }
+
+    .file-list {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: #6B7280;
+      max-width: 100%;
+      max-height: 72px;
+      overflow: auto;
+      padding-bottom: 2px;
+    }
+
+    .file-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      background: #F3F4F6;
+      border-radius: 8px;
+      max-width: 220px;
+    }
+
+    .file-pill span {
+      display: inline-block;
+      max-width: 140px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .file-pill a {
+      text-decoration: none;
+      color: #1D4ED8;
+      font-weight: 600;
+    }
+
+    .file-pill.pending {
+      background: #FEF3C7;
+    }
+
+    .file-pill button {
+      border: none;
+      background: transparent;
+      color: #B91C1C;
+      cursor: pointer;
+    }
+
+    .file-empty {
+      color: #9CA3AF;
+    }
+  </style>
+  <h3 class="section-title">Customer Information</h3>
+  <div class="go-back-wrap">
+    <button id="goBack" class="go-back-btn" type="button" onclick="loadView('views/all-customers.html', false)">
+      <i class="fas fa-arrow-left"></i> Go Back
+    </button>
+
+    <form id="addCustomerForm" class="customer-form" method="post" action="javascript:void(0);"
+      onsubmit="return false;">
+      <div>
+        <label>Customer Name <span class="required">*</span></label>
+        <input id="customerName" name="customerName" type="text" autocomplete="name" required />
+      </div>
+
+      <div>
+        <label>Phone No. <span class="required">*</span></label>
+        <input id="phoneNo" name="phoneNo" type="text" autocomplete="tel" required />
+      </div>
+
+      <div>
+        <label>Email Address <span class="required">*</span></label>
+        <input id="emailAddress" name="emailAddress" type="text" autocomplete="email" required />
+      </div>
+
+      <div>
+        <label>Shipping Method <span class="required">*</span></label>
+        <input id="shippingMethod" name="shippingMethod" type="text" autocomplete="off" required />
+      </div>
+
+      <div>
+        <label>Billing Address <span class="required">*</span></label>
+        <input id="billingAddress" name="billingAddress" type="text" autocomplete="street-address" required />
+      </div>
+
+      <div>
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+          <label style="margin-bottom: 0;">Shipping Address </label>
+          <button type="button" id="copyBillingBtn" class="copy-btn"
+            style="margin: 0; padding: 4px 10px; font-size: 11px;">
+            Same as Billing Address
+          </button>
+        </div>
+        <input id="shippingAddress" name="shippingAddress" type="text" autocomplete="street-address" />
+      </div>
+
+      <div>
+        <label>Payment Terms</label>
+        <input id="paymentTerms" name="paymentTerms" type="text" autocomplete="off" />
+      </div>
+
+      <div>
+        <label>Notes</label>
+        <input id="notes" name="notes" type="text" autocomplete="off" />
+      </div>
+
+      <div class="points-of-contact-section" style="margin-top: 20px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+          <label style="margin: 0;">Point of Contact</label>
+          <button type="button" id="addPocBtn" class="add-poc-btn" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; background: #F3F4F6; border: 1px solid #D1D5DB; border-radius: 8px; cursor: pointer; font-size: 13px; color: #374151;">
+            <i class="fas fa-plus"></i> Add Additional
+          </button>
+        </div>
+        <div id="pocEntriesContainer">
+          <div class="poc-entry" data-poc-index="0" style="padding: 16px; background: #F9FAFB; border-radius: 12px; margin-bottom: 12px; border: 1px solid #E5E7EB;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 12px; align-items: end;">
+              <div>
+                <label style="font-size: 12px; color: #6B7280; margin-bottom: 4px; display: block;">Full Name</label>
+                <input type="text" name="poc_name_0" class="poc-name" placeholder="e.g. John Smith" autocomplete="name" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 6px;" />
+              </div>
+              <div>
+                <label style="font-size: 12px; color: #6B7280; margin-bottom: 4px; display: block;">Phone Number</label>
+                <input type="text" name="poc_phone_0" class="poc-phone" placeholder="e.g. +1 234 567 8900" autocomplete="tel" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 6px;" />
+              </div>
+              <div>
+                <label style="font-size: 12px; color: #6B7280; margin-bottom: 4px; display: block;">Email</label>
+                <input type="text" name="poc_email_0" class="poc-email" placeholder="e.g. john@company.com" autocomplete="email" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 6px;" />
+              </div>
+              <div style="padding-bottom: 4px;">
+                <button type="button" class="poc-remove-btn" title="Remove" style="padding: 8px 12px; background: #FEE2E2; color: #DC2626; border: none; border-radius: 6px; cursor: pointer;" disabled><i class="fas fa-times"></i></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <div class="file-actions">
+          <input id="customerFileInput" type="file" class="hidden" multiple />
+          <button type="button" id="customerUploadBtn" class="btn-reset">Upload File</button>
+          <div id="customerFileList" class="file-list"></div>
+        </div>
+        <button type="button" class="btn-reset" id="customerResetBtn">Reset Info</button>
+        <button type="button" class="btn-submit" id="customerSaveBtn">Save Customer Data</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="toast" class="toast">Customer added successfully!</div>
+
+  <script src="https://kit.fontawesome.com/a2e0e6ad5d.js" crossorigin="anonymous"></script>
+  <script>
+    const toast = document.getElementById("toast");
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.style.opacity = "1";
+      toast.style.transform = "translateY(0)";
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateY(-10px)";
+      }, 1800);
+    }
+
+
+
+    const billingInput = document.getElementById("billingAddress");
+    const shippingInput = document.getElementById("shippingAddress");
+    const copyBillingBtn = document.getElementById("copyBillingBtn");
+    const customerUploadBtn = document.getElementById("customerUploadBtn");
+    const customerFileInput = document.getElementById("customerFileInput");
+    const customerFileList = document.getElementById("customerFileList");
+    const customerResetBtn = document.getElementById("customerResetBtn");
+
+    let pendingCustomerFiles = [];
+    let customerAttachments = [];
+
+    function renderCustomerFiles() {
+      if (!customerFileList) return;
+      const items = [];
+      customerAttachments.forEach((path) => {
+        const name = (path || '').split('/').pop();
+        items.push(`
+          <div class="file-pill">
+            <span>${name}</span>
+            <a href="${path}" target="_blank">View</a>
+          </div>
+        `);
+      });
+      pendingCustomerFiles.forEach((file, idx) => {
+        items.push(`
+          <div class="file-pill pending">
+            <span>${file.name}</span>
+            <button type="button" onclick="window.removePendingCustomerFile(${idx})">Remove</button>
+          </div>
+        `);
+      });
+      customerFileList.innerHTML = items.length ? items.join("") : '<div class="file-empty">No files</div>';
+    }
+
+    window.removePendingCustomerFile = function (idx) {
+      pendingCustomerFiles.splice(idx, 1);
+      renderCustomerFiles();
+    };
+
+    if (customerUploadBtn && customerFileInput) {
+      customerUploadBtn.addEventListener("click", () => customerFileInput.click());
+    }
+
+    if (customerFileInput) {
+      customerFileInput.addEventListener("change", (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        pendingCustomerFiles.push(...files);
+        renderCustomerFiles();
+        customerFileInput.value = "";
+      });
+    }
+    if (customerResetBtn) {
+      customerResetBtn.addEventListener("click", () => {
+        const form = document.getElementById("addCustomerForm");
+        if (form) form.reset();
+        pendingCustomerFiles = [];
+        customerAttachments = [];
+        renderCustomerFiles();
+      });
+    }
+
+    copyBillingBtn.addEventListener("click", () => {
+      const billingVal = billingInput.value.trim();
+      if (!billingVal) {
+        showToast("⚠️ Please enter a Billing Address first.");
+        return;
+      }
+      shippingInput.value = billingVal;
+      // showToast("✅ Copied to Shipping Address!");
+    });
+
+    const normalizeEmailList = (raw) => {
+      const emails = String(raw || "")
+        .split(/[\/,;\s]+/)
+        .map((entry) => entry.trim())
+        .filter(Boolean);
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      const invalid = emails.find((email) => !emailRegex.test(email));
+      if (invalid) {
+        return { ok: false, message: `Invalid email: ${invalid}` };
+      }
+      return { ok: true, value: emails.join(" / ") };
+    };
+
+    const syncAutofillValues = (formEl) => {
+      const inputs = formEl.querySelectorAll("input");
+      inputs.forEach((input) => {
+        input.focus();
+        input.blur();
+      });
+    };
+
+    const addCustomerForm = document.getElementById("addCustomerForm");
+    const customerSaveBtn = document.getElementById("customerSaveBtn");
+    const readCustomerFormValues = (formEl) => {
+      const formData = new FormData(formEl);
+      const getValue = (name, fallbackId) => {
+        const value = (formData.get(name) || "").toString().trim();
+        if (value) return value;
+        const el = document.getElementById(fallbackId);
+        return el ? el.value.trim() : "";
+      };
+      return {
+        customerName: getValue("customerName", "customerName"),
+        phoneNo: getValue("phoneNo", "phoneNo"),
+        emailRaw: getValue("emailAddress", "emailAddress"),
+        shippingMethod: getValue("shippingMethod", "shippingMethod"),
+        billingAddress: getValue("billingAddress", "billingAddress"),
+        shippingAddress: getValue("shippingAddress", "shippingAddress"),
+        paymentTerms: getValue("paymentTerms", "paymentTerms"),
+        notes: getValue("notes", "notes"),
+      };
+    };
+
+    const readPointsOfContact = () => {
+      const entries = document.querySelectorAll(".poc-entry");
+      const list = [];
+      entries.forEach((entry) => {
+        const name = entry.querySelector(".poc-name")?.value?.trim();
+        const phone = entry.querySelector(".poc-phone")?.value?.trim();
+        const email = entry.querySelector(".poc-email")?.value?.trim();
+        if (name || phone || email) {
+          list.push({ fullName: name || "", phone: phone || "", email: email || "" });
+        }
+      });
+      return list;
+    };
+
+    let pocIndex = 1;
+    const addPocEntry = () => {
+      const container = document.getElementById("pocEntriesContainer");
+      const entry = document.createElement("div");
+      entry.className = "poc-entry";
+      entry.dataset.pocIndex = String(pocIndex);
+      entry.style.cssText = "padding: 16px; background: #F9FAFB; border-radius: 12px; margin-bottom: 12px; border: 1px solid #E5E7EB;";
+      entry.innerHTML = `
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 12px; align-items: end;">
+          <div>
+            <label style="font-size: 12px; color: #6B7280; margin-bottom: 4px; display: block;">Full Name</label>
+            <input type="text" name="poc_name_${pocIndex}" class="poc-name" placeholder="e.g. John Smith" autocomplete="name" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 6px;" />
+          </div>
+          <div>
+            <label style="font-size: 12px; color: #6B7280; margin-bottom: 4px; display: block;">Phone Number</label>
+            <input type="text" name="poc_phone_${pocIndex}" class="poc-phone" placeholder="e.g. +1 234 567 8900" autocomplete="tel" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 6px;" />
+          </div>
+          <div>
+            <label style="font-size: 12px; color: #6B7280; margin-bottom: 4px; display: block;">Email</label>
+            <input type="text" name="poc_email_${pocIndex}" class="poc-email" placeholder="e.g. john@company.com" autocomplete="email" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 6px;" />
+          </div>
+          <div style="padding-bottom: 4px;">
+            <button type="button" class="poc-remove-btn" title="Remove" style="padding: 8px 12px; background: #FEE2E2; color: #DC2626; border: none; border-radius: 6px; cursor: pointer;"><i class="fas fa-times"></i></button>
+          </div>
+        </div>
+      `;
+      container.appendChild(entry);
+      entry.querySelector(".poc-remove-btn").addEventListener("click", () => {
+        entry.remove();
+        updatePocRemoveButtons();
+      });
+      pocIndex++;
+      updatePocRemoveButtons();
+    };
+
+    const updatePocRemoveButtons = () => {
+      const entries = document.querySelectorAll(".poc-entry");
+      entries.forEach((ent, i) => {
+        const btn = ent.querySelector(".poc-remove-btn");
+        if (btn) btn.disabled = entries.length <= 1;
+      });
+    };
+
+    document.getElementById("addPocBtn")?.addEventListener("click", addPocEntry);
+    document.querySelector(".poc-entry .poc-remove-btn")?.addEventListener("click", function () {
+      const entry = this.closest(".poc-entry");
+      if (document.querySelectorAll(".poc-entry").length > 1) {
+        entry?.remove();
+        updatePocRemoveButtons();
+      }
+    });
+
+    const setCustomerSubmitting = (formEl, isSubmitting) => {
+      formEl.dataset.submitting = isSubmitting ? "true" : "false";
+      if (customerSaveBtn) customerSaveBtn.disabled = isSubmitting;
+    };
+
+    const handleCustomerSubmit = async (formEl) => {
+      if (formEl.dataset.submitting === "true") return;
+      setCustomerSubmitting(formEl, true);
+
+      // ✅ Force browser to register pasted or autofilled values
+      syncAutofillValues(formEl);
+      await new Promise(r => setTimeout(r, 150)); // tiny delay ensures DOM sync
+
+      const values = readCustomerFormValues(formEl);
+      const emailResult = normalizeEmailList(values.emailRaw);
+      if (!emailResult.ok) {
+        showToast(`⚠️ ${emailResult.message}`);
+        setCustomerSubmitting(formEl, false);
+        return;
+      }
+
+      const pointsOfContact = readPointsOfContact();
+      const body = {
+        customerName: values.customerName,
+        phoneNo: values.phoneNo,
+        emailAddress: emailResult.value,
+        shippingMethod: values.shippingMethod,
+        billingAddress: values.billingAddress,
+        shippingAddress: values.shippingAddress,
+        paymentTerms: values.paymentTerms,
+        notes: values.notes,
+        pointsOfContact: pointsOfContact.length > 0 ? pointsOfContact : undefined,
+      };
+
+      // Auto-fill logic
+      if (body.billingAddress && !body.shippingAddress) {
+        body.shippingAddress = body.billingAddress;
+      } else if (!body.billingAddress && body.shippingAddress) {
+        body.billingAddress = body.shippingAddress;
+      }
+
+      // Fallback for legacy address field if needed by other components
+      body.address = body.billingAddress;
+
+      console.log("Submitting new customer:", body);
+
+      try {
+        const res = await fetch("/api/customers/add", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+
+        console.log("Response status:", res.status);
+        const data = await res.json();
+        console.log("Response JSON:", data);
+
+        if (data.ok) {
+          const customerId = data.customer?.id;
+          if (customerId && pendingCustomerFiles.length > 0) {
+            for (const file of pendingCustomerFiles) {
+              const formData = new FormData();
+              formData.append("file", file);
+              formData.append("customer_id", String(customerId));
+              try {
+                const uploadRes = await fetch("/api/uploads", {
+                  method: "POST",
+                  body: formData,
+                });
+                const uploadData = await uploadRes.json();
+                if (uploadRes.ok && uploadData.filePath) {
+                  customerAttachments.push(uploadData.filePath);
+                }
+              } catch (err) {
+                console.error("Upload failed", err);
+              }
+            }
+            pendingCustomerFiles = [];
+            renderCustomerFiles();
+          }
+          showToast("✅ Customer added successfully!");
+          formEl.reset();
+          const container = document.getElementById("pocEntriesContainer");
+          if (container) {
+            const entries = container.querySelectorAll(".poc-entry");
+            entries.forEach((e, i) => { if (i > 0) e.remove(); });
+            const first = container.querySelector(".poc-entry");
+            if (first) {
+              first.querySelectorAll(".poc-name, .poc-phone, .poc-email").forEach((inp) => { inp.value = ""; });
+            }
+            pocIndex = 1;
+            updatePocRemoveButtons();
+          }
+          setTimeout(() => loadView("views/all-customers.html", false), 1200);
+        } else {
+          showToast("⚠️ " + (data.message || "Failed to add customer"));
+        }
+      } catch (err) {
+        console.error("❌ Error while adding customer:", err);
+        showToast("❌ Something went wrong!");
+      } finally {
+        setCustomerSubmitting(formEl, false);
+      }
+    };
+
+    if (addCustomerForm) {
+      addCustomerForm.setAttribute("novalidate", "novalidate");
+      setCustomerSubmitting(addCustomerForm, false);
+      addCustomerForm.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter") return;
+        if (e.target && e.target.tagName === "TEXTAREA") return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        const formElements = Array.from(addCustomerForm.querySelectorAll('input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])'))
+          .filter(el => {
+            // Check for visibility - offsetParent is null if display:none
+            return el.offsetParent !== null && !el.classList.contains('hidden');
+          });
+
+        const currentIndex = formElements.indexOf(e.target);
+
+        if (currentIndex > -1 && currentIndex < formElements.length - 1) {
+          formElements[currentIndex + 1].focus();
+        } else {
+          handleCustomerSubmit(addCustomerForm);
+        }
+      });
+    }
+
+    document.getElementById("addCustomerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      handleCustomerSubmit(e.target);
+    });
+
+    if (customerSaveBtn && addCustomerForm) {
+      customerSaveBtn.addEventListener("click", () => handleCustomerSubmit(addCustomerForm));
+    }
+
+    renderCustomerFiles();
+  </script>

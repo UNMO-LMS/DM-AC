@@ -1,0 +1,296 @@
+<section class="integrations-section p-6 max-w-7xl mx-auto">
+  <div class="mb-6">
+    <h1 class="text-2xl font-semibold text-gray-900">Accounting Integrations</h1>
+    <p class="text-sm text-gray-500 mt-1">Map MRP items, vendors, and customers to QuickBooks or Xero before enabling sync.</p>
+  </div>
+
+  <div class="flex flex-wrap gap-3 mb-4">
+    <a id="connect-xero" href="/api/integrations/xero/connect" class="px-4 py-2 rounded-lg bg-sky-600 text-white text-sm font-medium hover:bg-sky-700">Connect Xero</a>
+    <a id="connect-qb" href="/api/integrations/quickbooks/connect" class="px-4 py-2 rounded-lg bg-green-700 text-white text-sm font-medium hover:bg-green-800">Connect QuickBooks</a>
+    <button id="refresh-status" type="button" class="px-4 py-2 rounded-lg border border-gray-300 text-sm text-gray-700 hover:bg-gray-50">Refresh status</button>
+  </div>
+
+  <div id="connection-status" class="mb-6 text-sm text-gray-600"></div>
+
+  <div class="flex gap-3 mb-6">
+    <button type="button" id="btn-xero" class="provider-btn px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold text-sm">Xero</button>
+    <button type="button" id="btn-qb" class="provider-btn px-4 py-2 rounded-lg bg-gray-200 text-gray-700 font-semibold text-sm">QuickBooks</button>
+  </div>
+
+  <div class="flex gap-6 border-b border-gray-200 mb-4">
+    <button type="button" data-tab="items" class="tab-btn pb-2 border-b-2 border-blue-600 font-semibold text-sm text-gray-900">Items</button>
+    <button type="button" data-tab="vendors" class="tab-btn pb-2 border-b-2 border-transparent text-sm text-gray-600">Vendors</button>
+    <button type="button" data-tab="customers" class="tab-btn pb-2 border-b-2 border-transparent text-sm text-gray-600">Customers</button>
+  </div>
+
+  <div id="mapping-error" class="hidden mb-4 p-3 rounded-lg bg-red-50 text-red-700 text-sm"></div>
+
+  <div class="overflow-x-auto bg-white border border-gray-200 rounded-xl shadow-sm">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-gray-600">
+        <tr>
+          <th class="p-3 text-left font-medium">MRP Name</th>
+          <th class="p-3 text-left font-medium">MRP Code</th>
+          <th class="p-3 text-left font-medium">Type</th>
+          <th class="p-3 text-left font-medium">Linked External</th>
+          <th class="p-3 text-left font-medium">Status</th>
+          <th class="p-3 text-left font-medium">Action</th>
+        </tr>
+      </thead>
+      <tbody id="mapping-tbody">
+        <tr><td colspan="6" class="p-6 text-center text-gray-400">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<script>
+(function () {
+  const fetchOpts = { credentials: "include" };
+
+  let currentProvider = "xero";
+  let currentTab = "items";
+  let externalItems = [];
+  let externalVendors = [];
+  let externalCustomers = [];
+
+  function esc(s) {
+    return String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function showError(msg) {
+    const el = document.getElementById("mapping-error");
+    if (!msg) {
+      el.classList.add("hidden");
+      el.textContent = "";
+      return;
+    }
+    el.textContent = msg;
+    el.classList.remove("hidden");
+  }
+
+  async function apiGet(url) {
+    const res = await fetch(url, fetchOpts);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+    return data;
+  }
+
+  async function loadConnectionStatus() {
+    const box = document.getElementById("connection-status");
+    try {
+      const [xero, qb] = await Promise.all([
+        apiGet("/api/integrations/xero/status"),
+        apiGet("/api/integrations/quickbooks/status"),
+      ]);
+      const xeroCount = xero.connections?.length || 0;
+      const qbCount = qb.connections?.length || 0;
+      box.innerHTML =
+        `<span class="mr-4"><strong>Xero:</strong> ${xeroCount} org(s) connected</span>` +
+        `<span><strong>QuickBooks:</strong> ${qbCount} realm(s) connected</span>`;
+    } catch (err) {
+      box.textContent = "Could not load connection status.";
+    }
+  }
+
+  function setProvider(p) {
+    currentProvider = p;
+    document.getElementById("btn-xero").className =
+      p === "xero"
+        ? "provider-btn px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold text-sm"
+        : "provider-btn px-4 py-2 rounded-lg bg-gray-200 text-gray-700 font-semibold text-sm";
+    document.getElementById("btn-qb").className =
+      p === "quickbooks"
+        ? "provider-btn px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold text-sm"
+        : "provider-btn px-4 py-2 rounded-lg bg-gray-200 text-gray-700 font-semibold text-sm";
+    loadExternalData().then(() => loadTab(currentTab)).catch((err) => showError(err.message));
+  }
+
+  async function loadExternalData() {
+    showError("");
+    externalItems = [];
+    externalVendors = [];
+    externalCustomers = [];
+
+    if (currentProvider === "xero") {
+      const [items, contacts] = await Promise.all([
+        apiGet("/api/integrations/mapping/xero/external-items"),
+        apiGet("/api/integrations/mapping/xero/external-contacts"),
+      ]);
+      externalItems = items.items || [];
+      const contactsList = contacts.contacts || [];
+      externalVendors = contactsList.filter((c) => c.is_supplier);
+      externalCustomers = contactsList.filter((c) => c.is_customer);
+      if (!externalVendors.length) externalVendors = contactsList;
+      if (!externalCustomers.length) externalCustomers = contactsList;
+      return;
+    }
+
+    const [items, vendors, customers] = await Promise.all([
+      apiGet("/api/integrations/mapping/quickbooks/external-items"),
+      apiGet("/api/integrations/mapping/quickbooks/external-vendors"),
+      apiGet("/api/integrations/mapping/quickbooks/external-customers"),
+    ]);
+    externalItems = items.items || [];
+    externalVendors = vendors.vendors || [];
+    externalCustomers = customers.customers || [];
+  }
+
+  function setActiveTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      const active = btn.getAttribute("data-tab") === tab;
+      btn.className = active
+        ? "tab-btn pb-2 border-b-2 border-blue-600 font-semibold text-sm text-gray-900"
+        : "tab-btn pb-2 border-b-2 border-transparent text-sm text-gray-600";
+    });
+  }
+
+  async function loadTab(tab) {
+    setActiveTab(tab);
+    const tbody = document.getElementById("mapping-tbody");
+    tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-gray-400">Loading...</td></tr>`;
+    showError("");
+
+    try {
+      const data = await apiGet(`/api/integrations/mapping/${tab}?provider=${currentProvider}`);
+      const rows = data[tab] || [];
+      renderTable(rows, tab);
+    } catch (err) {
+      tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-red-500">${esc(err.message)}</td></tr>`;
+    }
+  }
+
+  function externalOptionsForTab(tab) {
+    if (tab === "items") return externalItems;
+    if (tab === "vendors") return externalVendors;
+    return externalCustomers;
+  }
+
+  function entityTypeForTab(tab) {
+    if (tab === "items") return "item";
+    if (tab === "vendors") return "vendor";
+    return "customer";
+  }
+
+  function renderTable(rows, tab) {
+    const tbody = document.getElementById("mapping-tbody");
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-gray-400">No records found</td></tr>`;
+      return;
+    }
+
+    const externalList = externalOptionsForTab(tab);
+    const entityType = entityTypeForTab(tab);
+
+    tbody.innerHTML = rows.map((row) => {
+      const statusBadge =
+        row.status === "mapped"
+          ? `<span class="inline-flex px-2 py-1 bg-green-100 text-green-700 rounded text-xs font-medium">Mapped</span>`
+          : `<span class="inline-flex px-2 py-1 bg-red-100 text-red-700 rounded text-xs font-medium">Unmatched</span>`;
+
+      const options = externalList.map((e) => {
+        const selected = row.external_id === e.external_id ? "selected" : "";
+        return `<option value="${esc(e.external_id)}" data-name="${esc(e.external_name)}" ${selected}>${esc(e.external_name)}</option>`;
+      }).join("");
+
+      const removeBtn = row.map_id
+        ? `<button type="button" data-remove="${row.map_id}" class="ml-2 px-2 py-1 border border-gray-300 rounded text-xs text-gray-600 hover:bg-gray-50">Remove</button>`
+        : "";
+
+      return `
+        <tr class="border-t border-gray-100 hover:bg-gray-50">
+          <td class="p-3 font-medium text-gray-900">${esc(row.mrp_name)}</td>
+          <td class="p-3 text-gray-500">${esc(row.mrp_code || "-")}</td>
+          <td class="p-3 text-gray-500">${esc(row.item_type || "-")}</td>
+          <td class="p-3 text-gray-700">${esc(row.external_name || "-")}</td>
+          <td class="p-3">${statusBadge}</td>
+          <td class="p-3">
+            <select id="sel-${row.mrp_id}" class="border border-gray-300 rounded px-2 py-1 text-xs max-w-[220px]">
+              <option value="">-- Select --</option>
+              ${options}
+            </select>
+            <button type="button" data-confirm="${row.mrp_id}" data-code="${esc(row.mrp_code || "")}" data-name="${esc(row.mrp_name || "")}" data-entity="${entityType}"
+              class="ml-2 px-3 py-1 bg-blue-600 text-white rounded text-xs hover:bg-blue-700">Confirm</button>
+            ${removeBtn}
+          </td>
+        </tr>`;
+    }).join("");
+
+    tbody.querySelectorAll("[data-confirm]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const mrpId = Number(btn.getAttribute("data-confirm"));
+        const mrpCode = btn.getAttribute("data-code") || "";
+        const mrpName = btn.getAttribute("data-name") || "";
+        const entityType = btn.getAttribute("data-entity") || "item";
+        const sel = document.getElementById(`sel-${mrpId}`);
+        if (!sel || !sel.value) {
+          showError("Please select an external record first.");
+          return;
+        }
+        const externalId = sel.value;
+        const externalName = sel.options[sel.selectedIndex]?.dataset?.name || "";
+        showError("");
+        try {
+          await fetch("/api/integrations/mapping/confirm", {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              provider: currentProvider,
+              entity_type: entityType,
+              mrp_id: mrpId,
+              mrp_code: mrpCode,
+              mrp_name: mrpName,
+              external_id: externalId,
+              external_name: externalName,
+            }),
+          }).then(async (res) => {
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || "Confirm failed");
+          });
+          await loadTab(currentTab);
+        } catch (err) {
+          showError(err.message || "Failed to save mapping");
+        }
+      });
+    });
+
+    tbody.querySelectorAll("[data-remove]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const mapId = btn.getAttribute("data-remove");
+        if (!mapId) return;
+        try {
+          await fetch(`/api/integrations/mapping/${mapId}`, {
+            method: "DELETE",
+            credentials: "include",
+          }).then(async (res) => {
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || "Remove failed");
+          });
+          await loadTab(currentTab);
+        } catch (err) {
+          showError(err.message || "Failed to remove mapping");
+        }
+      });
+    });
+  }
+
+  document.getElementById("btn-xero").addEventListener("click", () => setProvider("xero"));
+  document.getElementById("btn-qb").addEventListener("click", () => setProvider("quickbooks"));
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => loadTab(btn.getAttribute("data-tab")));
+  });
+  document.getElementById("refresh-status").addEventListener("click", () => {
+    loadConnectionStatus();
+    loadExternalData().then(() => loadTab(currentTab)).catch((err) => showError(err.message));
+  });
+
+  loadConnectionStatus();
+  loadExternalData().then(() => loadTab("items")).catch((err) => showError(err.message));
+})();
+</script>

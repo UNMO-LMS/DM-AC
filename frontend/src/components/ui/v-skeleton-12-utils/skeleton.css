@@ -1,0 +1,14 @@
+.q-shimmer {
+  background: linear-gradient(90deg, #e9eef4 25%, #f8fafc 37%, #e9eef4 63%);
+  background-size: 200% 100%;
+  animation: skeleton 1.4s linear infinite;
+}
+
+@keyframes skeleton {
+  from { background-position: 200% 0; }
+  to   { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .q-shimmer { animation: none; }
+}

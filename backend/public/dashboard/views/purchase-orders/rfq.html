@@ -1,0 +1,2082 @@
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<div class="rfq-wizard-container">
+  <style>
+    .rfq-wizard-container {
+      font-family: 'Poppins', 'Outfit', sans-serif;
+      background: #f8f9fa;
+      padding: 16px 0;
+      box-sizing: border-box;
+      min-height: 100%;
+    }
+
+    /* Premium Steps Progress Bar */
+    .steps-progressbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 0 auto 30px auto;
+      max-width: 900px;
+      padding: 0 20px;
+      position: relative;
+    }
+
+    .steps-progressbar::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: #e5e7eb;
+      z-index: 1;
+      transform: translateY(-50%);
+    }
+
+    .progress-line-fill {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      height: 3px;
+      background: #BF0B1B;
+      z-index: 2;
+      transform: translateY(-50%);
+      transition: width 0.4s ease-in-out;
+      width: 0%;
+    }
+
+    .step-node {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #e5e7eb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      color: #9ca3af;
+      position: relative;
+      z-index: 3;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+    }
+
+    .step-node.active {
+      border-color: #BF0B1B;
+      color: #BF0B1B;
+      box-shadow: 0 0 0 4px rgba(191, 11, 27, 0.15);
+      transform: scale(1.1);
+    }
+
+    .step-node.completed {
+      background: #BF0B1B;
+      border-color: #BF0B1B;
+      color: #ffffff;
+    }
+
+    .step-node-label {
+      position: absolute;
+      top: 52px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #6b7280;
+      white-space: nowrap;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .step-node.active .step-node-label {
+      color: #BF0B1B;
+    }
+
+    /* Premium Wizard Panel Card */
+    .rfq-wizard-card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 20px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.03);
+      padding: 35px;
+      max-width: 1000px;
+      margin: 0 auto;
+      box-sizing: border-box;
+      transition: all 0.3s ease;
+    }
+
+    .wizard-card-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: #1F192F;
+      margin: 0 0 10px 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .wizard-card-subtitle {
+      font-size: 14px;
+      color: #6B7280;
+      margin: 0 0 30px 0;
+    }
+
+    /* Interactive Scope Selector Card Grid */
+    .scope-selector-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 25px;
+      margin-bottom: 20px;
+    }
+
+    .scope-card {
+      border: 2px solid #e5e7eb;
+      border-radius: 16px;
+      padding: 30px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .scope-card:hover {
+      border-color: #BF0B1B;
+      transform: translateY(-4px);
+      box-shadow: 0 12px 25px rgba(191, 11, 27, 0.06);
+    }
+
+    .scope-card.selected {
+      border-color: #BF0B1B;
+      background: rgba(191, 11, 27, 0.02);
+      box-shadow: 0 12px 30px rgba(191, 11, 27, 0.08);
+    }
+
+    .scope-card-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: #FEE2E2;
+      color: #BF0B1B;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      transition: all 0.3s ease;
+    }
+
+    .scope-card.selected .scope-card-icon {
+      background: #BF0B1B;
+      color: #ffffff;
+      transform: rotate(360deg);
+    }
+
+    .scope-card-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1F192F;
+    }
+
+    .scope-card-desc {
+      font-size: 13px;
+      color: #6B7280;
+      line-height: 1.5;
+    }
+
+    /* General Styling */
+    .rfq-search-box {
+      position: relative;
+      margin-bottom: 20px;
+    }
+
+    .rfq-search-input {
+      width: 100%;
+      padding: 12px 16px 12px 42px;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      font-size: 14px;
+      box-sizing: border-box;
+      outline: none;
+      transition: all 0.2s;
+    }
+
+    .rfq-search-input:focus {
+      border-color: #BF0B1B;
+      box-shadow: 0 0 0 3px rgba(191, 11, 27, 0.1);
+    }
+
+    .rfq-search-box i {
+      position: absolute;
+      left: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #9ca3af;
+    }
+
+    .rfq-table-wrapper {
+      max-height: 400px;
+      overflow-y: auto;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      margin-bottom: 25px;
+      background: #fff;
+    }
+
+    .rfq-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      text-align: left;
+    }
+
+    .rfq-table th {
+      padding: 14px 18px;
+      background: #f9fafb;
+      font-weight: 600;
+      color: #4b5563;
+      border-bottom: 1px solid #e5e7eb;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .rfq-table td {
+      padding: 14px 18px;
+      border-bottom: 1px solid #f3f4f6;
+      color: #374151;
+      vertical-align: middle;
+    }
+
+    .rfq-table tbody tr {
+      transition: background 0.2s;
+    }
+
+    .rfq-table tbody tr:hover {
+      background: #f9fafb;
+    }
+
+    .rfq-checkbox {
+      width: 18px;
+      height: 18px;
+      accent-color: #BF0B1B;
+      cursor: pointer;
+    }
+
+    .target-price-input {
+      padding: 6px 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      width: 90px;
+      outline: none;
+      box-sizing: border-box;
+      font-size: 13px;
+    }
+
+    .target-price-input:focus {
+      border-color: #BF0B1B;
+    }
+
+    /* Tag Filtering Controls */
+    .vendor-filter-row {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .rfq-vendor-results-summary {
+      font-size: 12px;
+      font-weight: 600;
+      color: #6b7280;
+      margin: 0 0 10px 2px;
+    }
+
+    .rfq-vendor-results-summary strong {
+      color: #1f192f;
+      font-weight: 700;
+    }
+
+    .tag-input-wrapper {
+      position: relative;
+      flex: 1;
+      min-width: 250px;
+    }
+
+    .rfq-vendor-tag-filter {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      min-height: 42px;
+      padding: 6px 12px 6px 38px;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      background: #fff;
+      box-sizing: border-box;
+    }
+
+    .rfq-vendor-tag-filter:focus-within {
+      border-color: #BF0B1B;
+      box-shadow: 0 0 0 3px rgba(191, 11, 27, 0.1);
+    }
+
+    .rfq-active-filter-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .rfq-filter-tag-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      background: #FEE2E2;
+      color: #991B1B;
+      border: 1px solid #FECACA;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .rfq-filter-tag-pill button {
+      border: none;
+      background: none;
+      color: #991B1B;
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+      padding: 0;
+    }
+
+    .rfq-vendor-tag-input {
+      flex: 1;
+      min-width: 140px;
+      border: none !important;
+      box-shadow: none !important;
+      padding: 4px 0 !important;
+      height: 28px;
+    }
+
+    .rfq-more-contacts-btn {
+      margin-top: 4px;
+      padding: 0;
+      border: none;
+      background: none;
+      color: #BF0B1B;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .rfq-contact-primary {
+      line-height: 1.35;
+    }
+
+    .tag-pill-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      background: #F3F4F6;
+      color: #374151;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 6px;
+      gap: 4px;
+      border: 1px solid #e5e7eb;
+    }
+
+    .rfq-tags-more-wrap {
+      display: inline-flex;
+      vertical-align: middle;
+    }
+
+    .rfq-tags-more-wrap .rfq-tags-more-trigger {
+      cursor: default;
+      background: #e5e7eb !important;
+      color: #374151 !important;
+      border: 1px solid #d1d5db !important;
+    }
+
+    .rfq-tags-more-wrap .rfq-tags-more-trigger:hover {
+      background: #d1d5db !important;
+    }
+
+    /* Fixed popover — not clipped by scrollable table */
+    .rfq-tags-hover-popover {
+      display: none;
+      position: fixed;
+      z-index: 10050;
+      min-width: 160px;
+      max-width: 280px;
+      padding: 10px 12px;
+      background: #fff;
+      border: 1px solid #9ca3af;
+      border-radius: 10px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+      pointer-events: none;
+    }
+
+    .rfq-tags-hover-popover.visible {
+      display: block;
+    }
+
+    .rfq-tags-hover-popover-label {
+      font-size: 10px;
+      font-weight: 800;
+      color: #4b5563;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin: 0 0 8px 0;
+    }
+
+    .rfq-tags-hover-popover-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .rfq-tags-hover-popover-list .tag-pill-badge {
+      background: #fef2f2 !important;
+      color: #991b1b !important;
+      border: 1px solid #fecaca !important;
+      font-size: 12px !important;
+      padding: 4px 10px !important;
+    }
+
+    /* Drop Zone / Drawings Attachments */
+    .drawing-dropzone {
+      border: 2px dashed #BF0B1B;
+      border-radius: 12px;
+      padding: 30px;
+      text-align: center;
+      background: rgba(191, 11, 27, 0.01);
+      cursor: pointer;
+      transition: all 0.3s ease;
+      margin-bottom: 25px;
+    }
+
+    .drawing-dropzone:hover {
+      background: rgba(191, 11, 27, 0.04);
+    }
+
+    .drawing-dropzone i {
+      font-size: 36px;
+      color: #BF0B1B;
+      margin-bottom: 12px;
+    }
+
+    .drawing-dropzone h4 {
+      font-size: 15px;
+      font-weight: 600;
+      margin: 0 0 6px 0;
+      color: #1F192F;
+    }
+
+    .drawing-dropzone p {
+      font-size: 12px;
+      color: #6b7280;
+      margin: 0;
+    }
+
+    .attached-drawings-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .attached-file-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: #F9FAFB;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+    }
+
+    .file-row-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .file-row-left i {
+      color: #BF0B1B;
+    }
+
+    .remove-file-x {
+      background: none;
+      border: none;
+      color: #ef4444;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    /* Email Box Styling */
+    .email-preview-box {
+      border: 1px solid #d1d5db;
+      border-radius: 12px;
+      background: #ffffff;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.02);
+      overflow: hidden;
+      margin-bottom: 25px;
+    }
+
+    .email-header-fields {
+      background: #F9FAFB;
+      border-bottom: 1px solid #e5e7eb;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .email-hdr-row {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #4b5563;
+    }
+
+    .email-hdr-label {
+      width: 75px;
+      flex-shrink: 0;
+    }
+
+    .email-hdr-val {
+      flex: 1;
+      padding: 8px 12px;
+      border: 1px solid #e5e7eb;
+      background: #ffffff;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #374151;
+      outline: none;
+    }
+
+    .email-hdr-val:focus {
+      border-color: #BF0B1B;
+    }
+
+    .email-body-editor {
+      padding: 20px;
+    }
+
+    .email-textarea {
+      width: 100%;
+      min-height: 250px;
+      border: none;
+      outline: none;
+      resize: vertical;
+      font-family: inherit;
+      font-size: 14px;
+      color: #374151;
+      line-height: 1.6;
+    }
+
+    /* Footer Wizard Controls */
+    .wizard-footer-actions {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 30px;
+      gap: 15px;
+    }
+
+    .wizard-btn {
+      padding: 12px 24px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: none;
+    }
+
+    .wizard-btn-prev {
+      background: #F3F4F6;
+      color: #4b5563;
+      border: 1px solid #e5e7eb;
+    }
+
+    .wizard-btn-prev:hover {
+      background: #e5e7eb;
+    }
+
+    .wizard-btn-next {
+      background: #BF0B1B;
+      color: #ffffff;
+    }
+
+    .wizard-btn-next:hover {
+      background: #9a0916;
+      transform: translateY(-1px);
+    }
+
+    .wizard-btn-submit {
+      background: #10B981;
+      color: #ffffff;
+    }
+
+    .wizard-btn-submit:hover {
+      background: #059669;
+    }
+
+    .wizard-btn:disabled {
+      background: #e5e7eb;
+      color: #9ca3af;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    /* Fade-in transitions */
+    .wizard-step-panel {
+      display: none;
+    }
+
+    .wizard-step-panel.active-panel {
+      display: block;
+      animation: fadeIn 0.4s ease forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+
+  <!-- Step Tracker Progress Bar -->
+  <div class="steps-progressbar">
+    <div class="progress-line-fill" id="progressBarLine"></div>
+    <div class="step-node completed" data-step="1">
+      1
+      <span class="step-node-label">Scope</span>
+    </div>
+    <div class="step-node" data-step="2">
+      2
+      <span class="step-node-label">Items</span>
+    </div>
+    <div class="step-node" data-step="3">
+      3
+      <span class="step-node-label">Vendors</span>
+    </div>
+    <div class="step-node" data-step="4">
+      4
+      <span class="step-node-label">Form Details</span>
+    </div>
+    <div class="step-node" data-step="5">
+      5
+      <span class="step-node-label">Email Box</span>
+    </div>
+  </div>
+
+  <!-- Wizard Content Panel -->
+  <div class="rfq-wizard-card">
+    <form id="rfqWizardForm" onsubmit="return false;">
+
+      <!-- STEP 1 PANEL: SELECT SCOPE -->
+      <div class="wizard-step-panel active-panel" data-panel="1">
+        <h3 class="wizard-card-title"><i class="fa-solid fa-layer-group"></i> Step 1: Select RFQ Scope</h3>
+        <p class="wizard-card-subtitle">Choose whether you want to request quotes for custom made items or warehouse inventory buy items.</p>
+        
+        <div class="scope-selector-grid">
+          <div class="scope-card selected" onclick="window.rfqFlow.selectScope('item')">
+            <div class="scope-card-icon"><i class="fa-solid fa-wrench"></i></div>
+            <div class="scope-card-title">Item (Make)</div>
+            <div class="scope-card-desc">Request quotation for custom manufactured components, finished parts, or assemblies produced in-house.</div>
+          </div>
+          <div class="scope-card" onclick="window.rfqFlow.selectScope('inventory')">
+            <div class="scope-card-icon"><i class="fa-solid fa-boxes-stacked"></i></div>
+            <div class="scope-card-title">Inventory (Buy)</div>
+            <div class="scope-card-desc">Request pricing for raw materials, raw stocks, standard toolings, or consumables bought from vendors.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2 PANEL: SELECT ITEMS -->
+      <div class="wizard-step-panel" data-panel="2">
+        <h3 class="wizard-card-title"><i class="fa-solid fa-list-check"></i> Step 2: Choose Components</h3>
+        <p class="wizard-card-subtitle">Select the parts to include in this RFQ. You can optionally define target unit prices.</p>
+
+        <div class="rfq-search-box">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" class="rfq-search-input" id="itemSearch" placeholder="Search catalog items..." oninput="window.rfqFlow.filterItems(this.value)">
+        </div>
+
+        <div class="rfq-table-wrapper">
+          <table class="rfq-table">
+            <thead>
+              <tr>
+                <th style="width: 40px;"><input type="checkbox" class="rfq-checkbox" id="selectAllItemsCheck" onchange="window.rfqFlow.toggleAllItems(this.checked)"></th>
+                <th>Part Number / Name</th>
+                <th>Description</th>
+                <th>Unit Price</th>
+                <th>Inventory</th>
+                <th style="width: 100px;">Qty</th>
+                <th style="width: 130px;">Target Price (£)</th>
+              </tr>
+            </thead>
+            <tbody id="rfqItemsTableBody">
+              <!-- Dynamically rendered rows -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- STEP 3 PANEL: SELECT VENDORS -->
+      <div class="wizard-step-panel" data-panel="3">
+        <h3 class="wizard-card-title"><i class="fa-solid fa-truck-ramp-box"></i> Step 3: Choose Vendors</h3>
+        <p class="wizard-card-subtitle">Select which suppliers should receive this quotation request. Use tags to filter relevant specialists.</p>
+
+        <div class="vendor-filter-row">
+          <div class="tag-input-wrapper">
+            <i class="fa-solid fa-tags" style="position: absolute; left: 15px; top: 14px; color: #9ca3af; z-index: 10;"></i>
+            <div class="rfq-vendor-tag-filter" id="vendorTagFilterBox">
+              <div id="vendorActiveFilterTags" class="rfq-active-filter-tags"></div>
+              <input type="text" class="rfq-search-input rfq-vendor-tag-input" id="vendorTagSearch" placeholder="Type a tag and press Enter (e.g. metal, raw metals)..." autocomplete="off">
+            </div>
+          </div>
+        </div>
+
+        <p class="rfq-vendor-results-summary" id="rfqVendorResultsSummary" aria-live="polite">
+          Loading vendors…
+        </p>
+
+        <div class="rfq-table-wrapper">
+          <table class="rfq-table">
+            <thead>
+              <tr>
+                <th style="width: 40px;"><input type="checkbox" class="rfq-checkbox" id="selectAllVendorsCheck" onchange="window.rfqFlow.toggleAllVendors(this.checked)"></th>
+                <th>Vendor Name</th>
+                <th>Email</th>
+                <th>Contact</th>
+                <th>Speciality & Tags</th>
+              </tr>
+            </thead>
+            <tbody id="rfqVendorsTableBody">
+              <!-- Dynamically rendered rows -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- STEP 4 PANEL: FORM DETAILS -->
+      <div class="wizard-step-panel" data-panel="4">
+        <h3 class="wizard-card-title"><i class="fa-solid fa-file-pen"></i> Step 4: RFQ Form Details</h3>
+        <p class="wizard-card-subtitle">Complete internal parameters, drawings, and drawings attachments before drafting the dispatch email.</p>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 25px;">
+          <div>
+            <label style="font-size: 13px; font-weight: 600; color: #4b5563; margin-bottom: 8px; display: block;">RFQ Reference Number</label>
+            <input type="text" class="rfq-search-input" id="rfqNumberInput" readonly style="background: #f3f4f6; color: #4b5563; font-weight: 600;" />
+          </div>
+          <div>
+            <label style="font-size: 13px; font-weight: 600; color: #4b5563; margin-bottom: 8px; display: block;">Selected Items Summary</label>
+            <input type="text" class="rfq-search-input" id="rfqItemsSummary" readonly style="background: #f3f4f6; color: #4b5563;" />
+          </div>
+        </div>
+
+        <div style="margin-bottom: 25px;">
+          <label style="font-size: 13px; font-weight: 600; color: #4b5563; margin-bottom: 8px; display: block;">Internal Notes & Instructions</label>
+          <textarea class="rfq-search-input" id="rfqInternalNotes" rows="3" placeholder="Enter notes visible to internal team (drawings specifications, special guidelines)..." style="height: auto; resize: vertical;"></textarea>
+        </div>
+
+        <!-- Drawings Uploader -->
+        <label style="font-size: 13px; font-weight: 600; color: #4b5563; margin-bottom: 8px; display: block;">Drawings / Technical Specifications (Attachments)</label>
+        <div class="drawing-dropzone" onclick="document.getElementById('rfqFileInput').click()">
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+          <h4>Click to browse files or drop drawings here</h4>
+          <p>Accepts drawings PDFs, blueprints, SolidWorks models, and generic attachments up to 50MB</p>
+          <input type="file" id="rfqFileInput" multiple class="hidden" onchange="window.rfqFlow.handleFileSelection(event)" />
+        </div>
+
+        <div class="attached-drawings-list" id="attachedFilesList">
+          <!-- Attached files list populated dynamically -->
+        </div>
+      </div>
+
+      <!-- STEP 5 PANEL: EMAIL DISPATCH PREVIEW -->
+      <div class="wizard-step-panel" data-panel="5">
+        <h3 class="wizard-card-title"><i class="fa-solid fa-envelope-open-text"></i> Step 5: Email Draft Preview</h3>
+        <p class="wizard-card-subtitle">Review, edit, and send the quotation request. Vendors will be blind copied (BCC) to protect confidentiality.</p>
+
+        <div class="email-preview-box">
+          <div class="email-header-fields">
+            <div class="email-hdr-row">
+              <span class="email-hdr-label">To:</span>
+              <input type="text" class="email-hdr-val" readonly value="Strategic Innovations Team (confidential-rfq@strategic.ampracore.com)" style="background:#e5e7eb; color:#6b7280;" />
+            </div>
+            <div class="email-hdr-row">
+              <span class="email-hdr-label">BCC:</span>
+              <input type="text" class="email-hdr-val" id="emailBccField" readonly style="background:#e5e7eb; color:#374151; font-weight: 500;" />
+            </div>
+            <div class="email-hdr-row">
+              <span class="email-hdr-label">Subject:</span>
+              <input type="text" class="email-hdr-val" id="emailSubjectField" style="font-weight: 600;" />
+            </div>
+          </div>
+          <div class="email-body-editor">
+            <textarea class="email-textarea" id="emailBodyField"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Action Buttons -->
+      <div class="wizard-footer-actions">
+        <button type="button" class="wizard-btn wizard-btn-prev hidden" id="btnPrevStep" onclick="window.rfqFlow.prevStep()" disabled>
+          <i class="fa-solid fa-chevron-left"></i> Previous
+        </button>
+        <button type="button" class="wizard-btn" id="btnSaveDraft" style="background:#FFCF5C; color:#1b1734; font-weight:700;" onclick="window.rfqFlow.saveDraftToDatabase()">
+          <i class="fa-solid fa-floppy-disk"></i> Save Draft
+        </button>
+        <button type="button" class="wizard-btn wizard-btn-next" id="btnNextStep" onclick="window.rfqFlow.nextStep()">
+          Next <i class="fa-solid fa-chevron-right"></i>
+        </button>
+        <button type="button" class="wizard-btn wizard-btn-submit hidden" id="btnSubmitRfq" onclick="window.rfqFlow.submitRFQ()">
+          <i class="fa-solid fa-paper-plane"></i> Send RFQ
+        </button>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+<script>
+  (function() {
+    let currentStep = 1;
+    let selectedScope = 'item'; // 'item' or 'inventory'
+    let rawItemsList = [];
+    let rawVendorsList = [];
+    
+    let activeFilteredItems = [];
+    let activeFilteredVendors = [];
+
+    // User Selections
+    let chosenItemMap = new Map(); // itemId -> targetPrice
+    let chosenVendorIds = new Set();
+    let activeVendorFilterTags = [];
+    let pendingFiles = [];
+
+    async function init() {
+      console.log("RFQ Wizard Loaded and Init running...");
+      generateRfqNumber();
+      await fetchRFQData();
+      setupVendorTagFilterInput();
+      setupFileListeners();
+      await checkAndRestoreState();
+      setupAutoSaveListeners();
+    }
+
+    function generateRfqNumber() {
+      const year = new Date().getFullYear();
+      const rand = Math.floor(1000 + Math.random() * 9000);
+      const num = `RFQ-${year}-${rand}`;
+      const input = document.getElementById('rfqNumberInput');
+      if (input) input.value = num;
+    }
+
+    async function fetchRFQData() {
+      try {
+        // 1. Fetch Items
+        const itemRes = await fetch('/api/items', { credentials: 'include' });
+        const itemData = await itemRes.json();
+        rawItemsList = itemData.items || [];
+
+        // 2. Fetch Vendors
+        const vendorRes = await fetch('/api/vendors', { credentials: 'include' });
+        const vendorData = await vendorRes.json();
+        rawVendorsList = vendorData.vendors || [];
+
+        console.log(`RFQ Data Fetched. Items: ${rawItemsList.length}, Vendors: ${rawVendorsList.length}`);
+        
+        // Populate step 2 (Items Table) automatically
+        filterAndRenderItems();
+        // Populate step 3 (Vendors Table) automatically
+        filterAndRenderVendors();
+      } catch (err) {
+        console.error("Error fetching RFQ data tables:", err);
+      }
+    }
+
+    function isMakeItem(item) {
+      if (!item) return false;
+      const type = item.item_type;
+      if (type === 'Make Sell' || type === 'Make Only') return true;
+      if (type === 'Buy Sell' || type === 'Buy Only' || type === 'Buy Lot Tracked') return false;
+      return !type && !item.vendorId && !item.vendorName;
+    }
+
+    function isBuyItem(item) {
+      if (!item) return false;
+      const type = item.item_type;
+      if (type === 'Buy Sell' || type === 'Buy Only' || type === 'Buy Lot Tracked') return true;
+      if (type === 'Make Sell' || type === 'Make Only') return false;
+      return !type && (!!item.vendorId || !!item.vendorName);
+    }
+
+    function selectScope(scope) {
+      selectedScope = scope;
+      document.querySelectorAll('.scope-card').forEach(card => {
+        card.classList.remove('selected');
+      });
+      
+      const idx = scope === 'item' ? 0 : 1;
+      document.querySelectorAll('.scope-card')[idx]?.classList.add('selected');
+
+      // Clear selections on scope switch
+      chosenItemMap.clear();
+      chosenVendorIds.clear();
+      document.getElementById('selectAllItemsCheck').checked = false;
+      document.getElementById('selectAllVendorsCheck').checked = false;
+
+      // Re-populate Step 2 based on new scope
+      filterAndRenderItems();
+    }
+
+    function filterItems(searchVal) {
+      filterAndRenderItems(searchVal);
+    }
+
+    function filterAndRenderItems(searchVal = '') {
+      const term = (searchVal || '').toLowerCase().trim();
+      let list = rawItemsList;
+
+      // Filter by Scope
+      if (selectedScope === 'item') {
+        list = list.filter(isMakeItem);
+      } else {
+        list = list.filter(isBuyItem);
+      }
+
+      // Filter by Search Query
+      if (term) {
+        list = list.filter(item => 
+          (item.itemName || '').toLowerCase().includes(term) ||
+          (item.itemId || '').toLowerCase().includes(term) ||
+          (item.itemSubtitle || '').toLowerCase().includes(term) ||
+          (item.description || '').toLowerCase().includes(term)
+        );
+      }
+
+      activeFilteredItems = list;
+      renderItemsTable();
+    }
+
+    function renderItemsTable() {
+      const tbody = document.getElementById('rfqItemsTableBody');
+      if (!tbody) return;
+
+      if (!activeFilteredItems.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:30px; color:#9ca3af;">No items found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = activeFilteredItems.map(item => {
+        const checked = chosenItemMap.has(item.id) ? 'checked' : '';
+        const itemData = chosenItemMap.get(item.id) || { targetPrice: '', quantity: '' };
+        const targetPriceVal = itemData.targetPrice !== undefined ? itemData.targetPrice : '';
+        const quantityVal = itemData.quantity !== undefined ? itemData.quantity : '';
+        const priceDisplay = item.perUnitPrice ? `£${Number(item.perUnitPrice).toFixed(2)}` : 'N/A';
+        const nameText = item.itemName || 'Unnamed Item';
+        const codeText = item.itemId ? `(${item.itemId})` : '';
+
+        // Get quantityOnHand safely from item.inventory
+        const onHand = (item.inventory && item.inventory.quantityOnHand !== undefined) ? item.inventory.quantityOnHand : 0;
+        const uom = item.unit_of_measure || 'pcs';
+        const inventoryDisplay = `${onHand} ${uom}`;
+
+        return `
+          <tr data-item-tr-id="${item.id}">
+            <td>
+              <input type="checkbox" class="rfq-checkbox item-row-checkbox" data-id="${item.id}" ${checked} onchange="window.rfqFlow.handleItemCheck(${item.id}, this.checked)">
+            </td>
+            <td>
+              <div style="font-weight: 600; color:#1F192F;">${nameText} ${codeText}</div>
+              <div style="font-size: 11px; color:#9ca3af; margin-top:2px;">${item.itemSubtitle || '-'}</div>
+            </td>
+            <td style="color:#6b7280; font-size:13px; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${item.description || item.itemSubtitle || ''}">
+              ${item.description || item.itemSubtitle || '-'}
+            </td>
+            <td style="font-weight: 500;">
+              ${priceDisplay}
+            </td>
+            <td style="font-weight: 500; color: #4b5563;">
+              ${inventoryDisplay}
+            </td>
+            <td>
+              <input type="number" min="1" class="target-price-input" placeholder="Qty" value="${quantityVal}" style="width: 80px;" oninput="window.rfqFlow.handleQuantity(${item.id}, this.value)" />
+            </td>
+            <td>
+              <input type="number" step="0.01" class="target-price-input" placeholder="0.00" value="${targetPriceVal}" oninput="window.rfqFlow.handleTargetPrice(${item.id}, this.value)" />
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function handleItemCheck(itemId, checked) {
+      if (checked) {
+        if (!chosenItemMap.has(itemId)) {
+          chosenItemMap.set(itemId, { targetPrice: '', quantity: '' });
+        }
+      } else {
+        chosenItemMap.delete(itemId);
+      }
+    }
+
+    function handleTargetPrice(itemId, price) {
+      // Force checking the item if target price is defined
+      if (price.trim() !== '') {
+        const itemData = chosenItemMap.get(itemId) || { targetPrice: '', quantity: '' };
+        chosenItemMap.set(itemId, { targetPrice: price, quantity: itemData.quantity });
+        const row = document.querySelector(`tr[data-item-tr-id="${itemId}"]`);
+        if (row) {
+          const cb = row.querySelector('.item-row-checkbox');
+          if (cb) cb.checked = true;
+        }
+      } else {
+        if (chosenItemMap.has(itemId)) {
+          const itemData = chosenItemMap.get(itemId) || { targetPrice: '', quantity: '' };
+          itemData.targetPrice = '';
+          chosenItemMap.set(itemId, itemData);
+        }
+      }
+    }
+
+    function handleQuantity(itemId, qty) {
+      // Force checking the item if quantity is defined
+      if (qty.trim() !== '') {
+        const itemData = chosenItemMap.get(itemId) || { targetPrice: '', quantity: '' };
+        chosenItemMap.set(itemId, { targetPrice: itemData.targetPrice, quantity: qty });
+        const row = document.querySelector(`tr[data-item-tr-id="${itemId}"]`);
+        if (row) {
+          const cb = row.querySelector('.item-row-checkbox');
+          if (cb) cb.checked = true;
+        }
+      } else {
+        if (chosenItemMap.has(itemId)) {
+          const itemData = chosenItemMap.get(itemId) || { targetPrice: '', quantity: '' };
+          itemData.quantity = '';
+          chosenItemMap.set(itemId, itemData);
+        }
+      }
+    }
+
+    function toggleAllItems(checked) {
+      activeFilteredItems.forEach(item => {
+        handleItemCheck(item.id, checked);
+      });
+      // Re-draw table to preserve inputs
+      renderItemsTable();
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function normalizeTagKey(str) {
+      return String(str || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    function parsePointsOfContact(pocRaw) {
+      if (!pocRaw) return [];
+      if (Array.isArray(pocRaw)) return pocRaw;
+      if (typeof pocRaw === 'string') {
+        try {
+          const parsed = JSON.parse(pocRaw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+          return [];
+        }
+      }
+      return [];
+    }
+
+    function getVendorTagList(vendor) {
+      return (vendor.tags || '')
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean);
+    }
+
+    function vendorMatchesFilterTags(vendor) {
+      if (!activeVendorFilterTags.length) return true;
+      const vendorKeys = getVendorTagList(vendor).map(normalizeTagKey);
+      // Exact tag match only (no substring — tag79 must not match tag7)
+      return activeVendorFilterTags.every((filterTag) => {
+        const key = normalizeTagKey(filterTag);
+        if (!key) return true;
+        return vendorKeys.some((vk) => vk === key);
+      });
+    }
+
+    function renderActiveFilterTags() {
+      const host = document.getElementById('vendorActiveFilterTags');
+      if (!host) return;
+      if (!activeVendorFilterTags.length) {
+        host.innerHTML = '';
+        return;
+      }
+      host.innerHTML = activeVendorFilterTags
+        .map(
+          (tag, idx) => `
+        <span class="rfq-filter-tag-pill">
+          ${escapeHtml(tag)}
+          <button type="button" title="Remove tag" data-idx="${idx}" aria-label="Remove ${escapeHtml(tag)}">&times;</button>
+        </span>`
+        )
+        .join('');
+      host.querySelectorAll('button[data-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          removeVendorFilterTag(Number(btn.dataset.idx));
+        });
+      });
+    }
+
+    function addVendorFilterTag(raw) {
+      const label = String(raw || '').trim().replace(/,/g, '');
+      if (!label) return;
+      const exists = activeVendorFilterTags.some(
+        (t) => normalizeTagKey(t) === normalizeTagKey(label)
+      );
+      if (!exists) {
+        activeVendorFilterTags.push(label);
+      }
+      const input = document.getElementById('vendorTagSearch');
+      if (input) input.value = '';
+      renderActiveFilterTags();
+      filterAndRenderVendors();
+      saveWizardStateToLocalStorage();
+    }
+
+    function removeVendorFilterTag(idx) {
+      activeVendorFilterTags.splice(idx, 1);
+      renderActiveFilterTags();
+      filterAndRenderVendors();
+      saveWizardStateToLocalStorage();
+    }
+
+    function setupVendorTagFilterInput() {
+      const input = document.getElementById('vendorTagSearch');
+      if (!input) return;
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          addVendorFilterTag(input.value);
+        } else if (e.key === 'Backspace' && !input.value && activeVendorFilterTags.length) {
+          removeVendorFilterTag(activeVendorFilterTags.length - 1);
+        }
+      });
+    }
+
+    function parseVendorContacts(vendor) {
+      let list = parsePointsOfContact(vendor.pointsOfContact || vendor.points_of_contact);
+      if (!list.length && (vendor.pointOfContact || vendor.phoneNo || vendor.emailAddress)) {
+        list = [
+          {
+            fullName: vendor.pointOfContact || '',
+            phone: vendor.phoneNo || '',
+            email: vendor.emailAddress || '',
+          },
+        ];
+      }
+      return list
+        .map((c) => ({
+          name: (c.fullName || c.name || '').trim(),
+          phone: (c.phone || '').trim(),
+          email: (c.email || '').trim(),
+        }))
+        .filter((c) => c.name || c.phone || c.email);
+    }
+
+    function renderVendorContactCell(vendor) {
+      const contacts = parseVendorContacts(vendor);
+      if (!contacts.length) return '-';
+      const first = contacts[0];
+      let html = '<div class="rfq-contact-primary">';
+      if (first.name) {
+        html += `<div style="font-weight:600;color:#1F192F;">${escapeHtml(first.name)}</div>`;
+      }
+      if (first.phone) {
+        html += `<div style="font-size:11px;color:#6b7280;">${escapeHtml(first.phone)}</div>`;
+      }
+      if (first.email) {
+        html += `<div style="font-size:11px;color:#6b7280;">${escapeHtml(first.email)}</div>`;
+      }
+      html += '</div>';
+      if (contacts.length > 1) {
+        html += `<button type="button" class="rfq-more-contacts-btn" onclick="window.rfqFlow.showVendorContacts(${vendor.id})">+${contacts.length - 1} more contact${contacts.length > 2 ? 's' : ''}</button>`;
+      }
+      return html;
+    }
+
+    function renderVendorTagsCell(vendor) {
+      const tags = getVendorTagList(vendor);
+      const specBadge = vendor.speciality
+        ? `<span class="tag-pill-badge" style="background:#EEF2FF;color:#4F46E5;">${escapeHtml(vendor.speciality)}</span>`
+        : '';
+      if (!tags.length && !specBadge) return '-';
+      const maxShown = 3;
+      const shown = tags.slice(0, maxShown);
+      const extra = tags.length - maxShown;
+      const tagBadges = shown
+        .map(
+          (t) =>
+            `<span class="tag-pill-badge" style="background:#F3F4F6;color:#374151;">${escapeHtml(t)}</span>`
+        )
+        .join('');
+      const hiddenTags = tags.slice(maxShown);
+      const hiddenAttr = encodeURIComponent(JSON.stringify(hiddenTags));
+      const moreBadge =
+        extra > 0
+          ? `<span class="rfq-tags-more-wrap" data-hidden-tags="${hiddenAttr}">
+              <span class="tag-pill-badge rfq-tags-more-trigger">+${extra} more</span>
+            </span>`
+          : "";
+      return `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">${specBadge}${tagBadges}${moreBadge}</div>`;
+    }
+
+    let rfqTagsPopoverEl = null;
+
+    function ensureTagsHoverPopover() {
+      if (rfqTagsPopoverEl) return rfqTagsPopoverEl;
+      rfqTagsPopoverEl = document.createElement("div");
+      rfqTagsPopoverEl.id = "rfqTagsHoverPopover";
+      rfqTagsPopoverEl.className = "rfq-tags-hover-popover";
+      rfqTagsPopoverEl.setAttribute("role", "tooltip");
+      document.body.appendChild(rfqTagsPopoverEl);
+      return rfqTagsPopoverEl;
+    }
+
+    function hideTagsHoverPopover() {
+      if (rfqTagsPopoverEl) {
+        rfqTagsPopoverEl.classList.remove("visible");
+      }
+    }
+
+    function showTagsHoverPopover(wrap) {
+      const raw = wrap?.dataset?.hiddenTags;
+      if (!raw) return hideTagsHoverPopover();
+      let hiddenTags = [];
+      try {
+        hiddenTags = JSON.parse(decodeURIComponent(raw));
+      } catch (_) {
+        return hideTagsHoverPopover();
+      }
+      if (!Array.isArray(hiddenTags) || !hiddenTags.length) {
+        return hideTagsHoverPopover();
+      }
+
+      const pop = ensureTagsHoverPopover();
+      pop.innerHTML = `
+        <div class="rfq-tags-hover-popover-label">Additional tags</div>
+        <div class="rfq-tags-hover-popover-list">
+          ${hiddenTags.map((t) => `<span class="tag-pill-badge">${escapeHtml(t)}</span>`).join("")}
+        </div>`;
+      const trigger = wrap.querySelector(".rfq-tags-more-trigger") || wrap;
+      const rect = trigger.getBoundingClientRect();
+      const margin = 8;
+
+      pop.classList.add("visible");
+      pop.style.visibility = "hidden";
+      pop.style.left = "0px";
+      pop.style.top = "0px";
+      const popRect = pop.getBoundingClientRect();
+      pop.style.visibility = "visible";
+      let left = rect.left;
+      let top = rect.top - popRect.height - margin;
+
+      if (top < margin) {
+        top = rect.bottom + margin;
+      }
+      if (left + popRect.width > window.innerWidth - margin) {
+        left = window.innerWidth - popRect.width - margin;
+      }
+      if (left < margin) left = margin;
+
+      pop.style.left = `${Math.round(left)}px`;
+      pop.style.top = `${Math.round(top)}px`;
+    }
+
+    function bindTagsMoreHover() {
+      const tbody = document.getElementById("rfqVendorsTableBody");
+      if (!tbody) return;
+      tbody.querySelectorAll(".rfq-tags-more-wrap").forEach((wrap) => {
+        const trigger = wrap.querySelector(".rfq-tags-more-trigger");
+        if (!trigger || trigger.dataset.hoverBound) return;
+        trigger.dataset.hoverBound = "1";
+        trigger.addEventListener("mouseenter", () => showTagsHoverPopover(wrap));
+        trigger.addEventListener("mouseleave", () => hideTagsHoverPopover());
+      });
+      if (!window.__rfqTagsPopoverScrollBound) {
+        window.__rfqTagsPopoverScrollBound = true;
+        document.querySelector(".rfq-table-wrapper")?.addEventListener("scroll", hideTagsHoverPopover);
+        window.addEventListener("scroll", hideTagsHoverPopover, true);
+      }
+    }
+
+    function showVendorContacts(vendorId) {
+      const vendor = rawVendorsList.find((v) => v.id === vendorId);
+      if (!vendor) return;
+      const contacts = parseVendorContacts(vendor);
+      const rows = contacts
+        .map(
+          (c, i) => `
+        <div style="text-align:left;padding:10px 0;border-bottom:1px solid #e5e7eb;">
+          <div style="font-weight:700;color:#1F192F;margin-bottom:4px;">Contact ${i + 1}${c.name ? ': ' + escapeHtml(c.name) : ''}</div>
+          ${c.phone ? `<div style="font-size:13px;color:#374151;"><strong>Phone:</strong> ${escapeHtml(c.phone)}</div>` : ''}
+          ${c.email ? `<div style="font-size:13px;color:#374151;"><strong>Email:</strong> ${escapeHtml(c.email)}</div>` : ''}
+        </div>`
+        )
+        .join('');
+      if (typeof Swal !== 'undefined') {
+        Swal.fire({
+          title: vendor.vendorName || 'Vendor contacts',
+          html: `<div style="max-height:320px;overflow-y:auto;">${rows}</div>`,
+          confirmButtonText: 'Close',
+          width: 480,
+        });
+      } else {
+        alert(
+          contacts
+            .map(
+              (c, i) =>
+                `Contact ${i + 1}: ${c.name || '—'}\nPhone: ${c.phone || '—'}\nEmail: ${c.email || '—'}`
+            )
+            .join('\n\n')
+        );
+      }
+    }
+
+    function updateVendorResultsSummary() {
+      const el = document.getElementById('rfqVendorResultsSummary');
+      if (!el) return;
+      const total = rawVendorsList.length;
+      const shown = activeFilteredVendors.length;
+      const selected = chosenVendorIds.size;
+      const tagCount = activeVendorFilterTags.length;
+
+      if (!total) {
+        el.textContent = 'No vendors in the system yet.';
+        return;
+      }
+
+      const vendorWord = total === 1 ? 'vendor' : 'vendors';
+      let html = `Showing <strong>${shown}</strong> of <strong>${total}</strong> ${vendorWord}`;
+      if (tagCount) {
+        html += ` <span style="font-weight:500;">(filtered by ${tagCount} tag${tagCount === 1 ? '' : 's'})</span>`;
+      }
+      if (selected) {
+        html += ` · <strong>${selected}</strong> selected`;
+      }
+      el.innerHTML = html;
+    }
+
+    function filterAndRenderVendors() {
+      let list = rawVendorsList.filter(vendorMatchesFilterTags);
+      activeFilteredVendors = list;
+      renderVendorsTable();
+      updateVendorResultsSummary();
+    }
+
+    function renderVendorsTable() {
+      const tbody = document.getElementById('rfqVendorsTableBody');
+      if (!tbody) return;
+
+      if (!activeFilteredVendors.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:30px; color:#9ca3af;">No vendors found matching tag criteria.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = activeFilteredVendors.map(v => {
+        const checked = chosenVendorIds.has(v.id) ? 'checked' : '';
+
+        return `
+          <tr>
+            <td>
+              <input type="checkbox" class="rfq-checkbox vendor-row-checkbox" data-id="${v.id}" ${checked} onchange="window.rfqFlow.handleVendorCheck(${v.id}, this.checked)">
+            </td>
+            <td style="font-weight: 600; color:#1F192F;">${escapeHtml(v.vendorName)}</td>
+            <td>${escapeHtml(v.emailAddress || '-')}</td>
+            <td>${renderVendorContactCell(v)}</td>
+            <td class="rfq-tags-cell">${renderVendorTagsCell(v)}</td>
+          </tr>
+        `;
+      }).join('');
+      bindTagsMoreHover();
+    }
+
+    function handleVendorCheck(vendorId, checked) {
+      if (checked) {
+        chosenVendorIds.add(vendorId);
+      } else {
+        chosenVendorIds.delete(vendorId);
+      }
+      updateVendorResultsSummary();
+    }
+
+    function toggleAllVendors(checked) {
+      activeFilteredVendors.forEach(v => {
+        if (checked) chosenVendorIds.add(v.id);
+        else chosenVendorIds.delete(v.id);
+      });
+      renderVendorsTable();
+      updateVendorResultsSummary();
+    }
+
+    function setupFileListeners() {
+      const fileInput = document.getElementById('rfqFileInput');
+      const dropzone = document.querySelector('.drawing-dropzone');
+
+      if (dropzone) {
+        // Drag over
+        dropzone.ondragover = (e) => {
+          e.preventDefault();
+          dropzone.style.background = "rgba(191, 11, 27, 0.05)";
+          dropzone.style.borderColor = "#9a0916";
+        };
+
+        // Drag leave
+        dropzone.ondragleave = (e) => {
+          e.preventDefault();
+          dropzone.style.background = "rgba(191, 11, 27, 0.01)";
+          dropzone.style.borderColor = "#BF0B1B";
+        };
+
+        // Drop
+        dropzone.ondrop = (e) => {
+          e.preventDefault();
+          dropzone.style.background = "rgba(191, 11, 27, 0.01)";
+          dropzone.style.borderColor = "#BF0B1B";
+          const files = Array.from(e.dataTransfer.files || []);
+          addFiles(files);
+        };
+      }
+    }
+
+    function handleFileSelection(e) {
+      const files = Array.from(document.getElementById('rfqFileInput').files || []);
+      addFiles(files);
+    }
+
+    function addFiles(files) {
+      files.forEach(f => {
+        // Prevent duplicate names
+        if (!pendingFiles.some(pf => pf.name === f.name)) {
+          pendingFiles.push(f);
+        }
+      });
+      renderAttachedFiles();
+    }
+
+    function removeAttachedFile(idx) {
+      pendingFiles.splice(idx, 1);
+      renderAttachedFiles();
+    }
+
+    function renderAttachedFiles() {
+      const container = document.getElementById('attachedFilesList');
+      if (!container) return;
+
+      if (!pendingFiles.length) {
+        container.innerHTML = '';
+        return;
+      }
+
+      container.innerHTML = pendingFiles.map((file, idx) => {
+        const ext = file.name.split('.').pop().toLowerCase();
+        let icon = 'fa-file-lines';
+        if (ext === 'pdf') icon = 'fa-file-pdf';
+        else if (['png', 'jpg', 'jpeg', 'webp'].includes(ext)) icon = 'fa-file-image';
+
+        const fileUrl = URL.createObjectURL(file);
+
+        return `
+          <div class="attached-file-row">
+            <div class="file-row-left">
+              <a href="${fileUrl}" target="_blank" style="color: inherit; text-decoration: none; display: flex; align-items: center; gap: 10px;" title="Click to view file">
+                <i class="fa-solid ${icon}"></i>
+                <span style="text-decoration: underline; cursor: pointer;">${file.name} (${(file.size / 1024).toFixed(1)} KB)</span>
+              </a>
+            </div>
+            <button type="button" class="remove-file-x" onclick="window.rfqFlow.removeAttachedFile(${idx})">&times;</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Step Switch Flow
+    function prevStep() {
+      if (currentStep > 1) {
+        goToStep(currentStep - 1);
+      }
+    }
+
+    function nextStep() {
+      if (currentStep === 2 && chosenItemMap.size === 0) {
+        Swal.fire({ icon: 'warning', title: 'Selection Required', text: 'Please select at least one item/inventory component.' });
+        return;
+      }
+      if (currentStep === 3 && chosenVendorIds.size === 0) {
+        Swal.fire({ icon: 'warning', title: 'Selection Required', text: 'Please select at least one vendor.' });
+        return;
+      }
+
+      if (currentStep < 5) {
+        goToStep(currentStep + 1);
+      }
+    }
+
+    function goToStep(step) {
+      // Hide active step panel
+      document.querySelector(`.wizard-step-panel[data-panel="${currentStep}"]`).classList.remove('active-panel');
+      
+      // Update Step tracker state in top bar
+      document.querySelectorAll('.step-node').forEach(node => {
+        const nStep = parseInt(node.dataset.step);
+        if (nStep < step) {
+          node.className = "step-node completed";
+        } else if (nStep === step) {
+          node.className = "step-node active";
+        } else {
+          node.className = "step-node";
+        }
+      });
+
+      // Update progress line
+      const percent = ((step - 1) / 4) * 100;
+      document.getElementById('progressBarLine').style.width = `${percent}%`;
+
+      // Show next step panel
+      currentStep = step;
+      document.querySelector(`.wizard-step-panel[data-panel="${currentStep}"]`).classList.add('active-panel');
+
+      // Update footer controls
+      if (currentStep === 1) {
+        document.getElementById('btnPrevStep').classList.add('hidden');
+        document.getElementById('btnPrevStep').disabled = true;
+      } else {
+        document.getElementById('btnPrevStep').classList.remove('hidden');
+        document.getElementById('btnPrevStep').disabled = false;
+      }
+      
+      if (currentStep === 5) {
+        document.getElementById('btnNextStep').classList.add('hidden');
+        document.getElementById('btnSubmitRfq').classList.remove('hidden');
+        buildEmailTemplate();
+      } else {
+        document.getElementById('btnNextStep').classList.remove('hidden');
+        document.getElementById('btnSubmitRfq').classList.add('hidden');
+      }
+
+      // Special initializations on steps load
+      if (currentStep === 4) {
+        // Step 4 summaries
+        const selectedItemNames = [];
+        chosenItemMap.forEach((_, id) => {
+          const it = rawItemsList.find(item => item.id === id);
+          if (it) selectedItemNames.push(it.itemName);
+        });
+        document.getElementById('rfqItemsSummary').value = `${selectedItemNames.length} components selected (${selectedItemNames.slice(0, 3).join(', ')}${selectedItemNames.length > 3 ? '...' : ''})`;
+      }
+    }
+
+    function buildEmailTemplate() {
+      const rfqNum = document.getElementById('rfqNumberInput').value;
+      const bccList = [];
+      chosenVendorIds.forEach(id => {
+        const v = rawVendorsList.find(vendor => vendor.id === id);
+        if (v && v.emailAddress) bccList.push(v.emailAddress);
+      });
+
+      // Update BCC display
+      document.getElementById('emailBccField').value = bccList.join(', ');
+
+      // Build subject - only show rfq number
+      const subject = rfqNum;
+      document.getElementById('emailSubjectField').value = subject;
+
+      // Build body text
+      let itemsListStr = '';
+      chosenItemMap.forEach((itemData, id) => {
+        const it = rawItemsList.find(item => item.id === id);
+        if (it) {
+          const qtyStr = itemData.quantity ? ` (Quantity: ${itemData.quantity} ${it.unit_of_measure || 'pcs'})` : '';
+          const tpNum = Number(itemData.targetPrice);
+          const targetStr =
+            itemData.targetPrice !== '' &&
+            itemData.targetPrice != null &&
+            Number.isFinite(tpNum) &&
+            tpNum > 0
+              ? ` (Target Price: £${tpNum.toFixed(2)})`
+              : '';
+          const subText = it.itemSubtitle ? ` - ${it.itemSubtitle}` : '';
+          const descVal = it.description || it.itemSubtitle || 'No description provided.';
+          itemsListStr += `- ${it.itemName}${subText}${qtyStr}${targetStr}\n  Description: ${descVal}\n\n`;
+        }
+      });
+
+      const bodyText = `Dear Supplier,
+
+Please find below our Request for Quotation (${rfqNum}). We would appreciate receiving your best pricing, lead times, and terms for the following components:
+
+${itemsListStr}
+
+Requirements:
+- Please quote Unit Prices and Total cost.
+- Indicate estimated Lead Time (days) from order confirmation.
+- Standard payment terms apply.
+${document.getElementById('rfqInternalNotes').value ? `\nAdditional Notes:\n${document.getElementById('rfqInternalNotes').value}\n` : ''}
+${pendingFiles.length > 0 ? `\nWe have attached the relevant drawings and drawings attachments for your review.` : ''}
+
+Thank you,
+Strategic Innovations Procurement Team`;
+
+      document.getElementById('emailBodyField').value = bodyText;
+    }
+
+    // Submit and Send RFQ Email
+    async function submitRFQ() {
+      const bccVal = document.getElementById('emailBccField').value.trim();
+      const subjectVal = document.getElementById('emailSubjectField').value.trim();
+      const bodyVal = document.getElementById('emailBodyField').value.trim();
+
+      if (!bccVal) {
+        Swal.fire({ icon: 'error', title: 'Missing BCC', text: 'No vendors with valid email addresses were selected.' });
+        return;
+      }
+      if (!subjectVal || !bodyVal) {
+        Swal.fire({ icon: 'error', title: 'Missing Fields', text: 'Subject and email body are required.' });
+        return;
+      }
+
+      // 1. Double confirmation check
+      const confirmResult = await Swal.fire({
+        title: 'Confirm Send RFQ',
+        text: 'Are you sure you want to dispatch this quotation request to the selected suppliers?',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#BF0B1B',
+        cancelButtonColor: '#6B7280',
+        confirmButtonText: 'Yes, Send RFQ'
+      });
+
+      if (!confirmResult.isConfirmed) {
+        return;
+      }
+
+      // 2. Disable button to prevent double submit
+      const btn = document.getElementById('btnSubmitRfq');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Sending...';
+      }
+
+      Swal.fire({
+        title: 'Sending RFQ...',
+        html: 'Dispatched in BCC for confidentiality. Please wait...',
+        allowOutsideClick: false,
+        didOpen: () => {
+          Swal.showLoading();
+        }
+      });
+
+      const formData = new FormData();
+      formData.append('bcc', bccVal);
+      formData.append('subject', subjectVal);
+      formData.append('message', bodyVal);
+
+      // Append files
+      pendingFiles.forEach(file => {
+        formData.append('attachments', file);
+      });
+
+      try {
+        const res = await fetch('/api/purchase-order/send-rfq', {
+          method: 'POST',
+          body: formData,
+          credentials: 'include'
+        });
+
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          // ALSO SAVE to DB with Sent status!
+          try {
+            const rfqNum = document.getElementById('rfqNumberInput').value;
+            const notes = document.getElementById('rfqInternalNotes').value;
+            const items = [];
+            chosenItemMap.forEach((itemData, id) => {
+              items.push({ id, targetPrice: itemData.targetPrice, quantity: itemData.quantity });
+            });
+            const vendors = Array.from(chosenVendorIds);
+            
+            await fetch('/api/purchase-order/rfqs/save', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                id: sessionStorage.getItem("resumeRfqId") || undefined,
+                rfqNumber: rfqNum,
+                scope: selectedScope,
+                status: "Sent",
+                items: JSON.stringify(items),
+                vendors: JSON.stringify(vendors),
+                internalNotes: notes,
+                attachments: JSON.stringify(pendingFiles.map(f => f.name)),
+                subject: subjectVal,
+                message: bodyVal
+              }),
+              credentials: 'include'
+            });
+          } catch (dbErr) {
+            console.error("Failed to automatically save sent RFQ to database:", dbErr);
+          }
+
+          localStorage.removeItem("rfq_wizard_draft");
+          sessionStorage.removeItem("resumeRfqId");
+
+          Swal.fire({
+            icon: 'success',
+            title: 'RFQ Dispatched!',
+            text: 'Confidential Request for Quotation emails have been successfully sent to all selected vendors in BCC.',
+            confirmButtonColor: '#BF0B1B'
+          }).then(() => {
+            if (typeof loadView === "function") {
+              loadView("views/purchase-orders/all-rfqs.html", false);
+            } else {
+              window.location.reload();
+            }
+          });
+        } else {
+          throw new Error(data.message || 'SMTP delivery failed.');
+        }
+      } catch (err) {
+        console.error("Error sending RFQ:", err);
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Send RFQ';
+        }
+        Swal.fire({
+          icon: 'error',
+          title: 'Dispatch Failed',
+          text: err.message || 'Server failed to dispatch emails.'
+        });
+      }
+    }
+
+    // Auto-save & Restore logic helpers
+    function saveWizardStateToLocalStorage() {
+      const items = [];
+      chosenItemMap.forEach((itemData, id) => {
+        items.push({ id, targetPrice: itemData.targetPrice, quantity: itemData.quantity });
+      });
+      const vendors = Array.from(chosenVendorIds);
+      
+      const state = {
+        id: sessionStorage.getItem("resumeRfqId") || null,
+        rfqNumber: document.getElementById('rfqNumberInput')?.value || '',
+        selectedScope,
+        items,
+        vendors,
+        vendorFilterTags: [...activeVendorFilterTags],
+        internalNotes: document.getElementById('rfqInternalNotes')?.value || '',
+        subject: document.getElementById('emailSubjectField')?.value || '',
+        message: document.getElementById('emailBodyField')?.value || '',
+        currentStep
+      };
+      localStorage.setItem('rfq_wizard_draft', JSON.stringify(state));
+    }
+
+    async function restoreWizardState(state) {
+      if (!state) return;
+      
+      if (state.id) {
+        sessionStorage.setItem("resumeRfqId", state.id);
+      }
+      
+      if (state.rfqNumber) {
+        const input = document.getElementById('rfqNumberInput');
+        if (input) input.value = state.rfqNumber;
+      }
+      
+      if (state.selectedScope) {
+        selectedScope = state.selectedScope;
+        document.querySelectorAll('.scope-card').forEach(card => {
+          card.classList.remove('selected');
+        });
+        const idx = selectedScope === 'item' ? 0 : 1;
+        document.querySelectorAll('.scope-card')[idx]?.classList.add('selected');
+      }
+      
+      chosenItemMap.clear();
+      if (Array.isArray(state.items)) {
+        state.items.forEach(item => {
+          let targetPrice = '';
+          let quantity = '';
+          if (typeof item === 'object' && item !== null) {
+            targetPrice = item.targetPrice !== undefined ? item.targetPrice : '';
+            quantity = item.quantity !== undefined ? item.quantity : '';
+          } else {
+            targetPrice = item.targetPrice !== undefined ? item.targetPrice : '';
+          }
+          chosenItemMap.set(Number(item.id), { targetPrice, quantity });
+        });
+      }
+      
+      chosenVendorIds.clear();
+      if (Array.isArray(state.vendors)) {
+        state.vendors.forEach(vId => {
+          chosenVendorIds.add(Number(vId));
+        });
+      }
+
+      activeVendorFilterTags = Array.isArray(state.vendorFilterTags)
+        ? state.vendorFilterTags.map((t) => String(t).trim()).filter(Boolean)
+        : [];
+      renderActiveFilterTags();
+      
+      if (state.internalNotes) {
+        const notesInput = document.getElementById('rfqInternalNotes');
+        if (notesInput) notesInput.value = state.internalNotes;
+      }
+      
+      filterAndRenderItems();
+      filterAndRenderVendors();
+      
+      if (state.currentStep) {
+        goToStep(Number(state.currentStep));
+      }
+    }
+
+    async function checkAndRestoreState() {
+      const isNew = window.currentViewQuery && window.currentViewQuery.new === 'true';
+      if (isNew) {
+        console.log("Explicit new RFQ request. Clearing draft state.");
+        sessionStorage.removeItem("resumeRfqId");
+        localStorage.removeItem("rfq_wizard_draft");
+        if (window.currentViewQuery) {
+          delete window.currentViewQuery.new;
+        }
+        try {
+          const currentUrl = new URL(window.location.href);
+          if (currentUrl.searchParams.has('new')) {
+            currentUrl.searchParams.delete('new');
+            window.history.replaceState(window.history.state, "", currentUrl.toString());
+          }
+        } catch (e) {
+          console.warn("Could not clean new parameter from URL history:", e);
+        }
+        return;
+      }
+
+      const resumeId = sessionStorage.getItem("resumeRfqId");
+      if (resumeId) {
+        try {
+          const res = await fetch("/api/purchase-order/rfqs", { credentials: 'include' });
+          const data = await res.json();
+          if (res.ok && data.ok) {
+            const rfq = data.rfqs.find(r => r.id === Number(resumeId));
+            if (rfq) {
+              const parsedItems = typeof rfq.items === 'string' ? JSON.parse(rfq.items || "[]") : (rfq.items || []);
+              const parsedVendors = typeof rfq.vendors === 'string' ? JSON.parse(rfq.vendors || "[]") : (rfq.vendors || []);
+              const state = {
+                id: rfq.id,
+                rfqNumber: rfq.rfqNumber,
+                selectedScope: rfq.scope,
+                items: parsedItems,
+                vendors: parsedVendors,
+                internalNotes: rfq.internalNotes || '',
+                currentStep: 1
+              };
+              await restoreWizardState(state);
+              
+              if (rfq.subject) document.getElementById('emailSubjectField').value = rfq.subject;
+              if (rfq.message) document.getElementById('emailBodyField').value = rfq.message;
+              
+              console.log("Restored RFQ wizard from Database ID: " + resumeId);
+              return;
+            }
+          }
+        } catch (err) {
+          console.error("Failed to restore RFQ state from DB:", err);
+        }
+      }
+      
+      const localDraft = localStorage.getItem("rfq_wizard_draft");
+      if (localDraft) {
+        try {
+          const state = JSON.parse(localDraft);
+          await restoreWizardState(state);
+          console.log("Restored RFQ wizard from local storage draft");
+        } catch (err) {
+          console.error("Failed to parse local storage RFQ draft:", err);
+        }
+      }
+    }
+
+    async function saveDraftToDatabase() {
+      const rfqNum = document.getElementById('rfqNumberInput').value;
+      const notes = document.getElementById('rfqInternalNotes').value;
+      const subject = document.getElementById('emailSubjectField')?.value || '';
+      const message = document.getElementById('emailBodyField')?.value || '';
+
+      const items = [];
+      chosenItemMap.forEach((itemData, id) => {
+        items.push({ id, targetPrice: itemData.targetPrice, quantity: itemData.quantity });
+      });
+      const vendors = Array.from(chosenVendorIds);
+
+      const body = {
+        id: sessionStorage.getItem("resumeRfqId") || undefined,
+        rfqNumber: rfqNum,
+        scope: selectedScope,
+        status: "Draft",
+        items: JSON.stringify(items),
+        vendors: JSON.stringify(vendors),
+        internalNotes: notes,
+        attachments: JSON.stringify(pendingFiles.map(f => f.name)),
+        subject: subject,
+        message: message
+      };
+
+      Swal.fire({
+        title: 'Saving Draft...',
+        html: 'Saving RFQ draft to database. Please wait...',
+        allowOutsideClick: false,
+        didOpen: () => {
+          Swal.showLoading();
+        }
+      });
+
+      try {
+        const res = await fetch('/api/purchase-order/rfqs/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+          credentials: 'include'
+        });
+
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          const newId = data.rfq.id;
+          sessionStorage.setItem("resumeRfqId", newId);
+          localStorage.removeItem("rfq_wizard_draft");
+
+          Swal.fire({
+            icon: 'success',
+            title: 'Draft Saved!',
+            text: `RFQ Draft (${rfqNum}) has been saved to the database successfully.`,
+            confirmButtonColor: '#BF0B1B'
+          }).then(() => {
+            if (typeof loadView === "function") {
+              loadView("views/purchase-orders/all-rfqs.html", false);
+            }
+          });
+        } else {
+          throw new Error(data.message || 'Failed to save draft.');
+        }
+      } catch (err) {
+        console.error("Error saving RFQ draft:", err);
+        Swal.fire({
+          icon: 'error',
+          title: 'Save Failed',
+          text: err.message || 'Server failed to save draft.'
+        });
+      }
+    }
+
+    function setupAutoSaveListeners() {
+      const notes = document.getElementById('rfqInternalNotes');
+      const subject = document.getElementById('emailSubjectField');
+      const body = document.getElementById('emailBodyField');
+      
+      [notes, subject, body].forEach(el => {
+        if (el) {
+          el.addEventListener('input', saveWizardStateToLocalStorage);
+        }
+      });
+    }
+
+    // Expose functions to window with automatic local auto-saving decorators
+    const flow = {
+      filterItems,
+      handleItemCheck: (itemId, checked) => {
+        handleItemCheck(itemId, checked);
+        saveWizardStateToLocalStorage();
+      },
+      handleTargetPrice: (itemId, price) => {
+        handleTargetPrice(itemId, price);
+        saveWizardStateToLocalStorage();
+      },
+      handleQuantity: (itemId, qty) => {
+        handleQuantity(itemId, qty);
+        saveWizardStateToLocalStorage();
+      },
+      toggleAllItems: (checked) => {
+        toggleAllItems(checked);
+        saveWizardStateToLocalStorage();
+      },
+      addVendorFilterTag,
+      removeVendorFilterTag,
+      showVendorContacts,
+      handleVendorCheck: (vendorId, checked) => {
+        handleVendorCheck(vendorId, checked);
+        saveWizardStateToLocalStorage();
+      },
+      toggleAllVendors: (checked) => {
+        toggleAllVendors(checked);
+        saveWizardStateToLocalStorage();
+      },
+      handleFileSelection: (e) => {
+        handleFileSelection(e);
+        saveWizardStateToLocalStorage();
+      },
+      removeAttachedFile: (idx) => {
+        removeAttachedFile(idx);
+        saveWizardStateToLocalStorage();
+      },
+      prevStep: () => {
+        prevStep();
+        saveWizardStateToLocalStorage();
+      },
+      nextStep: () => {
+        nextStep();
+        saveWizardStateToLocalStorage();
+      },
+      submitRFQ,
+      saveDraftToDatabase
+    };
+
+    const originalSelectScope = selectScope;
+    selectScope = function(scope) {
+      originalSelectScope(scope);
+      saveWizardStateToLocalStorage();
+    };
+    flow.selectScope = selectScope;
+
+    window.rfqFlow = flow;
+
+    // Run initialization
+    init();
+
+  })();
+</script>

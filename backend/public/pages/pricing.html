@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pricing - Ampracore</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="/assets/tailwind.css">
+    <link rel="stylesheet" href="/pages/css/header.css">
+    <link rel="stylesheet" href="/pages/css/homepage.css">
+    <link rel="stylesheet" href="/pages/css/pricing.css">
+    <link rel="stylesheet" href="/pages/css/footer.css">
+</head>
+
+<body>
+
+    <div id="header-container"></div>
+
+    <main class="page-content">
+        <section class="hero-section pricing-hero-modifier">
+            <h1 class="animate-on-scroll">Choose the <span class="highlight-pill">
+                    <span id="rewriting-text-pricing">right plan</span>
+                </span><br>for your business</h1>
+
+            <div class="hero-decor">
+                <svg class="star s1" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 0L14.595 9.405L24 12L14.595 14.595L12 24L9.405 14.595L0 12L9.405 9.405L12 0Z"
+                        fill="#a00000" />
+                </svg>
+                <svg class="star s2" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 0L14.595 9.405L24 12L14.595 14.595L12 24L9.405 14.595L0 12L9.405 9.405L12 0Z"
+                        fill="#a00000" />
+                </svg>
+                <svg class="star s3" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 0L14.595 9.405L24 12L14.595 14.595L12 24L9.405 14.595L0 12L9.405 9.405L12 0Z"
+                        fill="#a00000" />
+                </svg>
+                <svg class="star s4" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 0L14.595 9.405L24 12L14.595 14.595L12 24L9.405 14.595L0 12L9.405 9.405L12 0Z"
+                        fill="#a00000" />
+                </svg>
+            </div>
+
+            <p class="section-description animate-on-scroll delay-1">
+                Explore flexible plans designed to support businesses of every size, from startups to scaling brands.
+            </p>
+
+            <div class="hero-buttons pricing-toggle-container animate-on-scroll delay-2"
+                style="padding: 10px; background: transparent; backdrop-filter: none; box-shadow: none;">
+                <div class="pricing-toggle">
+                    <button class="toggle-btn" onclick="toggleBilling(this)">Bill Monthly</button>
+                    <button class="toggle-btn active" onclick="toggleBilling(this)">Bill Annually</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="pricing-cards-section">
+            <div class="pricing-cards-container" id="pricing-grid">
+                <div class="pricing-card animate-on-scroll delay-1">
+                    <h3 class="plan-title">Standard</h3>
+                    <div class="plan-price" data-monthly="23" data-annual="19">£19<span class="per-user">/user</span>
+                    </div>
+                    <p class="plan-desc">All the basics for businesses that are just getting started.</p>
+                    <hr class="divider">
+                    <ul class="features-list">
+                        <li><i class="fas fa-check-circle"></i> Single project use</li>
+                        <li><i class="fas fa-check-circle"></i> Basic dashboard</li>
+                        <li><i class="fas fa-check-circle"></i> All components included</li>
+                    </ul>
+                    <a href="/signup" class="pricing-btn">Start Free Trial</a>
+                </div>
+
+                <div class="pricing-card highlight animate-on-scroll delay-2">
+                    <h3 class="plan-title">Essentials</h3>
+                    <div class="plan-price" data-monthly="55" data-annual="44">£44<span class="per-user">/user</span>
+                    </div>
+                    <p class="plan-desc">Better for growing businesses that want more customers</p>
+                    <hr class="divider">
+                    <ul class="features-list">
+                        <li><i class="fas fa-check-circle"></i> Unlimited project use</li>
+                        <li><i class="fas fa-check-circle"></i> Advance dashboard</li>
+                        <li><i class="fas fa-check-circle"></i> All components included</li>
+                        <li><i class="fas fa-check-circle"></i> Advance Insight</li>
+                    </ul>
+                    <a href="/signup" class="pricing-btn">Start Free Trial</a>
+                </div>
+
+                <div class="pricing-card animate-on-scroll delay-3">
+                    <h3 class="plan-title">Premium</h3>
+                    <div class="plan-price" data-monthly="99" data-annual="79">£79<span class="per-user">/user</span>
+                    </div>
+                    <p class="plan-desc">All the basics for businesses that are just getting started.</p>
+                    <hr class="divider">
+                    <ul class="features-list">
+                        <li><i class="fas fa-check-circle"></i> Unlimited project use</li>
+                        <li><i class="fas fa-check-circle"></i> Advance dashboard</li>
+                        <li><i class="fas fa-check-circle"></i> All components included</li>
+                        <li><i class="fas fa-check-circle"></i> Advance Insight</li>
+                    </ul>
+                    <a href="/signup" class="pricing-btn">Start Free Trial</a>
+                </div>
+            </div>
+        </section>
+
+        <section class="help-decide-section animate-on-scroll">
+            <h2>Let us help you to decide the right<br>plan <span class="highlight-red-text">for you</span></h2>
+            <p class="subtitle">Flexible pricing designed for individuals, startups, and growing teams.</p>
+
+            <div class="help-grid">
+                <div class="help-card animate-on-scroll delay-1">
+                    <h4>Standard is <span class="highlight-red-text">for you</span> if</h4>
+                    <p>Start your journey with a solid foundation. This Basic Plan gives new businesses everything they
+                        need to set up, launch, and begin building their presence. From essential tools to smooth
+                        onboarding, this plan helps you stay organized.</p>
+                </div>
+                <div class="help-card animate-on-scroll delay-2">
+                    <h4>Essential is <span class="highlight-red-text">for you</span> if</h4>
+                    <p>The Essential Plan is designed for businesses that are ready to level up. With enhanced features,
+                        increased flexibility, and tools that support growth, this plan helps you reach new audiences
+                        and streamline your workflow.</p>
+                </div>
+                <div class="help-card animate-on-scroll delay-3">
+                    <h4>Premium is <span class="highlight-red-text">for you</span> if</h4>
+                    <p>The Premium Plan is built for established businesses aiming for long-term success. It includes
+                        the most powerful features, priority support, and advanced tools that help you operate
+                        efficiently and automate key processes.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="cta-section animate-on-scroll">
+            <p class="small-title">Have any questions? Want some help getting started</p>
+            <h2>Let's Get You Started the<br><span class="highlight-red-text">Right Way</span></h2>
+            <p>We'll walk you through the process, answer your questions, and make sure you choose what's best for your
+                business.</p>
+
+
+            <a href="/contact" class="cta-btn">Contact Us</a>
+        </section>
+    </main>
+
+
+    <div id="footer-container"></div>
+    <script src="/assets/js/load-components.js"></script>
+
+
+
+    <script>
+        const words = ["right plan"];
+        let wordIndex = 0;
+        let charIndex = 0;
+        const textElement = document.getElementById('rewriting-text-pricing');
+        const typingDelay = 150;
+        const deletingDelay = 75;
+        const waitDelay = 1500;
+
+        function type() {
+            const currentWord = words[wordIndex];
+            if (charIndex < currentWord.length) {
+                textElement.textContent += currentWord.charAt(charIndex);
+                charIndex++;
+                setTimeout(type, typingDelay);
+            } else {
+                setTimeout(erase, waitDelay);
+            }
+        }
+
+        function erase() {
+            const currentWord = words[wordIndex];
+            if (charIndex > 0) {
+                textElement.textContent = currentWord.substring(0, charIndex - 1);
+                charIndex--;
+                setTimeout(erase, deletingDelay);
+            } else {
+                wordIndex = (wordIndex + 1) % words.length;
+                setTimeout(type, typingDelay);
+            }
+        }
+
+        function initScrollAnimations() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('animate-in');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.15 });
+
+            document.querySelectorAll('.animate-on-scroll').forEach(el => {
+                observer.observe(el);
+            });
+        }
+
+        window.toggleBilling = function (btn) {
+            const container = btn.parentElement;
+
+            if (btn.classList.contains('active')) return;
+
+            container.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            const isAnnual = btn.textContent.trim().includes('Annually');
+            updatePrices(isAnnual);
+        }
+
+        function updatePrices(isAnnual) {
+            const prices = document.querySelectorAll('.plan-price');
+            prices.forEach(priceEl => {
+                const amount = isAnnual ? priceEl.dataset.annual : priceEl.dataset.monthly;
+                priceEl.innerHTML = `£${amount}<span class="per-user">/user</span>`;
+            });
+        }
+
+        function initPricingInteraction() {
+            const pricingGrid = document.getElementById('pricing-grid');
+            if (!pricingGrid) return;
+
+            const cards = pricingGrid.querySelectorAll('.pricing-card');
+            const essentialsCard = cards[1];
+
+            cards.forEach(card => {
+                card.addEventListener('mouseenter', () => {
+                    cards.forEach(c => c.classList.remove('highlight'));
+                    card.classList.add('highlight');
+                });
+            });
+
+            pricingGrid.addEventListener('mouseleave', () => {
+                cards.forEach(c => c.classList.remove('highlight'));
+                if (essentialsCard) essentialsCard.classList.add('highlight');
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (textElement) {
+                textElement.textContent = '';
+                type();
+            }
+            initScrollAnimations();
+
+            initPricingInteraction();
+
+            const activeBtn = document.querySelector('.toggle-btn.active');
+            if (activeBtn && activeBtn.textContent.includes('Annually')) {
+                updatePrices(true);
+            } else {
+                updatePrices(false);
+            }
+        });
+    </script>
+</body>
+
+</html>
