@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from "react";
-import { Search, X } from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { GripVertical, Search, X } from "lucide-react";
 import type { CatalogItem } from "../../types/item.types";
 import bomComponentSelectionIcon from "../../assets/BOM_ROUTING/Bomcomponentselection.svg";
 import drawerOpChevronIcon from "../../assets/BOM_ROUTING/chevron.svg";
@@ -296,6 +296,12 @@ function buildDrawerOperationCatalog(
   return [...categoryEntries, ...otherEntries];
 }
 
+// bom-drawer-resize: drawer width limits (px)
+const BOM_DRAWER_W_KEY = "bomRoutingDrawerWidth";
+const BOM_DRAWER_W_MIN = 300;
+const BOM_DRAWER_W_MAX = 900;
+const BOM_DRAWER_W_DEFAULT = 419;
+
 export const QuotationBomRoutingSideRail: React.FC<Props> = ({
   panel,
   itemId,
@@ -326,6 +332,98 @@ export const QuotationBomRoutingSideRail: React.FC<Props> = ({
   catalogAddInFlight = false,
 }) => {
   const open = Boolean(panel);
+
+  // bom-drawer-resize: Routing Setting <-> Bill of Materials ke darmiyan drag se width badlein
+  const drawerAsideRef = useRef<HTMLElement | null>(null);
+  const [drawerWidth, setDrawerWidth] = useState<number | null>(() => {
+    try {
+      const raw = window.localStorage.getItem(BOM_DRAWER_W_KEY);
+      const n = raw ? Number(raw) : NaN;
+      return Number.isFinite(n) && n >= BOM_DRAWER_W_MIN ? n : null;
+    } catch {
+      return null;
+    }
+  });
+  const [isResizingDrawer, setIsResizingDrawer] = useState(false);
+
+  const clampDrawerWidth = useCallback((w: number) => {
+    const parentW = drawerAsideRef.current?.parentElement?.clientWidth ?? window.innerWidth;
+    const max = Math.max(BOM_DRAWER_W_MIN, Math.min(parentW - 520, BOM_DRAWER_W_MAX));
+    return Math.round(Math.min(Math.max(w, BOM_DRAWER_W_MIN), max));
+  }, []);
+
+  const persistDrawerWidth = useCallback((w: number | null) => {
+    try {
+      if (w == null) window.localStorage.removeItem(BOM_DRAWER_W_KEY);
+      else window.localStorage.setItem(BOM_DRAWER_W_KEY, String(w));
+    } catch {
+      /* storage unavailable */
+    }
+  }, []);
+
+  const onDrawerResizeStart = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    const aside = drawerAsideRef.current;
+    if (!aside) return;
+    e.preventDefault();
+    const target = e.currentTarget;
+    const startX = e.clientX;
+    const startW = aside.getBoundingClientRect().width;
+    let latest = startW;
+    target.setPointerCapture(e.pointerId);
+    setIsResizingDrawer(true);
+    const onMove = (ev: PointerEvent) => {
+      latest = clampDrawerWidth(startW + (ev.clientX - startX));
+      setDrawerWidth(latest);
+    };
+    const onEnd = () => {
+      target.removeEventListener("pointermove", onMove);
+      target.removeEventListener("pointerup", onEnd);
+      target.removeEventListener("pointercancel", onEnd);
+      setIsResizingDrawer(false);
+      persistDrawerWidth(latest);
+    };
+    target.addEventListener("pointermove", onMove);
+    target.addEventListener("pointerup", onEnd);
+    target.addEventListener("pointercancel", onEnd);
+  };
+
+  const onDrawerResizeKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const current =
+      drawerWidth ?? Math.round(drawerAsideRef.current?.getBoundingClientRect().width ?? BOM_DRAWER_W_DEFAULT);
+    const next = clampDrawerWidth(current + (e.key === "ArrowRight" ? 24 : -24));
+    setDrawerWidth(next);
+    persistDrawerWidth(next);
+  };
+
+  const onDrawerResizeReset = () => {
+    setDrawerWidth(null);
+    persistDrawerWidth(null);
+  };
+
+  // bom-main-compact: Bill of Materials area tang ho to CSS compact/tight layout use kare
+  useEffect(() => {
+    const aside = drawerAsideRef.current;
+    const layout = aside?.parentElement;
+    if (!aside || !layout) return;
+    const update = () => {
+      const mainW = layout.clientWidth - aside.offsetWidth;
+      layout.dataset.bomMain = mainW < 560 ? "tight" : mainW < 780 ? "compact" : "wide";
+      const maxW = Math.max(BOM_DRAWER_W_MIN, Math.min(layout.clientWidth - 520, BOM_DRAWER_W_MAX));
+      if (drawerWidth != null && drawerWidth > maxW) setDrawerWidth(maxW);
+    };
+    update();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", update);
+      return () => window.removeEventListener("resize", update);
+    }
+    const ro = new ResizeObserver(update);
+    ro.observe(layout);
+    ro.observe(aside);
+    return () => ro.disconnect();
+  }, [open, drawerWidth]);
   const drawer = panel?.view === "drawer" ? panel : null;
   const drawerTab = drawer?.drawerTab ?? "items";
 
@@ -424,9 +522,31 @@ export const QuotationBomRoutingSideRail: React.FC<Props> = ({
 
   return (
     <aside
-      className={`q-bom-routing-overlay__drawer${open ? " is-open" : ""}`}
+      ref={drawerAsideRef}
+      className={`q-bom-routing-overlay__drawer${open ? " is-open" : ""}${isResizingDrawer ? " is-resizing" : ""}`}
+      style={drawerWidth ? ({ "--bom-drawer-w": `${drawerWidth}px` } as React.CSSProperties) : undefined}
       aria-hidden={!open}
     >
+      {open ? (
+        <div
+          className="q-bom-routing-overlay__drawer-resize-handle"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize Routing Setting panel"
+          aria-valuemin={BOM_DRAWER_W_MIN}
+          aria-valuemax={BOM_DRAWER_W_MAX}
+          aria-valuenow={drawerWidth ?? BOM_DRAWER_W_DEFAULT}
+          tabIndex={0}
+          title="Drag to resize (double-click to reset)"
+          onPointerDown={onDrawerResizeStart}
+          onKeyDown={onDrawerResizeKey}
+          onDoubleClick={onDrawerResizeReset}
+        >
+          <span className="q-bom-routing-overlay__drawer-resize-grip">
+            <GripVertical size={10} aria-hidden />
+          </span>
+        </div>
+      ) : null}
       <div className="q-bom-routing-overlay__drawer-inner">
         {open ? (
           <>

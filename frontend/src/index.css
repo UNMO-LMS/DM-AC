@@ -11410,3 +11410,603 @@ body:has(.q-bom-routing-overlay) {
 .q-bom-routing-overlay .q-bom-routing-overlay__routing-indicator-inline::-webkit-scrollbar-thumb:hover {
   background: #a00000;
 }
+
+/* ===== bom-chip-selected-border: selected chip ka border clip hota tha (overflow hidden + outer box-shadow) ===== */
+/* Strip ko upar/left/right breathing room do taake chip ka border kate nahi */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-indicator-inline {
+  padding-top: 3px !important;
+  padding-left: 3px !important;
+  padding-right: 3px !important;
+  padding-bottom: 8px !important;
+  align-items: center;
+}
+
+/* Selected chip: border ke andar hi draw ho (outer ring nahi), saaf 2px red border */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip {
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:hover {
+  border-color: #a00000;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip.is-selected {
+  border-color: #a00000;
+  box-shadow: inset 0 0 0 1px #a00000;
+  background: #ffffff;
+  position: relative;
+  z-index: 1;
+  outline: none;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:focus-visible {
+  outline: 2px solid #a00000;
+  outline-offset: 1px;
+}
+
+/* ===== bom-drawer-open-anim: side drawer (Routing Setting etc.) smooth slide-in ===== */
+/* Drawer ka content mount hone par width ke saath reflow hota tha, isliye animation nazar nahi aati thi.
+   Ab inner ki width fixed hai (reflow nahi), drawer slide+fade hota hai, aur header/body/cards stagger se aate hain. */
+@keyframes bomDrawerSlideIn {
+  from { opacity: 0; transform: translateX(-28px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes bomDrawerFadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer {
+  transition:
+    flex-basis 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.35s ease,
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.25s ease;
+  will-change: width, transform, opacity;
+}
+
+/* Inner fixed width: drawer ka width animate ho to andar ka content squish/reflow na ho */
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-inner {
+  width: min(419px, 38vw);
+  min-width: min(419px, 38vw);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-open .q-bom-routing-overlay__drawer-inner {
+  animation: bomDrawerSlideIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-open .q-bom-routing-overlay__drawer-panel-header {
+  animation: bomDrawerFadeUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-open .q-bom-routing-overlay__drawer-segment-wrap {
+  animation: bomDrawerFadeUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-open .q-bom-routing-overlay__drawer-body > * {
+  animation: bomDrawerFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-open .q-bom-routing-overlay__drawer-body > *:nth-child(2) { animation-delay: 0.24s; }
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-open .q-bom-routing-overlay__drawer-body > *:nth-child(3) { animation-delay: 0.30s; }
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-open .q-bom-routing-overlay__drawer-body > *:nth-child(4) { animation-delay: 0.36s; }
+
+/* Operations list ke cards ek ek karke aayen */
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-open .q-bom-routing-overlay__drawer-op-list > li {
+  animation: bomDrawerFadeUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-open .q-bom-routing-overlay__drawer-op-list > li:nth-child(1) { animation-delay: 0.22s; }
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-open .q-bom-routing-overlay__drawer-op-list > li:nth-child(2) { animation-delay: 0.28s; }
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-open .q-bom-routing-overlay__drawer-op-list > li:nth-child(3) { animation-delay: 0.34s; }
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-open .q-bom-routing-overlay__drawer-op-list > li:nth-child(4) { animation-delay: 0.40s; }
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-open .q-bom-routing-overlay__drawer-op-list > li:nth-child(n+5) { animation-delay: 0.46s; }
+
+@media (max-width: 768px) {
+  .q-bom-routing-overlay .q-bom-routing-overlay__drawer-inner {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .q-bom-routing-overlay .q-bom-routing-overlay__drawer,
+  .q-bom-routing-overlay .q-bom-routing-overlay__drawer * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ===== bom-chip-pearl-hover: operation chips par Pearl Button style glossy effect (red/white theme) ===== */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  box-shadow:
+    inset 0 0.15rem 0.35rem rgba(255, 255, 255, 0.9),
+    inset 0 -0.1rem 0.25rem rgba(160, 0, 0, 0.12),
+    inset 0 -0.25rem 0.5rem rgba(160, 0, 0, 0.06),
+    0 0.35rem 0.6rem -0.35rem rgba(160, 0, 0, 0.35);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.25s ease,
+    border-color 0.2s ease,
+    background-color 0.25s ease;
+}
+
+/* upar ka glossy bubble (pearl ka ::before) */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip::before {
+  content: "";
+  position: absolute;
+  left: -15%;
+  right: -15%;
+  top: -100%;
+  bottom: 30%;
+  border-radius: 50%;
+  background-color: rgba(160, 0, 0, 0.07);
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 0.3s ease, background-color 0.3s ease;
+}
+
+/* andar ki sheen (pearl ka ::after) */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip::after {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 8%;
+  bottom: 48%;
+  border-radius: 9999px 9999px 0 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 100%);
+  box-shadow: inset 0 4px 4px -4px rgba(255, 255, 255, 1);
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+/* content hamesha gloss ke upar rahe */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip > * {
+  position: relative;
+  z-index: 1;
+  transition: transform 0.2s ease;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:hover {
+  transform: translateY(-1px);
+  background-color: #fff5f5;
+  border-color: #a00000;
+  box-shadow:
+    inset 0 0.15rem 0.25rem rgba(255, 255, 255, 1),
+    inset 0 -0.1rem 0.25rem rgba(160, 0, 0, 0.15),
+    inset 0 -0.3rem 0.6rem rgba(160, 0, 0, 0.12),
+    0 0.5rem 0.8rem -0.4rem rgba(160, 0, 0, 0.45);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:hover::before {
+  transform: translateY(-6%);
+  background-color: rgba(160, 0, 0, 0.1);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:hover::after {
+  opacity: 0.55;
+  transform: translateY(6%);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:hover .q-bom-routing-overlay__routing-op-chip-badge {
+  transform: scale(1.08);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:hover .q-bom-routing-overlay__routing-op-chip-label {
+  transform: translateY(-0.5px);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 0.2rem 0.4rem rgba(160, 0, 0, 0.18),
+    inset 0 -0.1rem 0.25rem rgba(255, 255, 255, 0.9),
+    0 0.15rem 0.3rem -0.2rem rgba(160, 0, 0, 0.4);
+}
+
+/* selected chip: pearl look + saaf red border (change42 ka inset border barkarar) */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip.is-selected {
+  background-color: #fff0f0;
+  border-color: #a00000;
+  box-shadow:
+    inset 0 0 0 1px #a00000,
+    inset 0 0.15rem 0.3rem rgba(255, 255, 255, 0.95),
+    inset 0 -0.3rem 0.6rem rgba(160, 0, 0, 0.12),
+    0 0.4rem 0.7rem -0.4rem rgba(160, 0, 0, 0.5);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip.is-selected:hover {
+  box-shadow:
+    inset 0 0 0 1px #a00000,
+    inset 0 0.15rem 0.3rem rgba(255, 255, 255, 1),
+    inset 0 -0.3rem 0.7rem rgba(160, 0, 0, 0.18),
+    0 0.55rem 0.9rem -0.4rem rgba(160, 0, 0, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip,
+  .q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip::before,
+  .q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip::after,
+  .q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip > * {
+    transition: none !important;
+  }
+}
+
+/* ===== bom-drawer-resize: Routing Setting drawer ki width drag se resize (shadcn Resizable handle jaisa look) ===== */
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer {
+  position: relative;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-open {
+  flex: 0 0 var(--bom-drawer-w, min(419px, 38vw));
+  width: var(--bom-drawer-w, min(419px, 38vw));
+  max-width: calc(100% - 320px);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-inner {
+  width: var(--bom-drawer-w, min(419px, 38vw));
+  min-width: var(--bom-drawer-w, min(419px, 38vw));
+}
+
+/* drag ke dauran transition/animation band taake handle cursor ke saath chipka rahe */
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-resizing,
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-resizing .q-bom-routing-overlay__drawer-inner {
+  transition: none !important;
+  animation: none !important;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-resizing,
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-resizing ~ .q-bom-routing-overlay__main {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-resizing ~ .q-bom-routing-overlay__main {
+  pointer-events: none;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 10px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+
+/* patli vertical line (resizable handle ki bg-border) */
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-resize-handle::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 1px;
+  background: #e5e7eb;
+  transition: background-color 0.15s ease, width 0.15s ease;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-resize-handle:hover::before,
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-resize-handle:focus-visible::before,
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-resizing .q-bom-routing-overlay__drawer-resize-handle::before {
+  width: 2px;
+  background: #a00000;
+}
+
+/* grip pill (withHandle) */
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-resize-grip {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 18px;
+  margin-right: 1px;
+  border-radius: 4px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #6b7280;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-resize-handle:hover .q-bom-routing-overlay__drawer-resize-grip,
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-resize-handle:focus-visible .q-bom-routing-overlay__drawer-resize-grip,
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-resizing .q-bom-routing-overlay__drawer-resize-grip {
+  background: #a00000;
+  border-color: #a00000;
+  color: #ffffff;
+}
+
+@media (max-width: 768px) {
+  .q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-open {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .q-bom-routing-overlay .q-bom-routing-overlay__drawer-resize-handle {
+    display: none;
+  }
+}
+
+/* ===== bom-chip-pearl-dark: operation chips = asli Pearl Button look (#080808 pearl, white inset highlights) ===== */
+/* Strip: neeche shadow clip na ho, upar/side breathing room */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-indicator-inline {
+  padding-top: 4px !important;
+  padding-left: 4px !important;
+  padding-right: 4px !important;
+  padding-bottom: 12px !important;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip {
+  --pearl-bg: #080808;
+  --pearl-text: #ffe7ff;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  height: 32px;
+  min-height: 32px;
+  padding: 2px 14px 2px 8px;
+  border: 0;
+  border-radius: 100px;
+  background-color: var(--pearl-bg);
+  box-shadow:
+    inset 0 0.2rem 0.45rem rgba(255, 255, 255, 0.3),
+    inset 0 -0.05rem 0.15rem rgba(0, 0, 0, 0.7),
+    inset 0 -0.2rem 0.45rem rgba(255, 255, 255, 0.5),
+    0 0.45rem 0.5rem -0.3rem rgba(0, 0, 0, 0.55);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+/* upar ka bada glossy ellipse (original ::before) */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip::before {
+  content: "";
+  position: absolute;
+  left: -15%;
+  right: -15%;
+  top: -100%;
+  bottom: 25%;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+  z-index: 0;
+  transition: all 0.3s ease;
+}
+
+/* andar ki chamak (original ::after) */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip::after {
+  content: "";
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 10%;
+  bottom: 42%;
+  border-radius: 14px 14px 0 0;
+  box-shadow: inset 0 6px 5px -6px rgba(255, 255, 255, 0.8);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0) 100%);
+  pointer-events: none;
+  z-index: 0;
+  transition: all 0.3s ease;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* text: soft white, neeche halka fade (original mask) */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip .q-bom-routing-overlay__routing-op-chip-label {
+  color: var(--pearl-text);
+  opacity: 0.9;
+  transform: translateY(1px);
+  -webkit-mask-image: linear-gradient(to bottom, #fff 55%, rgba(255, 255, 255, 0.6));
+  mask-image: linear-gradient(to bottom, #fff 55%, rgba(255, 255, 255, 0.6));
+  transition: all 0.2s ease;
+}
+
+/* badge: dark chip par light pearl dot */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip .q-bom-routing-overlay__routing-op-chip-badge {
+  background: #ffe7ff;
+  color: #080808;
+  box-shadow: inset 0 -2px 3px rgba(160, 0, 0, 0.25), 0 1px 2px rgba(0, 0, 0, 0.5);
+  transition: transform 0.2s ease;
+}
+
+/* hover: original jaisa - gloss upar, chip thora uthta hai, inner highlight tez */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:hover {
+  transform: translateY(-1px);
+  background-color: var(--pearl-bg);
+  box-shadow:
+    inset 0 0.2rem 0.3rem rgba(255, 255, 255, 0.4),
+    inset 0 -0.05rem 0.15rem rgba(0, 0, 0, 0.7),
+    inset 0 -0.2rem 0.45rem rgba(255, 255, 255, 0.7),
+    0 0.6rem 0.6rem -0.3rem rgba(0, 0, 0, 0.6);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:hover::before {
+  transform: translateY(-5%);
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:hover::after {
+  opacity: 0.4;
+  transform: translateY(5%);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:hover .q-bom-routing-overlay__routing-op-chip-label {
+  opacity: 1;
+  transform: translateY(-1px);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:hover .q-bom-routing-overlay__routing-op-chip-badge {
+  transform: scale(1.08);
+}
+
+/* click: original jaisa neeche dab jata hai */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:active {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 0.2rem 0.3rem rgba(255, 255, 255, 0.5),
+    inset 0 -0.05rem 0.15rem rgba(0, 0, 0, 0.8),
+    inset 0 -0.2rem 0.45rem rgba(255, 255, 255, 0.4),
+    0 0.2rem 0.3rem -0.2rem rgba(0, 0, 0, 0.6);
+}
+
+/* selected: wahi pearl, lekin brand red (#a00000) - alag se pehchaan mein aaye */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip.is-selected,
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip.is-selected:hover {
+  --pearl-bg: #a00000;
+  --pearl-text: #ffffff;
+  background-color: #a00000;
+  border: 0;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip.is-selected {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.35),
+    inset 0 0.2rem 0.45rem rgba(255, 255, 255, 0.35),
+    inset 0 -0.05rem 0.15rem rgba(60, 0, 0, 0.7),
+    inset 0 -0.2rem 0.45rem rgba(255, 255, 255, 0.4),
+    0 0.5rem 0.6rem -0.3rem rgba(160, 0, 0, 0.7);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip.is-selected:hover {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.45),
+    inset 0 0.2rem 0.3rem rgba(255, 255, 255, 0.45),
+    inset 0 -0.05rem 0.15rem rgba(60, 0, 0, 0.7),
+    inset 0 -0.2rem 0.45rem rgba(255, 255, 255, 0.55),
+    0 0.6rem 0.7rem -0.3rem rgba(160, 0, 0, 0.75);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip.is-selected .q-bom-routing-overlay__routing-op-chip-badge {
+  background: #ffffff;
+  color: #a00000;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:focus-visible {
+  outline: 2px solid #a00000;
+  outline-offset: 2px;
+}
+
+/* "No Operations" empty chip bhi same look me */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip--empty {
+  padding: 2px 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip,
+  .q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip::before,
+  .q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip::after,
+  .q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip > * {
+    transition: none !important;
+  }
+}
+
+/* ===== bom-main-compact: drawer resize ke baad dono taraf responsive ===== */
+
+/* 1) Drawer ka content poori width fill kare (pehle 395px par cap tha) */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-setting-ops-card,
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-setting-notes-block {
+  max-width: none;
+  width: 100%;
+}
+
+/* drawer kitna bhi bada ho, Bill of Materials ke liye jagah bachi rahe */
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-open {
+  min-width: min(300px, 100%);
+  max-width: calc(100% - 520px);
+}
+
+/* 2) COMPACT (main 560-780px): BOM columns chhote, identity ko zyada jagah */
+.q-bom-routing-overlay__layout[data-bom-main="compact"] .q-bom-routing-overlay__bom-table {
+  --bom-col-qty: 56px;
+  --bom-col-uom: 60px;
+  --bom-col-unit: 72px;
+  --bom-col-total: 72px;
+  --bom-col-actions: 32px;
+  --bom-lead-inset: 28px;
+  padding-right: 8px;
+}
+
+.q-bom-routing-overlay__layout[data-bom-main="compact"] .q-bom-routing-overlay__bom-head,
+.q-bom-routing-overlay__layout[data-bom-main="compact"] .q-bom-routing-overlay__bom-row-desktop {
+  grid-template-columns:
+    minmax(0, 1fr)
+    var(--bom-col-qty)
+    var(--bom-col-uom)
+    var(--bom-col-unit)
+    var(--bom-col-total)
+    var(--bom-col-actions);
+}
+
+.q-bom-routing-overlay__layout[data-bom-main="compact"] .q-bom-routing-overlay__rollup {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* 3) TIGHT (main < 560px): table ki jagah card rows (jo phone par use hoti hain) */
+.q-bom-routing-overlay__layout[data-bom-main="tight"] .q-bom-routing-overlay__bom-table {
+  padding-right: 0;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__layout[data-bom-main="tight"] .q-bom-routing-overlay__bom-head,
+.q-bom-routing-overlay .q-bom-routing-overlay__layout[data-bom-main="tight"] .q-bom-routing-overlay__bom-row-desktop {
+  display: none !important;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__layout[data-bom-main="tight"] .q-bom-routing-overlay__bom-row-mobile {
+  display: block !important;
+}
+
+.q-bom-routing-overlay__layout[data-bom-main="tight"] .q-bom-routing-overlay__bom-comp-title,
+.q-bom-routing-overlay__layout[data-bom-main="tight"] .q-bom-routing-overlay__bom-comp-sub {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+}
+
+.q-bom-routing-overlay__layout[data-bom-main="tight"] .q-bom-routing-overlay__rollup {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.q-bom-routing-overlay__layout[data-bom-main="tight"] .q-bom-routing-overlay__bom-footer-bar {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.q-bom-routing-overlay__layout[data-bom-main="tight"] .q-bom-routing-overlay__assembly {
+  flex-wrap: wrap;
+  min-height: 0;
+  gap: 12px;
+}
+
+.q-bom-routing-overlay__layout[data-bom-main="tight"] .q-bom-routing-overlay__assembly-stats {
+  width: 100%;
+  flex-wrap: wrap;
+  flex-shrink: 1;
+  gap: 8px;
+}
+
+.q-bom-routing-overlay__layout[data-bom-main="tight"] .q-bom-routing-overlay__stat {
+  flex: 1 1 calc(33.333% - 6px);
+  width: auto;
+  min-width: 100px;
+  max-width: none;
+}
