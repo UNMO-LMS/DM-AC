@@ -331,6 +331,7 @@
 
 /* hover replay starts immediately */
 .q-as-item .q-st__icon.is-replay,
+[data-st-host] .q-st__icon.is-replay,
 .q-as-trigger .q-st__icon.is-replay {
   --q-delay: 0s;
 }

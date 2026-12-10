@@ -79,7 +79,7 @@ export function StatusIcon({ status }: { status: string }) {
 
   // hover on the whole row / value bar replays the icon (no stagger delay)
   useEffect(() => {
-    const host = ref.current?.closest(".q-as-item, .q-as-trigger");
+    const host = ref.current?.closest(".q-as-item, .q-as-trigger, [data-st-host]");
     if (!host) return undefined;
     const replay = () => setAnim((a) => ({ n: a.n + 1, delayed: false }));
     host.addEventListener("mouseenter", replay);

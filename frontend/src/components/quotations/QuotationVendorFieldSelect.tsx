@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from "react";
-import { ChevronDown, Loader2, Check } from "lucide-react";
+import { ChevronDown, Loader2, Check, Search, X } from "lucide-react";
 import {
   focusQuotationFieldControl,
   getQuotationFieldFillClass,
@@ -82,7 +82,7 @@ export const QuotationVendorFieldSelect: React.FC<Props> = ({
           type="text"
           disabled={disabled}
           value={open && typing ? query : displayLabel}
-          placeholder={displayLabel ? undefined : "Select Vendor"}
+          placeholder={displayLabel ? undefined : "Search vendor"}
           onChange={(e) => {
             setTyping(true);
             setQuery(e.target.value);
@@ -99,8 +99,26 @@ export const QuotationVendorFieldSelect: React.FC<Props> = ({
           onBlur={() => {
             window.setTimeout(() => closeMenu(), 150);
           }}
-          className="w-full q-field-input bg-transparent outline-none pr-6"
+          className="w-full q-field-input bg-transparent outline-none pl-5 pr-12"
         />
+        <Search className="q-vendor-search" strokeWidth={2} aria-hidden />
+        {!disabled && (displayLabel || (typing && query)) ? (
+          <button
+            type="button"
+            aria-label="Clear vendor"
+            className="q-vendor-clear"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={(e) => {
+              e.stopPropagation();
+              onChange(null, null);
+              setQuery("");
+              setTyping(true);
+              setOpen(true);
+            }}
+          >
+            <X size={12} strokeWidth={2} />
+          </button>
+        ) : null}
         <ChevronDown
           className={`q-field-chevron pointer-events-none transition-transform duration-150 ${
             open ? "rotate-180" : ""
@@ -130,7 +148,7 @@ export const QuotationVendorFieldSelect: React.FC<Props> = ({
                     key={String(v.id)}
                     type="button"
                     role="option"
-                    className={`q-anchored-menu__option ${
+                    className={`q-anchored-menu__option q-anchored-menu__option--multiline ${
                       isSelected ? "q-anchored-menu__option--selected" : ""
                     }`}
                     onMouseDown={(e) => e.preventDefault()}

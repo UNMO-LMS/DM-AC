@@ -96,26 +96,26 @@ export function StatusMorphPicker({ label, value, options, onChange, disabled = 
   return (
     <div className="min-w-0">
       <button
-        ref={triggerRef}
+        ref={triggerRef} data-st-host=""
         type="button"
         onClick={show}
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className="flex h-[66px] w-full items-center border-0 bg-transparent p-0 text-left cursor-pointer disabled:cursor-not-allowed disabled:opacity-70"
+        className="flex h-[50px] w-full items-center border-0 bg-transparent p-0 text-left cursor-pointer disabled:cursor-not-allowed disabled:opacity-70"
       >
-        <span className="relative z-10 flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-solid border-slate-200 bg-white text-slate-800">
-          <ListFilter size={22} />
+        <span className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-solid border-slate-200 bg-white text-slate-800">
+          <ListFilter size={18} />
         </span>
         <motion.span
-          animate={{ x: open ? -14 : 8 }}
+          animate={{ x: open ? -12 : 6 }}
           transition={{ type: "spring", bounce: 0.3, duration: 1 }}
-          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-solid bg-white [&_.q-st__icon]:!h-6 [&_.q-st__icon]:!w-6"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-solid bg-white [&_.q-st__icon]:!h-5 [&_.q-st__icon]:!w-5"
           style={{ color: toneOf(value), borderColor: error ? "#dc2626" : "#e2e8f0" }}
         >
           <StatusIcon key={value} status={value} />
         </motion.span>
-        <span className="ml-5 min-w-0">
+        <span className="ml-4 min-w-0">
           <span className="block text-[11px] font-medium text-slate-500">{label}</span>
           <span className="block truncate text-[15px] font-semibold" style={{ color: toneOf(value) }}>
             {current?.label ?? value ?? "Select"}
@@ -130,9 +130,9 @@ export function StatusMorphPicker({ label, value, options, onChange, disabled = 
             <motion.div
               ref={panelRef}
               role="listbox"
-              initial={{ top: box.top, left: box.left, width: 56, height: 56, borderRadius: 40, opacity: 0.6 }}
+              initial={{ top: box.top, left: box.left, width: 44, height: 44, borderRadius: 40, opacity: 0.6 }}
               animate={{ top, left, width, height, borderRadius: 20, opacity: 1 }}
-              exit={{ top: box.top, left: box.left, width: 56, height: 56, borderRadius: 40, opacity: 0 }}
+              exit={{ top: box.top, left: box.left, width: 44, height: 44, borderRadius: 40, opacity: 0 }}
               transition={{ type: "spring", duration: 0.55, bounce: 0.25 }}
               className="fixed z-[1100] flex flex-col gap-[3px] overflow-y-auto overflow-x-hidden border border-solid border-slate-200 bg-white p-[3px] shadow-xl"
             >
