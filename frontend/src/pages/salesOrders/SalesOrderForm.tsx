@@ -93,6 +93,7 @@ import { CommentDrawer } from "../../components/ui/CommentDrawer";
 import type { SoPreviewDocKind } from "./SalesOrderPreviewScreen";
 import { SalesOrderJobsPanel } from "../../components/salesOrders/SalesOrderJobsPanel";
 import { SalesOrderSummaryCard } from "../../components/salesOrders/SalesOrderSummaryCard";
+import { QuotationDesignProvider } from "../../components/quotations/design/QuotationDesignProvider";
 import { QuotationDetailsCard } from "../../components/quotations/QuotationDetailsCard";
 import { QuotationBillingInfoCard } from "../../components/quotations/QuotationBillingInfoCard";
 import { QuotationFileAttachmentsCard } from "../../components/quotations/QuotationFileAttachmentsCard";
@@ -228,7 +229,7 @@ type StockReservationLine = {
   freeIssue: boolean;
 };
 
-export const SalesOrderForm: React.FC = () => {
+const SalesOrderFormScreen: React.FC = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -4356,7 +4357,7 @@ export const SalesOrderForm: React.FC = () => {
         onDragOver={preventFormFileDrop}
         onDrop={preventFormFileDrop}
       >
-        <div className="w-full px-3 sm:px-6 pt-3 pb-4 sm:pt-4 sm:pb-5 max-w-full overflow-x-hidden">
+        <div id="quotation-form" className="w-full px-3 sm:px-6 pt-3 pb-4 sm:pt-4 sm:pb-5 max-w-full overflow-x-clip">
           {/* Quotation-style SO: linkage activity bar hidden until we need it again (was Quotations | Jobs | PO). */}
           {/* {isEdit && id ? <div className="mb-4 min-w-0 max-w-full">{renderLinkageBar()}</div> : null} */}
 
@@ -5536,3 +5537,9 @@ export const SalesOrderForm: React.FC = () => {
 
 const round2 = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
 const capitalize = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+
+export const SalesOrderForm: React.FC = () => (
+  <QuotationDesignProvider>
+    <SalesOrderFormScreen />
+  </QuotationDesignProvider>
+);

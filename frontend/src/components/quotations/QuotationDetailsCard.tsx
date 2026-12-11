@@ -414,7 +414,7 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                   />
                 </div>
 
-                {hidePaymentTerms ? null : pocField}
+                {hidePaymentTerms && detailsVariant !== "sales_order" ? null : pocField}
 
                 {detailsVariant === "sales_order" ? (
                   <QuotationTextField
