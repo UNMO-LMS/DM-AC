@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Search } from "lucide-react";
 import { api } from "../../../lib/api";
 import { quotationService } from "../../../api/quotationService";
 import type { QuotationCustomerLite } from "../../../types/quotation.types";
@@ -16,8 +15,10 @@ type Props = {
 
 async function loadCustomers(term: string): Promise<QuotationCustomerLite[]> {
   if (term) return quotationService.searchCustomers(term);
-  const res = await api.get("/api/customers/search?q=&recent=1");
-  return Array.isArray(res.data) ? res.data : [];
+  // search endpoint khali query par [] deta hai, is liye poori list yahan se
+  const res = await api.get("/api/customers");
+  const all: QuotationCustomerLite[] = Array.isArray(res.data) ? res.data : (res.data?.customers ?? []);
+  return all.filter((c) => c.status?.toLowerCase() !== "inactive");
 }
 
 /** Customer picker: animated dropdown with remote search. */
@@ -31,7 +32,7 @@ export const CustomerSearchField: React.FC<Props> = ({
   const [open, setOpen] = useState(false);
   const [term, setTerm] = useState("");
   const [list, setList] = useState<QuotationCustomerLite[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const seq = useRef(0);
 
@@ -110,7 +111,6 @@ export const CustomerSearchField: React.FC<Props> = ({
           setOpen(o);
           if (!o) setTerm("");
         }}
-        prefix={currentKey ? undefined : <Search size={15} strokeWidth={1.75} aria-hidden />}
         emptyText={emptyText}
         itemHeight={46}
         minPanelWidth={0}

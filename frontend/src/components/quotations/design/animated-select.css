@@ -462,3 +462,16 @@ html body .q-as-panel .q-as-item.q-as-item--tone.q-as-item--selected {
   outline: 2px solid #a00000;
   outline-offset: 1px;
 }
+
+/* ===== change5-empty-state ===== */
+html body .q-as-panel .q-as-empty {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 10px !important;
+  font-size: calc(13px * 0.82) !important;
+  line-height: 14px !important;
+  white-space: nowrap;
+  overflow: hidden;
+}

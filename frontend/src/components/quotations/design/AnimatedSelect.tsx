@@ -167,7 +167,7 @@ export function AnimatedSelect({
   }, [open, searchable]);
 
   const n = visible.length;
-  const total = n ? (itemHeight + itemGap) * n + itemGap : 52;
+  const total = n ? (itemHeight + itemGap) * n + itemGap : 36;
   const vh = geo?.vh ?? 800;
   const vw = geo?.vw ?? 1200;
   const below = geo?.below ?? 300;
