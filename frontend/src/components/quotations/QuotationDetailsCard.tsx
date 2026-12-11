@@ -166,6 +166,7 @@ export const QuotationDetailsCard: React.FC<Props> = ({
   const pocField = pocList.length > 0 ? (
                   <QuotationFieldSelect
                     label="Point Of Contact"
+                    clearable
                     value={pointOfContact}
                     options={pocOptions}
                     onChange={onPointOfContactChange}

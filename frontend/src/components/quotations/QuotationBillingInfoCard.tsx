@@ -138,6 +138,7 @@ export const QuotationBillingInfoCard: React.FC<Props> = ({
               <div>
                 <QuotationFieldSelect
                   label="Shipping Method"
+                  clearable
                   value={shippingMethod}
                   options={shippingOptions}
                   onChange={(val) => onShippingMethodChange?.(val)}

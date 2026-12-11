@@ -12216,3 +12216,95 @@ body:has(.q-bom-routing-overlay) {
   color: #64748b;
   white-space: nowrap;
 }
+
+/* change5-internal-note: header Internal Note card - alignment + typography */
+#quotation-form .q-insp-internal-note--header {
+  gap: 0;
+  margin-top: 0;
+}
+#quotation-form .q-insp-internal-note--header .q-insp-internal-note__label {
+  display: block;
+  margin: 0 0 8px 0;
+  padding: 0 2px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+#quotation-form .q-insp-internal-note--header .q-insp-internal-note__box {
+  display: block;
+  min-height: 140px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 22px;
+  letter-spacing: 0;
+  color: #1f2937;
+  text-align: left;
+  vertical-align: top;
+  outline: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+#quotation-form .q-insp-internal-note--header .q-insp-internal-note__box:focus {
+  background: #ffffff;
+  border-color: #8b0000;
+}
+#quotation-form .q-insp-internal-note--header .q-insp-internal-note__count {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+  padding: 0 2px;
+}
+#quotation-form .q-insp-internal-note--header .q-insp-internal-note__count-text {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: #94a3b8;
+}
+
+/* change7-attachments: File Attachments card - label hidden, dropzone text 14px -> 12px */
+#quotation-form#quotation-form#quotation-form .q-file-attach .q-item-attachments__label {
+  display: none !important;
+}
+#quotation-form#quotation-form#quotation-form .q-file-attach .q-item-attachments > div:first-child {
+  margin-bottom: 0 !important;
+}
+#quotation-form#quotation-form#quotation-form .q-file-attach .q-item-attachments .q-item-attachments__dropzone,
+#quotation-form#quotation-form#quotation-form .q-file-attach .q-item-attachments .q-item-attachments__dropzone span {
+  font-size: 12px !important;
+  line-height: 18px !important;
+}
+
+/* change8-comments-empty: "No Messages Have Been Created" = Drop-files text jaisa (12px / 18px / Inter 500) */
+#quotation-form#quotation-form#quotation-form .q-comments-empty {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif !important;
+  font-size: 12px !important;
+  line-height: 18px !important;
+  font-weight: 500 !important;
+}
+
+/* change9-static-cta: Create Quotation button - rotating border / dots / shimmer / glow band, static solid look */
+#quotation-form#quotation-form#quotation-form .shiny-cta {
+  animation: none !important;
+  background: var(--shiny-cta-bg) !important;
+  border: 2px solid var(--shiny-cta-bg) !important;
+  box-shadow: none !important;
+  transition: background-color 0.15s ease !important;
+}
+#quotation-form#quotation-form#quotation-form .shiny-cta::before,
+#quotation-form#quotation-form#quotation-form .shiny-cta::after,
+#quotation-form#quotation-form#quotation-form .shiny-cta .shiny-cta__content::before {
+  display: none !important;
+  animation: none !important;
+}
+#quotation-form#quotation-form#quotation-form .shiny-cta:enabled:is(:hover, :focus-visible) {
+  background: #8b0000 !important;
+  border-color: #8b0000 !important;
+}

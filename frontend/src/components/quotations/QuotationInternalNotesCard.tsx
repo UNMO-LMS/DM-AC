@@ -165,7 +165,7 @@ export const QuotationInternalNotesCard: React.FC<Props> = ({
                 <span>Loading messages...</span>
               </div>
             ) : !hasMessages ? (
-              <div className="w-full py-2.5 px-4 rounded-md bg-[#F3F4F6] text-center text-xs text-gray-400 font-medium mb-3">
+              <div className="q-comments-empty w-full py-2.5 px-4 rounded-md bg-[#F3F4F6] text-center text-xs text-gray-400 font-medium mb-3">
                 No Messages Have Been Created
               </div>
             ) : quotationId && comments.length > 0 ? (
@@ -296,7 +296,6 @@ export const QuotationInternalNotesCard: React.FC<Props> = ({
                     e.preventDefault();
                   }
                 }}
-                placeholder="Type here to add a message"
                 rows={3}
                 aria-describedby="q-comments-word-count"
                 className="w-full text-xs text-gray-700 placeholder-gray-400 outline-none resize-none bg-transparent"

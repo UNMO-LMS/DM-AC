@@ -57,17 +57,14 @@ export const QuotationInternalNoteCard: React.FC<Props> = ({
       >
         <div className="q-quotation-card__body-inner">
           <div className="q-quotation-card__body">
-            <div className="q-insp-internal-note" style={{ marginTop: 0 }}>
-              <label className="q-insp-internal-note__label" htmlFor="q-header-internal-note">
-                Internal Note
-              </label>
+            <div className="q-insp-internal-note q-insp-internal-note--header" style={{ marginTop: 0 }}>
               <textarea
                 id="q-header-internal-note"
+                aria-label="Internal Note"
                 className={`q-insp-internal-note__box q-insp-internal-note__box--header${hasMissing ? " border-red-400" : ""}`}
                 rows={6}
                 readOnly={readOnly}
                 value={note}
-                placeholder="—"
                 aria-describedby="q-header-internal-note-count"
                 onChange={(e) => onNoteChange(restrictInternalNoteInput(note, e.target.value))}
                 onBeforeInput={(e) => {
@@ -85,10 +82,10 @@ export const QuotationInternalNoteCard: React.FC<Props> = ({
                 }}
               />
               {!readOnly ? (
-                <div className="mt-1 flex justify-end">
+                <div className="q-insp-internal-note__count">
                   <span
                     id="q-header-internal-note-count"
-                    className="text-[11px] font-medium tabular-nums text-gray-400"
+                    className="q-insp-internal-note__count-text"
                     aria-live="polite"
                   >
                     {wordCount}/{INTERNAL_NOTE_MAX_WORDS}

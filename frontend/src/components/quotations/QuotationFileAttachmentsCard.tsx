@@ -131,7 +131,7 @@ export const QuotationFileAttachmentsCard: React.FC<Props> = ({
         className={`q-quotation-card__body-wrap ${collapsed ? "q-quotation-card__body-wrap--collapsed" : ""}`}
       >
         <div className="q-quotation-card__body-inner">
-          <div className="q-quotation-card__body">
+          <div className="q-quotation-card__body q-file-attach">
             <QuotationItemAttachmentsField
               files={toLineFiles(files)}
               uploading={uploading}
