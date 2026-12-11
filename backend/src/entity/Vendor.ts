@@ -25,6 +25,12 @@ export class Vendor {
   @Column({ name: "points_of_contact", type: "text", nullable: true })
   pointsOfContact!: string | null;
 
+  @Column({ name: "saved_addresses", type: "text", nullable: true })
+  savedAddresses!: string | null;
+
+  @Column({ name: "phone_numbers", type: "text", nullable: true })
+  phoneNumbers!: string | null;
+
   @Column({ length: 255 })
   phoneNo!: string;
 

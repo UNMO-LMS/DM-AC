@@ -109,6 +109,14 @@ export function snapshotSalesOrderHeader(order: SalesOrder) {
   };
 }
 
+/** Normalize SO status labels so "In Progress" vs "in_progress" do not spam history. */
+export function normalizeSalesOrderStatusKey(value: unknown): string {
+  return String(value ?? "")
+    .toLowerCase()
+    .trim()
+    .replace(/[\s-]+/g, "_");
+}
+
 export function diffSalesOrderHeaderFields(
   before: ReturnType<typeof snapshotSalesOrderHeader>,
   after: SalesOrder
@@ -118,7 +126,11 @@ export function diffSalesOrderHeaderFields(
   const push = (fieldName: string, oldValue: unknown, newValue: unknown) => {
     const o = str(oldValue);
     const n = str(newValue);
-    if (o === n) return;
+    if (fieldName === "status" || fieldName === "priority") {
+      if (normalizeSalesOrderStatusKey(o) === normalizeSalesOrderStatusKey(n)) return;
+    } else if (o === n) {
+      return;
+    }
     diffs.push({
       salesOrderItemId: null,
       itemTitle: null,

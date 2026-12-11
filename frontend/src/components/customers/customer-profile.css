@@ -1,0 +1,151 @@
+/* Additive utilities for Customer Profile & Vendor Profile cards inside #quotation-form */
+
+#quotation-form .cp-phone-box {
+  height: var(--c28-field-h, 50px);
+  padding: 18px 10px 2px 14px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+#quotation-form .cp-phone-box:hover:not(:focus-within) {
+  border-color: rgba(160, 0, 0, 0.55);
+  box-shadow: 0 2px 8px rgba(160, 0, 0, 0.1);
+  background-color: #fffafa;
+}
+
+/* Primary #A00000 compact action buttons (Create / Save in right-rail cards) */
+.cp-btn-red {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 6px;
+  background: #a00000;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+  flex-shrink: 0;
+}
+
+.cp-btn-red:hover:not(:disabled) {
+  background: #8a0000;
+  box-shadow: 0 3px 10px rgba(160, 0, 0, 0.22);
+}
+
+.cp-btn-red:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.cp-btn-red:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Red pill switch for Primary Billing / Primary Shipping / Primary Phone */
+.cp-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 34px;
+  height: 19px;
+  padding: 2px;
+  border-radius: 9999px;
+  border: none;
+  background: #cbd5e1;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+  flex-shrink: 0;
+}
+
+.cp-toggle[aria-checked="true"] {
+  background: #a00000;
+}
+
+.cp-toggle__thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+  transition: transform 0.18s ease;
+}
+
+.cp-toggle[aria-checked="true"] .cp-toggle__thumb {
+  transform: translateX(15px);
+}
+
+/* Accordion bar inside Billing Address / Point of Contact / Shipping Address */
+.cp-acc-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.cp-acc-bar:hover {
+  border-color: rgba(160, 0, 0, 0.35);
+  background: #ffffff;
+}
+
+.cp-acc-bar--open {
+  background: #ffffff;
+  border-color: rgba(160, 0, 0, 0.35);
+}
+
+/* Bronze / Tier warm styled trigger & inside label */
+#quotation-form .cp-tier-wrap[data-tier="Bronze"] .q-as-trigger {
+  background: #fef3c7 !important;
+  border-color: #d97706 !important;
+  color: #b45309 !important;
+}
+#quotation-form .cp-tier-wrap[data-tier="Bronze"] .q-f__label {
+  color: #b45309;
+}
+
+#quotation-form .cp-tier-wrap[data-tier="Gold"] .q-as-trigger {
+  background: #fef9c3 !important;
+  border-color: #ca8a04 !important;
+  color: #854d0e !important;
+}
+#quotation-form .cp-tier-wrap[data-tier="Gold"] .q-f__label {
+  color: #854d0e;
+}
+
+#quotation-form .cp-tier-wrap[data-tier="Platinum"] .q-as-trigger {
+  background: #ccfbf1 !important;
+  border-color: #0d9488 !important;
+  color: #115e59 !important;
+}
+#quotation-form .cp-tier-wrap[data-tier="Platinum"] .q-f__label {
+  color: #115e59;
+}
+
+#quotation-form .cp-tier-wrap[data-tier="VIP"] .q-as-trigger {
+  background: #fee2e2 !important;
+  border-color: #dc2626 !important;
+  color: #991b1b !important;
+}
+#quotation-form .cp-tier-wrap[data-tier="VIP"] .q-f__label {
+  color: #991b1b;
+}
+
+#quotation-form .cp-tier-wrap[data-tier="Silver"] .q-as-trigger {
+  background: #f1f5f9 !important;
+  border-color: #94a3b8 !important;
+  color: #334155 !important;
+}
+#quotation-form .cp-tier-wrap[data-tier="Silver"] .q-f__label {
+  color: #334155;
+}

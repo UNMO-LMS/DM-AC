@@ -52,6 +52,12 @@ export const CustomerLinkedItemsDirectory: React.FC<Props> = ({
   const [resolvedKeyword, setResolvedKeyword] = useState<string | null>(keyword || null);
 
   useEffect(() => {
+    if (keyword !== undefined) {
+      setResolvedKeyword(keyword || null);
+    }
+  }, [keyword]);
+
+  useEffect(() => {
     let cancelled = false;
     setLoading(true);
     api

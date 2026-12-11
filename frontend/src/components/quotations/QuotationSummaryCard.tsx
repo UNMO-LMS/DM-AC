@@ -81,7 +81,7 @@ export const QuotationSummaryCard: React.FC<Props> = ({
   quotationStatus = "",
   readOnly = false,
   discountEnabled = false,
-  discountType: _discountType = "amount",
+  discountType = "percent",
   discountValue = 10,
   discountAmount = 0,
   onDiscountChange,
@@ -152,14 +152,24 @@ export const QuotationSummaryCard: React.FC<Props> = ({
   const certificationQty = certificationQtyForDisplay(lineCount, certificationCostMode);
   const moneySym = getCurrencySymbol(currencyCode);
 
-  // Discount is amount-only; percent on the pill is derived from the subtotal.
+  // Prefer percent discounts (capped at 100%); fall back to resolved GBP amount.
   const effectiveDiscount = discountEnabled
-    ? Math.max(0, discountAmount > 0 ? discountAmount : Number(discountValue) || 0)
+    ? Math.max(
+        0,
+        discountAmount > 0
+          ? discountAmount
+          : discountType === "percent"
+            ? Math.min(100, Math.max(0, Number(discountValue) || 0)) *
+              (itemsSubtotalWithMarkup / 100)
+            : Number(discountValue) || 0
+      )
     : 0;
   const discountPercentDisplay =
-    itemsSubtotalWithMarkup > 0 && effectiveDiscount > 0
-      ? Math.round((effectiveDiscount / itemsSubtotalWithMarkup) * 1000) / 10
-      : 0;
+    discountType === "percent"
+      ? Math.min(100, Math.max(0, Number(discountValue) || 0))
+      : itemsSubtotalWithMarkup > 0 && effectiveDiscount > 0
+        ? Math.round((effectiveDiscount / itemsSubtotalWithMarkup) * 1000) / 10
+        : 0;
 
   // Taxable Base & Tax
   const taxableBase = Math.max(
@@ -257,10 +267,10 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                         type="button"
                         onClick={() => {
                           const starter =
-                            discountValue > 0
+                            discountType === "percent" && discountValue > 0 && discountValue <= 100
                               ? discountValue
-                              : Math.round(itemsSubtotalWithMarkup * 0.1 * 100) / 100;
-                          onDiscountChange?.(true, "amount", starter);
+                              : 10;
+                          onDiscountChange?.(true, "percent", starter);
                           setAdjustmentMenuOpen(false);
                         }}
                         className="q-adj-add-btn"
@@ -395,9 +405,7 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                           <HandshakeIcon ref={(h) => { iconRefs.current.subcontract = h; }} size={16} className="q-anchored-menu__option-icon q-menu-anim-icon" />
                         ) : item.anim === "temporary" ? (
                           <ClockIcon ref={(h) => { iconRefs.current.temporary = h; }} size={16} className="q-anchored-menu__option-icon q-menu-anim-icon" />
-                        ) : (
-                          <item.icon className="q-anchored-menu__option-icon" strokeWidth={2} />
-                        )}
+                        ) : null}
                         <span className="q-anchored-menu__option-label">{item.label}</span>
                       </span>
                     </button>
@@ -722,11 +730,23 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                 </div>
                 <div className="q-adjustment-metrics__col q-adjustment-metrics__col--amount">
                   <AdjustmentAmountCell
-                    value={discountValue || 0}
+                    value={
+                      discountType === "percent"
+                        ? Math.min(100, Number(discountValue) || 0)
+                        : Number(discountValue) || 0
+                    }
                     currencyCode={currencyCode}
                     readOnly={readOnly}
-                    ariaLabel="Discount amount"
-                    onChange={(val) => onDiscountChange?.(true, "amount", val)}
+                    ariaLabel={discountType === "percent" ? "Discount percent" : "Discount amount"}
+                    mode={discountType === "percent" ? "percent" : "amount"}
+                    max={discountType === "percent" ? 100 : undefined}
+                    onChange={(val) =>
+                      onDiscountChange?.(
+                        true,
+                        discountType === "percent" ? "percent" : "amount",
+                        val
+                      )
+                    }
                   />
                 </div>
                 <div className="q-adjustment-metrics__col q-adjustment-metrics__col--qty q-adjustment-metrics__col--muted">
@@ -739,7 +759,7 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                 {!readOnly ? (
                   <button
                     type="button"
-                    onClick={() => onDiscountChange?.(false, "amount", 0)}
+                    onClick={() => onDiscountChange?.(false, "percent", 0)}
                     className="q-adjustment-remove"
                     title="Remove discount"
                     aria-label="Remove discount"

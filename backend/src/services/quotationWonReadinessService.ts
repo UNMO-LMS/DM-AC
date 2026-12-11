@@ -26,12 +26,36 @@ export function listSubconLinesMissingVendor(
   });
 }
 
+export function assertQuotationExpiryForSalesOrder(quotation: {
+  expiration_date?: string | Date | null;
+}): { ok: true } | { ok: false; message: string } {
+  const raw = quotation.expiration_date;
+  const text =
+    raw == null
+      ? ""
+      : raw instanceof Date
+        ? raw.toISOString().slice(0, 10)
+        : String(raw).trim();
+  if (!text || text.startsWith("0000") || text === "Invalid Date") {
+    return {
+      ok: false,
+      message: "Expiry date is required before creating or updating a Sales Order from this quotation.",
+    };
+  }
+  return { ok: true };
+}
+
 export function assertQuotationReadyForWonStatus(
   items: QuotationItem[],
-  nextStatus: string
+  nextStatus: string,
+  quotation?: { expiration_date?: string | Date | null }
 ): { ok: true } | { ok: false; message: string } {
   const status = String(nextStatus || "").toLowerCase().trim();
   if (status !== "won" && status !== "partially won") return { ok: true };
+  if (quotation) {
+    const expiry = assertQuotationExpiryForSalesOrder(quotation);
+    if (!expiry.ok) return expiry;
+  }
   const onlyWonLines = status === "partially won";
   const missing = listSubconLinesMissingVendor(items, { onlyWonLines });
   if (missing.length === 0) return { ok: true };

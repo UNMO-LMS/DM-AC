@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useMemo, useState } from "react";
 import { QuotationDesignContext } from "./design/designContext";
 import { QuotationTextField } from "./design/QuotationTextField";
 import { QTextArea } from "./design/QField";
-import { AlertTriangle, ExternalLink, X } from "lucide-react";
+import { AlertTriangle, ExternalLink } from "lucide-react";
 import type { QuotationLineItem } from "../../types/quotation.types";
 import { quotationService } from "../../api/quotationService";
 import { api } from "../../lib/api";

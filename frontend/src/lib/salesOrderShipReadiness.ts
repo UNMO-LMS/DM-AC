@@ -85,6 +85,10 @@ const AWAITING_FG_RESERVE_SNIPPET = "Awaiting reservation for Sales Order";
 function isAwaitingReserve(job: ShipReadinessJob): boolean {
   if (job.sourceType === "reserved") return false;
   if (isFinishedGoodsReservedForSalesOrder(job)) return false;
+  // Already complete with inventory reserved for the SO — never show "Waiting for reserve".
+  if (job.inventory_reserved_at && isCompleted(job) && !isFinishedGoodsLeftInGeneralPool(job)) {
+    return false;
+  }
   if (jobNeedsReserveForSalesOrder(job)) return true;
 
   const notes = String(job.job_notes || "");
@@ -93,17 +97,21 @@ function isAwaitingReserve(job: ShipReadinessJob): boolean {
   }
 
   if (notes.includes(AWAITING_FG_RESERVE_SNIPPET)) {
+    // Stale awaiting note after a successful FG reserve must not win over reserved state.
+    if (isFinishedGoodsReservedForSalesOrder(job) || job.inventory_reserved_at) return false;
     return true;
   }
 
   const sourceType =
     job.sourceType || (job.is_fully_subcontracted ? "subcontract_full" : "standard_manufacture");
   if (sourceType === "subcontract_full" || job.is_fully_subcontracted) {
+    if (isFinishedGoodsReservedForSalesOrder(job) || job.inventory_reserved_at) return false;
     const vendorQtyReceived = Number(job.produced_qty || 0) > 0;
     return isCompleted(job) || vendorQtyReceived;
   }
 
-  return isCompleted(job);
+  // Do not treat every completed manufacturing job as awaiting reserve.
+  return false;
 }
 
 export function isItemFullyStockFulfilled(item: ShipReadinessItem): boolean {

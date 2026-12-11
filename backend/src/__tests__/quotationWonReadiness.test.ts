@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import {
+  assertQuotationExpiryForSalesOrder,
   assertQuotationReadyForWonStatus,
   listSubconLinesMissingVendor,
 } from "../services/quotationWonReadinessService";
@@ -42,5 +43,16 @@ describe("quotationWonReadinessService", () => {
     ];
     expect(listSubconLinesMissingVendor(items, { onlyWonLines: true })).toHaveLength(0);
     expect(assertQuotationReadyForWonStatus(items, "partially won").ok).toBe(true);
+  });
+
+  it("requires expiry date before won / sales order when quotation is provided", () => {
+    const items = [line({ item_title: "Part", pricing_mode: "standard", isWon: true })];
+    expect(assertQuotationExpiryForSalesOrder({ expiration_date: null }).ok).toBe(false);
+    expect(
+      assertQuotationReadyForWonStatus(items, "won", { expiration_date: null }).ok
+    ).toBe(false);
+    expect(
+      assertQuotationReadyForWonStatus(items, "won", { expiration_date: "2026-12-31" }).ok
+    ).toBe(true);
   });
 });

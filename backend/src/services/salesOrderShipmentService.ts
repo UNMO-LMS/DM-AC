@@ -542,8 +542,22 @@ export async function syncSalesOrderShippedStatus(manager: EntityManager, order:
 export async function syncSalesOrderStatusFromShipping(
   manager: EntityManager,
   order: SalesOrder,
-  audit?: { updatedBy?: string | null; updatedByUserId?: number | null }
-): Promise<void> {
+  audit?: {
+    updatedBy?: string | null;
+    updatedByUserId?: number | null;
+    /** When true (SO PUT), return diffs for the caller's single history write — do not insert here. */
+    deferHistoryLog?: boolean;
+  }
+): Promise<
+  Array<{
+    salesOrderItemId: number | null;
+    itemTitle: string | null;
+    changeType: "update";
+    fieldName: string;
+    oldValue: string | null;
+    newValue: string | null;
+  }>
+> {
   const prevShip = order.shipped_status;
   const prevStatus = order.status;
 
@@ -557,7 +571,7 @@ export async function syncSalesOrderStatusFromShipping(
       // Blank SO has no customer shipments. If already completed from warehouse release, preserve Completed!
       if (statusKey === "completed") {
         await manager.save(order);
-        return;
+        return [];
       }
     } else if (shipKey === "shipped") {
       order.status = "Completed";
@@ -606,7 +620,8 @@ export async function syncSalesOrderStatusFromShipping(
       newValue: formatShipStatusForHistory(order.shipped_status),
     });
   }
-  if (String(prevStatus || "") !== String(order.status || "")) {
+  const { normalizeSalesOrderStatusKey } = await import("./salesOrderItemEditHistoryService");
+  if (normalizeSalesOrderStatusKey(prevStatus) !== normalizeSalesOrderStatusKey(order.status)) {
     historyDiffs.push({
       salesOrderItemId: null,
       itemTitle: null,
@@ -617,7 +632,8 @@ export async function syncSalesOrderStatusFromShipping(
     });
   }
 
-  if (historyDiffs.length && audit) {
+  // SO update passes deferHistoryLog so one version group is written by the controller.
+  if (historyDiffs.length && audit && !audit.deferHistoryLog) {
     await logSalesOrderItemEditHistory(
       {
         salesOrderId: order.id,
@@ -628,6 +644,7 @@ export async function syncSalesOrderStatusFromShipping(
       manager
     );
   }
+  return historyDiffs;
 }
 
 export type CreateShipmentParams = {

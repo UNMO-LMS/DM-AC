@@ -22,6 +22,14 @@ function normalizeCustomerName(value: unknown): string {
   return String(value ?? "").replace(/\s+/g, " ").trim();
 }
 
+function formatSavedAddress(addr: any): string {
+  if (!addr || typeof addr !== "object") return "";
+  return [addr.addressName, addr.address1, addr.address2]
+    .map((part) => String(part ?? "").trim())
+    .filter(Boolean)
+    .join(", ");
+}
+
 async function broadcastCustomerNotification(
   customer: any,
   action: CustomerAction,
@@ -76,6 +84,8 @@ export const addCustomer = async (req: Request, res: Response) => {
       paymentTerms,
       notes,
       pointsOfContact,
+      savedAddresses,
+      phoneNumbers,
       attachments,
       company,
       status,
@@ -87,7 +97,30 @@ export const addCustomer = async (req: Request, res: Response) => {
     } = req.body;
 
     const normalizedCustomerName = normalizeCustomerName(customerName);
-    const normalizedPhone = String(phoneNo ?? "").trim();
+
+    let resolvedPhoneNo = String(phoneNo ?? "").trim();
+    if (!resolvedPhoneNo && Array.isArray(phoneNumbers) && phoneNumbers.length > 0) {
+      const primaryPhone =
+        phoneNumbers.find((p: any) => Boolean(p?.isPrimary) && String(p?.number ?? "").trim()) ||
+        phoneNumbers.find((p: any) => String(p?.number ?? "").trim());
+      if (primaryPhone) resolvedPhoneNo = String(primaryPhone.number).trim();
+    }
+    const normalizedPhone = resolvedPhoneNo;
+
+    let resolvedBillingAddress = billingAddress;
+    let resolvedShippingAddress = shippingAddress;
+    if (Array.isArray(savedAddresses) && savedAddresses.length > 0) {
+      const primaryBilling = savedAddresses.find((a: any) => Boolean(a?.primaryBilling));
+      const formattedPrimaryBilling = formatSavedAddress(primaryBilling);
+      if (formattedPrimaryBilling && !String(resolvedBillingAddress ?? "").trim()) {
+        resolvedBillingAddress = formattedPrimaryBilling;
+      }
+      const primaryShipping = savedAddresses.find((a: any) => Boolean(a?.primaryShipping));
+      const formattedPrimaryShipping = formatSavedAddress(primaryShipping);
+      if (formattedPrimaryShipping && !String(resolvedShippingAddress ?? "").trim()) {
+        resolvedShippingAddress = formattedPrimaryShipping;
+      }
+    }
 
     if (!normalizedCustomerName || !normalizedPhone) {
       return res.status(400).json({ ok: false, message: "Customer name and phone number are required" });
@@ -113,15 +146,23 @@ export const addCustomer = async (req: Request, res: Response) => {
       phoneNo: normalizedPhone,
       emailAddress,
       shippingMethod,
-      address,
-      billingAddress,
-      shippingAddress,
+      address: address || resolvedBillingAddress,
+      billingAddress: resolvedBillingAddress,
+      shippingAddress: resolvedShippingAddress,
       paymentTerms,
       notes,
       company,
       pointsOfContact:
         Array.isArray(pointsOfContact) && pointsOfContact.length > 0
           ? JSON.stringify(pointsOfContact)
+          : null,
+      savedAddresses:
+        Array.isArray(savedAddresses) && savedAddresses.length > 0
+          ? JSON.stringify(savedAddresses)
+          : null,
+      phoneNumbers:
+        Array.isArray(phoneNumbers) && phoneNumbers.length > 0
+          ? JSON.stringify(phoneNumbers)
           : null,
       attachments:
         Array.isArray(attachments) && attachments.length > 0
@@ -255,6 +296,44 @@ export const updateCustomer = async (req: Request, res: Response) => {
         Array.isArray(updateData.pointsOfContact) && updateData.pointsOfContact.length > 0
           ? JSON.stringify(updateData.pointsOfContact)
           : null;
+    }
+
+    if (updateData.savedAddresses !== undefined) {
+      const rawAddresses = updateData.savedAddresses;
+      if (Array.isArray(rawAddresses) && rawAddresses.length > 0) {
+        const primaryBilling = rawAddresses.find((a: any) => Boolean(a?.primaryBilling));
+        const formattedBilling = formatSavedAddress(primaryBilling);
+        if (formattedBilling && updateData.billingAddress === undefined) {
+          updateData.billingAddress = formattedBilling;
+        }
+        const primaryShipping = rawAddresses.find((a: any) => Boolean(a?.primaryShipping));
+        const formattedShipping = formatSavedAddress(primaryShipping);
+        if (formattedShipping && updateData.shippingAddress === undefined) {
+          updateData.shippingAddress = formattedShipping;
+        }
+        updateData.savedAddresses = JSON.stringify(rawAddresses);
+      } else {
+        updateData.savedAddresses = null;
+      }
+    }
+
+    if (updateData.phoneNumbers !== undefined) {
+      const rawPhones = updateData.phoneNumbers;
+      if (Array.isArray(rawPhones) && rawPhones.length > 0) {
+        const primaryPhone =
+          rawPhones.find((p: any) => Boolean(p?.isPrimary) && String(p?.number ?? "").trim()) ||
+          rawPhones.find((p: any) => String(p?.number ?? "").trim());
+        if (primaryPhone && updateData.phoneNo === undefined) {
+          updateData.phoneNo = String(primaryPhone.number).trim();
+        }
+        updateData.phoneNumbers = JSON.stringify(rawPhones);
+      } else {
+        updateData.phoneNumbers = null;
+      }
+    }
+
+    if (typeof updateData.billingAddress === "string" && updateData.address === undefined) {
+      updateData.address = updateData.billingAddress;
     }
 
     if (updateData.attachments !== undefined) {

@@ -49,6 +49,12 @@ export class Customer {
   @Column({ name: "points_of_contact", type: "text", nullable: true })
   pointsOfContact!: string | null;
 
+  @Column({ name: "saved_addresses", type: "text", nullable: true })
+  savedAddresses!: string | null;
+
+  @Column({ name: "phone_numbers", type: "text", nullable: true })
+  phoneNumbers!: string | null;
+
   @Column({ type: "text", nullable: true })
   attachments!: string | null;
 

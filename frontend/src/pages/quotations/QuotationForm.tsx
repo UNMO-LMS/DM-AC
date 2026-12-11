@@ -131,6 +131,7 @@ import { QuotationBillingInfoCard } from "../../components/quotations/QuotationB
 import { QuotationDeliverablesTimelineCard } from "../../components/quotations/QuotationDeliverablesTimelineCard";
 import { QuotationFileAttachmentsCard } from "../../components/quotations/QuotationFileAttachmentsCard";
 import { QuotationInternalNotesCard } from "../../components/quotations/QuotationInternalNotesCard";
+import { QuotationInternalNoteCard } from "../../components/quotations/QuotationInternalNoteCard";
 import { QuotationAssociatedRecordsCard } from "../../components/quotations/QuotationAssociatedRecordsCard";
 import { QuotationDesignProvider } from "../../components/quotations/design/QuotationDesignProvider";
 import { StickyWhenFits } from "../../components/quotations/design/StickyWhenFits";
@@ -416,6 +417,7 @@ const QuotationFormScreen: React.FC = () => {
   const [customerEmail, setCustomerEmail] = useState("");
   const [billingAddress, setBillingAddress] = useState("");
   const [notes, setNotes] = useState("");
+  const [pendingComments, setPendingComments] = useState<string[]>([]);
   const [paymentTerms, setPaymentTerms] = useState("");
   const [status, setStatus] = useState("Draft");
   const [rejectionModalOpen, setRejectionModalOpen] = useState(false);
@@ -706,6 +708,11 @@ const QuotationFormScreen: React.FC = () => {
         console.warn("[QO→SO][ui] createDraftSalesOrder:blocked-parallel", { quotationId, reason });
         return;
       }
+      if (!String(expirationDate || "").trim()) {
+        toast.error("Expiry date is required before creating a Sales Order.");
+        setActiveTab("details");
+        return;
+      }
       creatingSalesOrderRef.current = true;
       const skipIfLinked = opts?.skipIfLinked !== false;
       try {
@@ -835,19 +842,8 @@ const QuotationFormScreen: React.FC = () => {
         qoSoDebug("[QO→SO][ui] createDraftSalesOrder:done", { quotationId, reason });
       }
     },
-    [salesOrder?.id, bumpAssociatedRecords, status]
+    [salesOrder?.id, bumpAssociatedRecords, status, expirationDate]
   );
-
-  const goToCreateSalesOrder = useCallback(() => {
-    if (!id) return;
-    const gateStatus = quotationStatusRequiringSubconVendor(statusAtLoad, status);
-    const vendorBlock = subconVendorBlockMessage(items, gateStatus);
-    if (vendorBlock) {
-      toast.error(vendorBlock);
-      return;
-    }
-    void createDraftSalesOrderOnQuotation(Number(id), { reason: "ui:go_to_create_sales_order" });
-  }, [id, items, status, statusAtLoad, createDraftSalesOrderOnQuotation]);
 
   const resetNewQuotationForm = () => {
     setCustomer(null);
@@ -1685,6 +1681,25 @@ const QuotationFormScreen: React.FC = () => {
     files,
   ]);
 
+  const goToCreateSalesOrder = useCallback(() => {
+    if (!id) return;
+    const missing = getAllUnfilledFields();
+    if (missing.length > 0) {
+      setMissingFieldsList(missing);
+      setActiveTab("details");
+      setMissingFieldsModalOpen(true);
+      toast.error("Complete the required fields (including Expiry Date) before creating a Sales Order.");
+      return;
+    }
+    const gateStatus = quotationStatusRequiringSubconVendor(statusAtLoad, status);
+    const vendorBlock = subconVendorBlockMessage(items, gateStatus);
+    if (vendorBlock) {
+      toast.error(vendorBlock);
+      return;
+    }
+    void createDraftSalesOrderOnQuotation(Number(id), { reason: "ui:go_to_create_sales_order" });
+  }, [id, items, status, statusAtLoad, createDraftSalesOrderOnQuotation, getAllUnfilledFields]);
+
   const handleMissingFieldsOk = () => {
     setMissingFieldsModalOpen(false);
     const alreadySavedAsWon = String(statusAtLoad || "").toLowerCase() === "won";
@@ -1715,6 +1730,14 @@ const QuotationFormScreen: React.FC = () => {
   };
 
   const handleMissingFieldsProceedAnyway = async () => {
+    // Expiry is mandatory before Won / Sales Order — cannot bypass via Proceed anyway.
+    if (!expirationDate.trim()) {
+      toast.error("Expiry date is required before proceeding to a Sales Order.");
+      setMissingFieldsList(getAllUnfilledFields());
+      setActiveTab("details");
+      setMissingFieldsModalOpen(true);
+      return;
+    }
     setMissingFieldsModalOpen(false);
     forceSaveWonRef.current = true;
     userChangedStatusRef.current = true;
@@ -1925,7 +1948,12 @@ const QuotationFormScreen: React.FC = () => {
       }
     }
 
-    if (currentStatus.toLowerCase() === "won" && !forceSaveWonRef.current) {
+    const saveStatusLower = currentStatus.toLowerCase();
+    // Won / Partially Won (QO→SO family): require the same complete-fields list, including Expiry Date.
+    if (
+      (saveStatusLower === "won" || saveStatusLower === "partially won") &&
+      !forceSaveWonRef.current
+    ) {
       const missing = getAllUnfilledFields();
       if (missing.length > 0) {
         // Keep the pre-Won status for OK revert (do not stash "Won" itself).
@@ -2072,7 +2100,12 @@ const QuotationFormScreen: React.FC = () => {
       if (skipNextPriceBreakPromptRef.current) {
         skipNextPriceBreakPromptRef.current = false;
       } else {
-        if (resolvePriceBreakRef.current) return;
+        if (resolvePriceBreakRef.current) {
+          setSaving(false);
+          isSavingRef.current = false;
+          wonTransitionInProgressRef.current = false;
+          return;
+        }
         setPriceBreakModalItems(linesWithBreaks);
         setPriceBreakSelection(initialPriceBreakSelection(linesWithBreaks));
         setPriceBreakInline(statusLower === "partially won");
@@ -2299,6 +2332,19 @@ const QuotationFormScreen: React.FC = () => {
         setStatus(next);
         setStatusAtLoad(next);
         await persistLineItems(savedId);
+        if (pendingComments.length > 0) {
+          for (const commentText of pendingComments) {
+            const trimmed = commentText.trim();
+            if (!trimmed) continue;
+            try {
+              await quotationService.addComment(savedId, trimmed);
+              setCommentCount((c) => c + 1);
+            } catch {
+              /* non-blocking — Internal Note is already on customer_notes */
+            }
+          }
+          setPendingComments([]);
+        }
       }
 
       userChangedStatusRef.current = false;
@@ -2412,11 +2458,20 @@ const QuotationFormScreen: React.FC = () => {
         bumpAssociatedRecords();
       }
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || "Failed to save quotation.");
+      const msg = err?.response?.data?.message || "Failed to save quotation.";
+      toast.error(msg, { id: "quotation-save-error" });
+      setAutosaveFailed(true);
     } finally {
       forceSaveWonRef.current = false;
       setSaving(false);
       isSavingRef.current = false;
+      wonTransitionInProgressRef.current = false;
+      if (pendingAutosaveRef.current) {
+        pendingAutosaveRef.current = false;
+        window.setTimeout(() => {
+          void runQuietAutosaveRef.current();
+        }, 50);
+      }
     }
   };
   handleSaveRef.current = handleSave;
@@ -2451,6 +2506,12 @@ const QuotationFormScreen: React.FC = () => {
     wonModalPurposeRef.current = null;
     setPartialWonLinePickerOpen(false);
     setPartialWonPickerBusy(false);
+    // Reschedule quiet autosave now that won-transition guards are clear.
+    if (isDirty) {
+      window.setTimeout(() => {
+        void runQuietAutosaveRef.current();
+      }, 50);
+    }
   };
 
   const confirmPartialWonLinePicker = () => {
@@ -2578,6 +2639,14 @@ const QuotationFormScreen: React.FC = () => {
     }
 
     if (next === "partially won") {
+      const missingPartial = getAllUnfilledFields();
+      if (missingPartial.length > 0) {
+        previousStatusRef.current = status;
+        setMissingFieldsList(missingPartial);
+        setActiveTab("details");
+        setMissingFieldsModalOpen(true);
+        return;
+      }
       wonTransitionInProgressRef.current = true;
       previousStatusRef.current = status;
       userChangedStatusRef.current = true;
@@ -3641,9 +3710,11 @@ const QuotationFormScreen: React.FC = () => {
                 ? "saved"
                 : autosaveFailed
                   ? "error"
-                  : isDirty || saving
+                  : saving
                     ? "saving"
-                    : "saved"
+                    : isDirty || hasUnsavedLines
+                      ? "pending"
+                      : "saved"
             }
             createActionLabel="Create Quotation"
             saving={saving}
@@ -3827,6 +3898,10 @@ const QuotationFormScreen: React.FC = () => {
                       setShowRightItemCard(true);
                     }}
                     onEditItem={(item) => {
+                      if (quotationLineCatalogCostFrozen(status, item)) {
+                        toast.error("Won items cannot be edited.");
+                        return;
+                      }
                       setEditingItem(item);
                       let itemMode: DrawerItemMode = "catalog";
                       if (item.is_subcontracted || item.pricingMode === "subcon") {
@@ -3845,6 +3920,11 @@ const QuotationFormScreen: React.FC = () => {
                       setShowRightItemCard(true);
                     }}
                     onRemoveItem={(key) => {
+                      const target = itemsRef.current.find((it) => it.key === key);
+                      if (target && quotationLineCatalogCostFrozen(status, target)) {
+                        toast.error("Won items cannot be removed.");
+                        return;
+                      }
                       if (selectedItemKey === key) {
                         clearQuotationLineSelection();
                       }
@@ -3854,6 +3934,11 @@ const QuotationFormScreen: React.FC = () => {
                       markDirty();
                     }}
                     onUpdateItem={(key, patch) => {
+                      const target = itemsRef.current.find((it) => it.key === key);
+                      if (target && quotationLineCatalogCostFrozen(status, target)) {
+                        toast.error("Won items cannot be edited.");
+                        return;
+                      }
                       let recostTarget: { itemId: number; qty: number; line: QuotationLineItem } | null = null;
                       const next = itemsRef.current.map((it) => {
                         if (it.key !== key) return it;
@@ -3979,7 +4064,10 @@ const QuotationFormScreen: React.FC = () => {
                       currencyCode={currencyCode}
                       quotationStatus={status}
                       useMaterialFormulaPricing={useMaterialFormulaPricing}
-                      readOnly={isRestricted}
+                      readOnly={
+                        isRestricted ||
+                        quotationLineCatalogCostFrozen(status, selectedInspectorLine)
+                      }
                       allowNotesWhenReadOnly={isEdit && Boolean(id)}
                       subconVendorLocked={Boolean(salesOrder)}
                       onClose={clearQuotationLineSelection}
@@ -4143,18 +4231,24 @@ const QuotationFormScreen: React.FC = () => {
                       </div>
 
                       <div id="q-missing-anchor-notes" className="scroll-mt-24">
-                        <QuotationInternalNotesCard
-                          quotationId={id ? Number(id) : undefined}
-                          notes={notes}
+                        <QuotationInternalNoteCard
+                          note={notes}
                           readOnly={isRestricted}
                           fieldErrors={errors}
                           emphasizeMissing={missingFieldsModalOpen}
-                          onNotesChange={(newNotes) => {
-                            setNotes(newNotes);
+                          onNoteChange={(newNote) => {
+                            setNotes(newNote);
                             markDirty();
                           }}
                         />
                       </div>
+
+                      <QuotationInternalNotesCard
+                        quotationId={id ? Number(id) : undefined}
+                        readOnly={isRestricted}
+                        pendingComments={pendingComments}
+                        onPendingCommentsChange={setPendingComments}
+                      />
 
                       <QuotationAssociatedRecordsCard
                         quotationId={id ? Number(id) : undefined}
@@ -4201,7 +4295,9 @@ const QuotationFormScreen: React.FC = () => {
         <QuotationBomRoutingOverlay
           line={bomRoutingLine}
           currencyCode={currencyCode}
-          readOnly={isRestricted}
+          readOnly={
+            isRestricted || quotationLineCatalogCostFrozen(status, bomRoutingLine)
+          }
           useMaterialFormulaPricing={useMaterialFormulaPricing}
           onClose={() => setBomRoutingLineKey(null)}
           onApplied={handleBomRoutingLinePatch}

@@ -877,6 +877,17 @@ export const createSalesOrderFromQuotation = async (req: Request, res: Response)
       });
     }
 
+    const { assertQuotationExpiryForSalesOrder } = await import(
+      "../services/quotationWonReadinessService"
+    );
+    const expiryGate = assertQuotationExpiryForSalesOrder(quotation);
+    if (!expiryGate.ok) {
+      return res.status(400).json({
+        ok: false,
+        message: "message" in expiryGate ? expiryGate.message : "Quotation expiry date is required.",
+      });
+    }
+
     const userId = (req as any).userId || null;
     const actorName = await resolveActorName(userId, quotation.sales_person);
 
@@ -2546,10 +2557,14 @@ export const updateSalesOrder = async (req: Request, res: Response) => {
       }
 
       const { syncSalesOrderStatusFromShipping } = await import("../services/salesOrderShipmentService");
-      await syncSalesOrderStatusFromShipping(manager, order, {
+      const shippingHistoryDiffs = await syncSalesOrderStatusFromShipping(manager, order, {
         updatedBy: actorName || order.sales_person || null,
         updatedByUserId: userId,
+        deferHistoryLog: true,
       });
+      if (shippingHistoryDiffs?.length) {
+        historyDiffs.push(...shippingHistoryDiffs);
+      }
 
       try {
         const { syncSalesOrderPaymentStatus } = await import("../services/salesOrderPaymentStatus.service");
@@ -3313,6 +3328,17 @@ export const addItemsFromQuotation = async (req: Request, res: Response) => {
       return res.status(400).json({
         ok: false,
         message: "Only quotations with 'Won' or 'Partially Won' status can be linked to a Sales Order."
+      });
+    }
+
+    const { assertQuotationExpiryForSalesOrder } = await import(
+      "../services/quotationWonReadinessService"
+    );
+    const expiryGate = assertQuotationExpiryForSalesOrder(quotation);
+    if (!expiryGate.ok) {
+      return res.status(400).json({
+        ok: false,
+        message: "message" in expiryGate ? expiryGate.message : "Quotation expiry date is required.",
       });
     }
 

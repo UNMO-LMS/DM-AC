@@ -141,6 +141,7 @@ import machineWorkCategoryRoutes from "./routes/machineWorkCategoryRoutes";
 import { machineController } from "./controllers/machineController";
 import schedulingRoutes from "./routes/schedulingRoutes";
 import machinistPortalRoutes from "./routes/machinistPortalRoutes";
+import { machinistPortalController } from "./controllers/machinistPortalController";
 import machinistAbsenceRoutes from "./routes/machinistAbsenceRoutes";
 import bomRoutes from "./routes/bomRoutes";
 import clientLogRoutes from "./routes/clientLogRoutes";
@@ -540,6 +541,10 @@ app.get("/api/machines/list-for-signup", (req, res) => machineController.listFor
 app.use("/api/machines", ...apiAuth, machineRoutes);
 app.use("/api/machine-work-categories", ...apiAuth, machineWorkCategoryRoutes);
 app.use("/api/scheduling", ...apiAuth, schedulingRoutes);
+// Public: live Machines/Processes status for the shop-floor terminal login (no auth)
+app.get("/api/machinist-portal/shop-floor", (req, res) =>
+  machinistPortalController.getShopFloor(req, res)
+);
 app.use("/api/machinist-portal", ...apiAuth, machinistPortalRoutes);
 app.use("/api/first-off", ...apiAuth, firstOffRoutes);
 app.use("/api/machinist-absences", ...apiAuth, machinistAbsenceRoutes);
@@ -984,6 +989,14 @@ AppDataSource.initialize()
       await safeAddColumn("job_schedule_assignments", "`first_off_rejected_by_name` VARCHAR(255) NULL");
       await safeAddColumn("job_schedule_assignments", "`first_off_rejected_at` DATETIME NULL");
       await safeAddColumn("job_schedule_assignments", "`first_off_notes` TEXT NULL");
+      await safeAddColumn("job_schedule_assignments", "`run_rule_planned` TINYINT(1) NULL DEFAULT NULL");
+      await safeAddColumn("job_schedule_assignments", "`setup_attempt_count` INT NOT NULL DEFAULT 1");
+      await safeAddColumn("job_schedule_assignments", "`fo_attempt_count` INT NOT NULL DEFAULT 0");
+      await safeAddColumn("sales_order_item_jobs", "`run_rule_planned` TINYINT(1) NULL DEFAULT NULL");
+      await safeAddColumn("customers", "`saved_addresses` TEXT NULL");
+      await safeAddColumn("customers", "`phone_numbers` TEXT NULL");
+      await safeAddColumn("vendors", "`saved_addresses` TEXT NULL");
+      await safeAddColumn("vendors", "`phone_numbers` TEXT NULL");
       console.log("✅ Verified first-off schema columns exist");
 
       // Ensure invoices table allows multiple invoices per sales order (one per despatch note)

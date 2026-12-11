@@ -23,7 +23,9 @@ import { AnimatedSelectOpenContext } from "./selectOpenContext";
 export const STATUS_TONE: Record<string, string> = {
   draft: "#F59E0B",
   ready: "#0EA5E9",
+  active: "#16A34A",
   pending: "#F97316",
+  inactive: "#DC2626",
   sent: "#3B82F6",
   issued: "#3B82F6",
   ordered: "#6366F1",
@@ -47,7 +49,9 @@ export const DEFAULT_STATUS_TONE = "#64748B";
 const ICON: Record<string, LucideIcon | typeof ContentWritingIcon> = {
   draft: ContentWritingIcon,
   ready: ReadyCheckIcon,
+  active: ReadyCheckIcon,
   pending: PendingClockIcon,
+  inactive: RejectedBanIcon,
   sent: SentSendIcon,
   issued: Send,
   ordered: Package,

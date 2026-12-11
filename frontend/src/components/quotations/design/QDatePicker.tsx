@@ -15,6 +15,8 @@ type Props = {
   errorText?: string;
   /** Shows the red * after the label (e.g. Material ETA when Free Issue is ticked). */
   required?: boolean;
+  /** Optional minimum selectable ISO date (yyyy-mm-dd). */
+  min?: string;
 };
 
 type Geo = { left: number; top: number; bottom: number; vh: number; vw: number; below: number; above: number };
@@ -80,7 +82,7 @@ function ChevronDownIcon() {
 }
 
 /** Quotation date field: label inside the box, HeroUI-style segments + animated calendar popover. */
-export function QDatePicker({ label, value, readOnly = false, onChange, hasError = false, errorText, required = false }: Props) {
+export function QDatePicker({ label, value, readOnly = false, onChange, hasError = false, errorText, required = false, min }: Props) {
   const parsed = parseIso(value);
   const today = useMemo(() => {
     const t = new Date();
@@ -268,6 +270,8 @@ export function QDatePicker({ label, value, readOnly = false, onChange, hasError
                   {Array.from({ length: cells.length / 7 }, (_, row) => (
                     <motion.tr key={row} variants={itemVariants}>
                       {cells.slice(row * 7, row * 7 + 7).map((c, i) => {
+                        const cellIso = !c.outside ? toIso(view.y, view.m, c.day) : "";
+                        const beforeMin = Boolean(min && cellIso && cellIso < min);
                         const selected =
                           !c.outside && parsed?.y === view.y && parsed?.m === view.m && parsed?.d === c.day;
                         const isToday =
@@ -277,10 +281,11 @@ export function QDatePicker({ label, value, readOnly = false, onChange, hasError
                             <button
                               type="button"
                               className="q-dp-cell"
-                              data-outside-month={c.outside || undefined}
+                              disabled={c.outside || beforeMin}
+                              data-outside-month={c.outside || beforeMin || undefined}
                               data-selected={selected || undefined}
                               data-today={isToday || undefined}
-                              onClick={() => !c.outside && choose(view.y, view.m, c.day)}
+                              onClick={() => !c.outside && !beforeMin && choose(view.y, view.m, c.day)}
                             >
                               {c.day}
                             </button>

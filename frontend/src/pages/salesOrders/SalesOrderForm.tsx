@@ -97,6 +97,9 @@ import { QuotationDetailsCard } from "../../components/quotations/QuotationDetai
 import { QuotationBillingInfoCard } from "../../components/quotations/QuotationBillingInfoCard";
 import { QuotationFileAttachmentsCard } from "../../components/quotations/QuotationFileAttachmentsCard";
 import { QuotationInternalNotesCard } from "../../components/quotations/QuotationInternalNotesCard";
+import { QuotationInternalNoteCard } from "../../components/quotations/QuotationInternalNoteCard";
+import { QuotationCollapsibleCardHeader } from "../../components/quotations/QuotationCollapsibleCardHeader";
+import { CommentPanel } from "../../components/ui/CommentPanel";
 import {
   QuotationAssociatedRecordsCard,
   type AssociatedRecordItem,
@@ -140,6 +143,7 @@ import {
   jobHasShippableProduction,
   isJobAwaitingWarehouseReserve,
 } from "../../lib/salesOrderShipReadiness";
+import { isFinishedGoodsReservedForSalesOrder } from "../../lib/jobFinishedGoodsReservation";
 import {
   resolveSalesOrderInvoices,
   sendInvoiceToXeroWithCustomerPrompt,
@@ -279,6 +283,8 @@ export const SalesOrderForm: React.FC = () => {
   const [customerEmail, setCustomerEmail] = useState("");
   const [billingAddress, setBillingAddress] = useState("");
   const [notes, setNotes] = useState("");
+  const [pendingComments, setPendingComments] = useState<string[]>([]);
+  const [soCommentsCollapsed, setSoCommentsCollapsed] = useState(true);
   const [paymentTerms, setPaymentTerms] = useState("");
   const [status, setStatus] = useState("Draft");
   const [priority, setPriority] = useState("Medium");
@@ -311,7 +317,7 @@ export const SalesOrderForm: React.FC = () => {
   const [editingItem, setEditingItem] = useState<QuotationLineItem | null>(null);
   const [certificationTitle, setCertificationTitle] = useState("");
   const [discountEnabled, setDiscountEnabled] = useState(false);
-  const [discountType, setDiscountType] = useState<DiscountType>("amount");
+  const [discountType, setDiscountType] = useState<DiscountType>("percent");
   const [discountValue, setDiscountValue] = useState(0);
   const [markupPct, setMarkupPct] = useState(0);
   const [files, setFiles] = useState<QuotationFile[]>([]);
@@ -1152,7 +1158,7 @@ export const SalesOrderForm: React.FC = () => {
           onDismiss={() => toast.dismiss(t.id)}
         />
       ),
-      { duration: 12000, position: "top-right" }
+      { duration: 12000, position: "top-center" }
     );
   };
 
@@ -1494,6 +1500,7 @@ export const SalesOrderForm: React.FC = () => {
     setCustomerEmail("");
     setBillingAddress("");
     setNotes("");
+    setPendingComments([]);
     setPaymentTerms(isBlank ? "Internal" : "");
     setStatus("Draft");
     setPriority("Medium");
@@ -1598,24 +1605,52 @@ export const SalesOrderForm: React.FC = () => {
           setCustomerPo(o.customer_po || "");
           setSelectedPoc((o as any).customer_contact || (o.quotation ? (o.quotation as any).customer_contact : "") || "");
           const q = (o.quotation as any) || {};
+          const hasStoredValue = (val: unknown) =>
+            val !== undefined && val !== null && val !== "";
+          const pickStoredNumber = (primary: unknown, fallback: unknown) => {
+            // Keep intentional 0 on the SO — only fall back to quotation when SO value is absent.
+            if (hasStoredValue(primary)) {
+              return Number(primary) || 0;
+            }
+            if (hasStoredValue(fallback)) {
+              return Number(fallback) || 0;
+            }
+            return 0;
+          };
           setShippingMethod(String((o as any).shipping_method || q.shipping_method || ""));
           setIncludeTax(o.include_tax !== false);
-          setShippingCost(Number(o.shipping_cost) || Number(q.shipping_cost) || 0);
+          setShippingCost(pickStoredNumber(o.shipping_cost, q.shipping_cost));
           const loadedShippingMode = (o.shipping_cost_mode || q.shipping_cost_mode || "per_shipment") as ShippingCostMode;
           setShippingCostMode(loadedShippingMode === "overall" ? "overall" : "per_shipment");
-          setCertificationCharge(Number(o.certifications_charge) || Number(q.certifications_charge) || 0);
+          setCertificationCharge(pickStoredNumber(o.certifications_charge, q.certifications_charge));
           const loadedCertMode = (o.certifications_charge_mode || q.certifications_charge_mode || "overall") as CertificationCostMode;
           setCertificationCostMode(loadedCertMode === "per_item" ? "per_item" : "overall");
           setCertificationTitle(o.certifications_title || q.certifications_title || "");
           const loadedDiscountType = (o.discount_type || q.discount_type) === "percent" ? "percent" : "amount";
-          const loadedDiscountValue = Number(o.discount_value) || Number(o.discount) || Number(q.discount_value) || Number(q.discount) || 0;
+          const soDiscountPrimary = hasStoredValue(o.discount_value)
+            ? o.discount_value
+            : o.discount;
+          const qDiscountFallback = hasStoredValue(q.discount_value)
+            ? q.discount_value
+            : q.discount;
+          const loadedDiscountValue = pickStoredNumber(soDiscountPrimary, qDiscountFallback);
           setDiscountType(loadedDiscountType);
           setDiscountValue(loadedDiscountValue);
-          setDiscountEnabled(loadedDiscountValue > 0 || Number(o.discount) > 0 || Number(q.discount) > 0);
+          const soHasDiscountField =
+            hasStoredValue(o.discount_value) || hasStoredValue(o.discount);
+          setDiscountEnabled(
+            loadedDiscountValue > 0 ||
+              (!soHasDiscountField && (Number(q.discount) > 0 || Number(q.discount_value) > 0))
+          );
           setFiles(parseAttachments(o.attachments));
           setQuotation(o.quotation || o.linked_quotations?.[0] || null);
           setLinkedQuotations(o.linked_quotations || (o.quotation ? [o.quotation] : []));
-          setLinkedJobs(o.linked_jobs || []);
+          try {
+            const jobs = await salesOrderService.listJobs(Number(id));
+            setLinkedJobs(jobs?.length ? jobs : o.linked_jobs || []);
+          } catch {
+            setLinkedJobs(o.linked_jobs || []);
+          }
           setLinkedPOs(o.linked_purchase_orders || []);
           setSoItems(o.items || []);
           setApiSoItems(o.items || []);
@@ -1947,22 +1982,30 @@ export const SalesOrderForm: React.FC = () => {
       const updatedAt = jAny.updated_at || jAny.updatedAt || createdAt || null;
       const rawStatus = String(job.status || "Draft");
       const statusLower = rawStatus.toLowerCase();
+      const sourceType = String(job.sourceType || "").toLowerCase();
+      const jobSignals = {
+        id: job.id,
+        status: job.status,
+        item_title: job.item_title,
+        is_fully_subcontracted: job.is_fully_subcontracted,
+        sourceType: job.sourceType,
+        produced_qty: job.produced_qty,
+        inventory_reserved_at: job.inventory_reserved_at,
+        job_notes: job.job_notes,
+      };
+      const fgReserved =
+        sourceType === "reserved" || isFinishedGoodsReservedForSalesOrder(jobSignals);
+      const completedLike = fgReserved || statusLower.includes("complet");
+      // Completed / FG-reserved wins over stale "Waiting for reserve" status or notes.
       const awaitingReserve =
-        statusLower.includes("waiting for reserve") ||
-        statusLower.includes("awaiting reserve") ||
-        isJobAwaitingWarehouseReserve({
-          id: job.id,
-          status: job.status,
-          item_title: job.item_title,
-          is_fully_subcontracted: job.is_fully_subcontracted,
-          sourceType: job.sourceType,
-          produced_qty: job.produced_qty,
-          inventory_reserved_at: job.inventory_reserved_at,
-          job_notes: job.job_notes,
-        });
+        !completedLike &&
+        !fgReserved &&
+        (statusLower.includes("waiting for reserve") ||
+          statusLower.includes("awaiting reserve") ||
+          isJobAwaitingWarehouseReserve(jobSignals));
       const displayStatus = awaitingReserve
         ? "Waiting for reserve"
-        : statusLower.includes("complet")
+        : completedLike
           ? "Completed"
           : statusLower === "cancelled" || statusLower === "canceled"
             ? rawStatus
@@ -3083,7 +3126,13 @@ export const SalesOrderForm: React.FC = () => {
     const linkedQuote = o.quotation || o.linked_quotations?.[0] || null;
     setQuotation(linkedQuote);
     setLinkedQuotations(o.linked_quotations || (o.quotation ? [o.quotation] : []));
-    setLinkedJobs(o.linked_jobs || []);
+    // Prefer listJobs (effective status for warehouse-reserved) over raw linked_jobs embed.
+    try {
+      const jobs = await salesOrderService.listJobs(id);
+      setLinkedJobs(jobs?.length ? jobs : o.linked_jobs || []);
+    } catch {
+      setLinkedJobs(o.linked_jobs || []);
+    }
     setLinkedPOs(o.linked_purchase_orders || []);
     setMarkupPct(
       resolveDefaultMarkupPct(
@@ -3581,6 +3630,21 @@ export const SalesOrderForm: React.FC = () => {
         clearDirtyState();
         showSuccessToast("Sales Order created");
         const newId = created?.id;
+        if (newId && pendingComments.length > 0) {
+          for (const commentText of pendingComments) {
+            const trimmed = commentText.trim();
+            if (!trimmed) continue;
+            try {
+              await api.post("/api/sales-order-comments/add", {
+                sales_order_id: Number(newId),
+                comment: trimmed,
+              });
+            } catch {
+              /* non-blocking */
+            }
+          }
+          setPendingComments([]);
+        }
         if (newId) {
           navigate(`/sales-orders/edit/${newId}`, { replace: true });
         } else {
@@ -4292,7 +4356,7 @@ export const SalesOrderForm: React.FC = () => {
         onDragOver={preventFormFileDrop}
         onDrop={preventFormFileDrop}
       >
-        <div className="w-full px-3 sm:px-6 pt-3 pb-4 sm:pt-4 sm:pb-5 max-w-full overflow-x-clip">
+        <div className="w-full px-3 sm:px-6 pt-3 pb-4 sm:pt-4 sm:pb-5 max-w-full overflow-x-hidden">
           {/* Quotation-style SO: linkage activity bar hidden until we need it again (was Quotations | Jobs | PO). */}
           {/* {isEdit && id ? <div className="mb-4 min-w-0 max-w-full">{renderLinkageBar()}</div> : null} */}
 
@@ -4567,9 +4631,16 @@ export const SalesOrderForm: React.FC = () => {
                       discountValue={discountValue}
                       discountAmount={discountAmount}
                       onDiscountChange={(enabled, type, val) => {
+                        let nextVal = val;
+                        if (enabled && type === "percent" && Number(val) > 100) {
+                          toast.error("Discount cannot exceed 100%");
+                          nextVal = 100;
+                        }
                         setDiscountEnabled(enabled);
                         setDiscountType(type);
-                        setDiscountValue(val);
+                        setDiscountValue(
+                          type === "percent" ? Math.min(100, Math.max(0, nextVal)) : Math.max(0, nextVal)
+                        );
                         markDirty();
                       }}
                       certificationCharge={certificationCharge}
@@ -4907,16 +4978,52 @@ export const SalesOrderForm: React.FC = () => {
                       </div>
 
                       <div id="q-missing-anchor-notes" className="scroll-mt-24">
-                        <QuotationInternalNotesCard
-                          notes={notes}
+                        <QuotationInternalNoteCard
+                          note={notes}
                           readOnly={isOrderReadOnly}
                           fieldErrors={errors}
-                          onNotesChange={(val) => {
+                          onNoteChange={(val) => {
                             setNotes(val);
                             markDirty();
                           }}
                         />
                       </div>
+
+                      {isEdit && id ? (
+                        <div className="q-quotation-card">
+                          <QuotationCollapsibleCardHeader
+                            collapsed={soCommentsCollapsed}
+                            onToggle={() => setSoCommentsCollapsed((v) => !v)}
+                            ariaLabel={
+                              soCommentsCollapsed ? "Expand Comments" : "Collapse Comments"
+                            }
+                          >
+                            <h2 className="q-card-title">Comments</h2>
+                          </QuotationCollapsibleCardHeader>
+                          <div
+                            className={`q-quotation-card__body-wrap ${
+                              soCommentsCollapsed ? "q-quotation-card__body-wrap--collapsed" : ""
+                            }`}
+                          >
+                            <div className="q-quotation-card__body-inner">
+                              <div className="q-quotation-card__body">
+                                <CommentPanel
+                                  entityId={Number(id)}
+                                  entityType="sales_order"
+                                  variant="sidebar"
+                                  readOnly={isOrderReadOnly}
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <QuotationInternalNotesCard
+                          readOnly={isOrderReadOnly}
+                          pendingComments={pendingComments}
+                          onPendingCommentsChange={setPendingComments}
+                        />
+                      )}
 
                       {isEdit && id ? (
                         <SalesOrderOrderAssociatedRecordsCard

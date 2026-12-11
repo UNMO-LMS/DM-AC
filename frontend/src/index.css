@@ -12161,3 +12161,58 @@ body:has(.q-bom-routing-overlay) {
     transition: none !important;
   }
 }
+
+/* Preserved from main (internal note height, duplicate BOM error, routing min unit) */
+#quotation-form .q-insp-internal-note__box--header,
+#sales-order-form .q-insp-internal-note__box--header,
+#stock-job-form .q-insp-internal-note__box--header,
+#purchase-order-form .q-insp-internal-note__box--header {
+  min-height: 140px;
+  max-height: 280px;
+}
+.q-bom-routing-overlay__bom-duplicate-error {
+  margin-top: 10px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.q-bom-routing-overlay__bom-duplicate-error-dismiss {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #b91c1c;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.q-bom-routing-overlay__bom-duplicate-error-dismiss:hover {
+  background: #fee2e2;
+}
+.q-bom-routing-overlay__operation-detail-input-with-unit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.q-bom-routing-overlay__operation-detail-input-with-unit .q-bom-routing-overlay__operation-detail-input {
+  flex: 1;
+  min-width: 0;
+}
+.q-bom-routing-overlay__operation-detail-unit {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  white-space: nowrap;
+}

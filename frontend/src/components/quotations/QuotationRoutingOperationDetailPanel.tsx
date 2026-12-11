@@ -141,29 +141,35 @@ export const QuotationRoutingOperationDetailPanel: React.FC<Props> = ({
         <div className="q-bom-routing-overlay__operation-detail-time-row">
           <label className="q-bom-routing-overlay__operation-detail-field">
             <span className="q-bom-routing-overlay__operation-detail-label">Setup Time</span>
-            <input
-              type="number"
-              min={1}
-              className="q-bom-routing-overlay__operation-detail-input"
-              value={setup}
-              disabled={readOnly}
-              onChange={(e) =>
-                void onPatch({ setupTimeMinutes: Math.max(1, Number(e.target.value) || 1) })
-              }
-            />
+            <div className="q-bom-routing-overlay__operation-detail-input-with-unit">
+              <input
+                type="number"
+                min={1}
+                className="q-bom-routing-overlay__operation-detail-input"
+                value={setup}
+                disabled={readOnly}
+                onChange={(e) =>
+                  void onPatch({ setupTimeMinutes: Math.max(1, Number(e.target.value) || 1) })
+                }
+              />
+              <span className="q-bom-routing-overlay__operation-detail-unit">min</span>
+            </div>
           </label>
           <label className="q-bom-routing-overlay__operation-detail-field">
             <span className="q-bom-routing-overlay__operation-detail-label">Runtime</span>
-            <input
-              type="number"
-              min={1}
-              className="q-bom-routing-overlay__operation-detail-input"
-              value={runtime}
-              disabled={readOnly}
-              onChange={(e) =>
-                void onPatch({ runtimePerUnitMinutes: Math.max(1, Number(e.target.value) || 1) })
-              }
-            />
+            <div className="q-bom-routing-overlay__operation-detail-input-with-unit">
+              <input
+                type="number"
+                min={1}
+                className="q-bom-routing-overlay__operation-detail-input"
+                value={runtime}
+                disabled={readOnly}
+                onChange={(e) =>
+                  void onPatch({ runtimePerUnitMinutes: Math.max(1, Number(e.target.value) || 1) })
+                }
+              />
+              <span className="q-bom-routing-overlay__operation-detail-unit">min</span>
+            </div>
           </label>
         </div>
         <label className="q-bom-routing-overlay__operation-detail-first-off">
