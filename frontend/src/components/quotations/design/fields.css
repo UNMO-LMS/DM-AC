@@ -76,7 +76,7 @@
 .q-opt {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px; /* change3-currency-gap */
   min-width: 0;
 }
 
@@ -89,7 +89,7 @@
 
 .q-opt__sym {
   display: inline-block;
-  min-width: 22px;
+  min-width: 0; /* pehle 22px tha, isi se bara gap aata tha */
   color: #475569;
 }
 

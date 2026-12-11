@@ -475,3 +475,29 @@ html body .q-as-panel .q-as-empty {
   white-space: nowrap;
   overflow: hidden;
 }
+/* ===== change1-customer-font: Customer dropdown ka text baqi fields (Phone/Email) jitna =====
+   Box ki height 66px wahi rehti hai (Status ke saath align), sirf text chota. */
+.q-f--cust .q-as-trigger {
+  font-size: 16px;
+  font-weight: 500;
+}
+.q-f--cust .q-as-value {
+  line-height: 24px;
+}
+.q-f--cust .q-as-placeholder,
+.q-f--cust .q-as-search::placeholder {
+  font-size: 14px;
+}
+
+/* list (portal, zoom ke bahar): name = baqi dropdown options jitna, email thora chota */
+html body .q-as-panel .q-opt-customer__name {
+  font-size: calc(13px * 0.82);
+  font-weight: 500;
+  line-height: 16px;
+}
+html body .q-as-panel .q-as-item .q-opt-customer__sub {
+  font-size: calc(11px * 0.82);
+  font-weight: 400;
+  line-height: 14px;
+  color: #64748b;
+}

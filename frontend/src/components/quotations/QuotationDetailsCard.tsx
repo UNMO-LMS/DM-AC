@@ -34,6 +34,7 @@ interface Props {
   fieldErrors?: Record<string, string>;
   defaultCollapsed?: boolean;
   onCustomerSelect: (customer: QuotationCustomerLite) => void;
+  onCustomerClear?: () => void;
   onPhoneChange: (val: string) => void;
   onEmailChange: (val: string) => void;
   onCurrencyChange: (val: string) => void;
@@ -81,6 +82,7 @@ export const QuotationDetailsCard: React.FC<Props> = ({
   fieldErrors = {},
   defaultCollapsed = false,
   onCustomerSelect,
+  onCustomerClear,
   onPhoneChange,
   onEmailChange,
   onCurrencyChange,
@@ -206,6 +208,7 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                     disabled={readOnly}
                     hasError={Boolean(err("customer"))}
                     onSelect={onCustomerSelect}
+                    onClear={onCustomerClear}
                   />
                 ) : (
                 <div>

@@ -11,6 +11,8 @@ type Props = {
   disabled?: boolean;
   hasError?: boolean;
   onSelect: (customer: QuotationCustomerLite) => void;
+  /** X dabane par customer clear (sirf naye quotation mein). */
+  onClear?: () => void;
 };
 
 async function loadCustomers(term: string): Promise<QuotationCustomerLite[]> {
@@ -28,6 +30,7 @@ export const CustomerSearchField: React.FC<Props> = ({
   disabled = false,
   hasError = false,
   onSelect,
+  onClear,
 }) => {
   const [open, setOpen] = useState(false);
   const [term, setTerm] = useState("");
@@ -92,7 +95,7 @@ export const CustomerSearchField: React.FC<Props> = ({
     <QFieldShell
       id="q-details-customer"
       label="Customer"
-      className="q-f--lg"
+      className="q-f--lg q-f--cust"
       error={hasError ? "Missing field" : undefined}
     >
       <AnimatedSelect
@@ -112,6 +115,7 @@ export const CustomerSearchField: React.FC<Props> = ({
           if (!o) setTerm("");
         }}
         emptyText={emptyText}
+        onClear={disabled ? undefined : onClear}
         itemHeight={46}
         minPanelWidth={0}
         onChange={(v) => {

@@ -3598,6 +3598,18 @@ const QuotationFormScreen: React.FC = () => {
     await selectCustomer(c);
     setQoInfoExpanded(true);
   };
+  // change2: Customer ke X par customer aur us se bhari hui details saaf
+  const clearCustomerForNewQt = () => {
+    setCustomer(null);
+    setCustomerName("");
+    setCustomerPhone("");
+    setCustomerEmail("");
+    setBillingAddress("");
+    setPaymentTerms("");
+    setPocList([]);
+    setSelectedPoc("");
+    markDirty();
+  };
   const customerSectionCollapsedLabel = customerName.trim() || "No customer selected";
   const customerCollapsedSubtitle =
     !isEdit && !customer ? (
@@ -3798,6 +3810,7 @@ const QuotationFormScreen: React.FC = () => {
                       readOnly={isRestricted}
                       fieldErrors={errors}
                       onCustomerSelect={handlePickCustomerForNewQt}
+                      onCustomerClear={isEdit ? undefined : clearCustomerForNewQt}
                       onPhoneChange={(val) => {
                         setCustomerPhone(val);
                         markDirty();
