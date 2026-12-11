@@ -17,6 +17,7 @@ import { getActiveOperatorFromNotes, parseAssignmentNotes } from "../services/sc
 import { RoutingService } from "../services/routingService";
 import { SalesOrderItemJob } from "../entity/SalesOrderItemJob";
 import { buildOperationJobDisplayLabel } from "../utils/operationJobDisplay";
+import { foRunPieceRuleApiFields } from "../services/operationTimePlan";
 
 function isAuthorizedAdminOrDirector(req: Request): boolean {
   const sessionUser = (req as any).session?.user;
@@ -111,6 +112,16 @@ export const firstOffController = {
         // Only explicit pending first-offs where setup is finished (ready for admin sign-off).
         qb.andWhere("assignment.firstOffStatus = 'pending'");
         qb.andWhere("assignment.schedulingStatus NOT IN ('completed', 'cancelled')");
+      } else if (statusFilter === "rejected") {
+        qb.andWhere("assignment.schedulingStatus NOT IN ('completed', 'cancelled')");
+        const { isFoRunPieceRuleEnabled } = await import("../config/foRunPieceRule");
+        if (isFoRunPieceRuleEnabled()) {
+          qb.andWhere(
+            "(assignment.firstOffStatus = 'rejected' OR (assignment.foAttemptCount > 0 AND assignment.schedulingStatus = 'setup_pending'))"
+          );
+        } else {
+          qb.andWhere("assignment.firstOffStatus = 'rejected'");
+        }
       } else if (statusFilter !== "all") {
         qb.andWhere("assignment.firstOffStatus = :st", { st: statusFilter });
       }
@@ -216,6 +227,7 @@ export const firstOffController = {
           first_off_rejected_by_name: a.firstOffStatus === "rejected" ? resolvedRejecter : a.firstOffRejectedByName,
           setup_completed: isDone,
           setupCompleted: isDone,
+          ...foRunPieceRuleApiFields(a),
         };
       });
 
@@ -257,12 +269,20 @@ export const firstOffController = {
         .andWhere("assignment.firstOffStatus = 'approved'")
         .getCount();
 
-      const rejectedCount = await assignmentRepo
+      const { isFoRunPieceRuleEnabled } = await import("../config/foRunPieceRule");
+      const rejectedQb = assignmentRepo
         .createQueryBuilder("assignment")
         .innerJoin("assignment.job", "job")
         .where("(assignment.firstOffRequired = true OR job.first_off_required = true)")
-        .andWhere("assignment.firstOffStatus = 'rejected'")
-        .getCount();
+        .andWhere("assignment.schedulingStatus NOT IN ('completed', 'cancelled')");
+      if (isFoRunPieceRuleEnabled()) {
+        rejectedQb.andWhere(
+          "(assignment.firstOffStatus = 'rejected' OR (assignment.foAttemptCount > 0 AND assignment.schedulingStatus = 'setup_pending'))"
+        );
+      } else {
+        rejectedQb.andWhere("assignment.firstOffStatus = 'rejected'");
+      }
+      const rejectedCount = await rejectedQb.getCount();
 
       return res.json({
         ok: true,
@@ -272,6 +292,7 @@ export const firstOffController = {
           rejected: rejectedCount,
           total: pendingCount + approvedCount + rejectedCount,
         },
+        fo_run_piece_rule_enabled: isFoRunPieceRuleEnabled(),
       });
     } catch (err: any) {
       console.error("[FirstOff] Error getting counts:", err);
@@ -337,7 +358,24 @@ export const firstOffController = {
         assignment.firstOffNotes = String(notes).trim();
       }
 
+      if (assignment.job?.id) {
+        const { healSetupPieceCreditIfDue } = await import("../services/foRunPieceCreditService");
+        const jobRepo = AppDataSource.getRepository(SalesOrderItemJob);
+        const opJob = await jobRepo.findOne({ where: { id: assignment.job.id } });
+        if (opJob && (await healSetupPieceCreditIfDue(assignment, opJob))) {
+          await jobRepo.save(opJob);
+          assignment.job = opJob;
+        }
+      }
+
       await assignmentRepo.save(assignment);
+
+      try {
+        const { TaskCompletionService } = await import("../services/taskCompletionService");
+        await TaskCompletionService.tryAutoFinishZeroRunLabor(assignmentId, Number(actorId) || undefined);
+      } catch (autoErr) {
+        console.warn("[FirstOff] zero-run auto complete skipped:", autoErr);
+      }
 
       // Notify the machinist who ran setup (and other directly involved operators)
       try {
@@ -433,11 +471,32 @@ export const firstOffController = {
       const rejectionReason = reason || notes || "First-Off test did not pass inspection standards.";
       const user = await getCurrentUserInfo(req);
 
-      assignment.firstOffStatus = "rejected";
-      assignment.firstOffRejectedByUserId = user.id;
-      assignment.firstOffRejectedByName = user.name;
-      assignment.firstOffRejectedAt = new Date();
-      assignment.firstOffNotes = String(rejectionReason).trim();
+      const { isFoRunPieceRuleEnabled } = await import("../config/foRunPieceRule");
+      const { applyFoRejectedRework } = await import("../services/foRunPieceCreditService");
+      const foRequired = Boolean(
+        assignment.firstOffRequired || assignment.job?.first_off_required
+      );
+      const useRework =
+        isFoRunPieceRuleEnabled() &&
+        foRequired &&
+        assignment.job != null &&
+        applyFoRejectedRework(assignment, assignment.job);
+
+      if (!useRework) {
+        assignment.firstOffStatus = "rejected";
+        assignment.firstOffRejectedByUserId = user.id;
+        assignment.firstOffRejectedByName = user.name;
+        assignment.firstOffRejectedAt = new Date();
+        assignment.firstOffNotes = String(rejectionReason).trim();
+      } else {
+        assignment.firstOffRejectedByUserId = user.id;
+        assignment.firstOffRejectedByName = user.name;
+        assignment.firstOffRejectedAt = new Date();
+        assignment.firstOffNotes = String(rejectionReason).trim();
+        if (assignment.job?.id) {
+          await AppDataSource.getRepository(SalesOrderItemJob).save(assignment.job);
+        }
+      }
 
       await assignmentRepo.save(assignment);
 

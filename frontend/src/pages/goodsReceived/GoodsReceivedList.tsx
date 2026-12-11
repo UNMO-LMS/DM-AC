@@ -33,6 +33,7 @@ import {
 import { GoodsReceivedCharts } from "./GoodsReceivedCharts";
 import { VendorPerformanceTab } from "../../components/goodsReceived/VendorPerformanceTab";
 import { formatGrnAttachmentUrl } from "../../components/goodsReceived/GrnAttachmentList";
+import { resolveGrnSourceLabel } from "../../lib/grnFormUtils";
 
 const STATUS_STYLE: Record<string, { bg: string; text: string }> = {
   pending: { bg: "#FFFBEB", text: "#D97706" },
@@ -225,19 +226,62 @@ export const GoodsReceivedList: React.FC = () => {
       header: "Vendor/Customer",
       className: "w-[200px]",
       cell: (g) => {
-        if (!g.poId) {
+        const ownership =
+          (g.items || []).find((it: any) => it.ownershipSource)?.ownershipSource ||
+          (g.items || []).find((it: any) => it.ownership_source)?.ownership_source ||
+          null;
+        const blankPo =
+          !!(g as any).isBlankPoReplacement ||
+          String(ownership || "").toLowerCase() === "blank_po_replacement" ||
+          (!!(g.purchaseOrder as any)?.customerId &&
+            !(g.purchaseOrder as any)?.vendorId &&
+            !(g.purchaseOrder as any)?.vendor);
+        const sourceLabel = resolveGrnSourceLabel({
+          isFreeIssue: !!(g as any).isFreeIssue && !blankPo,
+          grnNumber: g.grnNumber,
+          poId: g.poId,
+          poType: (g.purchaseOrder as any)?.poType,
+          isBlankPo: blankPo,
+          customerId: (g.purchaseOrder as any)?.customerId,
+          vendorId: (g.purchaseOrder as any)?.vendorId ?? (g.purchaseOrder as any)?.vendor?.id,
+          ownershipSource: ownership ? String(ownership) : null,
+        });
+
+        if (!g.poId || ((g as any).isFreeIssue && !blankPo)) {
           return (
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold text-white shrink-0 bg-rose-500">
                 FI
               </div>
               <div className="min-w-0">
-                <div className="font-semibold text-gray-900 truncate">Customer Free Issue</div>
+                <div className="font-semibold text-gray-900 truncate">
+                  {(g as any).customerName || "Customer Free Issue"}
+                </div>
                 <div className="text-xs text-gray-400 truncate">Material Receipt</div>
               </div>
             </div>
           );
         }
+
+        if (blankPo || sourceLabel === "Blank PO Replacement") {
+          const customerName =
+            (g as any).customerName ||
+            (g.purchaseOrder as any)?.customer?.customerName ||
+            (g.purchaseOrder as any)?.customer_name ||
+            "Customer";
+          return (
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold text-white shrink-0 bg-amber-500">
+                BP
+              </div>
+              <div className="min-w-0">
+                <div className="font-semibold text-gray-900 truncate">{customerName}</div>
+                <div className="text-xs text-gray-400 truncate">Blank PO Replacement</div>
+              </div>
+            </div>
+          );
+        }
+
         const v = g.purchaseOrder?.vendor;
         const name = v?.vendorName || "Unknown Vendor";
         const vendorId = v?.id;

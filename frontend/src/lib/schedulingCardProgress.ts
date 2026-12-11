@@ -1,4 +1,5 @@
 import type { ScheduleAssignment } from "../types/scheduling.types";
+import { isZeroRunLaborPlan } from "./operationTimePlanDisplay";
 
 /** Labor (runtime) progress for kanban cards — 0% during setup/pending. */
 export function computeScheduleLaborProgressPercent(assignment: ScheduleAssignment): number {
@@ -20,6 +21,8 @@ export function computeScheduleLaborProgressPercent(assignment: ScheduleAssignme
 
   if (!inLabor) return 0;
   if (st === "completed") return 100;
+
+  if (isZeroRunLaborPlan(assignment)) return 100;
 
   const backend = Number(assignment.operation_progress ?? 0);
   if (backend > 0) return Math.min(100, Math.round(backend));

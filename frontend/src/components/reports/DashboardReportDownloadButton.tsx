@@ -48,8 +48,15 @@ function isEmployeesListRoute(pathname: string): boolean {
   );
 }
 
+export interface DashboardReportDownloadButtonProps {
+  /** Optional custom trigger button (e.g. menu item inside ManagementListShell Export dropdown). */
+  renderTrigger?: (opts: { onClick: () => void; busy: boolean }) => React.ReactNode;
+}
+
 /** Red download control that sits with the notification bell and profile. */
-export const DashboardReportDownloadButton: React.FC = () => {
+export const DashboardReportDownloadButton: React.FC<DashboardReportDownloadButtonProps> = ({
+  renderTrigger,
+}) => {
   const { pathname } = useLocation();
   const [busy, setBusy] = useState(false);
   const [periodModalOpen, setPeriodModalOpen] = useState(false);
@@ -164,20 +171,24 @@ export const DashboardReportDownloadButton: React.FC = () => {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={busy}
-        title="Download report"
-        aria-label="Download report"
-        className="relative p-1 text-[#A00000] hover:text-[#8A0E1A] transition-colors flex items-center justify-center disabled:opacity-60"
-      >
-        {busy ? (
-          <Loader2 className="h-6 w-6 animate-spin" strokeWidth={2.5} />
-        ) : (
-          <Download className="h-6 w-6" strokeWidth={2.5} />
-        )}
-      </button>
+      {renderTrigger ? (
+        renderTrigger({ onClick, busy })
+      ) : (
+        <button
+          type="button"
+          onClick={onClick}
+          disabled={busy}
+          title="Download report"
+          aria-label="Download report"
+          className="relative p-1 text-[#A00000] hover:text-[#8A0E1A] transition-colors flex items-center justify-center disabled:opacity-60"
+        >
+          {busy ? (
+            <Loader2 className="h-6 w-6 animate-spin" strokeWidth={2.5} />
+          ) : (
+            <Download className="h-6 w-6" strokeWidth={2.5} />
+          )}
+        </button>
+      )}
       {periodReportList && (
         <SalesOrderReportDownloadModal
           open={periodModalOpen}

@@ -60,6 +60,21 @@ export class JobScheduleAssignment {
   @Column({ name: "estimated_runtime_minutes", type: "int", nullable: true })
   estimatedRuntimeMinutes!: number | null;
 
+  /**
+   * True when estimated_runtime_minutes was written under FO_RUN_PIECE_RULE (qty-1).
+   * Null/false = legacy full-qty total — never invert with (qty-1).
+   */
+  @Column({ name: "run_rule_planned", type: "boolean", nullable: true, default: null })
+  runRulePlanned!: boolean | null;
+
+  /** Setup attempts including the first (increments on FO-reject rework). */
+  @Column({ name: "setup_attempt_count", type: "int", default: 1 })
+  setupAttemptCount!: number;
+
+  /** Audit-only count of FO rejection attempts. */
+  @Column({ name: "fo_attempt_count", type: "int", default: 0 })
+  foAttemptCount!: number;
+
   @Column({ name: "actual_runtime_minutes", type: "int", nullable: true })
   actualRuntimeMinutes!: number | null;
 

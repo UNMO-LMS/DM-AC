@@ -10,6 +10,7 @@ import { PurchaseOrderDetailsCard } from "../../components/purchaseOrders/Purcha
 import { PurchaseOrderBillingInfoCard } from "../../components/purchaseOrders/PurchaseOrderBillingInfoCard";
 import { PurchaseOrderSummaryCard } from "../../components/purchaseOrders/PurchaseOrderSummaryCard";
 import { PurchaseOrderInternalNotesCard } from "../../components/purchaseOrders/PurchaseOrderInternalNotesCard";
+import { QuotationInternalNoteCard } from "../../components/quotations/QuotationInternalNoteCard";
 import { QuotationFileAttachmentsCard } from "../../components/quotations/QuotationFileAttachmentsCard";
 import {
   PurchaseOrderCreateInventoryItemCard,
@@ -149,6 +150,7 @@ export const PurchaseOrderForm: React.FC = () => {
   const [poType, setPoType] = useState("Standard");
   const [createdDate, setCreatedDate] = useState("");
   const [notesToVendor, setNotesToVendor] = useState("");
+  const [pendingComments, setPendingComments] = useState<string[]>([]);
   const [requiredDocumentation, setRequiredDocumentation] = useState<string[]>([]);
   const [shipTo, setShipTo] = useState("");
   const [billTo, setBillTo] = useState("");
@@ -205,6 +207,8 @@ export const PurchaseOrderForm: React.FC = () => {
   const [grnListCount, setGrnListCount] = useState(0);
   const statusAtLoadRef = useRef("");
   const grnPromptedOnLoadRef = useRef(false);
+  /** When status change opens GRN modal, remember prior status so Cancel can revert. */
+  const statusBeforeGrnPromptRef = useRef<string | null>(null);
   const subcontractSourceVendorRef = useRef<{
     quotationVendorName?: string | null;
     salesOrderVendorName?: string | null;
@@ -404,6 +408,7 @@ export const PurchaseOrderForm: React.FC = () => {
 
   const handleGrnSaved = async (result: { poStatus?: string }) => {
     if (!id) return;
+    statusBeforeGrnPromptRef.current = null;
     if (result.poStatus) {
       const normalized = normalizePoStatusLabel(result.poStatus);
       setStatus(normalized);
@@ -416,6 +421,25 @@ export const PurchaseOrderForm: React.FC = () => {
     // Receiving persists PO status on the server. Clear dirty so a subsequent lock
     // (fully received) cannot trap the unsaved-changes guard with no way to Save.
     clearDirtyState();
+  };
+
+  const handleGrnModalClose = () => {
+    const revertTo = statusBeforeGrnPromptRef.current;
+    statusBeforeGrnPromptRef.current = null;
+    setGrnModal((prev) => ({ ...prev, open: false }));
+    if (revertTo == null) return;
+    setStatus(revertTo);
+    // Drop dirty if reverting status was the only pending change.
+    window.setTimeout(() => {
+      try {
+        const fingerprint = JSON.stringify(buildSavePayload());
+        if (fingerprint === savedPoFingerprintRef.current) {
+          clearDirtyState();
+        }
+      } catch {
+        /* ignore */
+      }
+    }, 0);
   };
 
   const handleStatusChange = async (nextStatus: string) => {
@@ -447,6 +471,7 @@ export const PurchaseOrderForm: React.FC = () => {
       return;
     }
 
+    const previousStatus = status;
     setStatus(nextStatus);
     markDirty();
 
@@ -463,11 +488,13 @@ export const PurchaseOrderForm: React.FC = () => {
       const nextLower = nextStatus.toLowerCase();
 
       if (nextLower === "partially received" && grnList.length === 0) {
+        statusBeforeGrnPromptRef.current = previousStatus;
         openGrnModal("first");
         return;
       }
 
       if (nextLower === "received") {
+        statusBeforeGrnPromptRef.current = previousStatus;
         openGrnModal(grn ? "edit" : "first", grn?.id);
       }
     } catch {
@@ -698,6 +725,7 @@ export const PurchaseOrderForm: React.FC = () => {
         statusAtLoadRef.current = "Draft";
         setPoType("Standard");
         setNotesToVendor("");
+        setPendingComments([]);
         setRequiredDocumentation([]);
         setQuoteRef("");
         setPointOfContact("");
@@ -1606,16 +1634,69 @@ export const PurchaseOrderForm: React.FC = () => {
         const updated = await purchaseOrderService.update(targetId, payload);
         const updatedItems = (updated as any)?.items;
         if (Array.isArray(updatedItems) && updatedItems.length) {
-          setItems((prev) => {
-            const byId = new Map(updatedItems.map((row: any) => [Number(row.id), row]));
-            return prev.map((it) => {
-              if (!it.id) return it;
+          const byId = new Map(
+            updatedItems
+              .filter((row: any) => row?.id != null)
+              .map((row: any) => [Number(row.id), row])
+          );
+          const usedIds = new Set<number>();
+          const matchKey = (row: any) =>
+            [
+              String(row.itemNumber ?? row.item_number ?? "").trim().toLowerCase(),
+              String(row.itemDescription ?? row.item_description ?? "").trim().toLowerCase(),
+              Number(row.orderQuantity ?? row.order_quantity ?? 0),
+              Number(row.unitPrice ?? row.unit_price ?? 0),
+              Number(row.itemId ?? row.item_id ?? 0),
+            ].join("|");
+          const unusedByKey = new Map<string, any[]>();
+          for (const row of updatedItems) {
+            if (row?.id == null) continue;
+            const key = matchKey(row);
+            const list = unusedByKey.get(key) || [];
+            list.push(row);
+            unusedByKey.set(key, list);
+          }
+          const remapped = itemsRef.current.map((it) => {
+            if (it.id) {
               const row = byId.get(Number(it.id));
-              return row ? { ...it, id: Number(row.id) } : it;
-            });
+              if (row) {
+                usedIds.add(Number(row.id));
+                return { ...it, id: Number(row.id) };
+              }
+            }
+            const key = matchKey(it);
+            const candidates = unusedByKey.get(key) || [];
+            while (candidates.length) {
+              const row = candidates.shift();
+              const rowId = Number(row?.id);
+              if (!rowId || usedIds.has(rowId)) continue;
+              usedIds.add(rowId);
+              return { ...it, id: rowId };
+            }
+            return it;
           });
+          itemsRef.current = remapped;
+          setItems(remapped);
+          // Fingerprint must include remapped ids so the next save upserts instead of recreating.
+          savedPoFingerprintRef.current = JSON.stringify({
+            ...payload,
+            items: remapped.map((it) => ({
+              ...(it.id ? { id: it.id } : {}),
+              item_number: it.itemNumber,
+              item_description: it.itemDescription,
+              unit_price: isBlankPurchaseOrder ? 0 : round2(it.unitPrice),
+              order_quantity: it.orderQuantity,
+              pieces: it.pieces || it.orderQuantity,
+              subtotal: isBlankPurchaseOrder ? 0 : round2(it.subtotal),
+              item_notes: it.itemNotes || "",
+              expected_receive_date: it.expectedReceiveDate || null,
+              add_to_calendar: Boolean(it.expectedReceiveDate),
+              item_id: it.itemId ?? null,
+            })),
+          });
+        } else {
+          savedPoFingerprintRef.current = JSON.stringify(payload);
         }
-        savedPoFingerprintRef.current = JSON.stringify(payload);
         clearDirtyState();
         setAutosaveFailed(false);
         poSavedRef.current = true;
@@ -1656,6 +1737,21 @@ export const PurchaseOrderForm: React.FC = () => {
           setPoNumber(created.poNumber);
         }
         const savedPoId = created?.id;
+        if (savedPoId && pendingComments.length > 0) {
+          for (const commentText of pendingComments) {
+            const trimmed = commentText.trim();
+            if (!trimmed) continue;
+            try {
+              await api.post("/api/purchase-comment/add", {
+                purchase_order_id: Number(savedPoId),
+                comment: trimmed,
+              });
+            } catch {
+              /* non-blocking */
+            }
+          }
+          setPendingComments([]);
+        }
         if (savedPoId) createdPoIdRef.current = savedPoId;
         savedPoFingerprintRef.current = JSON.stringify(payload);
         clearDirtyState();
@@ -1939,7 +2035,7 @@ export const PurchaseOrderForm: React.FC = () => {
         onDragOver={preventFormFileDrop}
         onDrop={preventFormFileDrop}
       >
-        <div className="w-full px-3 sm:px-6 pt-3 pb-4 sm:pt-4 sm:pb-5 max-w-full overflow-x-clip">
+        <div className="w-full px-3 sm:px-6 pt-3 pb-4 sm:pt-4 sm:pb-5 max-w-full overflow-x-hidden">
           <QuotationHeaderTabs
             formId="purchase-order-form"
             quotationNumber={poNumber}
@@ -2288,16 +2384,25 @@ export const PurchaseOrderForm: React.FC = () => {
                         />
                       </div>
 
+                      <div id="posec-internal-note" className="scroll-mt-24">
+                        <QuotationInternalNoteCard
+                          note={notesToVendor}
+                          readOnly={isPoLocked}
+                          defaultCollapsed={false}
+                          onNoteChange={(val) => {
+                            setNotesToVendor(val);
+                            markDirty();
+                          }}
+                        />
+                      </div>
+
                       <PurchaseOrderInternalNotesCard
                         ref={commentPanelRef}
                         isEdit={isEdit}
                         entityId={id ? Number(id) : undefined}
-                        notes={notesToVendor}
                         readOnly={isPoLocked}
-                        onNotesChange={(val) => {
-                          setNotesToVendor(val);
-                          markDirty();
-                        }}
+                        pendingComments={pendingComments}
+                        onPendingCommentsChange={setPendingComments}
                         onCountChange={setCommentCount}
                       />
 
@@ -2349,7 +2454,7 @@ export const PurchaseOrderForm: React.FC = () => {
               customerName={customerName}
               poType={poType}
               isBlankPo={isBlankPurchaseOrder}
-              onClose={() => setGrnModal((prev) => ({ ...prev, open: false }))}
+              onClose={handleGrnModalClose}
               onSaved={handleGrnSaved}
             />
           </>

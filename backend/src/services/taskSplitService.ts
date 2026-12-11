@@ -1,6 +1,14 @@
 import { AppDataSource } from "../config/data-source";
 import { JobScheduleAssignment } from "../entity/JobScheduleAssignment";
 import { SalesOrderItemJob } from "../entity/SalesOrderItemJob";
+import {
+  isFoRunPieceRuleEnabled,
+  isProcessWorkcenter,
+  isRunRulePlanned,
+  markNotesRunRulePlanned,
+  plannedEstimatedRuntimeMinutes,
+  runPerPieceFromStoredTotal,
+} from "./operationTimePlan";
 
 export class TaskSplitService {
   /**
@@ -33,22 +41,43 @@ export class TaskSplitService {
     }
 
     const remainderQty = totalQty - producedQty;
+    const isSub = Boolean(job.is_fully_subcontracted);
+    const isProc = isProcessWorkcenter(assignment.machine);
+    const marked = isRunRulePlanned(assignment) || Boolean((job as any).runRulePlanned);
+    const runtimePerUnit = runPerPieceFromStoredTotal(
+      Number(job.estimated_runtime_minutes || assignment.estimatedRuntimeMinutes || 0),
+      Number(totalQty),
+      { isSubcontracted: isSub, runRulePlanned: marked }
+    );
+
+    const originalRuntime = plannedEstimatedRuntimeMinutes({
+      qty: producedQty,
+      runPerPieceMinutes: runtimePerUnit,
+      isSubcontracted: isSub,
+      isProcess: isProc,
+    });
+    const remainderRuntime = plannedEstimatedRuntimeMinutes({
+      qty: remainderQty,
+      runPerPieceMinutes: runtimePerUnit,
+      isSubcontracted: isSub,
+      isProcess: isProc,
+    });
+    const markRule = isFoRunPieceRuleEnabled() && !isSub && !isProc;
 
     // 1. Update the original job and assignment
     job.ordered_qty = producedQty;
     job.produced_qty = producedQty;
     job.status = "Completed";
-    
-    assignment.schedulingStatus = "completed";
-    assignment.isSetupBroken = false; 
-
-    // Calculate proportional runtime for the remainder
-    const runtimePerUnit = (job.estimated_runtime_minutes || 0) / totalQty;
-    const remainderRuntime = runtimePerUnit * remainderQty;
-    const originalRuntime = runtimePerUnit * producedQty;
-    
     job.estimated_runtime_minutes = originalRuntime;
+    if (markRule) (job as any).runRulePlanned = true;
+
+    assignment.schedulingStatus = "completed";
+    assignment.isSetupBroken = false;
     assignment.estimatedRuntimeMinutes = originalRuntime;
+    if (markRule) {
+      assignment.runRulePlanned = true;
+      assignment.notes = markNotesRunRulePlanned(assignment.notes);
+    }
 
     // Generate new split job number
     let newJobNumber = null;
@@ -69,27 +98,25 @@ export class TaskSplitService {
     // 2. Create the new cloned job for the remainder
     const newJob = jobRepo.create({
       ...job,
-      id: undefined, // New ID
+      id: undefined as unknown as number,
       job_number: newJobNumber,
       ordered_qty: remainderQty,
       produced_qty: 0,
       status: "Active",
       estimated_runtime_minutes: remainderRuntime,
-      // Fresh setup
       estimated_setup_time_minutes: job.estimated_setup_time_minutes,
-      created_at: undefined,
-      updated_at: undefined,
+      runRulePlanned: markRule ? true : null,
     });
 
     // 3. Create the new cloned assignment for the remainder
-    const newAssignment = assignmentRepo.create({
+    const newAssignment: JobScheduleAssignment = assignmentRepo.create({
       ...assignment,
-      id: undefined,
+      id: undefined as unknown as number,
       job: newJob,
       schedulingStatus: "pending",
-      sequenceOrder: assignment.sequenceOrder, 
+      sequenceOrder: assignment.sequenceOrder,
       estimatedRuntimeMinutes: remainderRuntime,
-      setupTimeMinutes: assignment.setupTimeMinutes, // Full setup time again
+      setupTimeMinutes: assignment.setupTimeMinutes,
       actualSetupStartTime: null,
       actualOperationStartTime: null,
       actualEndTime: null,
@@ -102,6 +129,10 @@ export class TaskSplitService {
       firstOffRejectedByUserId: null,
       firstOffRejectedByName: null,
       firstOffRejectedAt: null,
+      setupAttemptCount: 1,
+      foAttemptCount: 0,
+      runRulePlanned: markRule ? true : null,
+      notes: markRule ? markNotesRunRulePlanned(null) : null,
     });
 
     await AppDataSource.transaction(async (manager) => {

@@ -6,6 +6,14 @@ import { getAssignedOperationQuantity, parseAssignmentNotes } from "./scheduling
 import { extractOperationSequence } from "./machinistRoutingLockService";
 import { TaskQueueService } from "./taskQueueService";
 import { resolveResponsibleUserIdForMachine } from "./workflow/resourceTagAccess";
+import {
+  isFoRunPieceRuleEnabled,
+  isProcessWorkcenter,
+  isRunRulePlanned,
+  markNotesRunRulePlanned,
+  plannedEstimatedRuntimeMinutes,
+  runPerPieceFromStoredTotal,
+} from "./operationTimePlan";
 
 /**
  * Units still to make (ordered − finished goods on parent job).
@@ -99,13 +107,31 @@ export async function reconcileMissingWipForProductionJob(parentJobId: number): 
     return st !== "cancelled" && st !== "completed";
   });
   if (openMain) {
-    const cur = getAssignedOperationQuantity(openMain);
+    const cur = Number(openMain.assignedQuantity ?? 0);
     const target = cur + missing;
     const runtime = Number(openMain.estimatedRuntimeMinutes ?? 0);
-    const perUnit = cur > 0 && runtime > 0 ? runtime / cur : 0;
+    const isSub = Boolean(firstOp.is_fully_subcontracted);
+    const perUnit =
+      cur > 0 && runtime > 0
+        ? runPerPieceFromStoredTotal(runtime, cur, {
+            isSubcontracted: isSub,
+            runRulePlanned: isRunRulePlanned(openMain),
+          })
+        : 0;
     openMain.assignedQuantity = target;
+    const openMainIsProc = isProcessWorkcenter(openMain.machine);
     if (perUnit > 0) {
-      openMain.estimatedRuntimeMinutes = Math.max(1, Math.round(perUnit * target));
+      openMain.estimatedRuntimeMinutes = plannedEstimatedRuntimeMinutes({
+        qty: target,
+        runPerPieceMinutes: perUnit,
+        isSubcontracted: isSub,
+        isProcess: openMainIsProc,
+        legacyMinOne: true,
+      });
+      if (isFoRunPieceRuleEnabled() && !isSub && !openMainIsProc) {
+        openMain.runRulePlanned = true;
+        openMain.notes = markNotesRunRulePlanned(openMain.notes);
+      }
     }
     await aRepo.save(openMain);
     if (openMain.machine?.id) {
@@ -130,14 +156,31 @@ export async function reconcileMissingWipForProductionJob(parentJobId: number): 
     }));
   if (!template?.machine) return 0;
 
-  const orderedOp = Math.max(1, Number(firstOp.ordered_qty || parent.ordered_qty || 1));
+  const orderedOp = Number(firstOp.ordered_qty || parent.ordered_qty || 0);
   const setupMin = template.setupTimeMinutes ?? firstOp.estimated_setup_time_minutes ?? 0;
-  const runtimeMin =
+  const isSub = Boolean(firstOp.is_fully_subcontracted);
+  const opJobMarked = Boolean((firstOp as any).runRulePlanned) || isRunRulePlanned(template);
+  const perUnitFromOp =
     firstOp.estimated_runtime_minutes && orderedOp > 0
-      ? Math.round((Number(firstOp.estimated_runtime_minutes) / orderedOp) * missing)
+      ? runPerPieceFromStoredTotal(Number(firstOp.estimated_runtime_minutes), orderedOp, {
+          isSubcontracted: isSub,
+          runRulePlanned: opJobMarked,
+        })
+      : 0;
+  const templateIsProc = isProcessWorkcenter(template.machine);
+  const runtimeMin =
+    perUnitFromOp > 0
+      ? plannedEstimatedRuntimeMinutes({
+          qty: missing,
+          runPerPieceMinutes: perUnitFromOp,
+          isSubcontracted: isSub,
+          isProcess: templateIsProc,
+          legacyMinOne: true,
+        })
       : template.estimatedRuntimeMinutes;
 
   const responsibleUserId = await resolveResponsibleUserIdForMachine(template.machine.id);
+  const markRule = isFoRunPieceRuleEnabled() && !isSub && !templateIsProc && perUnitFromOp > 0;
   const created = aRepo.create({
     job: firstOp,
     machine: template.machine,
@@ -151,7 +194,12 @@ export async function reconcileMissingWipForProductionJob(parentJobId: number): 
     schedulingStatus: "pending",
     sequenceOrder: template.sequenceOrder,
     responsibleUserId,
-    notes: JSON.stringify({ _restoredMissingWip: true, _restoredQty: missing }),
+    runRulePlanned: markRule ? true : null,
+    notes: markRule
+      ? markNotesRunRulePlanned(
+          JSON.stringify({ _restoredMissingWip: true, _restoredQty: missing })
+        )
+      : JSON.stringify({ _restoredMissingWip: true, _restoredQty: missing }),
   });
   await aRepo.save(created);
   try {

@@ -213,6 +213,8 @@ export async function createCategoryAutoAssignment(
         ? new Date(`${opJob.earliest_start_date}T00:00:00`)
         : undefined;
 
+      const { markNotesRunRulePlanned } = await import("./operationTimePlan");
+      const jobRuleMarked = Boolean((opJob as any).runRulePlanned);
       const assignment = assignRepo.create({
         job: opJob,
         machine: picked.machine,
@@ -225,6 +227,8 @@ export async function createCategoryAutoAssignment(
         firstOffStatus: opJob.first_off_required ? "pending" : "not_required",
         assignedQuantity: opJob.ordered_qty,
         assignedBy: userId || null,
+        runRulePlanned: jobRuleMarked ? true : null,
+        notes: jobRuleMarked ? markNotesRunRulePlanned(null) : null,
         ...(scheduledStart && { scheduledStartTime: scheduledStart }),
       });
 

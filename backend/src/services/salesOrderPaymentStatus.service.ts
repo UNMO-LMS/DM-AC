@@ -64,14 +64,16 @@ async function computePreXeroPaymentStatus(salesOrderId: number): Promise<
   if (despatchNotes.length === 0) return "unpaid";
 
   const lines = await getShippableLinesForOrder(salesOrderId);
-  const hasRemaining = lines.some((l) => l.remainingQty > 0);
+  // Use order remaining (unshipped qty), not shippable-now remaining — partial ship
+  // with unfinished production must stay partially_raised, not invoice_raised/paid.
+  const hasOrderRemaining = lines.some((l) => l.orderRemainingQty > 0);
   const invoices = await listInvoicesForSalesOrder(salesOrderId);
 
   const allNotesInvoiced =
     despatchNotes.length > 0 &&
     despatchNotes.every((dn) => invoices.some((inv) => inv.despatchNoteId === dn.id));
 
-  const fullyDispatched = !hasRemaining && lines.some((l) => l.shippedQty > 0);
+  const fullyDispatched = !hasOrderRemaining && lines.some((l) => l.shippedQty > 0);
 
   if (fullyDispatched && allNotesInvoiced && invoices.length > 0) {
     return "invoice_raised";

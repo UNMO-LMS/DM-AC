@@ -9,16 +9,6 @@ router.get("/search", async (req, res) => {
   try {
     const rawQuery = (req.query.q as string) || (req.query.name as string) || "";
     const query = rawQuery.trim();
-    if (!query && req.query.recent === "1") {
-      const recent = await AppDataSource.getRepository(Customer)
-        .createQueryBuilder("customer")
-        .where("LOWER(COALESCE(customer.status,'active')) <> 'inactive'")
-        .select(["customer.id", "customer.customerName", "customer.customerCode", "customer.phoneNo", "customer.address", "customer.billingAddress", "customer.paymentTerms", "customer.emailAddress", "customer.pointsOfContact", "customer.profilePicture", "customer.company", "customer.status"])
-        .orderBy("customer.id", "DESC")
-        .take(20)
-        .getMany();
-      return res.json(recent);
-    }
     if (!query) return res.json([]);
 
     const cleanNum = Number(query.replace(/^#|^cust-?/i, "").trim());

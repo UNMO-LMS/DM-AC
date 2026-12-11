@@ -25,6 +25,16 @@ import {
   fmtScheduleDateTime,
   resolveRuntimePerUnitMinutes,
 } from "../../lib/schedulingUtils";
+import {
+  foPlanAssumesApprovedLabel,
+  isFoReworkAwaitingSetup,
+  isLegacyFoRejectedSetupReady,
+  isZeroRunLaborPlan,
+  plannedRuntimeMinutesTotal,
+  plannedSetupMinutesTotal,
+  ZERO_RUN_LABOR_SUBLABEL,
+  type OperationPlanFields,
+} from "../../lib/operationTimePlanDisplay";
 import { OperationDetailModal } from "../shared/OperationDetailModal";
 import { JobRoutingFlowModal } from "./JobRoutingFlowModal";
 import { EmployeeAvatar } from "../shared/EmployeeAvatar";
@@ -91,6 +101,10 @@ export interface ScheduleOperationCardViewModel {
   scheduleColorIndex?: number | null;
   isSwitchedPart?: boolean;
   switchedPartLabel?: string | null;
+  foRunPieceRuleEnabled?: boolean;
+  setupAttemptCount?: number;
+  foAttemptCount?: number;
+  foPlanAssumesApproved?: boolean;
 }
 
 export interface ScheduleOperationCardProps {
@@ -156,7 +170,29 @@ export const ScheduleOperationCard: React.FC<ScheduleOperationCardProps> = ({
     (displayStatusStr.includes("complete") && !displayStatusStr.includes("incomplete"))
   );
 
-  const showFirstOff = Boolean(data.firstOffRequired && isSetupDone);
+  const planFields: OperationPlanFields = {
+    fo_run_piece_rule_enabled: data.foRunPieceRuleEnabled,
+    setup_time_minutes: data.setupMinutes,
+    setup_attempt_count: data.setupAttemptCount,
+    estimated_runtime_minutes: data.runtimeMinutes,
+    assigned_quantity: data.qty,
+    fo_plan_assumes_approved: data.foPlanAssumesApproved,
+  };
+  const foReworkAwaitingSetup = isFoReworkAwaitingSetup({
+    fo_run_piece_rule_enabled: data.foRunPieceRuleEnabled,
+    fo_attempt_count: data.foAttemptCount,
+    scheduling_status: status,
+    first_off_required: data.firstOffRequired,
+  });
+  const legacyFoRejected = isLegacyFoRejectedSetupReady({
+    first_off_status: data.firstOffStatus,
+    scheduling_status: status,
+  });
+  const showFirstOff = Boolean(data.firstOffRequired && isSetupDone && !foReworkAwaitingSetup);
+  const foPlanLabel = foPlanAssumesApprovedLabel(planFields);
+  const setupPlanMin = plannedSetupMinutesTotal(planFields);
+  const runtimePlanMin = plannedRuntimeMinutesTotal(planFields);
+  const zeroRunLabor = isZeroRunLaborPlan(planFields);
 
   const isPending =
     status === "pending" ||
@@ -273,10 +309,10 @@ export const ScheduleOperationCard: React.FC<ScheduleOperationCardProps> = ({
 
   const displaySetupElapsed = (data.setupElapsedSeconds || 0) + (isSetupActive ? liveDriftSec : 0);
   const displayRuntimeElapsed = (data.runtimeElapsedSeconds || 0) + (isLaborActive ? liveDriftSec : 0);
-  const setupPlanSec = Math.max(0, (data.setupMinutes ?? 0) * 60);
-  const runtimePlanSec = Math.max(0, (data.runtimeMinutes ?? 0) * 60);
+  const setupPlanSec = Math.max(0, Math.round(setupPlanMin * 60));
+  const runtimePlanSec = Math.max(0, Math.round(runtimePlanMin * 60));
   const runQty = Math.max(1, Number(data.qty ?? 1) || 1);
-  const runtimePerUnitMin = resolveRuntimePerUnitMinutes(data.runtimeMinutes, runQty);
+  const runtimePerUnitMin = resolveRuntimePerUnitMinutes(runtimePlanMin, runQty);
   const showTiming = !data.hideTiming;
 
   const hasTracked =
@@ -318,13 +354,17 @@ export const ScheduleOperationCard: React.FC<ScheduleOperationCardProps> = ({
       ? "Halted"
       : data.displayStatus;
 
-  const setupPlanLabel = formatPlannedMinutes(data.setupMinutes) || "—";
-  const runPlanLabel =
-    runtimePerUnitMin > 0 && runQty > 1
+  const setupAttempt = Math.max(1, Number(data.setupAttemptCount) || 1);
+  const setupPlanLabel =
+    (formatPlannedMinutes(setupPlanMin) || "—") +
+    (data.foRunPieceRuleEnabled && setupAttempt > 1 ? ` · ${setupAttempt} attempts` : "");
+  const runPlanLabel = zeroRunLabor
+    ? ZERO_RUN_LABOR_SUBLABEL
+    : runtimePerUnitMin > 0 && runQty > 1
       ? `${runtimePerUnitMin} min/pc`
       : runtimePerUnitMin > 0
         ? `${runtimePerUnitMin} min/pc`
-        : formatPlannedMinutes(data.runtimeMinutes) || "—";
+        : formatPlannedMinutes(runtimePlanMin) || "—";
 
   return (
     <>
@@ -520,13 +560,18 @@ export const ScheduleOperationCard: React.FC<ScheduleOperationCardProps> = ({
                 <span
                   className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full shrink-0 border ${data.firstOffStatus === "approved"
                       ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                      : data.firstOffStatus === "rejected"
+                      : legacyFoRejected
                         ? "bg-red-50 text-red-800 border-red-200"
                         : "bg-amber-50 text-amber-800 border-amber-200"
                     }`}
                   title={`First-Off inspection — ${data.firstOffStatus || "pending"}`}
                 >
-                  FO {data.firstOffStatus === "approved" ? "✓" : data.firstOffStatus === "rejected" ? "✗" : "⏳"}
+                  FO{" "}
+                  {data.firstOffStatus === "approved"
+                    ? "✓"
+                    : legacyFoRejected
+                      ? "✗"
+                      : "⏳"}
                 </span>
               )}
               {data.displayStatus && (
@@ -569,6 +614,12 @@ export const ScheduleOperationCard: React.FC<ScheduleOperationCardProps> = ({
               />
             </div>
           )}
+
+          {foPlanLabel ? (
+            <p className="mt-2 text-[10px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">
+              {foPlanLabel}
+            </p>
+          ) : null}
 
           {/* Sleek, Single-Line Next Operation & Routing Flow Banner */}
           {data.nextQueuedOperation?.isAllCompleted ? (
@@ -1037,7 +1088,7 @@ export const ScheduleOperationCard: React.FC<ScheduleOperationCardProps> = ({
                     {hasTracked ? formatTimer(displaySetupElapsed) : "—"}
                   </p>
                   <p className="text-[10px] text-gray-500 m-0 mt-0.5">
-                    Plan {formatPlannedMinutes(data.setupMinutes) || "—"}
+                    Plan {setupPlanLabel}
                     {setupPlanSec > 0 && displaySetupElapsed > setupPlanSec ? (
                       <span className="text-amber-700 font-semibold">
                         {" "}
@@ -1060,7 +1111,11 @@ export const ScheduleOperationCard: React.FC<ScheduleOperationCardProps> = ({
                         1st Off
                       </p>
                       <span className="text-[8px] font-black uppercase text-amber-900 opacity-70 leading-none">
-                        {data.firstOffStatus === "approved" ? "Approved" : data.firstOffStatus === "rejected" ? "Rejected" : "Pending"}
+                        {data.firstOffStatus === "approved"
+                          ? "Approved"
+                          : legacyFoRejected
+                            ? "Rejected"
+                            : "Pending"}
                       </span>
                     </div>
                     {data.firstOffStatus === "approved" && data.firstOffApprovedByName ? (
@@ -1092,11 +1147,13 @@ export const ScheduleOperationCard: React.FC<ScheduleOperationCardProps> = ({
                   </p>
                   <p className="text-[10px] text-gray-500 m-0 mt-0.5">
                     Plan{" "}
-                    {runtimePerUnitMin > 0 && runQty > 1
-                      ? `${runtimePerUnitMin} min/pc (${formatPlannedMinutes(data.runtimeMinutes)} for ${runQty} pcs)`
-                      : runtimePerUnitMin > 0
-                        ? `${runtimePerUnitMin} min/pc`
-                        : formatPlannedMinutes(data.runtimeMinutes) || "—"}
+                    {zeroRunLabor
+                      ? ZERO_RUN_LABOR_SUBLABEL
+                      : runtimePerUnitMin > 0 && runQty > 1
+                        ? `${runtimePerUnitMin} min/pc (${formatPlannedMinutes(runtimePlanMin)} for ${runQty} pcs)`
+                        : runtimePerUnitMin > 0
+                          ? `${runtimePerUnitMin} min/pc`
+                          : formatPlannedMinutes(runtimePlanMin) || "—"}
                     {runtimePlanSec > 0 && displayRuntimeElapsed > runtimePlanSec ? (
                       <span className="text-amber-700 font-semibold">
                         {" "}

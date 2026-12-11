@@ -15,7 +15,7 @@ export const TOAST_DURATIONS = {
   loading: Infinity,
 } as const;
 
-const topRight = { position: "top-right" as const };
+const center = { position: "top-center" as const };
 
 export type AmpraPushOptions = {
   subtitle?: string;
@@ -57,7 +57,7 @@ export function pushCustom(
 
   return toastOriginal.custom(
     (t) => renderAmpra(t, variant, message, opts),
-    { ...topRight, duration, id: opts?.id }
+    { ...center, duration, id: opts?.id }
   );
 }
 

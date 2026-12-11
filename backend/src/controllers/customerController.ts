@@ -3,6 +3,7 @@ import { AppDataSource } from "../config/data-source";
 import { Customer } from "../entity/Customer";
 import { Quotation } from "../entity/Quotation";
 import { SalesOrder } from "../entity/SalesOrder";
+import { PurchaseOrder } from "../entity/PurchaseOrder";
 import { Notification } from "../entity/Notification";
 import { User } from "../entity/User";
 import { logRecordHistory, broadcastDeletionNotification } from "../services/recordHistoryService";
@@ -529,12 +530,12 @@ export const deleteCustomer = async (req: Request, res: Response) => {
     const customerRepo = AppDataSource.getRepository(Customer);
     const quotationRepo = AppDataSource.getRepository(Quotation);
     const salesOrderRepo = AppDataSource.getRepository(SalesOrder);
+    const purchaseOrderRepo = AppDataSource.getRepository(PurchaseOrder);
 
     const customer = await customerRepo.findOne({ where: { id } });
     if (!customer) {
       return res.status(404).json({ ok: false, message: "Customer not found" });
     }
-
 
     const quotationCount = await quotationRepo.count({
       where: { customer: { id } },
@@ -544,30 +545,25 @@ export const deleteCustomer = async (req: Request, res: Response) => {
       where: { customer: { id } },
     });
 
+    const purchaseOrderCount = await purchaseOrderRepo.count({
+      where: { customerId: id },
+    });
 
-    if (quotationCount > 0 && salesOrderCount > 0) {
+    const linkedParts: string[] = [];
+    if (quotationCount > 0) linkedParts.push("Quotations");
+    if (salesOrderCount > 0) linkedParts.push("Sales Orders");
+    if (purchaseOrderCount > 0) linkedParts.push("Purchase Orders");
+
+    if (linkedParts.length > 0) {
+      const linkedLabel =
+        linkedParts.length === 1
+          ? linkedParts[0]
+          : linkedParts.length === 2
+            ? `${linkedParts[0]} and ${linkedParts[1]}`
+            : `${linkedParts.slice(0, -1).join(", ")}, and ${linkedParts[linkedParts.length - 1]}`;
       return res.status(400).json({
         ok: false,
-        message:
-          "This customer has active Quotations and Sales Orders. Please delete those first.",
-      });
-    }
-
-    // 🔥 Only quotations exist
-    if (quotationCount > 0) {
-      return res.status(400).json({
-        ok: false,
-        message:
-          "This customer has Quotations. Please delete quotations before deleting the customer.",
-      });
-    }
-
-
-    if (salesOrderCount > 0) {
-      return res.status(400).json({
-        ok: false,
-        message:
-          "This customer has Sales Orders. Please delete sales orders before deleting the customer.",
+        message: `This customer has ${linkedLabel}. Please delete or reassign those records before deleting the customer.`,
       });
     }
 
@@ -685,7 +681,7 @@ export const getDashboardStats = async (req: Request, res: Response) => {
       totalRevenue: calcPercent(revenueThisMonth, revenueLastMonth),
     };
 
-    // 2. Segmentation by Customer Tier (VIP, Platinum, Gold, Silver, Bronze)
+    // 2. Segmentation by Customer Tier (VIP, Platinum, Gold, Silver, Bronze, Not Set)
     const allCustomers = await customerRepo.find({ select: ["id", "customerTier"] });
     const tierCounts: Record<string, number> = {
       VIP: 0,
@@ -693,6 +689,7 @@ export const getDashboardStats = async (req: Request, res: Response) => {
       Gold: 0,
       Silver: 0,
       Bronze: 0,
+      "Not Set": 0,
     };
 
     for (const customer of allCustomers) {
@@ -705,7 +702,7 @@ export const getDashboardStats = async (req: Request, res: Response) => {
       } else if (rawTier) {
         tierCounts[rawTier] = (tierCounts[rawTier] || 0) + 1;
       } else {
-        tierCounts["Bronze"]++;
+        tierCounts["Not Set"]++;
       }
     }
 
@@ -1054,15 +1051,26 @@ export const bulkActionCustomers = async (req: Request, res: Response) => {
     if (action === "delete") {
       const quotationRepo = AppDataSource.getRepository(Quotation);
       const salesOrderRepo = AppDataSource.getRepository(SalesOrder);
+      const purchaseOrderRepo = AppDataSource.getRepository(PurchaseOrder);
 
       let deletedCount = 0;
       const skippedDetails = [];
 
       for (const id of ids) {
-        const qList = await quotationRepo.find({ where: { customer: { id } }, select: ["id", "quotation_number"] });
-        const sList = await salesOrderRepo.find({ where: { customer: { id } }, select: ["id", "sales_order_number"] });
+        const qList = await quotationRepo.find({
+          where: { customer: { id } },
+          select: ["id", "quotation_number"],
+        });
+        const sList = await salesOrderRepo.find({
+          where: { customer: { id } },
+          select: ["id", "sales_order_number"],
+        });
+        const poList = await purchaseOrderRepo.find({
+          where: { customerId: id },
+          select: ["id", "poNumber"],
+        });
 
-        if (qList.length === 0 && sList.length === 0) {
+        if (qList.length === 0 && sList.length === 0 && poList.length === 0) {
           const c = await customerRepo.findOne({ where: { id } });
           if (c) {
             await customerRepo.remove(c);
@@ -1091,9 +1099,10 @@ export const bulkActionCustomers = async (req: Request, res: Response) => {
           const c = await customerRepo.findOne({ where: { id }, select: ["id", "customerName"] });
           skippedDetails.push({
             customerId: id,
-            customerName: c?.customerName || 'Unknown',
+            customerName: c?.customerName || "Unknown",
             quotations: qList,
-            salesOrders: sList
+            salesOrders: sList,
+            purchaseOrders: poList,
           });
         }
       }
@@ -1101,11 +1110,14 @@ export const bulkActionCustomers = async (req: Request, res: Response) => {
       if (skippedDetails.length > 0) {
         return res.json({
           ok: true,
-          message: `Deleted ${deletedCount} ${deletedCount === 1 ? 'customer' : 'customers'}. Skipped ${skippedDetails.length} due to active orders/quotations.`,
-          skippedDetails
+          message: `Deleted ${deletedCount} ${deletedCount === 1 ? "customer" : "customers"}. Skipped ${skippedDetails.length} due to linked Quotations, Sales Orders, or Purchase Orders.`,
+          skippedDetails,
         });
       }
-      return res.json({ ok: true, message: `Deleted ${deletedCount} ${deletedCount === 1 ? 'customer' : 'customers'} successfully.` });
+      return res.json({
+        ok: true,
+        message: `Deleted ${deletedCount} ${deletedCount === 1 ? "customer" : "customers"} successfully.`,
+      });
     } else {
       const status = action.charAt(0).toUpperCase() + action.slice(1).toLowerCase();
       await customerRepo.createQueryBuilder()

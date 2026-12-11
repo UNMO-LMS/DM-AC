@@ -29,14 +29,14 @@ export const MiniProgressRecorder: React.FC<MiniProgressRecorderProps> = ({ perc
             <>
               <AlertTriangle className={`w-[18px] h-[18px] ${iconColorClass} cursor-help`} strokeWidth={2.5} />
               {missingFields.length > 0 && (
-                <div className="absolute right-0 top-full mt-2 w-48 p-3 bg-gray-900 text-white text-xs rounded-lg shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-[9999] pointer-events-none">
+                <div className="hidden group-hover:block absolute right-0 bottom-full mb-2 w-48 p-3 bg-gray-900 text-white text-xs rounded-lg shadow-xl z-[9999] pointer-events-none">
                   <div className="font-bold mb-1 border-b border-gray-700 pb-1">Unfilled Fields:</div>
                   <ul className="list-disc pl-3 space-y-0.5">
                     {missingFields.map((field, i) => (
                       <li key={i} className="text-gray-300">{field}</li>
                     ))}
                   </ul>
-                  <div className="absolute -top-1 right-2 w-2 h-2 bg-gray-900 rotate-45"></div>
+                  <div className="absolute -bottom-1 right-2 w-2 h-2 bg-gray-900 rotate-45"></div>
                 </div>
               )}
             </>

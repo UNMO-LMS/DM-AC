@@ -559,7 +559,7 @@ export const bomController = {
       if (existing) {
         return res.status(400).json({
           ok: false,
-          message: "BOM entry already exists for this parent and component",
+          message: "This variation already exists in the BOM. Duplicate entries are not allowed.",
         });
       }
 

@@ -4,6 +4,7 @@ import { ChevronDown, ChevronRight, ChevronUp, ExternalLink, Eye, Layers } from 
 import type { ScheduleAssignment } from "../../types/scheduling.types";
 import type { JobColorTheme } from "../../lib/entityColor";
 import type { NextQueuedOpInfo } from "../../lib/schedulingBoardFilters";
+import { formatPlannedDurationHours, foPlanAssumesApprovedLabel } from "../../lib/operationTimePlanDisplay";
 import { OperationDetailModal } from "../shared/OperationDetailModal";
 import { JobRoutingFlowModal } from "./JobRoutingFlowModal";
 
@@ -154,16 +155,8 @@ export const FigmaScheduleQueueCard: React.FC<Props> = ({
     Math.floor((elapsedSecs % 3600) / 60)
   ).padStart(2, "0")}:${String(elapsedSecs % 60).padStart(2, "0")}`;
 
-  // Duration format (e.g. "3m" or "0m")
-  const totalMin = Math.round(
-    (assignment.setup_time_minutes || 0) + (assignment.estimated_runtime_minutes || 0)
-  );
-  const formattedDuration =
-    totalMin > 0
-      ? totalMin < 60
-        ? `${totalMin}m`
-        : `${Math.floor(totalMin / 60)}h ${totalMin % 60 ? `${totalMin % 60}m` : ""}`.trim()
-      : "0m";
+  const foPlanLabel = foPlanAssumesApprovedLabel(assignment);
+  const formattedDuration = formatPlannedDurationHours(assignment);
 
   // Due Date (e.g. "25/10/2026")
   const rawDue = assignment.production_due_date || assignment.job?.latest_completion_date;
@@ -285,6 +278,12 @@ export const FigmaScheduleQueueCard: React.FC<Props> = ({
               <span className="text-gray-500 font-normal">Status: </span>
               <span className="text-gray-900 font-normal">{liveStatusText}</span>
             </div>
+
+            {foPlanLabel ? (
+              <div className="text-[10px] font-semibold text-amber-800 bg-amber-50/90 border border-amber-200/80 rounded px-2 py-1">
+                {foPlanLabel}
+              </div>
+            ) : null}
 
             <div>
               <span className="text-gray-500 font-normal">Due </span>

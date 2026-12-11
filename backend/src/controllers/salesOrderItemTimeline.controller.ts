@@ -35,7 +35,7 @@ const normalizeTimelinePayload = (payload: any) => ({
   ),
 });
 
-function validateTimelineDates(data: {
+export function validateTimelineDates(data: {
   ordered_date?: unknown;
   production_due_date?: unknown;
   ship_by_date?: unknown;
@@ -45,21 +45,36 @@ function validateTimelineDates(data: {
 }): string[] {
   const errors: string[] = [];
   const ordered = toDateOnly(data.ordered_date);
-  if (!ordered) return errors;
 
-  const afterOrdered: Array<[string, unknown]> = [
-    ["Ship By Date", data.ship_by_date],
-    ["Due Date", data.delivery_due_date],
-    ["Low Priority Estimate", data.estimated_low_priority_date],
-    ["Moderate Priority Estimate", data.estimated_moderate_priority_date],
-  ];
+  if (ordered) {
+    const afterOrdered: Array<[string, unknown]> = [
+      ["Production Due Date", data.production_due_date],
+      ["Ship By Date", data.ship_by_date],
+      ["Due Date", data.delivery_due_date],
+      ["Low Priority Estimate", data.estimated_low_priority_date],
+      ["Moderate Priority Estimate", data.estimated_moderate_priority_date],
+    ];
 
-  for (const [label, raw] of afterOrdered) {
-    const value = toDateOnly(raw);
-    if (!value) continue;
-    if (value < ordered) {
-      errors.push(`${label} must be on or after the Ordered Date (${ordered}).`);
+    for (const [label, raw] of afterOrdered) {
+      const value = toDateOnly(raw);
+      if (!value) continue;
+      if (value < ordered) {
+        errors.push(`${label} must be on or after the Ordered Date (${ordered}).`);
+      }
     }
+  }
+
+  const prod = toDateOnly(data.production_due_date);
+  const ship = toDateOnly(data.ship_by_date);
+  const delivery = toDateOnly(data.delivery_due_date);
+  if (prod && ship && prod > ship) {
+    errors.push(`Production Due Date (${prod}) must be on or before Ship By Date (${ship}).`);
+  }
+  if (ship && delivery && ship > delivery) {
+    errors.push(`Ship By Date (${ship}) must be on or before Due Date (${delivery}).`);
+  }
+  if (prod && delivery && prod > delivery) {
+    errors.push(`Production Due Date (${prod}) must be on or before Due Date (${delivery}).`);
   }
 
   const low = toDateOnly(data.estimated_low_priority_date);

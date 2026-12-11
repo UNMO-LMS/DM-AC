@@ -94,6 +94,13 @@ export class SalesOrderItemJob {
   @Column({ name: "estimated_runtime_minutes", type: "int", nullable: true })
   estimated_runtime_minutes!: number | null;
 
+  /**
+   * True when estimated_runtime_minutes was written under FO_RUN_PIECE_RULE (qty-1).
+   * Null/false = legacy full-qty total.
+   */
+  @Column({ name: "run_rule_planned", type: "boolean", nullable: true, default: null })
+  runRulePlanned!: boolean | null;
+
   @Column({ name: "first_off_required", type: "boolean", default: false })
   first_off_required!: boolean;
 

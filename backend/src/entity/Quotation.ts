@@ -50,7 +50,7 @@ export class Quotation {
   @Column({ nullable: true })
   payment_terms!: string;
 
-  @Column({ nullable: true })
+  @Column({ type: "text", nullable: true })
   customer_notes!: string;
 
   @Column({ nullable: true })

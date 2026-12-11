@@ -5,6 +5,7 @@ import {
   login,
   loginPin,
   loginMachinist,
+  loginMachinistTerminal,
   validatePin,
   forgotPassword,
   resetPassword,
@@ -65,6 +66,7 @@ router.post("/signup", signup);
 router.post("/login", login);
 router.post("/login-pin", loginPin);
 router.post("/login-machinist", loginMachinist);
+router.post("/login-machinist-terminal", loginMachinistTerminal);
 router.post("/forgot-password", forgotPassword);
 router.post("/reset-password", resetPassword);
 router.get("/approve", approveAccount);

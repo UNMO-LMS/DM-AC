@@ -1,10 +1,7 @@
-import { SegmentedControl } from "../ui/segmented-control";
 import React, { useRef, useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import type { PurchaseOrderItemDto } from "../../types/purchaseOrder.types";
 import { formatMoney, getCurrencySymbol, type DiscountType } from "../../lib/quotationMath";
-import { resolveShippingTotal } from "../../lib/shippingCostMode";
-import { resolveCertificationTotal } from "../../lib/certificationCostMode";
 import { splitPoItemDescription } from "../../lib/catalogItemDisplay";
 import { AdjustmentAmountCell } from "../quotations/AdjustmentAmountCell";
 import { QuotationAnchoredMenu } from "../quotations/QuotationAnchoredMenu";
@@ -64,13 +61,14 @@ export const PurchaseOrderSummaryCard: React.FC<Props> = ({
   grandTotal,
 }) => {
   const [adjustmentMenuOpen, setAdjustmentMenuOpen] = useState(false);
-  const [certificationMode, setCertificationMode] = useState<"per_item" | "overall">("per_item");
-  const [shippingMode, setShippingMode] = useState<"per_shipment" | "overall">("per_shipment");
+  // Default overall: PO tax/total/PDF use the entered amount once (modes are UI-only today).
+  const [certificationMode, setCertificationMode] = useState<"per_item" | "overall">("overall");
+  const [shippingMode, setShippingMode] = useState<"per_shipment" | "overall">("overall");
   const adjustmentMenuRef = useRef<HTMLDivElement>(null);
 
-  const lineCount = items.length;
-  const totalShipping = resolveShippingTotal(shippingCost, lineCount, shippingMode);
-  const totalCertification = resolveCertificationTotal(certificationCharge, lineCount, certificationMode);
+  // Footer must match form tax/grand total + PDF (entered amount once), not rate × line count.
+  const totalShipping = Number(shippingCost) || 0;
+  const totalCertification = Number(certificationCharge) || 0;
   const effectiveDiscount = discountEnabled ? Math.max(0, discountAmount) : 0;
   const discountPercentDisplay =
     itemsSubtotal > 0 && effectiveDiscount > 0
@@ -396,18 +394,32 @@ export const PurchaseOrderSummaryCard: React.FC<Props> = ({
                   <p className="q-adjustment-card__desc">
                     ISO &amp; compliance sign-off and material testing
                   </p>
-                  <SegmentedControl
+                  <div
+                    className="q-shipping-mode-switch q-certification-mode-switch mt-1"
+                    role="group"
                     aria-label="Certification charge scope"
-                    tone="blue"
-                    className="mt-1.5"
-                    disabled={readOnly}
-                    value={certificationMode}
-                    onValueChange={(v) => setCertificationMode(v)}
-                    options={[
-                      { value: "per_item" as const, label: "Per Shipment" },
-                      { value: "overall" as const, label: "Overall" },
-                    ]}
-                  />
+                  >
+                    <button
+                      type="button"
+                      className={`q-shipping-mode-switch__btn ${
+                        certificationMode === "per_item" ? "is-active !bg-blue-600 !text-white" : ""
+                      }`}
+                      disabled={readOnly}
+                      onClick={() => setCertificationMode("per_item")}
+                    >
+                      Per Shipment
+                    </button>
+                    <button
+                      type="button"
+                      className={`q-shipping-mode-switch__btn ${
+                        certificationMode === "overall" ? "is-active !bg-blue-600 !text-white" : ""
+                      }`}
+                      disabled={readOnly}
+                      onClick={() => setCertificationMode("overall")}
+                    >
+                      Overall
+                    </button>
+                  </div>
                 </div>
                 <div className="q-adjustment-metrics__col q-adjustment-metrics__col--amount">
                   <AdjustmentAmountCell
@@ -453,18 +465,32 @@ export const PurchaseOrderSummaryCard: React.FC<Props> = ({
                   <p className="q-adjustment-card__desc">
                     Courier delivery &amp; logistics handling fee
                   </p>
-                  <SegmentedControl
+                  <div
+                    className="q-shipping-mode-switch mt-1"
+                    role="group"
                     aria-label="Shipping charge scope"
-                    tone="purple"
-                    className="mt-1.5"
-                    disabled={readOnly}
-                    value={shippingMode}
-                    onValueChange={(v) => setShippingMode(v)}
-                    options={[
-                      { value: "per_shipment" as const, label: "Per Shipment" },
-                      { value: "overall" as const, label: "Overall" },
-                    ]}
-                  />
+                  >
+                    <button
+                      type="button"
+                      className={`q-shipping-mode-switch__btn ${
+                        shippingMode === "per_shipment" ? "is-active !bg-indigo-600 !text-white" : ""
+                      }`}
+                      disabled={readOnly}
+                      onClick={() => setShippingMode("per_shipment")}
+                    >
+                      Per Shipment
+                    </button>
+                    <button
+                      type="button"
+                      className={`q-shipping-mode-switch__btn ${
+                        shippingMode === "overall" ? "is-active !bg-indigo-600 !text-white" : ""
+                      }`}
+                      disabled={readOnly}
+                      onClick={() => setShippingMode("overall")}
+                    >
+                      Overall
+                    </button>
+                  </div>
                 </div>
                 <div className="q-adjustment-metrics__col q-adjustment-metrics__col--amount">
                   <AdjustmentAmountCell

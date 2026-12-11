@@ -742,7 +742,7 @@ export const ItemDetailDetailsTab: React.FC<Props> = ({
       }
       toast.success("Item updated successfully");
       setHasChanges(false);
-      window.location.reload();
+      onItemUpdated?.();
     } catch (err: any) {
       toast.error(err?.response?.data?.message || "Failed to update item");
     } finally {

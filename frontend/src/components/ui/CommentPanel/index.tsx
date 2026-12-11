@@ -10,6 +10,7 @@ import {
   countInternalNoteWords,
   INTERNAL_NOTE_MAX_WORDS,
   internalNoteWordLimitError,
+  restrictInternalNoteInput,
 } from "../../../lib/internalNoteLimits";
 import toast from "react-hot-toast";
 
@@ -569,13 +570,12 @@ export const CommentPanel = forwardRef<CommentPanelHandle, CommentPanelProps>(({
         const isReplying = !isQuotation && !isSidebar && replyingTo != null;
         const activeDraft = isReplying ? replyText : text;
         const wordCount = countInternalNoteWords(activeDraft);
-        const overLimit = wordCount > INTERNAL_NOTE_MAX_WORDS;
         return (
           <div>
             {isReplying ? (
               <CommentInput
                 value={replyText}
-                onChange={setReplyText}
+                onChange={(v) => setReplyText(restrictInternalNoteInput(replyText, v))}
                 onPost={handleReply}
                 replyingTo
                 onCancelReply={() => {
@@ -589,7 +589,7 @@ export const CommentPanel = forwardRef<CommentPanelHandle, CommentPanelProps>(({
             ) : (
               <CommentInput
                 value={text}
-                onChange={setText}
+                onChange={(v) => setText(restrictInternalNoteInput(text, v))}
                 onPost={handlePost}
                 placeholder={`Comment as ${userName}...`}
                 onUploadFile={uploadFile}
@@ -597,19 +597,9 @@ export const CommentPanel = forwardRef<CommentPanelHandle, CommentPanelProps>(({
                 variant={isSidebar ? "sidebar" : "default"}
               />
             )}
-            <div className="flex items-center justify-between gap-2 px-4 pb-2 text-[11px]">
-              <span
-                className={
-                  overLimit
-                    ? "font-medium text-red-600 tabular-nums"
-                    : "text-gray-400 tabular-nums"
-                }
-                aria-live="polite"
-              >
-                {wordCount}/{INTERNAL_NOTE_MAX_WORDS} words
-              </span>
-              <span className="text-[10px] text-gray-400">
-                Max {INTERNAL_NOTE_MAX_WORDS} words per message
+            <div className="flex items-center justify-end gap-2 px-4 pb-2 text-[11px]">
+              <span className="text-gray-400 tabular-nums" aria-live="polite">
+                {wordCount}/{INTERNAL_NOTE_MAX_WORDS}
               </span>
             </div>
           </div>

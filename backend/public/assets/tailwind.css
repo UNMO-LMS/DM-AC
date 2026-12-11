@@ -6048,10 +6048,6 @@ video {
   border-color: rgb(167 243 208 / var(--tw-border-opacity, 1));
 }
 
-.border-emerald-200\/60 {
-  border-color: rgb(167 243 208 / 0.6);
-}
-
 .border-emerald-200\/70 {
   border-color: rgb(167 243 208 / 0.7);
 }
@@ -8198,10 +8194,6 @@ video {
 
 .bg-emerald-500\/20 {
   background-color: rgb(16 185 129 / 0.2);
-}
-
-.bg-emerald-500\/25 {
-  background-color: rgb(16 185 129 / 0.25);
 }
 
 .bg-emerald-500\/30 {
@@ -11738,10 +11730,6 @@ video {
 
 .text-emerald-800\/80 {
   color: rgb(6 95 70 / 0.8);
-}
-
-.text-emerald-800\/90 {
-  color: rgb(6 95 70 / 0.9);
 }
 
 .text-emerald-900 {

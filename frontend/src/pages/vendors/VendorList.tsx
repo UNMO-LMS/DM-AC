@@ -47,9 +47,9 @@ export const VendorList: React.FC = () => {
       } else {
         toast.error(res.message || "Failed to delete vendor");
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      toast.error("Failed to delete vendor");
+      toast.error(err?.response?.data?.message || "Failed to delete vendor");
     }
   };
 
@@ -68,13 +68,32 @@ export const VendorList: React.FC = () => {
   const handleBulkDelete = async (clearSelection: () => void) => {
     if (!window.confirm("Are you sure you want to delete the selected vendors?")) return;
     try {
-      await Promise.all(selectedIds.map((id) => vendorService.deleteVendor(id)));
-      toast.success("Selected vendors deleted");
-      clearSelection();
-      refetch();
-    } catch (err) {
+      const results = await Promise.allSettled(
+        selectedIds.map((id) => vendorService.deleteVendor(id))
+      );
+      const succeeded = results.filter((r) => r.status === "fulfilled").length;
+      const failed = results.filter((r) => r.status === "rejected") as PromiseRejectedResult[];
+      const firstError = failed[0]?.reason?.response?.data?.message;
+
+      if (succeeded > 0) {
+        clearSelection();
+        refetch();
+      }
+
+      if (failed.length === 0) {
+        toast.success("Selected vendors deleted");
+      } else if (succeeded === 0) {
+        toast.error(firstError || "Selected vendors could not be deleted");
+      } else {
+        toast.error(
+          firstError ||
+            `Deleted ${succeeded} vendor${succeeded === 1 ? "" : "s"}; ${failed.length} could not be deleted`
+        );
+      }
+    } catch (err: any) {
       console.error(err);
-      toast.error("Some vendors could not be deleted");
+      refetch();
+      toast.error(err?.response?.data?.message || "Some vendors could not be deleted");
     }
   };
 
@@ -210,13 +229,17 @@ export const VendorList: React.FC = () => {
                 String(v.id).includes(s) ||
                 (cleanS !== "" && String(v.id).includes(cleanS)) ||
                 `vend-${v.id}`.toLowerCase().includes(s) ||
-                `#${v.id}`.includes(s);
+                `#${v.id}`.includes(s) ||
+                (v.vendorCode && String(v.vendorCode).toLowerCase().includes(s));
               return (
                 Boolean(idMatch) ||
                 (v.vendorName?.toLowerCase().includes(s) ?? false) ||
                 (v.emailAddress?.toLowerCase().includes(s) ?? false) ||
                 (v.phoneNo?.toLowerCase().includes(s) ?? false) ||
-                (v.speciality?.toLowerCase().includes(s) ?? false)
+                (v.speciality?.toLowerCase().includes(s) ?? false) ||
+                (v.billingAddress?.toLowerCase().includes(s) ?? false) ||
+                (v.shippingAddress?.toLowerCase().includes(s) ?? false) ||
+                (v.address?.toLowerCase().includes(s) ?? false)
               );
             }}
             filterOptions={[

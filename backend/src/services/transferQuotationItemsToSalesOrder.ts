@@ -13,6 +13,11 @@ import {
   summarizeQuoteLines,
   summarizeSoLines,
 } from "../utils/quotationSalesOrderTrace";
+import { normalizeShippingCostMode, resolveShippingTotal } from "../utils/shippingCostMode";
+import {
+  normalizeCertificationCostMode,
+  resolveCertificationTotal,
+} from "../utils/certificationCostMode";
 
 export type QuotationItemTransferCheck = {
   salesOrderItemId: number;
@@ -311,41 +316,60 @@ export async function transferQuotationItemsToSalesOrder(
     order.quotation_id = quotation.id;
   }
 
-  // Sync shipping, certification, discount, tax and markup from quotation if missing on SO
-  if (quotation.shipping_cost && !order.shipping_cost) {
+  // Sync shipping/cert/discount/tax/markup from quotation only when SO fields are unset (null).
+  // Do not treat intentional 0 as missing — clearing charges on a QO-linked SO must stick.
+  if (order.shipping_cost == null && quotation.shipping_cost != null) {
     order.shipping_cost = Number(quotation.shipping_cost);
   }
-  if (quotation.shipping_cost_mode && !order.shipping_cost_mode) {
+  if (!order.shipping_cost_mode && quotation.shipping_cost_mode) {
     order.shipping_cost_mode = quotation.shipping_cost_mode;
   }
-  if (quotation.certifications_charge && !order.certifications_charge) {
+  if (order.certifications_charge == null && quotation.certifications_charge != null) {
     order.certifications_charge = Number(quotation.certifications_charge);
   }
-  if (quotation.certifications_charge_mode && !order.certifications_charge_mode) {
+  if (!order.certifications_charge_mode && quotation.certifications_charge_mode) {
     order.certifications_charge_mode = quotation.certifications_charge_mode;
   }
-  if (quotation.certifications_title && !order.certifications_title) {
+  if (!order.certifications_title && quotation.certifications_title) {
     order.certifications_title = quotation.certifications_title;
   }
-  if ((quotation.discount || quotation.discount_value) && !order.discount && !order.discount_value) {
+  if (
+    order.discount == null &&
+    order.discount_value == null &&
+    (quotation.discount != null || quotation.discount_value != null)
+  ) {
     order.discount = Number(quotation.discount || 0);
     order.discount_type = quotation.discount_type || order.discount_type;
     order.discount_value = Number(quotation.discount_value ?? order.discount_value ?? 0);
   }
-  if (quotation.tax_amount && !order.tax_amount) {
+  if (order.tax_amount == null && quotation.tax_amount != null) {
     order.tax_amount = Number(quotation.tax_amount);
   }
-  if (quotation.markup_percent && !(order as any).markup_percent) {
+  if ((order as any).markup_percent == null && quotation.markup_percent != null) {
     (order as any).markup_percent = Number(quotation.markup_percent);
   }
 
   const allItems = await itemRepo.find({ where: { salesOrder: { id: order.id } } });
-  order.subtotal = allItems.reduce((sum, it) => sum + Number(it.total || 0), 0);
-  const shipping = Number(order.shipping_cost || 0);
-  const cert = Number(order.certifications_charge || 0);
-  const discount = Number(order.discount || 0);
-  const tax = Number(order.tax_amount || 0);
-  order.total_amount = Number(order.subtotal) - discount + tax + shipping + cert;
+  const subtotal = allItems.reduce((sum, it) => sum + Number(it.total || 0), 0);
+  const lineCount = Math.max(1, allItems.length);
+  const shipping = resolveShippingTotal(
+    Number(order.shipping_cost || 0),
+    lineCount,
+    normalizeShippingCostMode(order.shipping_cost_mode)
+  );
+  const cert = resolveCertificationTotal(
+    Number(order.certifications_charge || 0),
+    lineCount,
+    normalizeCertificationCostMode(order.certifications_charge_mode)
+  );
+  const discount = Math.max(0, Number(order.discount || 0));
+  const taxable = Math.max(0, subtotal - discount + shipping + cert);
+  const round2 = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
+  order.subtotal = round2(subtotal);
+  order.tax_amount = order.include_tax === false ? 0 : round2(taxable * 0.2);
+  order.total_amount = round2(
+    subtotal - discount + Number(order.tax_amount || 0) + shipping + cert
+  );
   order.items = allItems;
   await manager.getRepository(SalesOrder).save(order);
 

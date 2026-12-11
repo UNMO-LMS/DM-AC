@@ -48,7 +48,14 @@ function allowUnauthenticatedAppRequest(req: Request): boolean {
   return isPublicAppRoute(req) || isAppShellAsset(req);
 }
 
-type AuthJwtPayload = { id: number; purpose?: string; sv?: number };
+type AuthJwtPayload = {
+  id: number;
+  purpose?: string;
+  sv?: number;
+  sessionKind?: string;
+  machineId?: number;
+  exp?: number;
+};
 
 function clearAuthCookie(res: Response) {
   res.clearCookie("auth_token", {
@@ -86,7 +93,10 @@ function enforceKioskCookieRestriction(req: Request, res: Response): boolean {
   return true;
 }
 
-async function attachFromAuthToken(req: Request, token: string): Promise<"ok" | "blocked" | "invalid"> {
+async function attachFromAuthToken(
+  req: Request,
+  token: string
+): Promise<"ok" | "blocked" | "invalid" | "machinist_expired"> {
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET!) as AuthJwtPayload;
     // Legacy: ignore purpose=kiosk on auth_token (we no longer issue those)
@@ -101,8 +111,21 @@ async function attachFromAuthToken(req: Request, token: string): Promise<"ok" | 
     const currentSv = user.sessionVersion ?? 0;
     if (tokenSv !== currentSv) return "invalid";
     (req as any).userId = decoded.id;
+    if (decoded.sessionKind === "machinist_terminal") {
+      (req as any).sessionKind = "machinist_terminal";
+      if (decoded.machineId != null) (req as any).terminalMachineId = decoded.machineId;
+      if (typeof decoded.exp === "number") (req as any).sessionExpiresAt = decoded.exp * 1000;
+    }
     return "ok";
-  } catch {
+  } catch (err: any) {
+    if (err?.name === "TokenExpiredError") {
+      try {
+        const decoded = jwt.decode(token) as AuthJwtPayload | null;
+        if (decoded?.sessionKind === "machinist_terminal") return "machinist_expired";
+      } catch {
+        /* ignore */
+      }
+    }
     return "invalid";
   }
 }
@@ -198,6 +221,17 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
       return isApi
         ? res.status(401).json({ ok: false, message: "Account blocked. You have been logged out." })
         : res.redirect("/app/login");
+    }
+    if (status === "machinist_expired") {
+      clearAuthCookie(res);
+      if (!isApi && allowUnauthenticatedAppRequest(req)) return next();
+      return isApi
+        ? res.status(401).json({
+            ok: false,
+            code: "MACHINIST_SESSION_EXPIRED",
+            message: "Machinist session expired. Please sign in again.",
+          })
+        : res.redirect("/app/machinist-portal");
     }
     if (status === "invalid") {
       clearAuthCookie(res);

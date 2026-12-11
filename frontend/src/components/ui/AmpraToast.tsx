@@ -33,7 +33,8 @@ export const AmpraToast: React.FC<AmpraToastProps> = ({
       role="status"
       aria-live="polite"
     >
-      <div className={shellBase}>
+      <div className="ampra-toast-iris" aria-hidden />
+      <div className={`${shellBase} ampra-toast-panel`}>
         <div className="ampra-toast-content flex items-center gap-3 min-w-0 flex-1">
           {showSpinner ? (
             <span

@@ -80,8 +80,8 @@ const FIELD_LABELS: Record<keyof ItemTimeline, string> = {
   estimated_moderate_priority_date: "Moderate Priority Estimate",
 };
 
-/** Production due may precede ordered date (planning); customer dates must not. */
 const DATES_AFTER_ORDERED: (keyof ItemTimeline)[] = [
+  "production_due_date",
   "ship_by_date",
   "delivery_due_date",
   "estimated_low_priority_date",
@@ -122,14 +122,28 @@ function fillMissingCascadeFromDelivery(tl: ItemTimeline): ItemTimeline {
 export function validateItemTimelineDates(timeline: ItemTimeline): string[] {
   const errors: string[] = [];
   const ordered = toInputDate(timeline.ordered_date);
-  if (!ordered) return errors;
 
-  for (const key of DATES_AFTER_ORDERED) {
-    const value = toInputDate(timeline[key]);
-    if (!value) continue;
-    if (value < ordered) {
-      errors.push(`${FIELD_LABELS[key]} must be on or after the Ordered Date (${ordered}).`);
+  if (ordered) {
+    for (const key of DATES_AFTER_ORDERED) {
+      const value = toInputDate(timeline[key]);
+      if (!value) continue;
+      if (value < ordered) {
+        errors.push(`${FIELD_LABELS[key]} must be on or after the Ordered Date (${ordered}).`);
+      }
     }
+  }
+
+  const prod = toInputDate(timeline.production_due_date);
+  const ship = toInputDate(timeline.ship_by_date);
+  const delivery = toInputDate(timeline.delivery_due_date);
+  if (prod && ship && prod > ship) {
+    errors.push(`Production Due Date (${prod}) must be on or before Ship By Date (${ship}).`);
+  }
+  if (ship && delivery && ship > delivery) {
+    errors.push(`Ship By Date (${ship}) must be on or before Due Date (${delivery}).`);
+  }
+  if (prod && delivery && prod > delivery) {
+    errors.push(`Production Due Date (${prod}) must be on or before Due Date (${delivery}).`);
   }
 
   const low = toInputDate(timeline.estimated_low_priority_date);
@@ -390,7 +404,7 @@ export const SalesOrderItemTimelinePanel: React.FC<Props> = ({
     } else if (key === "ship_by_date") {
       manualShip.current = true;
       if (!manualProd.current && value) {
-        next.production_due_date = addDays(value, -2);
+        next.production_due_date = clampMinDate(addDays(value, -2), toInputDate(next.ordered_date));
       }
     } else if (key === "production_due_date") {
       manualProd.current = true;
@@ -472,12 +486,30 @@ export const SalesOrderItemTimelinePanel: React.FC<Props> = ({
     />
   );
 
+  const shortWindowWarning = (() => {
+    const ordered = toInputDate(timeline.ordered_date);
+    const delivery = toInputDate(timeline.delivery_due_date);
+    if (!ordered || !delivery || delivery < ordered) return null;
+    if (addDays(delivery, -4) < ordered) {
+      return "Delivery window is shorter than standard lead time — dates were adjusted; please review Production Due and Ship By dates.";
+    }
+    return null;
+  })();
+
   const dateGrid = (
     <div
       className={
         embedded ? "so-timeline-dates" : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
       }
     >
+      {shortWindowWarning ? (
+        <div
+          role="status"
+          className="col-span-full rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-800"
+        >
+          {shortWindowWarning}
+        </div>
+      ) : null}
       <DateField label="Ordered Date" field="ordered_date" />
       {!isReservedFromStock && (
         <DateField

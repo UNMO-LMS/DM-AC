@@ -425,9 +425,7 @@ export const checkItemNameExists = async (req: Request, res: Response) => {
 export const searchQuotableItems = async (req: Request, res: Response) => {
   try {
     const searchTerm = String(req.query.q ?? req.query.search ?? "").trim();
-    // browse=true: empty query returns the first items (click-to-open dropdown).
-    const browse = req.query.browse === "true";
-    if (!searchTerm && !browse) {
+    if (!searchTerm) {
       return res.json({ ok: true, items: [] });
     }
 
@@ -464,12 +462,21 @@ export const searchQuotableItems = async (req: Request, res: Response) => {
         bomInventoryCategory: parsedBomCategory,
       });
     } else if (forQuotation) {
-      // Classic Make items + Assemblies Component (dual-listed inventory).
+      // Items catalog only (uncategorized Make/Buy items) + Assemblies Component (dual-listed).
+      // Excludes Inventory categories (Raw Material, Tooling, Consumables, etc.).
       query = query.where(
         new Brackets((qb) => {
-          qb.where("item.item_type IN (:...quotableTypes)", {
-            quotableTypes: [...MAKE_ITEM_TYPES],
-          }).orWhere("item.inventory_category = :assembliesCategory", {
+          qb.where(
+            "(item.inventory_category IS NULL AND (item.item_type IN (:...quotableTypes) OR item.item_type IS NULL))",
+            {
+              quotableTypes: [
+                ...MAKE_ITEM_TYPES,
+                "Buy Only",
+                "Buy Sell",
+                "Buy Lot Tracked",
+              ],
+            }
+          ).orWhere("item.inventory_category = :assembliesCategory", {
             assembliesCategory: ASSEMBLIES_COMPONENT_CATEGORY,
           });
         })
@@ -544,7 +551,7 @@ export const searchQuotableItems = async (req: Request, res: Response) => {
     }
     const items = await listQuery
       .addOrderBy("item.id", "DESC")
-      .take(forPurchaseOrder ? 150 : browse && !searchTerm ? 30 : 50)
+      .take(forPurchaseOrder ? 150 : 50)
       .getMany();
 
     const purchaseFiltered = forPurchaseOrder

@@ -267,7 +267,11 @@ export async function computeQuotationItemCost(
         primaryVendorMap,
         lowestVendorPriceByItem
       );
-      if (freeIssueLine || freeIssueComponentIds.includes(comp.id)) {
+      const isCompFreeIssue =
+        freeIssueComponentIds.length > 0
+          ? freeIssueComponentIds.includes(comp.id)
+          : freeIssueLine;
+      if (isCompFreeIssue) {
         effectivePrice = 0;
       }
       const includeCost = bom.includeCostInBom !== false;
@@ -347,7 +351,11 @@ export async function computeQuotationItemCost(
 
     for (const line of pieceLines) {
       if (!isFormulaConfiguredBom(line.bom, line.component)) continue;
-      if (freeIssueLine || freeIssueComponentIds.includes(line.component.id)) {
+      const isFormulaCompFreeIssue =
+        freeIssueComponentIds.length > 0
+          ? freeIssueComponentIds.includes(line.component.id)
+          : freeIssueLine;
+      if (isFormulaCompFreeIssue) {
         bomDebugLines.push({
           componentItemId: line.component.id,
           piecesNeeded: line.piecesNeeded,

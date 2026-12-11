@@ -7,6 +7,8 @@ import {
   getBaselineProducedQty,
   sumClosedSessionSeconds,
 } from "./schedulingAssignmentMeta";
+import { foRuleLaborRuntimePlan } from "./operationTimePlan";
+import { plannedSetupMinutesTotal } from "./foRunPieceCreditService";
 
 type PauseMeta = {
   totalPausedMs: number;
@@ -146,7 +148,19 @@ export class TaskTimerService {
     // Time appeal pending: clock is frozen; do not treat as auto-complete ready.
     if (meta.frozenRuntimeElapsed != null) return false;
 
-    const runtimeMin = Number(assignment.estimatedRuntimeMinutes || 0);
+    const foPlan = foRuleLaborRuntimePlan({
+      estimatedRuntimeMinutes: assignment.estimatedRuntimeMinutes,
+      assignedQuantity: assignment.assignedQuantity,
+      firstOffRequired: assignment.firstOffRequired,
+      firstOffStatus: assignment.firstOffStatus,
+      notes: assignment.notes,
+      job: assignment.job as any,
+      baselineProduced: getBaselineProducedQty(assignment),
+    });
+    const runtimeMin =
+      foPlan != null
+        ? foPlan.remainingRunMinutes
+        : Number(assignment.estimatedRuntimeMinutes || 0);
     if (runtimeMin <= 0) return true;
 
     const opStart = assignment.actualOperationStartTime;
@@ -174,17 +188,30 @@ export class TaskTimerService {
     }
 
     const meta = this.parseTimerMeta(assignment);
-    const setupTimeMinutes = Number(assignment.setupTimeMinutes || 0);
+    const setupTimeMinutes = plannedSetupMinutesTotal(assignment);
     const runtimeMinutes = Number(assignment.estimatedRuntimeMinutes || 0);
 
-    // Runtime phase: ETA = operation start + planned runtime (+ pause after labor start)
+    // Runtime phase: ETA = operation start + planned/remaining runtime (+ pause after labor start)
     if (assignment.schedulingStatus === "running" && assignment.actualOperationStartTime) {
       const opStart = new Date(assignment.actualOperationStartTime);
       const pauseAfterOp = Math.max(
         0,
         (meta.totalPausedMs || 0) - (meta.pausedMsAtRuntimeStart || 0)
       );
-      return new Date(opStart.getTime() + runtimeMinutes * 60_000 + pauseAfterOp);
+      const foPlan = foRuleLaborRuntimePlan({
+        estimatedRuntimeMinutes: assignment.estimatedRuntimeMinutes,
+        assignedQuantity: assignment.assignedQuantity,
+        firstOffRequired: assignment.firstOffRequired,
+        firstOffStatus: assignment.firstOffStatus,
+        notes: assignment.notes,
+        job: assignment.job as any,
+        baselineProduced: getBaselineProducedQty(assignment),
+      });
+      const planMinutes =
+        foPlan != null
+          ? foPlan.remainingRunMinutes
+          : runtimeMinutes;
+      return new Date(opStart.getTime() + planMinutes * 60_000 + pauseAfterOp);
     }
 
     // Setup phase: ETA = setup start + planned setup (runtime waits for manual start)
@@ -453,7 +480,7 @@ export class TaskTimerService {
         }
       }
 
-      const setupTimeMinutes = assignment.setupTimeMinutes || 0;
+      const setupTimeMinutes = plannedSetupMinutesTotal(assignment);
       if (setupTimeMinutes > 0 && clockStartTime) {
         const setupClockStart = new Date(clockStartTime);
         if (frozenSetupElapsed != null || setupCompletedAt || assignment.actualOperationStartTime) {
@@ -495,38 +522,62 @@ export class TaskTimerService {
         !!assignment.actualOperationStartTime &&
         (assignment.schedulingStatus === "running" || assignment.schedulingStatus === "paused");
       if (isRuntimePhase) {
-        const runtimeMinutes = assignment.estimatedRuntimeMinutes || 0;
-        if (runtimeMinutes > 0) {
-          const assignedQty = getAssignedOperationQuantity(assignment);
-          const baselineProduced = getBaselineProducedQty(assignment);
-          const remainingQty = Math.max(0, assignedQty - baselineProduced);
-          const operationTotal =
-            remainingQty > 0
-              ? runtimeMinutes * 60000 * (remainingQty / assignedQty)
-              : runtimeMinutes * 60000;
-          let operationElapsedMs: number;
-          if (frozenRuntimeElapsed != null) {
-            operationElapsedMs = frozenRuntimeElapsed * 1000;
+        let operationElapsedMs: number;
+        if (frozenRuntimeElapsed != null) {
+          operationElapsedMs = frozenRuntimeElapsed * 1000;
+        } else {
+          const effectiveNowRt = isPaused && pausedAt ? pausedAt : now;
+          const operationStartTime = new Date(assignment.actualOperationStartTime!);
+          const pauseAfterOp = Math.max(0, totalPausedMs - pausedMsAtRuntimeStart);
+          operationElapsedMs = Math.max(
+            0,
+            effectiveNowRt.getTime() - operationStartTime.getTime() - pauseAfterOp
+          );
+        }
+
+        const foPlan = foRuleLaborRuntimePlan({
+          estimatedRuntimeMinutes: assignment.estimatedRuntimeMinutes,
+          assignedQuantity: assignment.assignedQuantity,
+          firstOffRequired: assignment.firstOffRequired,
+          firstOffStatus: assignment.firstOffStatus,
+          notes: assignment.notes,
+          job: assignment.job as any,
+          baselineProduced: getBaselineProducedQty(assignment),
+        });
+
+        if (foPlan) {
+          // Flag ON + FO required: denominator = remaining run minutes after FO credit (not qty×scale).
+          // Example: 10 pcs, 2 min/pc, FO approved → planned 18, remaining pieces 9, never 16.2.
+          if (foPlan.runPieces <= 0 || foPlan.remainingRunPieces <= 0) {
+            operationProgress = 100;
+          } else if (foPlan.remainingRunMinutes > 0) {
+            const operationTotal = foPlan.remainingRunMinutes * 60000;
+            operationProgress = Math.min(100, (operationElapsedMs / operationTotal) * 100);
           } else {
-            const effectiveNowRt = isPaused && pausedAt ? pausedAt : now;
-            const operationStartTime = new Date(assignment.actualOperationStartTime!);
-            const pauseAfterOp = Math.max(0, totalPausedMs - pausedMsAtRuntimeStart);
-            operationElapsedMs = Math.max(
-              0,
-              effectiveNowRt.getTime() - operationStartTime.getTime() - pauseAfterOp
-            );
+            operationProgress = 100;
           }
-          operationProgress =
-            remainingQty <= 0
-              ? 100
-              : operationTotal > 0
-                ? Math.min(100, (operationElapsedMs / operationTotal) * 100)
-                : 0;
+        } else {
+          const runtimeMinutes = assignment.estimatedRuntimeMinutes || 0;
+          if (runtimeMinutes > 0) {
+            const assignedQty = getAssignedOperationQuantity(assignment);
+            const baselineProduced = getBaselineProducedQty(assignment);
+            const remainingQty = Math.max(0, assignedQty - baselineProduced);
+            const operationTotal =
+              remainingQty > 0
+                ? runtimeMinutes * 60000 * (remainingQty / assignedQty)
+                : runtimeMinutes * 60000;
+            operationProgress =
+              remainingQty <= 0
+                ? 100
+                : operationTotal > 0
+                  ? Math.min(100, (operationElapsedMs / operationTotal) * 100)
+                  : 0;
+          }
         }
       }
     }
 
-    const setupTimeMins = assignment.setupTimeMinutes || 0;
+    const setupTimeMins = plannedSetupMinutesTotal(assignment);
     const runtimeTimeMins = assignment.estimatedRuntimeMinutes || 0;
     const setupTotalSeconds = setupTimeMins * 60;
     const runtimeTotalSeconds = runtimeTimeMins * 60;

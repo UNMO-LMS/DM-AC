@@ -2,6 +2,7 @@ import { AppDataSource } from "../config/data-source";
 import { JobScheduleAssignment } from "../entity/JobScheduleAssignment";
 import { TaskQueueService } from "./taskQueueService";
 import { TaskTimerService } from "./taskTimerService";
+import { plannedSetupMinutesTotal } from "./foRunPieceCreditService";
 
 const ACTIVE_STATUSES = new Set(["running", "setup_ready", "paused"]);
 const QUEUED_STATUSES = new Set(["pending", "scheduled", "setup_pending"]);
@@ -32,7 +33,7 @@ export class ScheduleEtaService {
 
       if (!QUEUED_STATUSES.has(status)) continue;
 
-      const setupMin = assignment.setupTimeMinutes || 0;
+      const setupMin = plannedSetupMinutesTotal(assignment);
       const runtimeMin = assignment.estimatedRuntimeMinutes || 0;
       const totalMin = setupMin + runtimeMin;
 

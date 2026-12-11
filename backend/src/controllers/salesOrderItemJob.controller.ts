@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { In, IsNull, Not } from "typeorm";
+import { Brackets, In, IsNull, Not } from "typeorm";
 import { AppDataSource } from "../config/data-source";
 import { SalesOrderItemJob } from "../entity/SalesOrderItemJob";
 import { SalesOrderItem } from "../entity/SalesOrderItem";
@@ -24,6 +24,7 @@ import { JobSnapshotService } from "../services/jobSnapshotService";
 import { createTemporaryCatalogItem } from "../services/manualLineCatalogService";
 import { stripTemporaryCatalogBoilerplate } from "../shared/temporaryCatalogItemNotes";
 import { PurchaseOrder } from "../entity/PurchaseOrder";
+import { Customer } from "../entity/Customer";
 import { isAssembliesComponent, MAKE_ITEM_TYPES } from "../constants/inventoryCategories";
 import {
   buildFreeIssuePendingNote,
@@ -49,6 +50,7 @@ import {
   isSchedulingOperationJob,
   shopFloorToneForParentJob,
 } from "../shared/resolveProductionJobShopFloorTone";
+import { parseFreeIssueComponentIds } from "../services/jobPurchasableMaterialService";
 
 /** Catalog id for FG stock checks: SO line itemId or title match to items.itemName */
 async function resolveCatalogItemIdForSalesOrderItem(item: SalesOrderItem | null | undefined): Promise<number | null> {
@@ -763,29 +765,6 @@ export const salesOrderItemJobController = {
         }
       }
 
-      if (jobType === "Production") {
-        if (isFullyReserved) {
-          orderedQty = 0;
-          producedQty = 0;
-        } else if (isPartiallyReserved) {
-          orderedQty = Math.max(0, soQuantity - reserveQty);
-          producedQty = b.produced_qty ?? 0;
-        } else if (catalogItemId && orderedQty === undefined) {
-          try {
-            const inventoryRepo = AppDataSource.getRepository(ItemInventory);
-            const inventory = await inventoryRepo.findOne({
-              where: { itemId: catalogItemId, locationId: IsNull() },
-            });
-            const onHand = Number(inventory?.quantityOnHand || 0);
-            const shortage = Math.max(0, soQuantity - onHand);
-            orderedQty = shortage > 0 ? shortage : 0;
-            producedQty = b.produced_qty ?? 0;
-          } catch (invErr: any) {
-            console.warn(`[ItemJob] Failed to calculate shortage for Production job:`, invErr.message);
-          }
-        }
-      }
-
       const isSubcontracted =
         isLineSubcontracted({
           is_subcontracted: !!item.is_subcontracted,
@@ -800,6 +779,32 @@ export const salesOrderItemJobController = {
           await AppDataSource.getRepository(SalesOrderItem).save(item);
         } catch (healErr: any) {
           console.warn("[ItemJob] Failed to sync subcontract flags on SO line:", healErr?.message);
+        }
+      }
+
+      if (jobType === "Production") {
+        if (isFullyReserved) {
+          orderedQty = 0;
+          producedQty = 0;
+        } else if (isPartiallyReserved) {
+          orderedQty = Math.max(0, soQuantity - reserveQty);
+          producedQty = b.produced_qty ?? 0;
+        } else if (isSubcontracted) {
+          orderedQty = orderedQty !== undefined ? orderedQty : soQuantity;
+          producedQty = b.produced_qty ?? 0;
+        } else if (catalogItemId && orderedQty === undefined) {
+          try {
+            const inventoryRepo = AppDataSource.getRepository(ItemInventory);
+            const inventory = await inventoryRepo.findOne({
+              where: { itemId: catalogItemId, locationId: IsNull() },
+            });
+            const onHand = Number(inventory?.quantityOnHand || 0);
+            const shortage = Math.max(0, soQuantity - onHand);
+            orderedQty = shortage > 0 ? shortage : 0;
+            producedQty = b.produced_qty ?? 0;
+          } catch (invErr: any) {
+            console.warn(`[ItemJob] Failed to calculate shortage for Production job:`, invErr.message);
+          }
         }
       }
       const sourceType = deriveJobSourceType({
@@ -1009,33 +1014,108 @@ export const salesOrderItemJobController = {
       }
 
       // Automatically allocate Free Issue material receipts to the newly created job
+      // Scope to this SO line / customer — never allocate all historical GRN-FREE batches.
       if (item.free_issue) {
         try {
           const grnItemRepo = AppDataSource.getRepository(GoodsReceiptItem);
-          const grnItems = await grnItemRepo
+          const customerId = Number(item.salesOrder?.customer_id || 0);
+          const salesOrderId = Number(item.salesOrder?.id || 0);
+          const salesOrderItemId = Number(item.id);
+
+          let customerTag = "";
+          if (customerId > 0) {
+            const customer = await AppDataSource.getRepository(Customer).findOne({
+              where: { id: customerId },
+              select: ["id", "freeIssueTag"],
+            });
+            customerTag = String(customer?.freeIssueTag || "")
+              .trim()
+              .toUpperCase()
+              .replace(/[^A-Z0-9]/g, "");
+          }
+          // Prefer customer-tagged GRN numbers; without a tag never use global GRN-FREE-%.
+          const grnPrefix = customerTag ? `GRN-FREE-${customerTag}-%` : null;
+
+          const siblingJobs = await AppDataSource.getRepository(SalesOrderItemJob).find({
+            where: { item: { id: salesOrderItemId } },
+            select: ["id"],
+          });
+          const scopedJobIds = [
+            ...new Set(
+              [job.id, ...siblingJobs.map((j) => Number(j.id))].filter(
+                (id) => Number.isFinite(id) && id > 0
+              )
+            ),
+          ];
+
+          const componentIds = parseFreeIssueComponentIds(item.free_issue_components);
+          if (item.itemId) componentIds.add(Number(item.itemId));
+
+          const qb = grnItemRepo
             .createQueryBuilder("grnItem")
             .innerJoinAndSelect("grnItem.goodsReceipt", "grn")
-            .where("grn.grn_number LIKE :prefix", { prefix: "GRN-FREE-%" })
-            .getMany();
+            .leftJoin("grn.purchaseOrder", "po")
+            .where("grn.grnNumber LIKE :anyFree", { anyFree: "GRN-FREE-%" })
+            .andWhere(
+              new Brackets((q) => {
+                q.where("grn.jobId IN (:...scopedJobIds)", { scopedJobIds });
+                if (customerId > 0) {
+                  q.orWhere("(grn.jobId IS NULL AND po.customerId = :customerId)", {
+                    customerId,
+                  });
+                }
+                if (salesOrderId > 0) {
+                  q.orWhere("(grn.jobId IS NULL AND po.salesOrderId = :salesOrderId)", {
+                    salesOrderId,
+                  });
+                }
+                // Orphan customer free-issue receipts (no PO) only when tagged to this customer.
+                if (grnPrefix) {
+                  q.orWhere(
+                    "(grn.jobId IS NULL AND grn.poId IS NULL AND grn.grnNumber LIKE :grnPrefix)",
+                    { grnPrefix }
+                  );
+                }
+              })
+            );
+
+          if (componentIds.size > 0) {
+            qb.andWhere("grnItem.itemId IN (:...componentIds)", {
+              componentIds: [...componentIds],
+            });
+          }
+
+          const grnItems = await qb.getMany();
 
           if (grnItems.length > 0 && item.itemId) {
             const allocationRepo = AppDataSource.getRepository(JobMaterialAllocation);
+            let allocatedCount = 0;
             for (const grnItem of grnItems) {
-              // Check if already allocated to prevent double allocation
+              // Skip batches already allocated to any job (including this one).
               const existing = await allocationRepo.findOne({
-                where: { jobId: job.id, grnItemId: grnItem.id }
+                where: { grnItemId: grnItem.id },
               });
-              if (!existing) {
-                const alloc = allocationRepo.create({
-                  jobId: job.id,
-                  itemId: item.itemId,
-                  grnItemId: grnItem.id,
-                  quantityAllocated: Number(grnItem.receivedQty || 0), originalQuantityAllocated: Number(grnItem.receivedQty || 0),
-                });
-                await allocationRepo.save(alloc);
+              if (existing) continue;
+              const qty = Number(grnItem.receivedQty || grnItem.acceptedQty || 0);
+              if (qty <= 0) continue;
+              const alloc = allocationRepo.create({
+                jobId: job.id,
+                itemId: Number(grnItem.itemId || item.itemId),
+                grnItemId: grnItem.id,
+                quantityAllocated: qty,
+                originalQuantityAllocated: qty,
+              });
+              await allocationRepo.save(alloc);
+              allocatedCount += 1;
+              // Bind orphan free-issue receipts to this job for later scoping.
+              if (grnItem.goodsReceipt && !grnItem.goodsReceipt.jobId) {
+                grnItem.goodsReceipt.jobId = job.id;
+                await AppDataSource.getRepository(GoodsReceipt).save(grnItem.goodsReceipt);
               }
             }
-            console.log(`[ItemJob] Auto-allocated ${grnItems.length} Free Issue GRN item(s) to job ${job.id}`);
+            console.log(
+              `[ItemJob] Auto-allocated ${allocatedCount} Free Issue GRN item(s) to job ${job.id} (scoped prefix=${grnPrefix})`
+            );
           }
         } catch (allocErr: any) {
           console.warn(`[ItemJob] Failed to auto-allocate Free Issue GRN items:`, allocErr.message);

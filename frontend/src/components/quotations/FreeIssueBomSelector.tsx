@@ -1,5 +1,6 @@
 import React from "react";
 import { Package } from "lucide-react";
+import toast from "react-hot-toast";
 
 export type BomComponentOption = {
   componentItemId: number;
@@ -43,6 +44,10 @@ export const FreeIssueBomSelector: React.FC<Props> = ({
   const handleToggle = (id: number) => {
     if (readOnly || !onChange) return;
     if (selectedIds.includes(id)) {
+      if (selectedIds.length <= 1) {
+        toast.error("Select at least one free-issue BOM component.");
+        return;
+      }
       onChange(selectedIds.filter((x) => x !== id));
     } else {
       onChange([...selectedIds, id]);
@@ -58,8 +63,18 @@ export const FreeIssueBomSelector: React.FC<Props> = ({
   const handleClearAll = (e: React.MouseEvent) => {
     e.preventDefault();
     if (readOnly || !onChange) return;
-    onChange([]);
+    // Free-issue lines must keep at least one BOM component selected.
+    toast.error("Select at least one free-issue BOM component.");
   };
+
+  // Heal empty selection when free-issue BOM components exist (e.g. older drafts).
+  React.useEffect(() => {
+    if (readOnly || !onChange) return;
+    if (components.length === 0) return;
+    if (selectedIds.length > 0) return;
+    onChange(allIds);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only heal empty → all once when empty
+  }, [components.length, selectedIds.length, readOnly]);
 
   return (
     <div
@@ -90,7 +105,8 @@ export const FreeIssueBomSelector: React.FC<Props> = ({
             <button
               type="button"
               onClick={handleClearAll}
-              disabled={selectedCount === 0}
+              disabled={selectedCount <= 1}
+              title="At least one free-issue BOM component must remain selected"
               className="font-medium text-amber-900 hover:text-amber-950 underline disabled:opacity-40 disabled:no-underline"
             >
               Deselect all
@@ -98,10 +114,6 @@ export const FreeIssueBomSelector: React.FC<Props> = ({
           </div>
         )}
       </div>
-
-      <p className="text-[11px] text-amber-800/90 mb-2 leading-relaxed">
-        Select which sub-components the customer will supply free-of-issue. Selected components are excluded from quotation material costs.
-      </p>
 
       <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
         {components.map((comp) => {
@@ -136,8 +148,13 @@ export const FreeIssueBomSelector: React.FC<Props> = ({
               <input
                 type="checkbox"
                 checked={isSelected}
-                disabled={readOnly}
+                disabled={readOnly || (isSelected && selectedCount <= 1)}
                 onChange={() => handleToggle(id)}
+                title={
+                  isSelected && selectedCount <= 1
+                    ? "At least one free-issue BOM component must remain selected"
+                    : undefined
+                }
                 className="mt-0.5 rounded border-gray-300 text-[#a00000] focus:ring-[#a00000] h-3.5 w-3.5 shrink-0"
               />
               <div className="min-w-0 flex-1 leading-snug">

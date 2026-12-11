@@ -59,7 +59,8 @@ export const GoodsReceivedForm: React.FC = () => {
   const [isBlankPo, setIsBlankPo] = useState(false);
   const [sourceOwnership, setSourceOwnership] = useState<string | null>(null);
   const [poFullyReceived, setPoFullyReceived] = useState(false);
-  const formLocked = isFreeIssue || poFullyReceived;
+  // Customer free-issue (no PO) stays read-only; Blank PO replacements remain editable.
+  const formLocked = (isFreeIssue && !isBlankPo) || poFullyReceived;
 
   useEffect(() => {
     if (formLocked || initialLoading || items.length === 0) return;
@@ -87,24 +88,32 @@ export const GoodsReceivedForm: React.FC = () => {
             enriched = enrichedList.find((g) => g.id === grn.id) || grn;
           }
 
-          const freeIssue =
-            !!(enriched as any).isFreeIssue ||
-            !enriched.poId ||
-            String(enriched.grnNumber || "").toUpperCase().startsWith("GRN-FREE");
-
           const po =
             enriched.purchaseOrder ||
             grn.purchaseOrder ||
             (enriched.poId ? pos.find((p) => p.id === enriched.poId) : undefined);
+          const firstOwnershipPreview =
+            (enriched.items || []).find((it: any) => it.ownershipSource)?.ownershipSource ||
+            (enriched.items || []).find((it: any) => it.ownership_source)?.ownership_source ||
+            null;
           const blank =
+            !!(enriched as any).isBlankPoReplacement ||
             !!(po as any)?.is_blank_po ||
+            String(firstOwnershipPreview || "").toLowerCase() === "blank_po_replacement" ||
             (!!po?.customerId && !po?.vendorId && !po?.vendor);
+          // Do not treat Blank PO GRN-FREE-* receipts as customer free-issue.
+          const freeIssue =
+            !blank &&
+            (!!(enriched as any).isFreeIssue ||
+              !enriched.poId ||
+              (!enriched.poId &&
+                String(enriched.grnNumber || "").toUpperCase().startsWith("GRN-FREE")));
 
           setIsFreeIssue(freeIssue);
           setGrnId(enriched.id);
           setPoId(enriched.poId || null);
           setPoNumber(
-            freeIssue
+            freeIssue && !blank
               ? ""
               : po?.poNumber ||
                 enriched.purchaseOrder?.poNumber ||
@@ -112,7 +121,7 @@ export const GoodsReceivedForm: React.FC = () => {
                 (enriched.poId ? `PO-${enriched.poId}` : "")
           );
           setVendorName(
-            freeIssue
+            freeIssue || blank
               ? ""
               : po?.vendor?.vendorName ||
                 (po as any)?.vendorName ||
@@ -443,17 +452,17 @@ export const GoodsReceivedForm: React.FC = () => {
                 }
                 readOnly
               />
-              {(isEdit || isFreeIssue) && (
+              {(isEdit || isFreeIssue || isBlankPo) && (
                 <FormInput
                   label="Purchase Order"
-                  value={isFreeIssue ? "—" : poNumber || "—"}
+                  value={isFreeIssue && !isBlankPo ? "—" : poNumber || "—"}
                   readOnly
                 />
               )}
               <FormInput
                 label="Source"
                 value={resolveGrnSourceLabel({
-                  isFreeIssue,
+                  isFreeIssue: isFreeIssue && !isBlankPo,
                   grnNumber,
                   poId,
                   poType,

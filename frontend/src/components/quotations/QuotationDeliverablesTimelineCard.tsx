@@ -168,6 +168,7 @@ export const QuotationDeliverablesTimelineCard: React.FC<Props> = ({
                   onChange={onExpiryDateChange}
                   hasError={Boolean(err("expirationDate"))}
                   errorText={err("expirationDate")}
+                  min={formattedIssue || undefined}
                 />
               </div>
 

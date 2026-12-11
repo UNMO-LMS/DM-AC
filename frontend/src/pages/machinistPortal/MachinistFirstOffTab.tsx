@@ -20,6 +20,11 @@ import { api } from "../../lib/api";
 import toast from "react-hot-toast";
 import { Link } from "react-router-dom";
 import { formatOperationCode, formatProductionJobId } from "../../lib/jobUtils";
+import {
+  isFoReworkAwaitingSetup,
+  isLegacyFoRejectedSetupReady,
+  plannedSetupMinutesTotal,
+} from "../../lib/operationTimePlanDisplay";
 
 function sequenceFromNotes(notes?: string | null): number | null {
   const m = notes?.match(/Sequence:\s*(\d+)/i);
@@ -61,6 +66,7 @@ export const MachinistFirstOffTab: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [assignments, setAssignments] = useState<any[]>([]);
   const [counts, setCounts] = useState({ pending: 0, approved: 0, rejected: 0, total: 0 });
+  const [foRunPieceRuleEnabled, setFoRunPieceRuleEnabled] = useState(false);
   const [statusFilter, setStatusFilter] = useState<"pending" | "approved" | "rejected" | "all">("pending");
   const [search, setSearch] = useState("");
 
@@ -83,6 +89,9 @@ export const MachinistFirstOffTab: React.FC = () => {
       setAssignments(listRes.data?.data || []);
       if (countsRes.data?.counts) {
         setCounts(countsRes.data.counts);
+      }
+      if (typeof countsRes.data?.fo_run_piece_rule_enabled === "boolean") {
+        setFoRunPieceRuleEnabled(countsRes.data.fo_run_piece_rule_enabled);
       }
     } catch (err: any) {
       console.error(err);
@@ -337,10 +346,31 @@ export const MachinistFirstOffTab: React.FC = () => {
           <div className="max-h-[calc(100vh-260px)] overflow-y-auto overscroll-contain pr-1 custom-scrollbar">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {filtered.map((a) => {
+              const foRuleOn = Boolean(
+                a.fo_run_piece_rule_enabled ?? foRunPieceRuleEnabled
+              );
+              const foRework = isFoReworkAwaitingSetup({
+                fo_run_piece_rule_enabled: foRuleOn,
+                fo_attempt_count: a.fo_attempt_count ?? a.foAttemptCount,
+                scheduling_status: a.schedulingStatus ?? a.scheduling_status,
+                first_off_required: a.firstOffRequired ?? a.first_off_required,
+              });
+              const legacyRejected = isLegacyFoRejectedSetupReady({
+                first_off_status: a.firstOffStatus ?? a.first_off_status,
+                scheduling_status: a.schedulingStatus ?? a.scheduling_status,
+              });
               const isPending =
-                a.firstOffStatus === "pending" && Boolean(a.setupCompleted || a.setup_completed);
+                a.firstOffStatus === "pending" &&
+                Boolean(a.setupCompleted || a.setup_completed) &&
+                !foRework;
               const isApproved = a.firstOffStatus === "approved";
-              const isRejected = a.firstOffStatus === "rejected";
+              const isRejected = a.firstOffStatus === "rejected" || foRework;
+              const setupPlanMin = plannedSetupMinutesTotal({
+                fo_run_piece_rule_enabled: foRuleOn,
+                setup_time_minutes: a.setupTimeMinutes ?? a.setup_time_minutes,
+                setup_attempt_count: a.setup_attempt_count ?? a.setupAttemptCount,
+              });
+              const foAttempt = Math.max(0, Number(a.fo_attempt_count ?? a.foAttemptCount ?? 0) || 0);
 
               return (
                 <div
@@ -374,7 +404,7 @@ export const MachinistFirstOffTab: React.FC = () => {
                       )}
                       {isRejected && (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300">
-                          ✗ Rejected
+                          {foRework ? "↻ Awaiting redo setup" : "✗ Rejected"}
                         </span>
                       )}
                     </div>
@@ -390,7 +420,8 @@ export const MachinistFirstOffTab: React.FC = () => {
                       <div>
                         <span className="text-gray-400 font-medium block text-[10px] uppercase">Setup Time</span>
                         <span className="font-bold text-gray-800 block mt-0.5">
-                          {a.setupTimeMinutes || 0} min planned
+                          {setupPlanMin} min planned
+                          {foAttempt > 0 ? ` · FO attempt ${foAttempt}` : ""}
                         </span>
                       </div>
                     </div>
@@ -417,8 +448,15 @@ export const MachinistFirstOffTab: React.FC = () => {
                       <div className="bg-rose-50/80 p-3 rounded-xl border border-rose-200 text-xs text-rose-900 space-y-1">
                         <div className="font-bold flex items-center gap-1">
                           <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
-                          Rejected by {a.firstOffRejectedByName || "Admin"}
+                          {foRework
+                            ? `Rejected (attempt ${foAttempt || 1}) — awaiting machinist redo setup${
+                                a.firstOffRejectedByName ? ` · by ${a.firstOffRejectedByName}` : ""
+                              }`
+                            : `Rejected by ${a.firstOffRejectedByName || "Admin"}`}
                         </div>
+                        {!foRework && legacyRejected && a.firstOffRejectedByName ? (
+                          <div className="text-[11px] text-rose-700">Inspector: {a.firstOffRejectedByName}</div>
+                        ) : null}
                         {a.firstOffNotes && (
                           <div className="text-xs font-semibold text-rose-800 mt-1">
                             Reason: "{a.firstOffNotes}"

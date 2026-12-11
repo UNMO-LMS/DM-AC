@@ -38,6 +38,17 @@ import {
   formatTimerPlanSub,
   resolveRuntimePerUnitMinutes,
 } from "../../lib/schedulingUtils";
+import {
+  foPlanAssumesApprovedLabel,
+  foReworkBannerTitle,
+  isFoRunPieceRuleEnabledOnAssignment,
+  isFoReworkAwaitingSetup,
+  isLegacyFoRejectedSetupReady,
+  isZeroRunLaborPlan,
+  plannedRuntimeMinutesTotal,
+  plannedSetupMinutesTotal,
+  ZERO_RUN_LABOR_SUBLABEL,
+} from "../../lib/operationTimePlanDisplay";
 import { formatAssignmentJobReference, formatOperationCode, formatProductionJobId } from "../../lib/jobUtils";
 import type { MachinistAssignment, MachinistTimerInfo } from "../../types/machinist.types";
 import { hasHaltingMachineIssue } from "../../types/machinist.types";
@@ -461,14 +472,24 @@ export const MachinistJobOperation: React.FC = () => {
     status === "paused" ||
     (status !== "running" && status !== "setup_ready" && Boolean(timer?.is_paused)) ||
     operationHaltedByTool;
+  const setupPlanMinTotal = plannedSetupMinutesTotal(assignment);
+  const runtimePlanMinTotal = plannedRuntimeMinutesTotal(assignment);
+  const useTimerSetupPlan =
+    assignment &&
+    !isFoRunPieceRuleEnabledOnAssignment(assignment) &&
+    timer?.setup_total_seconds != null &&
+    Number(timer.setup_total_seconds) > 0;
   const setupPlanSec = Math.max(
     0,
-    Number(timer?.setup_total_seconds ?? (assignment?.setup_time_minutes ?? 0) * 60)
+    useTimerSetupPlan
+      ? Number(timer!.setup_total_seconds)
+      : Math.round(setupPlanMinTotal * 60)
   );
   const runtimePlanSec = Math.max(
     0,
-    Number(timer?.runtime_total_seconds ?? (assignment?.estimated_runtime_minutes ?? 0) * 60)
+    Number(timer?.runtime_total_seconds ?? runtimePlanMinTotal * 60)
   );
+  const zeroRunLabor = isZeroRunLaborPlan(assignment);
   const runQty = Math.max(
     1,
     Number(assignment?.assigned_quantity ?? assignment?.job?.ordered_qty ?? 1) || 1
@@ -560,6 +581,16 @@ export const MachinistJobOperation: React.FC = () => {
   const queueBlocked = Boolean(
     assignment?.is_queue_locked && !assignment?.can_start && assignment?.queue_locked_reason
   );
+  const queueBlockingDetail = (assignment as { queue_blocking_detail?: {
+    job_label: string;
+    scheduling_status: string;
+    machine_busy: boolean;
+    setup_timer_running: boolean;
+    run_timer_running: boolean;
+    active_operator_name: string | null;
+  } | null })?.queue_blocking_detail;
+  const machineSetupActivity = (assignment as { machine_setup_activity?: typeof queueBlockingDetail })
+    ?.machine_setup_activity;
   const setupCompleted =
     !assignment?.is_setup_broken &&
     (!!assignment?.setup_completed ||
@@ -567,6 +598,20 @@ export const MachinistJobOperation: React.FC = () => {
       isRunning ||
       (isPaused && phase === "runtime") ||
       status === "completed");
+
+  const foReworkAwaitingSetup = isFoReworkAwaitingSetup({
+    fo_run_piece_rule_enabled: assignment?.fo_run_piece_rule_enabled,
+    fo_attempt_count: assignment?.fo_attempt_count,
+    scheduling_status: status,
+    first_off_required: assignment?.first_off_required,
+  });
+  const legacyFoRejectedSetupReady = isLegacyFoRejectedSetupReady({
+    first_off_status: assignment?.first_off_status,
+    scheduling_status: status,
+  });
+  const setupAttemptCount = Math.max(1, Number(assignment?.setup_attempt_count ?? 1) || 1);
+  const setupCompletedUi = foReworkAwaitingSetup ? false : setupCompleted;
+  const foPlanLabel = foPlanAssumesApprovedLabel(assignment);
 
   const isFirstOffRequired = Boolean(
     assignment?.first_off_required ??
@@ -579,18 +624,22 @@ export const MachinistJobOperation: React.FC = () => {
   ).toLowerCase();
   const isFirstOffApproved = !isFirstOffRequired || firstOffStatus === "approved";
   const isFirstOffPending = isFirstOffRequired && firstOffStatus === "pending";
-  const isFirstOffRejected = isFirstOffRequired && firstOffStatus === "rejected";
-  const isAwaitingFirstOff = Boolean(setupCompleted && isFirstOffRequired && firstOffStatus !== "approved");
-  const firstOffWaitingForSignOff = isAwaitingFirstOff && firstOffStatus !== "rejected";
+  const isFirstOffRejectedLegacy =
+    isFirstOffRequired && legacyFoRejectedSetupReady && firstOffStatus === "rejected";
+  const isAwaitingFirstOff = Boolean(
+    setupCompletedUi && isFirstOffRequired && firstOffStatus !== "approved" && !foReworkAwaitingSetup
+  );
+  const firstOffWaitingForSignOff =
+    isAwaitingFirstOff && firstOffStatus !== "rejected" && !foReworkAwaitingSetup;
   const canPerformFirstOff = Boolean((assignment as any)?.can_perform_first_off);
   const firstOffControlsSoft = firstOffWaitingForSignOff;
   const firstOffBlockReason = String((assignment as any)?.first_off_block_reason || "");
 
   const laborUnlocked =
-    (setupCompleted ||
+    (setupCompletedUi ||
       isRunning ||
       (isPaused && !!assignment?.actual_operation_start_time) ||
-      (isPaused && setupCompleted)) &&
+      (isPaused && setupCompletedUi)) &&
     isFirstOffApproved;
 
   const recordedSetupSec = (() => {
@@ -716,6 +765,13 @@ export const MachinistJobOperation: React.FC = () => {
       : producedForUi;
   const cardQty = Math.max(0, Number(totalQty) || 0);
   const alreadyOnCard = Math.min(cardQty, Math.max(0, producedForUi));
+  const zeroRunReadyToComplete =
+    zeroRunLabor &&
+    laborUnlocked &&
+    !isSubcontracted &&
+    status !== "completed" &&
+    cardQty > 0 &&
+    alreadyOnCard >= cardQty;
   const stillToMake = Math.max(0, cardQty - alreadyOnCard);
   const segmentPlanSec = cardQty > 0 ? (runtimePlanSec * stillToMake) / cardQty : 0;
   const perUnitSec = Math.max(1, runtimePerUnitMin * 60);
@@ -1146,6 +1202,7 @@ export const MachinistJobOperation: React.FC = () => {
     }
     if (cannotControlLabor) return true;
     if (!laborUnlocked) return true;
+    if (zeroRunReadyToComplete) return false;
     return !(
       (setupCompleted && isSetup) ||
       (isRunning && !isPaused) ||
@@ -1389,7 +1446,7 @@ export const MachinistJobOperation: React.FC = () => {
   }`;
   const machineLabel =
     assignment.machine?.name || assignment.machine_name || assignment.machine_type || null;
-  const showFirstOffPanel = !isFirstOffRequired || setupCompleted;
+  const showFirstOffPanel = !isFirstOffRequired || setupCompletedUi || foReworkAwaitingSetup;
   return (
     <MachinistLayout
       title={`Operation Details (${opTitle})`}
@@ -1765,7 +1822,7 @@ export const MachinistJobOperation: React.FC = () => {
             icon={Clock}
             color="#A00000"
             borderColor="#A00000"
-            label="Setup Time"
+            label={setupAttemptCount > 1 ? `Setup Time · attempt ${setupAttemptCount}` : "Setup Time"}
             value={formatTimer(setupElapsed)}
             priorLabel={priorSetupSec > 0 ? formatTimer(priorSetupSec) : undefined}
             priorCaption={priorSetupSec > 0 ? priorCaptionLabel : undefined}
@@ -1789,9 +1846,19 @@ export const MachinistJobOperation: React.FC = () => {
             value={formatTimer(runtimeElapsed)}
             priorLabel={priorRuntimeSec > 0 ? formatTimer(priorRuntimeSec) : undefined}
             priorCaption={priorRuntimeSec > 0 ? priorCaptionLabel : undefined}
-            sub={formatRuntimePlanSub(runtimeElapsedCombined, effectiveRuntimePlanSec, runtimePerUnitMin, runtimePlanQtyLabel, {
-              completed: operationFullyComplete,
-            })}
+            sub={
+              zeroRunLabor
+                ? zeroRunReadyToComplete
+                  ? `${ZERO_RUN_LABOR_SUBLABEL} · ready to complete`
+                  : ZERO_RUN_LABOR_SUBLABEL
+                : formatRuntimePlanSub(
+                    runtimeElapsedCombined,
+                    effectiveRuntimePlanSec,
+                    runtimePerUnitMin,
+                    runtimePlanQtyLabel,
+                    { completed: operationFullyComplete || zeroRunLabor }
+                  )
+            }
           />
           <TopMetricCard
             icon={Clock}
@@ -1800,11 +1867,13 @@ export const MachinistJobOperation: React.FC = () => {
             label="Total Time"
             value={formatTimer(totalElapsed)}
             sub={
-              isFirstOffRequired && !isFirstOffApproved && setupCompleted
-                ? `Setup (${Math.round(setupElapsedCombined / 60)}m) + Run (${Math.round(runtimeElapsedCombined / 60)}m) · FO pending approval`
-                : priorSetupSec + priorRuntimeSec > 0
-                  ? `Setup + Run (incl. prior ${formatTimer(priorSetupSec + priorRuntimeSec)})`
-                  : "Setup + Run Duration"
+              foPlanLabel
+                ? `${foPlanLabel} · Setup (${Math.round(setupElapsedCombined / 60)}m) + Run (${Math.round(runtimeElapsedCombined / 60)}m)`
+                : isFirstOffRequired && !isFirstOffApproved && setupCompletedUi
+                  ? `Setup (${Math.round(setupElapsedCombined / 60)}m) + Run (${Math.round(runtimeElapsedCombined / 60)}m) · awaiting First-Off sign-off`
+                  : priorSetupSec + priorRuntimeSec > 0
+                    ? `Setup + Run (incl. prior ${formatTimer(priorSetupSec + priorRuntimeSec)})`
+                    : "Setup + Run Duration"
             }
           />
           <TopMetricCard
@@ -1848,6 +1917,31 @@ export const MachinistJobOperation: React.FC = () => {
                 : "border-gray-200/90"
               }`}
           >
+            {(assignment as { recommended_terminal_assignment_id?: number | null })
+              .recommended_terminal_assignment_id ? (
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-sm bg-[#A00000]/5 border border-[#A00000]/20 rounded-2xl p-4 mb-6">
+                <p className="font-semibold text-gray-800 leading-relaxed">
+                  This machine should work{" "}
+                  <strong className="text-[#A00000]">
+                    {(assignment as { recommended_terminal_job_label?: string | null })
+                      .recommended_terminal_job_label || "the next job in queue"}
+                  </strong>{" "}
+                  first. The job you are viewing is not the one to start setup on.
+                </p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigate(
+                      `/machinist-portal/operations/${(assignment as { recommended_terminal_assignment_id?: number }).recommended_terminal_assignment_id}`
+                    )
+                  }
+                  className="shrink-0 px-4 py-2 rounded-xl bg-[#A00000] text-white text-xs font-black uppercase tracking-wide hover:bg-[#800000] transition-colors"
+                >
+                  Open recommended job
+                </button>
+              </div>
+            ) : null}
+
             {/* Locked warning if dependencies not satisfied */}
             {(assignment.is_locked || !canOperate) && assignment.locked_reason ? (
               <div className="flex items-start gap-3 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-6">
@@ -1892,6 +1986,33 @@ export const MachinistJobOperation: React.FC = () => {
                 </span>
               </div>
             )}
+
+            {foReworkAwaitingSetup ? (
+              <div className="flex items-start gap-3 text-sm text-rose-950 bg-rose-50 border-2 border-rose-200 rounded-2xl p-4 mb-6">
+                <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5 text-rose-600" />
+                <div className="space-y-1.5 min-w-0">
+                  <p className="font-black text-base text-rose-900">
+                    {foReworkBannerTitle(setupAttemptCount)}
+                  </p>
+                  {assignment.first_off_rejected_by_name ? (
+                    <p className="font-semibold text-rose-800">
+                      Rejected by {assignment.first_off_rejected_by_name}
+                      {assignment.first_off_rejected_at
+                        ? ` · ${new Date(assignment.first_off_rejected_at).toLocaleString()}`
+                        : ""}
+                    </p>
+                  ) : null}
+                  {assignment.first_off_notes ? (
+                    <p className="text-rose-900 bg-white/80 border border-rose-200 rounded-lg px-3 py-2 font-semibold">
+                      {assignment.first_off_notes}
+                    </p>
+                  ) : null}
+                  <p className="text-rose-800 font-semibold pt-0.5">
+                    Run setup again from the Setup phase, then request First-Off inspection when complete.
+                  </p>
+                </div>
+              </div>
+            ) : null}
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
               {/* Transport Circle Button & Status (Cols 1-5) */}
@@ -1978,11 +2099,13 @@ export const MachinistJobOperation: React.FC = () => {
                             ? "text-emerald-600"
                             : isPaused
                               ? "text-amber-600"
-                              : isAwaitingFirstOff
-                                ? firstOffStatus === "rejected"
-                                  ? "text-rose-600"
-                                  : "text-amber-600"
-                                : "text-gray-900"
+                              : legacyFoRejectedSetupReady
+                                ? "text-rose-600"
+                                : isAwaitingFirstOff
+                                  ? "text-amber-600"
+                                  : foReworkAwaitingSetup
+                                    ? "text-rose-700"
+                                    : "text-gray-900"
                         }`}
                     >
                       {isMachineHalted
@@ -2001,11 +2124,13 @@ export const MachinistJobOperation: React.FC = () => {
                             ? "RUNNING"
                             : isPaused
                               ? "PAUSED"
-                              : isAwaitingFirstOff
-                                ? firstOffStatus === "rejected"
+                              : foReworkAwaitingSetup
+                                ? "REDO SETUP"
+                                : legacyFoRejectedSetupReady
                                   ? "FIRST-OFF REJECTED"
-                                  : "AWAITING FIRST-OFF"
-                                : canOperate
+                                  : isAwaitingFirstOff
+                                    ? "AWAITING FIRST-OFF"
+                                    : canOperate
                                   ? "READY"
                                   : "NOT READY"}
                     </span>
@@ -2023,11 +2148,11 @@ export const MachinistJobOperation: React.FC = () => {
                         ? "bg-red-100 text-red-800 border-red-300"
                         : showSetupLockedUi
                           ? "bg-slate-200 text-slate-700 border-slate-300"
-                          : isAwaitingFirstOff
-                            ? firstOffStatus === "rejected"
-                              ? "bg-rose-100 text-rose-800 border-rose-300"
-                              : "bg-amber-100 text-amber-800 border-amber-300"
-                            : "bg-gray-100 text-gray-800 border-gray-200"
+                          : foReworkAwaitingSetup || legacyFoRejectedSetupReady
+                            ? "bg-rose-100 text-rose-800 border-rose-300"
+                            : isAwaitingFirstOff
+                              ? "bg-amber-100 text-amber-800 border-amber-300"
+                              : "bg-gray-100 text-gray-800 border-gray-200"
                         }`}
                     >
                       {isMachineHalted
@@ -2036,9 +2161,11 @@ export const MachinistJobOperation: React.FC = () => {
                         ? "Tool Replacement Required"
                         : showSetupLockedUi
                           ? "Setup assigned"
-                          : isAwaitingFirstOff
-                            ? "Quality Sign-Off"
-                            : activePhaseTab}
+                          : foReworkAwaitingSetup
+                            ? "Setup rework"
+                            : isAwaitingFirstOff
+                              ? "Quality Sign-Off"
+                              : activePhaseTab}
                     </span>
                   </div>
                   <p className="text-xs sm:text-sm font-semibold text-gray-500 mt-1">
@@ -2051,10 +2178,28 @@ export const MachinistJobOperation: React.FC = () => {
                           ? `${setupAssigneeName} is running setup on this operation.`
                           : "Only assigned operators on this machine can start setup."
                         : queueBlocked
-                          ? String(assignment.queue_locked_reason || assignment.locked_reason || "")
-                              .replace(/^\s*Queue\s*#\d+\.\s*/i, "")
-                              .trim() ||
-                            "This job is not first on the machine queue. Finish or move the job ahead of it on scheduling."
+                          ? (() => {
+                              const detail = queueBlockingDetail || machineSetupActivity;
+                              if (detail?.machine_busy) {
+                                const who = detail.active_operator_name || "Another operator";
+                                if (detail.run_timer_running) {
+                                  return `${who} is running production on ${detail.job_label}. No setup timer is active on this job until that finishes or you open the job that is running.`;
+                                }
+                                if (detail.setup_timer_running) {
+                                  return `${who} is running setup on ${detail.job_label}.`;
+                                }
+                                return `${detail.job_label} is holding this machine.`;
+                              }
+                              if (detail) {
+                                return `No setup or run timer is active on this machine. ${detail.job_label} is first in line (${detail.scheduling_status.replace(/_/g, " ")}). Open that job to start setup — you are not blocked by another operator.`;
+                              }
+                              return (
+                                String(assignment.queue_locked_reason || assignment.locked_reason || "")
+                                  .replace(/^\s*Queue\s*#\d+\.\s*/i, "")
+                                  .trim() ||
+                                "This job is not first on the machine queue. Finish or move the job ahead of it on scheduling."
+                              );
+                            })()
                         : !canOperate && (canStart || isSetup)
                           ? String(
                               assignment.locked_reason ||
@@ -2064,11 +2209,13 @@ export const MachinistJobOperation: React.FC = () => {
                           ? "Tap circle to pause timer"
                           : isPaused
                             ? "Tap circle to resume"
-                            : isAwaitingFirstOff
-                              ? firstOffStatus === "rejected"
+                            : foReworkAwaitingSetup
+                              ? "First-Off was rejected. Complete setup again, then wait for inspection."
+                              : legacyFoRejectedSetupReady
                                 ? "First-off was rejected. Please review notes and request re-inspection."
-                                : "Setup is complete. Waiting for Admin or Director sign-off."
-                                : isBrokenPending
+                                : isAwaitingFirstOff
+                                  ? "Setup is complete. Waiting for Admin or Director sign-off."
+                                  : isBrokenPending
                                 ? activePhaseTab === "labor"
                                   ? "Tap circle to start labor"
                                   : "Tap circle to start setup"
@@ -2143,7 +2290,7 @@ export const MachinistJobOperation: React.FC = () => {
                       <Lock className="w-5 h-5 text-sky-600 shrink-0" />
                       Waiting for line manager approval
                     </div>
-                  ) : setupCompleted ? (
+                  ) : setupCompletedUi ? (
                     <button
                       type="button"
                       disabled
@@ -2192,13 +2339,15 @@ export const MachinistJobOperation: React.FC = () => {
                         acting ||
                         !canOperate ||
                         cannotControlLabor ||
-                        !laborTimerActive ||
+                        (!laborTimerActive && !zeroRunReadyToComplete) ||
                         isOpHalted ||
                         status === "completed"
                       }
                       onClick={handleCompleteJob}
                       title={
-                        isMachineHalted
+                        zeroRunReadyToComplete && !laborTimerActive
+                          ? "No run time for this qty — complete the job when setup (and First-Off, if required) is done"
+                          : isMachineHalted
                           ? "Complete Job is locked until the Machine Down issue is resolved and the machine is operational again"
                           : isToolBlocked
                           ? "Complete Job is locked until Admin provides a replacement tool"
@@ -2294,7 +2443,7 @@ export const MachinistJobOperation: React.FC = () => {
                     <div
                       className={`p-2 rounded-xl text-white shadow-xs ${isFirstOffApproved
                         ? "bg-emerald-600 shadow-emerald-600/20"
-                        : isFirstOffRejected
+                        : isFirstOffRejectedLegacy || foReworkAwaitingSetup
                           ? "bg-rose-600 shadow-rose-600/20"
                           : isFirstOffRequired
                             ? "bg-amber-500 shadow-amber-500/20"
@@ -2312,20 +2461,24 @@ export const MachinistJobOperation: React.FC = () => {
                   <span
                     className={`px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider border ${isFirstOffApproved
                       ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                      : isFirstOffRejected
+                      : foReworkAwaitingSetup
                         ? "bg-rose-50 text-rose-800 border-rose-200"
-                        : isFirstOffRequired
-                          ? "bg-amber-50 text-amber-800 border-amber-200 animate-pulse"
-                          : "bg-gray-100 text-gray-600 border-gray-200"
+                        : isFirstOffRejectedLegacy
+                          ? "bg-rose-50 text-rose-800 border-rose-200"
+                          : isFirstOffRequired
+                            ? "bg-amber-50 text-amber-800 border-amber-200 animate-pulse"
+                            : "bg-gray-100 text-gray-600 border-gray-200"
                       }`}
                   >
                     {isFirstOffApproved
                       ? "Approved"
-                      : isFirstOffRejected
-                        ? "Rejected"
-                        : isFirstOffRequired
-                          ? "Pending Sign-Off"
-                          : "Not Required"}
+                      : foReworkAwaitingSetup
+                        ? "Redo setup"
+                        : isFirstOffRejectedLegacy
+                          ? "Rejected"
+                          : isFirstOffRequired
+                            ? "Pending Sign-Off"
+                            : "Not Required"}
                   </span>
                 </div>
 
@@ -2336,7 +2489,7 @@ export const MachinistJobOperation: React.FC = () => {
                     <div
                       className={`rounded-xl p-4 border text-xs leading-relaxed font-medium ${isFirstOffApproved
                         ? "bg-emerald-50/80 border-emerald-200 text-emerald-950"
-                        : isFirstOffRejected
+                        : foReworkAwaitingSetup || isFirstOffRejectedLegacy
                           ? "bg-rose-50/80 border-rose-200 text-rose-950"
                           : "bg-amber-50/80 border-amber-200 text-amber-950"
                         }`}
@@ -2363,7 +2516,30 @@ export const MachinistJobOperation: React.FC = () => {
                           )}
                           <p className="text-emerald-700 font-bold pt-1">✓ Labor runtime phase is fully unlocked.</p>
                         </div>
-                      ) : isFirstOffRejected ? (
+                      ) : foReworkAwaitingSetup ? (
+                        <div className="space-y-1.5">
+                          <div className="font-bold text-rose-900 flex items-center gap-1.5">
+                            <AlertTriangle className="w-4 h-4 text-rose-600" />
+                            {foReworkBannerTitle(setupAttemptCount)}
+                          </div>
+                          {assignment.first_off_rejected_by_name ? (
+                            <p className="text-rose-800 text-[11px]">
+                              Rejected by {assignment.first_off_rejected_by_name}
+                              {assignment.first_off_rejected_at
+                                ? ` · ${new Date(assignment.first_off_rejected_at).toLocaleString()}`
+                                : ""}
+                            </p>
+                          ) : null}
+                          {assignment.first_off_notes ? (
+                            <p className="text-rose-900 font-semibold bg-white/70 p-2 rounded-lg border border-rose-200 mt-1">
+                              Reason: "{assignment.first_off_notes}"
+                            </p>
+                          ) : null}
+                          <p className="text-rose-700 font-bold pt-1">
+                            Use Setup phase and Start Setup — no re-inspection request until setup is complete again.
+                          </p>
+                        </div>
+                      ) : isFirstOffRejectedLegacy ? (
                         <div className="space-y-1.5">
                           <div className="font-bold text-rose-900 flex items-center gap-1.5">
                             <AlertTriangle className="w-4 h-4 text-rose-600" />
@@ -2383,7 +2559,7 @@ export const MachinistJobOperation: React.FC = () => {
                             Please adjust machine tool offsets and click "Request Re-Inspection" below.
                           </p>
                         </div>
-                      ) : setupCompleted ? (
+                      ) : setupCompletedUi ? (
                         <div className="space-y-1.5">
                           <div className="font-bold text-amber-900 flex items-center gap-1.5">
                             <img src={firstOffIcon} alt="" className="w-5 h-5 first-off-icon-spin shrink-0" draggable={false} />
@@ -2440,7 +2616,7 @@ export const MachinistJobOperation: React.FC = () => {
                         </>
                       )}
 
-                      {isFirstOffRejected && (
+                      {isFirstOffRejectedLegacy && (
                         <button
                           type="button"
                           disabled={firstOffSubmitting}

@@ -185,6 +185,11 @@ export interface MachinistAssignment {
   first_off_rejected_by_name?: string | null;
   first_off_rejected_at?: string | null;
   first_off_notes?: string | null;
+  /** From API when FO_RUN_PIECE_RULE is evaluated server-side — never hardcode locally. */
+  fo_run_piece_rule_enabled?: boolean;
+  fo_plan_assumes_approved?: boolean;
+  setup_attempt_count?: number;
+  fo_attempt_count?: number;
   active_machine_issue?: MachineIssueReport | null;
   active_machine_issues?: MachineIssueReport[];
   /** Machine-level break — blocks all ops on this machine when set. */

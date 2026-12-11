@@ -90,6 +90,7 @@ export async function buildCustomerAnalyticsReport(): Promise<DashboardReport> {
     VIP: "#7C3AED",
     Platinum: "#2563EB",
     Silver: "#6B7280",
+    "Not Set": "#94A3B8",
   };
 
   const tierCounts: Record<string, number> = {
@@ -98,13 +99,14 @@ export async function buildCustomerAnalyticsReport(): Promise<DashboardReport> {
     VIP: 0,
     Platinum: 0,
     Silver: 0,
+    "Not Set": 0,
   };
 
   for (const c of customers) {
     const rawTier = (c.customerTier || "").trim();
     const match = Object.keys(tierCounts).find((k) => k.toLowerCase() === rawTier.toLowerCase());
     if (match) tierCounts[match]++;
-    else tierCounts["Bronze"]++;
+    else tierCounts["Not Set"]++;
   }
 
   const mixTotal = Object.values(tierCounts).reduce((a, b) => a + b, 0);
@@ -133,6 +135,11 @@ export async function buildCustomerAnalyticsReport(): Promise<DashboardReport> {
       name: "Silver",
       color: tierColorMap.Silver,
       percentage: mixTotal > 0 ? `${Math.round((tierCounts.Silver / mixTotal) * 100)}%` : "0%",
+    },
+    {
+      name: "Not Set",
+      color: tierColorMap["Not Set"],
+      percentage: mixTotal > 0 ? `${Math.round((tierCounts["Not Set"] / mixTotal) * 100)}%` : "0%",
     },
   ];
 

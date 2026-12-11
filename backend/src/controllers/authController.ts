@@ -5,6 +5,7 @@ import { defaultUseMaterialFormulaPricing } from "../config/defaultUseMaterialFo
 import { User } from "../entity/User";
 import { UserMachine } from "../entity/UserMachine";
 import { Machine } from "../entity/Machine";
+import { JobScheduleAssignment } from "../entity/JobScheduleAssignment";
 import { MachinistRequest } from "../entity/MachinistRequest";
 import { Notification } from "../entity/Notification";
 import { hashPassword, comparePassword } from "../utils/hash";
@@ -232,29 +233,40 @@ export async function sendApprovalStatusEmail(user: User, status: ApprovalStatus
     console.error("[Auth] Failed to send approval status email to:", user.email, "- check that the email address exists and is valid");
   }
 }
-function createAuthToken(userId: number, sessionVersion = 0): string {
+type AuthTokenOptions = {
+  expiresIn?: string | number;
+  maxAgeMs?: number;
+  sessionKind?: "machinist_terminal";
+  machineId?: number;
+};
+
+function createAuthToken(userId: number, sessionVersion = 0, opts?: AuthTokenOptions): string {
   const secret = process.env.JWT_SECRET as jwt.Secret;
-  const expiresIn = process.env.JWT_EXPIRES_IN || "7d";
+  const expiresIn = opts?.expiresIn ?? process.env.JWT_EXPIRES_IN ?? "7d";
   if (!secret) throw new Error("JWT_SECRET not defined");
 
-  return jwt.sign({ id: userId, sv: sessionVersion }, secret, {
+  const payload: Record<string, unknown> = { id: userId, sv: sessionVersion };
+  if (opts?.sessionKind) payload.sessionKind = opts.sessionKind;
+  if (opts?.machineId != null) payload.machineId = opts.machineId;
+
+  return jwt.sign(payload, secret, {
     expiresIn: expiresIn as jwt.SignOptions["expiresIn"],
   });
 }
 
-async function sendAuthCookie(res: Response, userId: number): Promise<string> {
+async function sendAuthCookie(res: Response, userId: number, opts?: AuthTokenOptions): Promise<string> {
   const userRepo = AppDataSource.getRepository(User);
   const user = await userRepo.findOne({
     where: { id: userId },
     select: ["id", "sessionVersion"],
   });
-  const token = createAuthToken(userId, user?.sessionVersion ?? 0);
+  const token = createAuthToken(userId, user?.sessionVersion ?? 0, opts);
 
   res.cookie("auth_token", token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
-    maxAge: 24 * 60 * 60 * 1000,
+    maxAge: opts?.maxAgeMs ?? 24 * 60 * 60 * 1000,
     path: "/",
   });
 
@@ -587,12 +599,22 @@ export const me = async (req: Request, res: Response) => {
     } catch {
       // ignore
     }
+    const sessionKind =
+      (req as any).sessionKind === "machinist_terminal" ? "machinist_terminal" : undefined;
+    const terminalMachineId =
+      typeof (req as any).terminalMachineId === "number" ? (req as any).terminalMachineId : undefined;
+    const sessionExpiresAt =
+      typeof (req as any).sessionExpiresAt === "number" ? (req as any).sessionExpiresAt : undefined;
+
     res.json({
       ok: true,
       user: out,
       kioskMode,
       machinistRequestPending,
       mustChangePassword: !!user.mustChangePassword,
+      sessionKind,
+      terminalMachineId,
+      expiresAt: sessionExpiresAt,
       appConfig: {
         defaultUseMaterialFormulaPricing: defaultUseMaterialFormulaPricing(),
       },
@@ -910,6 +932,140 @@ export const loginMachinist = async (req: Request, res: Response) => {
     });
   } catch (err) {
     console.error("Login machinist error:", err);
+    res.status(500).json({ ok: false, message: "Server error" });
+  }
+};
+
+const MACHINIST_TERMINAL_TTL_MS = 5 * 60 * 1000;
+
+async function findActiveAssignmentIdForMachine(machineId: number): Promise<number | null> {
+  const { resolveTerminalOpenAssignmentId } = await import("../services/terminalOpenAssignment");
+  return resolveTerminalOpenAssignmentId(machineId);
+}
+
+/**
+ * Shop-floor terminal login: PIN + selected machine/process only (no email).
+ * Issues a 5-minute machinist_terminal session cookie.
+ */
+export const loginMachinistTerminal = async (req: Request, res: Response) => {
+  try {
+    const rate = checkPinRateLimit(req);
+    if (rate.lockedOut) {
+      return res.status(429).json({ ok: false, message: rate.message, lockedOut: true });
+    }
+
+    const pinStr = String(req.body?.pin || "").trim();
+    const machineId = Number(req.body?.machineId);
+    if (!pinStr || !/^\d{4}$/.test(pinStr)) {
+      return res.status(400).json({ ok: false, message: "Valid 4-digit PIN required" });
+    }
+    if (!Number.isFinite(machineId) || machineId <= 0) {
+      return res.status(400).json({ ok: false, message: "machineId is required" });
+    }
+
+    const machine = await AppDataSource.getRepository(Machine).findOne({
+      where: { id: machineId },
+      select: ["id", "name", "category", "status", "isActive"],
+    });
+    if (!machine || String(machine.status || "").toLowerCase() === "retired" || machine.isActive === false) {
+      return res.status(404).json({ ok: false, message: "Machine or process not found" });
+    }
+
+    const userRepo = AppDataSource.getRepository(User);
+    const users = await userRepo.find({
+      where: [
+        { role: "machinist", pinHash: Not(IsNull()) },
+        { role: "admin", pinHash: Not(IsNull()) },
+        { role: "director", pinHash: Not(IsNull()) },
+      ],
+      select: ["id", "fullName", "email", "role", "pinHash", "approvalStatus", "alsoMachinistApprovedAt"],
+    });
+
+    const matchedUsers: User[] = [];
+    for (const u of users) {
+      if (!u.pinHash) continue;
+      const isMachinist = u.role === "machinist";
+      const isDual =
+        (u.role === "admin" || u.role === "director") && !!u.alsoMachinistApprovedAt;
+      if (!isMachinist && !isDual) continue;
+      try {
+        if (await comparePassword(pinStr, u.pinHash)) matchedUsers.push(u);
+      } catch {
+        continue;
+      }
+    }
+
+    if (matchedUsers.length > 1) {
+      return res.status(409).json({
+        ok: false,
+        message: "This PIN is assigned to multiple users. Please contact admin to reset to a unique PIN.",
+      });
+    }
+
+    const matchedUser = matchedUsers[0] || null;
+    if (!matchedUser) {
+      recordPinFailure(req);
+      return res.status(401).json({ ok: false, message: "Invalid PIN" });
+    }
+
+    if (matchedUser.approvalStatus === "pending")
+      return res.status(403).json({ ok: false, message: "Your account is pending admin approval." });
+    if (matchedUser.approvalStatus === "blocked")
+      return res.status(403).json({ ok: false, message: "Your account is blocked. Contact admin." });
+    if (matchedUser.approvalStatus === "rejected")
+      return res.status(401).json({ ok: false, message: "Account does not exist." });
+
+    const {
+      userIsMachineTeamMember,
+      getTagsForResource,
+      getMachineDirectAssigneeUserIds,
+    } = await import("../services/workflow/resourceTagAccess");
+    const tags = await getTagsForResource(machineId);
+    const directAssignees = await getMachineDirectAssigneeUserIds(machineId);
+    const machineHasTeam = tags.length > 0 || directAssignees.length > 0;
+    if (machineHasTeam) {
+      const allowed = await userIsMachineTeamMember(matchedUser.id, machineId);
+      if (!allowed) {
+        return res.status(403).json({
+          ok: false,
+          message: "You are not assigned to this workcenter. Contact your line manager.",
+        });
+      }
+    }
+
+    clearPinAttempts(req);
+
+    const expiresAt = Date.now() + MACHINIST_TERMINAL_TTL_MS;
+    const token = await sendAuthCookie(res, matchedUser.id, {
+      expiresIn: "5m",
+      maxAgeMs: MACHINIST_TERMINAL_TTL_MS,
+      sessionKind: "machinist_terminal",
+      machineId,
+    });
+    await recordLoginSession(matchedUser.id, req);
+
+    const activeAssignmentId = await findActiveAssignmentIdForMachine(machineId);
+    const redirect = activeAssignmentId ? "operation" : "dashboard";
+
+    res.json({
+      ok: true,
+      message: "Login successful",
+      token,
+      user: {
+        id: matchedUser.id,
+        fullName: matchedUser.fullName,
+        email: matchedUser.email,
+        role: matchedUser.role,
+      },
+      machineId,
+      machineName: machine.name,
+      expiresAt,
+      activeAssignmentId,
+      redirect,
+      sessionKind: "machinist_terminal",
+    });
+  } catch (err) {
+    console.error("Login machinist terminal error:", err);
     res.status(500).json({ ok: false, message: "Server error" });
   }
 };

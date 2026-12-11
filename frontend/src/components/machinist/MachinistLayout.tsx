@@ -13,6 +13,8 @@ import { NotificationDropdownPanel } from "../notifications/NotificationDropdown
 import { openNotificationFromBell, viewAllNotificationsHref } from "../../lib/openNotificationFromBell";
 import type { NotificationItemLike } from "../../lib/notificationPresentation";
 import type { MachinistStatusCounts } from "../../types/machinist.types";
+import { useMachinistTerminalSession } from "../../hooks/useMachinistTerminalSession";
+import { clearTerminalSession, readTerminalSession } from "../../pages/machinistPortal/shopFloor/terminalSession";
 
 interface Props {
   children: React.ReactNode;
@@ -48,6 +50,7 @@ export const MachinistLayout: React.FC<Props> = ({
 }) => {
   const navigate = useNavigate();
   const { profile } = useMyProfile();
+  useMachinistTerminalSession();
   const [liveCounts, setLiveCounts] = useState<MachinistStatusCounts>(counts);
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -134,13 +137,15 @@ export const MachinistLayout: React.FC<Props> = ({
 
   const handleLogout = async () => {
     setMenuOpen(false);
+    const wasTerminal = !!readTerminalSession();
+    clearTerminalSession();
     try {
       await api.post("/api/auth/logout", {});
     } catch (err) {
       console.error(err);
     } finally {
       notifyAuthLogout();
-      navigate("/login", { replace: true });
+      navigate(wasTerminal ? "/machinist-portal" : "/login", { replace: true });
     }
   };
 

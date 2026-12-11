@@ -261,6 +261,9 @@ export function syncCalculatorLineTotals(
 
 export type DiscountType = "amount" | "percent";
 
+/** Max discount percent allowed (100% → £0 line subtotal contribution). */
+export const MAX_DISCOUNT_PERCENT = 100;
+
 /** Resolve user-entered discount (GBP or %) against a subtotal base into a GBP amount. */
 export function resolveDiscountAmount(
   base: number,
@@ -271,9 +274,11 @@ export function resolveDiscountAmount(
   if (v <= 0) return 0;
   const b = Math.max(0, Number(base) || 0);
   if (String(type || "amount").toLowerCase() === "percent") {
-    return Math.round(b * (v / 100) * 100) / 100;
+    const pct = Math.min(MAX_DISCOUNT_PERCENT, v);
+    return Math.round(b * (pct / 100) * 100) / 100;
   }
-  return Math.round(v * 100) / 100;
+  // Amount discounts cannot exceed the base (equivalent to 100%).
+  return Math.round(Math.min(v, b) * 100) / 100;
 }
 
 export interface QuotationFinancials {
@@ -350,7 +355,8 @@ export function computeQuotationFinancials(
   const taxableBase = Math.max(0, subtotalWithMarkup + totalShipping + totalCertification - discount);
   const tax = includeTax ? taxableBase * TAX_RATE : 0;
   const grandTotal = subtotalWithMarkup + tax;
-  const finalTotal = subtotalWithMarkup + tax + totalShipping + totalCertification - discount;
+  // Same floor as Summary UI — never persist a negative total when discount exceeds base.
+  const finalTotal = taxableBase + tax;
   return {
     itemsSubtotal,
     additionalTotal,

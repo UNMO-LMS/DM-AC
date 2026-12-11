@@ -56,7 +56,7 @@ export class SalesOrder {
   @Column({ name: "shipment_invoice_number_base", type: "varchar", length: 100, nullable: true })
   shipmentInvoiceNumberBase!: string | null;
 
-  @Column({ nullable: true })
+  @Column({ type: "text", nullable: true })
   customer_notes!: string;
 
   @Column({ nullable: true })

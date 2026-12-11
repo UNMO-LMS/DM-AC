@@ -13,6 +13,11 @@ import {
 } from "lucide-react";
 import type { CommentAttachment, MentionUser } from "./types";
 import { normalizeEditorHtml } from "./richText";
+import {
+  countInternalNoteWords,
+  INTERNAL_NOTE_MAX_WORDS,
+  restrictInternalNoteInput,
+} from "../../../lib/internalNoteLimits";
 
 interface CommentInputProps {
   /** HTML string produced by the editor. */
@@ -147,7 +152,24 @@ export const CommentInput = ({
   }, [mentions]);
 
   const emitChange = () => {
-    onChange(normalizeEditorHtml(editorRef.current?.innerHTML ?? ""));
+    if (!editorRef.current) {
+      onChange("");
+      return;
+    }
+    const raw = normalizeEditorHtml(editorRef.current.innerHTML);
+    const restricted = restrictInternalNoteInput(value, raw);
+    if (restricted === raw) {
+      onChange(raw);
+      return;
+    }
+    editorRef.current.innerHTML = restricted || "";
+    const sel = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(editorRef.current);
+    range.collapse(false);
+    sel?.removeAllRanges();
+    sel?.addRange(range);
+    onChange(normalizeEditorHtml(editorRef.current.innerHTML));
   };
 
   const exec = (command: string) => {
@@ -312,6 +334,14 @@ export const CommentInput = ({
             contentEditable
             suppressContentEditableWarning
             onInput={handleInput}
+            onBeforeInput={(e) => {
+              const inputType = e.nativeEvent.inputType;
+              if (inputType.startsWith("delete") || inputType.startsWith("history")) return;
+              if (countInternalNoteWords(value) < INTERNAL_NOTE_MAX_WORDS) return;
+              const sel = window.getSelection();
+              if (sel && !sel.isCollapsed) return;
+              e.preventDefault();
+            }}
             onKeyDown={(e) => {
               if (e.key === "Escape") setMention(null);
               if (!hideSubmit && e.key === "Enter" && !e.shiftKey && !mention) {

@@ -186,11 +186,60 @@ export function assignmentProducedIsCardLocal(assignment: {
   return Number(meta._switchedOutToPartQty ?? 0) > 0;
 }
 
+function applyFoRunPieceSetupCreditBaselineFloor(
+  assignment: {
+    assignedQuantity?: number | null;
+    productionPartId?: number | null;
+    firstOffRequired?: boolean | null;
+    firstOffStatus?: string | null;
+    schedulingStatus?: string | null;
+    actualOperationStartTime?: Date | string | null;
+    isSetupBroken?: boolean | null;
+    notes?: string | null;
+    job?: {
+      first_off_required?: boolean | null;
+      is_fully_subcontracted?: boolean | null;
+    } | null;
+  },
+  assigned: number,
+  baseline: number
+): number {
+  if (assignment.productionPartId != null || assignmentProducedIsCardLocal(assignment)) {
+    return baseline;
+  }
+  const { isFoRunPieceRuleEnabled } = require("../config/foRunPieceRule") as typeof import("../config/foRunPieceRule");
+  if (!isFoRunPieceRuleEnabled()) return baseline;
+  if (assignment.job?.is_fully_subcontracted) return baseline;
+
+  const { isProcessWorkcenter, readSetupPieceCredited } = require("./operationTimePlan") as typeof import("./operationTimePlan");
+  if (isProcessWorkcenter((assignment as any).machine)) return baseline;
+  const foRequired = Boolean(assignment.firstOffRequired || assignment.job?.first_off_required);
+  const foStatus = String(assignment.firstOffStatus ?? "").toLowerCase();
+
+  const setupCredited =
+    readSetupPieceCredited(assignment.notes) ||
+    (foRequired && foStatus === "approved") ||
+    (!foRequired && isSetupCompleteOnAssignment(assignment));
+
+  if (!setupCredited) return baseline;
+  return Math.min(assigned, Math.max(baseline, 1));
+}
+
 /** Good units already finished (incl. qty logged at break before restart). */
 export function getBaselineProducedQty(assignment: {
   assignedQuantity?: number | null;
   productionPartId?: number | null;
-  job?: { ordered_qty?: number | null; produced_qty?: number | null } | null;
+  schedulingStatus?: string | null;
+  actualOperationStartTime?: Date | string | null;
+  firstOffRequired?: boolean | null;
+  firstOffStatus?: string | null;
+  isSetupBroken?: boolean | null;
+  job?: {
+    ordered_qty?: number | null;
+    produced_qty?: number | null;
+    is_fully_subcontracted?: boolean | null;
+    first_off_required?: boolean | null;
+  } | null;
   notes?: string | null;
 }): number {
   const assigned = getAssignedOperationQuantity(assignment);
@@ -198,16 +247,64 @@ export function getBaselineProducedQty(assignment: {
   const fromBreak = Math.max(0, Number(meta._breakProducedQty ?? 0) || 0);
   // Units moved to the next op are no longer "produced remaining" on this card.
   const switchedOut = Math.max(0, Number(meta._switchedOutQty ?? 0) || 0);
+  let baseline: number;
   if (assignment.productionPartId != null) {
     // Switched batch: _breakProducedQty is only what's finished on the qty still on this card.
     // _switchedOutQty is how many were forwarded — not subtracted again here.
-    return Math.min(assigned, fromBreak);
+    baseline = Math.min(assigned, fromBreak);
+  } else if (assignmentProducedIsCardLocal(assignment)) {
+    baseline = Math.min(assigned, Math.max(0, fromBreak - switchedOut));
+  } else {
+    const fromJob = Number(assignment.job?.produced_qty ?? 0);
+    baseline = Math.min(assigned, Math.max(0, Math.max(fromJob, fromBreak) - switchedOut));
   }
-  if (assignmentProducedIsCardLocal(assignment)) {
-    return Math.min(assigned, Math.max(0, fromBreak - switchedOut));
+  return applyFoRunPieceSetupCreditBaselineFloor(assignment, assigned, baseline);
+}
+
+/**
+ * Labor has started for purposes of counting the setup/FO credit as switchable production.
+ */
+export function laborStartedForSetupCreditSwitch(assignment: {
+  schedulingStatus?: string | null;
+  actualOperationStartTime?: Date | string | null;
+  notes?: string | null;
+}): boolean {
+  const status = String(assignment.schedulingStatus || "").toLowerCase();
+  if (status === "running" || status === "paused" || status === "completed") return true;
+  if (assignment.actualOperationStartTime) return true;
+  if (sumCompletedSessionSeconds(assignment.notes, "labor") > 0) return true;
+  return false;
+}
+
+/**
+ * Part-switch baseline: hide the setup/FO credit until labor has started so early switch
+ * cannot peel the setup piece (4a decision).
+ */
+export function getBaselineProducedQtyForPartSwitch(assignment: {
+  assignedQuantity?: number | null;
+  productionPartId?: number | null;
+  schedulingStatus?: string | null;
+  actualOperationStartTime?: Date | string | null;
+  job?: {
+    ordered_qty?: number | null;
+    produced_qty?: number | null;
+    is_fully_subcontracted?: boolean | null;
+  } | null;
+  notes?: string | null;
+}): number {
+  const baseline = getBaselineProducedQty(assignment);
+  // Switched / card-local cards never share the op-job setup credit rule.
+  if (assignment.productionPartId != null || assignmentProducedIsCardLocal(assignment)) {
+    return baseline;
   }
-  const fromJob = Number(assignment.job?.produced_qty ?? 0);
-  return Math.min(assigned, Math.max(0, Math.max(fromJob, fromBreak) - switchedOut));
+  const { isFoRunPieceRuleEnabled } = require("../config/foRunPieceRule") as typeof import("../config/foRunPieceRule");
+  const { isProcessWorkcenter, readSetupPieceCredited } = require("./operationTimePlan") as typeof import("./operationTimePlan");
+  if (!isFoRunPieceRuleEnabled()) return baseline;
+  if (assignment.job?.is_fully_subcontracted) return baseline;
+  if (isProcessWorkcenter((assignment as any).machine)) return baseline;
+  if (!readSetupPieceCredited(assignment.notes)) return baseline;
+  if (laborStartedForSetupCreditSwitch(assignment)) return baseline;
+  return Math.max(0, baseline - 1);
 }
 
 /** Live total produced = baseline before this run + units implied by current labor segment time. */
@@ -216,18 +313,46 @@ export function estimateProducedFromRuntimeElapsed(
     assignedQuantity?: number | null;
     productionPartId?: number | null;
     estimatedRuntimeMinutes?: number | null;
-    job?: { ordered_qty?: number | null; produced_qty?: number | null } | null;
+    firstOffRequired?: boolean | null;
+    firstOffStatus?: string | null;
+    schedulingStatus?: string | null;
+    actualOperationStartTime?: Date | string | null;
+    job?: {
+      ordered_qty?: number | null;
+      produced_qty?: number | null;
+      is_fully_subcontracted?: boolean | null;
+    } | null;
     notes?: string | null;
   },
-  runtimeElapsedSeconds: number
+  runtimeElapsedSeconds: number,
+  opts?: { baseline?: number }
 ): number {
   const assigned = getAssignedOperationQuantity(assignment);
-  const baseline = getBaselineProducedQty(assignment);
+  const baseline = opts?.baseline ?? getBaselineProducedQty(assignment);
   const remaining = Math.max(0, assigned - baseline);
   if (remaining <= 0) return baseline;
   const runtimeMin = Number(assignment.estimatedRuntimeMinutes ?? 0);
   if (runtimeMin <= 0) return baseline;
-  const secPerUnit = (runtimeMin * 60) / assigned;
+
+  const { foRuleLaborRuntimePlan } = require("./operationTimePlan") as typeof import("./operationTimePlan");
+  const foPlan = foRuleLaborRuntimePlan({
+    estimatedRuntimeMinutes: assignment.estimatedRuntimeMinutes,
+    assignedQuantity: assignment.assignedQuantity,
+    firstOffRequired: assignment.firstOffRequired,
+    firstOffStatus: assignment.firstOffStatus,
+    notes: assignment.notes,
+    job: assignment.job,
+    baselineProduced: baseline,
+  });
+
+  const secPerUnit =
+    foPlan != null && foPlan.runPieces > 0
+      ? (runtimeMin * 60) /
+        Math.max(
+          1,
+          foPlan.remainingRunPieces > 0 ? foPlan.remainingRunPieces : foPlan.runPieces
+        )
+      : (runtimeMin * 60) / assigned;
   if (secPerUnit <= 0) return baseline;
   const elapsed = Math.max(0, runtimeElapsedSeconds);
   const segmentPlanSec = secPerUnit * remaining;

@@ -126,6 +126,10 @@ export async function autoAssignOperationsToMatchingMachines(
       ? new Date(`${opJob.earliest_start_date}T00:00:00`)
       : undefined;
 
+    // Runtime minutes come from the op job (routingService already applied FO rule when flag ON).
+    // Do not re-derive via getAssignedOperationQuantity — use ordered_qty as stored.
+    const { markNotesRunRulePlanned } = await import("./operationTimePlan");
+    const jobRuleMarked = Boolean((opJob as any).runRulePlanned);
     const assignment = assignmentRepo.create({
       job: opJob,
       machine: match.original,
@@ -138,6 +142,8 @@ export async function autoAssignOperationsToMatchingMachines(
       firstOffStatus: opJob.first_off_required ? "pending" : "not_required",
       assignedQuantity: opJob.ordered_qty,
       assignedBy: userId || null,
+      runRulePlanned: jobRuleMarked ? true : null,
+      notes: jobRuleMarked ? markNotesRunRulePlanned(null) : null,
       ...(scheduledStart && { scheduledStartTime: scheduledStart }),
     });
 

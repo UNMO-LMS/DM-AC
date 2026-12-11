@@ -8,6 +8,31 @@ export const machinistPortalService = {
     return res.data;
   },
 
+  /** PIN-only terminal login bound to a selected machine/process. Session lasts 5 minutes. */
+  loginTerminal: async (pin: string, machineId: number) => {
+    const res = await api.post("/api/users/login-machinist-terminal", { pin, machineId });
+    return res.data as {
+      ok: boolean;
+      message?: string;
+      token?: string;
+      user?: { id: number; fullName: string; email?: string; role: string };
+      machineId?: number;
+      expiresAt?: number;
+      activeAssignmentId?: number | null;
+      redirect?: "operation" | "dashboard";
+    };
+  },
+
+  /** Public live shop-floor machines/processes feed for the terminal login screen. */
+  getShopFloor: async () => {
+    const res = await api.get("/api/machinist-portal/shop-floor");
+    return {
+      machines: (res.data?.machines ?? []) as Array<Record<string, any>>,
+      processes: (res.data?.processes ?? []) as Array<Record<string, any>>,
+      updatedAt: res.data?.updatedAt as string | undefined,
+    };
+  },
+
   getJobs: async (params?: { status?: string; search?: string; machineId?: number; runnableOnly?: boolean }) => {
     const qs = new URLSearchParams();
     if (params?.status) qs.set("status", params.status);

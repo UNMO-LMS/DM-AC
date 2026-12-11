@@ -884,12 +884,15 @@ export const purchaseOrderController = {
         const oldReceivingStatus = po.receivingStatus;
         const newStatus = body.status ?? po.status;
 
-        if (newStatus === "Cancelled" && (
-          String(oldStatus || "").toLowerCase() === "received" ||
-          String(oldReceivingStatus || "").toLowerCase() === "received" ||
-          String(oldReceivingStatus || "").toLowerCase() === "partially received" ||
-          String(oldReceivingStatus || "").toLowerCase() === "partially_received"
-        )) {
+        const cancelCheckNewStatus = String(newStatus || "").toLowerCase().replace(/_/g, " ");
+        const cancelCheckOldStatus = String(oldStatus || "").toLowerCase().replace(/_/g, " ");
+        const cancelCheckOldReceiving = String(oldReceivingStatus || "").toLowerCase().replace(/_/g, " ");
+        const wasReceivedOrPartial =
+          cancelCheckOldStatus === "received" ||
+          cancelCheckOldStatus === "partially received" ||
+          cancelCheckOldReceiving === "received" ||
+          cancelCheckOldReceiving === "partially received";
+        if (cancelCheckNewStatus === "cancelled" && wasReceivedOrPartial) {
           throw new Error("Cannot cancel a purchase order that has already been received or partially received.");
         }
         const newReceivingStatus =
@@ -1422,7 +1425,11 @@ export const purchaseOrderController = {
 
       scheduleAccountingPurchaseOrderPush(poId);
 
-      const freshPo = await AppDataSource.getRepository(PurchaseOrder).findOne({ where: { id: poId } });
+      // Reload with items so the client can remap new line ids after save.
+      const freshPo = await AppDataSource.getRepository(PurchaseOrder).findOne({
+        where: { id: poId },
+        relations: ["items"],
+      });
       if (freshPo) {
         try {
           await broadcastPurchaseOrderNotification(freshPo, "updated", actorUserId);
@@ -1433,6 +1440,7 @@ export const purchaseOrderController = {
           );
         }
         await propagateSubcontractVendorFromLinkedPo(freshPo);
+        updatedPo = freshPo;
       }
 
       if (updatedPo?.id) {
@@ -1548,6 +1556,21 @@ export const purchaseOrderController = {
           throw new Error(PO_FULLY_RECEIVED_LOCKED_MESSAGE);
         }
 
+        // Block delete when GRNs exist — cascade would drop receipts without reversing stock.
+        const { GoodsReceipt } = require("../entity/GoodsReceipt");
+        const grnCount = await transactionalEntityManager.getRepository(GoodsReceipt).count({
+          where: { poId },
+        });
+        if (grnCount > 0) {
+          const err: any = new Error(
+            grnCount === 1
+              ? "This purchase order cannot be deleted because it has a goods receipt. Cancel or reverse the GRN first."
+              : `This purchase order cannot be deleted because it has ${grnCount} goods receipts. Cancel or reverse the GRNs first.`
+          );
+          err.status = 400;
+          throw err;
+        }
+
         const userId = (req as any).userId ? Number((req as any).userId) : null;
         await broadcastPurchaseOrderNotification(po, "deleted", userId || undefined);
         await broadcastDeletionNotification({
@@ -1586,7 +1609,7 @@ export const purchaseOrderController = {
       const status =
         err.message === "PO not found"
           ? 404
-          : err.message === PO_FULLY_RECEIVED_LOCKED_MESSAGE
+          : err.message === PO_FULLY_RECEIVED_LOCKED_MESSAGE || Number(err.status) === 400
             ? 400
             : 500;
       return res.status(status).json({ success: false, message: err.message });

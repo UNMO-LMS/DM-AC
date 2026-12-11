@@ -107,8 +107,10 @@ export const formatJobLabel = (a: ScheduleAssignment) => {
 };
 
 export const formatDurationHours = (setupMin = 0, runtimeMin = 0) => {
-  const hrs = (setupMin + runtimeMin) / 60;
-  if (hrs < 1) return `${Math.round(setupMin + runtimeMin)}m`;
+  const total = setupMin + runtimeMin;
+  if (total <= 0) return "—";
+  const hrs = total / 60;
+  if (hrs < 1) return `${Math.round(total)}m`;
   return `${hrs.toFixed(1)}h`;
 };
 
@@ -124,25 +126,17 @@ export function parseAssignmentNotesMeta(notes?: string | null): Record<string, 
   }
 }
 
-export function resolveAssignmentPlanSeconds(assignment: Record<string, unknown>): {
-  setupPlanSec: number;
-  runtimePlanSec: number;
-} {
-  const setupMin = Number(
-    assignment.setup_time_minutes ?? assignment.setupTimeMinutes ?? assignment.setupMinutes ?? 0
-  );
-  const runtimeMin = Number(
-    assignment.estimated_runtime_minutes ??
-      assignment.estimatedRuntimeMinutes ??
-      assignment.runtime_minutes ??
-      assignment.runtimeMinutes ??
-      0
-  );
-  return {
-    setupPlanSec: Math.max(0, setupMin * 60),
-    runtimePlanSec: Math.max(0, runtimeMin * 60),
-  };
-}
+export {
+  resolveAssignmentPlanSeconds,
+  plannedSetupMinutesTotal,
+  plannedOperationMinutesTotal,
+  formatPlannedDurationHours,
+  isZeroRunLaborPlan,
+  isFoRunPieceRuleEnabledOnAssignment,
+  foPlanAssumesApprovedLabel,
+  isFoReworkAwaitingSetup,
+  isLegacyFoRejectedSetupReady,
+} from "./operationTimePlanDisplay";
 
 /** Actual setup/runtime seconds from API fields or assignment notes (completed jobs). */
 export function resolveAssignmentActualSeconds(assignment: Record<string, unknown>): {

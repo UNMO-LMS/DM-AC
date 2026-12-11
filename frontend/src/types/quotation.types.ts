@@ -400,8 +400,8 @@ export interface QuotationHeaderPayload {
   status?: string;
   priority?: string;
   sales_person?: string;
-  expiration_date?: string;
-  quoted_date?: string;
+  expiration_date?: string | null;
+  quoted_date?: string | null;
   low_priority_date?: string | null;
   moderate_priority_date?: string | null;
   high_priority_date?: string | null;

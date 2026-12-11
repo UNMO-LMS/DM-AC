@@ -18,6 +18,12 @@ import { JobComponentAvailabilityService } from "../services/jobComponentAvailab
 import { computeRoutingLockedStatus } from "../services/machinistRoutingLockService";
 import { backfillMissingSchedulingAssignments } from "../services/schedulingAssignmentBackfillService";
 import { resolveAssignmentFirstOff, applyResolvedFirstOffToAssignment } from "../services/assignmentFirstOffResolver";
+import {
+  buildShopFloorProgress,
+  pickPrimaryShopFloorAssignment,
+  resolveShopFloorCardStatus,
+  sortShopFloorCards,
+} from "../services/shopFloorCardBuilder";
 import { resolveNextMachinistOperation } from "../services/resolveNextMachinistOperation";
 import { summarizeTimeApprovalForApi } from "../services/operationTimeApprovalService";
 import {
@@ -48,6 +54,7 @@ import { WorkflowTagMembership } from "../entity/WorkflowTagMembership";
 import { In, IsNull, Not } from "typeorm";
 import { ItemTag } from "../entity/ItemTag";
 import { Item } from "../entity/Item";
+import { resolveMachineDisplayImage } from "../utils/machineDisplayImage";
 import { JobMaterialAllocation } from "../entity/JobMaterialAllocation";
 import { getItemCategoryFromTags } from "../utils/itemCategoryUtils";
 import { User } from "../entity/User";
@@ -667,12 +674,33 @@ export const machinistPortalController = {
                 setupTimeMinutes > 0 ? Math.min(100, (setupElapsed / (setupTimeMinutes * 60000)) * 100) : 0;
             }
             if (assignment.schedulingStatus === "running") {
-              operationTimeRemaining = Math.max(0, operationEndTime.getTime() - now.getTime());
               const operationElapsed = now.getTime() - setupEndTime.getTime();
-              operationProgress =
-                runtimeMinutes > 0
-                  ? Math.min(100, (operationElapsed / (runtimeMinutes * 60000)) * 100)
-                  : 0;
+              const { foRuleLaborRuntimePlan } = await import("../services/operationTimePlan");
+              const foPlan = foRuleLaborRuntimePlan({
+                estimatedRuntimeMinutes: assignment.estimatedRuntimeMinutes,
+                assignedQuantity: assignment.assignedQuantity,
+                firstOffRequired: assignment.firstOffRequired,
+                firstOffStatus: assignment.firstOffStatus,
+                notes: assignment.notes,
+                job: assignment.job as any,
+              });
+              if (foPlan) {
+                const denomMin = foPlan.remainingRunMinutes;
+                if (denomMin <= 0 || foPlan.runPieces <= 0) {
+                  operationProgress = 100;
+                  operationTimeRemaining = 0;
+                } else {
+                  operationProgress = Math.min(100, (operationElapsed / (denomMin * 60000)) * 100);
+                  operationTimeRemaining = Math.max(0, denomMin * 60000 - operationElapsed);
+                }
+                operationEndTime = new Date(setupEndTime.getTime() + denomMin * 60000);
+              } else {
+                operationTimeRemaining = Math.max(0, operationEndTime.getTime() - now.getTime());
+                operationProgress =
+                  runtimeMinutes > 0
+                    ? Math.min(100, (operationElapsed / (runtimeMinutes * 60000)) * 100)
+                    : 0;
+              }
             }
           }
 
@@ -845,6 +873,17 @@ export const machinistPortalController = {
             assigned_quantity: assignment.assignedQuantity,
             setup_time_minutes: assignment.setupTimeMinutes,
             estimated_runtime_minutes: assignment.estimatedRuntimeMinutes,
+            fo_plan_assumes_approved: (
+              await import("../services/operationTimePlan")
+            ).foPlanAssumesApproved({
+              firstOffRequired: assignment.firstOffRequired,
+              firstOffStatus: assignment.firstOffStatus,
+              firstOffDurationMinutes: assignment.firstOffDurationMinutes,
+              firstOffCost: assignment.firstOffCost,
+              schedulingStatus: assignment.schedulingStatus,
+              job: assignment.job,
+            }),
+            ...(await import("../services/operationTimePlan")).foRunPieceRuleApiFields(assignment),
             queue_position: queueMap.get(assignment.machine?.id || 0)?.get(assignment.id) ?? null,
             setup_start_time: setupStartTime,
             setup_end_time: setupEndTime,
@@ -1184,6 +1223,33 @@ export const machinistPortalController = {
         if (TaskCompletionService.needsMiscompletedBreakHeal(assignment)) {
           const fixed = await TaskCompletionService.healMiscompletedBreakAssignment(assignment.id);
           if (fixed) assignment = fixed;
+        }
+      }
+
+      if (assignment?.job?.id) {
+        try {
+          const { healSetupPieceCreditIfDue } = await import("../services/foRunPieceCreditService");
+          const jobRepo = AppDataSource.getRepository(SalesOrderItemJob);
+          const opJob = await jobRepo.findOne({ where: { id: assignment.job.id } });
+          if (opJob && (await healSetupPieceCreditIfDue(assignment, opJob))) {
+            await jobRepo.save(opJob);
+            const assignmentRepoHeal = AppDataSource.getRepository(JobScheduleAssignment);
+            await assignmentRepoHeal.save(assignment);
+            assignment.job = opJob;
+            try {
+              const { TaskCompletionService } = await import("../services/taskCompletionService");
+              await TaskCompletionService.tryAutoFinishZeroRunLabor(assignment.id, Number(userId) || undefined);
+              const refreshed = await assignmentRepoHeal.findOne({
+                where: { id: assignment.id },
+                relations: ["job", "machine", "job.item", "job.item.salesOrder"],
+              });
+              if (refreshed) assignment = refreshed;
+            } catch {
+              /* non-fatal */
+            }
+          }
+        } catch (healErr) {
+          console.warn("[MachinistPortal] setup piece credit heal skipped:", healErr);
         }
       }
 
@@ -1650,6 +1716,19 @@ export const machinistPortalController = {
         ? false
         : !effectiveRoutingLocked && queueAccess.can_start && setupAuthorized;
 
+      let recommended_terminal_assignment_id: number | null = null;
+      let recommended_terminal_job_label: string | null = null;
+      if (assignment.machine?.id) {
+        const { resolveTerminalOpenAssignmentSummary } = await import(
+          "../services/terminalOpenAssignment"
+        );
+        const rec = await resolveTerminalOpenAssignmentSummary(assignment.machine.id);
+        if (rec.assignmentId && rec.assignmentId !== assignment.id) {
+          recommended_terminal_assignment_id = rec.assignmentId;
+          recommended_terminal_job_label = rec.jobLabel;
+        }
+      }
+
       return res.json({
         ok: true,
         assignment: {
@@ -1687,6 +1766,12 @@ export const machinistPortalController = {
           is_routing_locked: effectiveRoutingLocked,
           is_queue_locked: queueAccess.is_queue_locked,
           queue_locked_reason: queueAccess.queue_locked_reason,
+          queue_blocking_detail: queueAccess.queue_blocking_detail ?? null,
+          machine_setup_activity:
+            (await import("../services/machinistQueueAccessService")).findMachineSetupActivity(
+              machineQueue,
+              queueAccess.routing_locked_ids
+            ) ?? null,
           can_start: detailCanStart,
           is_head_of_queue: queueAccess.is_head_of_queue,
           setup_responsible_user_id: setupOwnerId ?? assignment.responsibleUserId ?? null,
@@ -1694,6 +1779,19 @@ export const machinistPortalController = {
           setup_responsible_avatar_url: setupResponsibleAvatarUrl,
           setup_responsible_avatar_preset_id: setupResponsibleAvatarPresetId,
           is_setup_locked_to_other: !setupAuthorized,
+          recommended_terminal_assignment_id,
+          recommended_terminal_job_label,
+          fo_plan_assumes_approved: (
+            await import("../services/operationTimePlan")
+          ).foPlanAssumesApproved({
+            firstOffRequired: assignment.firstOffRequired,
+            firstOffStatus: assignment.firstOffStatus,
+            firstOffDurationMinutes: assignment.firstOffDurationMinutes,
+            firstOffCost: assignment.firstOffCost,
+            schedulingStatus: assignment.schedulingStatus,
+            job: assignment.job,
+          }),
+          ...(await import("../services/operationTimePlan")).foRunPieceRuleApiFields(assignment),
           active_machine_issue: getActiveMachineIssueFromNotes(assignment.notes),
           active_machine_issues: getActiveMachineIssuesFromNotes(assignment.notes),
           machine_issue_history: getMachineIssueHistoryFromNotes(assignment.notes),
@@ -3851,6 +3949,189 @@ export const machinistPortalController = {
     } catch (err: any) {
       console.error("[MachinistPortal] returnAllReusableEligible error:", err);
       return res.status(500).json({ ok: false, message: err.message || "Failed to return items" });
+    }
+  },
+
+  /**
+   * Public live shop-floor feed for the terminal login screen (no auth).
+   * Returns machines + processes with live status derived from schedule assignments.
+   */
+  async getShopFloor(_req: Request, res: Response) {
+    try {
+      const machineRepo = AppDataSource.getRepository(Machine);
+      const assignmentRepo = AppDataSource.getRepository(JobScheduleAssignment);
+
+      const resources = await machineRepo
+        .createQueryBuilder("m")
+        .where("m.category IN (:...cats)", { cats: ["machine", "process"] })
+        .andWhere("(m.status IS NULL OR LOWER(m.status) != :retired)", { retired: "retired" })
+        .andWhere("(m.is_active IS NULL OR m.is_active = 1)")
+        .orderBy("m.name", "ASC")
+        .getMany();
+
+      const resourceIds = resources.map((m) => m.id);
+      if (resourceIds.length === 0) {
+        return res.json({ ok: true, machines: [], processes: [], updatedAt: new Date().toISOString() });
+      }
+
+      const activeStatuses = ["running", "paused", "setup_pending", "setup_ready", "scheduled", "pending"];
+      const assignments = await assignmentRepo
+        .createQueryBuilder("a")
+        .leftJoinAndSelect("a.job", "job")
+        .leftJoinAndSelect("job.item", "item")
+        .leftJoinAndSelect("a.machine", "machine")
+        .where("a.machine_id IN (:...ids)", { ids: resourceIds })
+        .andWhere("a.scheduling_status IN (:...statuses)", { statuses: activeStatuses })
+        .orderBy("a.id", "DESC")
+        .getMany();
+
+      const byMachine = new Map<number, JobScheduleAssignment[]>();
+      for (const a of assignments) {
+        const mid = a.machine?.id ?? (a as any).machineId;
+        if (!mid) continue;
+        const list = byMachine.get(mid) || [];
+        list.push(a);
+        byMachine.set(mid, list);
+      }
+
+      const responsibleIds = [
+        ...new Set(
+          assignments
+            .map((a) => a.responsibleUserId)
+            .filter((id): id is number => typeof id === "number" && id > 0)
+        ),
+      ];
+      const userMap = new Map<number, { fullName: string }>();
+      if (responsibleIds.length > 0) {
+        const users = await AppDataSource.getRepository(User).find({
+          where: { id: In(responsibleIds) },
+          select: ["id", "fullName"],
+        });
+        for (const u of users) userMap.set(u.id, { fullName: u.fullName });
+      }
+
+      const now = Date.now();
+
+      const { findMachineSetupActivity } = await import("../services/machinistQueueAccessService");
+
+      const cards = await Promise.all(
+        resources.map(async (m) => {
+          const list = byMachine.get(m.id) || [];
+          const machineActivity = findMachineSetupActivity(list);
+          const activityNote = (() => {
+            if (!machineActivity) return null;
+            if (machineActivity.machine_busy) {
+              const who = machineActivity.active_operator_name || "Operator";
+              if (machineActivity.run_timer_running) return `${who} running ${machineActivity.job_label}`;
+              if (machineActivity.setup_timer_running) return `${who} on setup — ${machineActivity.job_label}`;
+              return `In progress: ${machineActivity.job_label}`;
+            }
+            return `Next: ${machineActivity.job_label} · setup not started`;
+          })();
+          const primary = pickPrimaryShopFloorAssignment(list);
+          const { status, statusHint } = resolveShopFloorCardStatus(m, primary);
+          const { percent, barPercent } = await buildShopFloorProgress(primary, status);
+
+          const personName =
+            primary?.responsibleUserId != null
+              ? userMap.get(primary.responsibleUserId)?.fullName || null
+              : null;
+          const personInitials = personName
+            ? personName
+                .split(/\s+/)
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((p) => p[0]!.toUpperCase())
+                .join("")
+            : null;
+
+          const jobNumber =
+            (primary?.job as any)?.job_number ||
+            (primary?.job as any)?.jobNumber ||
+            (primary?.job as any)?.id ||
+            null;
+          const itemName = (primary?.job as any)?.item?.name || (primary?.job as any)?.itemName || null;
+          const jobText = primary
+            ? `Job ${jobNumber || primary.id}${itemName ? ` · ${itemName}` : ""}`
+            : null;
+
+          let footerKind: "timer" | "text" = "text";
+          let timerBaseSeconds = 0;
+          let footerText = "Idle";
+          let footerAccent = false;
+
+          if (status === "running" || (status === "waiting" && statusHint !== "paused")) {
+            const start =
+              primary?.actualOperationStartTime ||
+              primary?.actualStartTime ||
+              primary?.startedAt ||
+              primary?.actualSetupStartTime;
+            if (start) {
+              footerKind = "timer";
+              timerBaseSeconds = Math.max(0, Math.floor((now - new Date(start).getTime()) / 1000));
+            } else {
+              footerText = status === "waiting" ? "Waiting" : "Running";
+            }
+          } else if (status === "waiting" && statusHint === "paused") {
+            const start =
+              primary?.actualOperationStartTime ||
+              primary?.actualStartTime ||
+              primary?.startedAt ||
+              primary?.actualSetupStartTime;
+            if (start) {
+              footerKind = "timer";
+              timerBaseSeconds = Math.max(0, Math.floor((now - new Date(start).getTime()) / 1000));
+            } else {
+              footerText = "Paused";
+            }
+          } else if (status === "pending") {
+            footerText = statusHint === "setup" ? "Setup pending" : "Queued";
+          } else if (status === "down") {
+            footerText = "Down";
+            footerAccent = true;
+          }
+
+          return {
+            id: m.id,
+            name: m.name,
+            subtitle: m.machineType || (m.category === "process" ? "Process" : "Machine"),
+            category: m.category,
+            status,
+            statusHint,
+            imageUrl: resolveMachineDisplayImage({
+              name: m.name,
+              category: m.category,
+              imageUrl: m.imageUrl,
+              galleryImages: m.galleryImages,
+            }),
+            jobText,
+            percent,
+            note: activityNote,
+            machine_setup_activity: machineActivity,
+            barPercent,
+            personName,
+            personInitials,
+            footerKind,
+            timerBaseSeconds,
+            footerText,
+            footerAccent,
+            activeAssignmentId:
+              (await import("../services/terminalOpenAssignment")).resolveTerminalOpenAssignmentId(
+                m.id
+              ) ?? primary?.id ?? null,
+          };
+        })
+      );
+
+      return res.json({
+        ok: true,
+        machines: sortShopFloorCards(cards.filter((c) => c.category === "machine")),
+        processes: sortShopFloorCards(cards.filter((c) => c.category === "process")),
+        updatedAt: new Date().toISOString(),
+      });
+    } catch (err: any) {
+      console.error("[MachinistPortal] getShopFloor error", err);
+      return res.status(500).json({ ok: false, message: err.message || "Failed to load shop floor" });
     }
   },
 };

@@ -6,6 +6,7 @@ import {
   estimateProducedFromRuntimeElapsed,
   getAssignedOperationQuantity,
   getBaselineProducedQty,
+  getBaselineProducedQtyForPartSwitch,
   finalizeSessionsOnBreak,
   parseAssignmentNotes,
   sumCompletedSessionSeconds,
@@ -19,6 +20,68 @@ import {
 import { resolveResponsibleUserIdForMachine } from "./workflow/resourceTagAccess";
 import { TaskTimerService } from "./taskTimerService";
 import { TaskQueueService } from "./taskQueueService";
+import {
+  isFoRunPieceRuleEnabled,
+  isProcessWorkcenter,
+  isRunRulePlanned,
+  markNotesRunRulePlanned,
+  plannedEstimatedRuntimeMinutes,
+  runPerPieceFromStoredTotal,
+} from "./operationTimePlan";
+
+/** Per-card planned run minutes. Flag OFF keeps Math.max(1, qty×perUnit); flag ON uses (qty-1). */
+function cardEstimatedRuntimeMinutes(
+  cardQty: number,
+  runPerPieceMinutes: number,
+  _foRequired: boolean,
+  isSubcontracted?: boolean,
+  isProcess?: boolean
+): number {
+  return plannedEstimatedRuntimeMinutes({
+    qty: cardQty,
+    runPerPieceMinutes,
+    isSubcontracted: Boolean(isSubcontracted),
+    isProcess: Boolean(isProcess),
+    legacyMinOne: true,
+  });
+}
+
+function applyCardRuntimeMinutes(
+  row: {
+    estimatedRuntimeMinutes?: number | null;
+    notes?: string | null;
+    runRulePlanned?: boolean | null;
+    machine?: { category?: string | null } | null;
+  },
+  cardQty: number,
+  runPerPieceMinutes: number,
+  isSubcontracted?: boolean
+): void {
+  const isProc = isProcessWorkcenter(row.machine);
+  row.estimatedRuntimeMinutes = cardEstimatedRuntimeMinutes(
+    cardQty,
+    runPerPieceMinutes,
+    false,
+    isSubcontracted,
+    isProc
+  );
+  if (isFoRunPieceRuleEnabled() && !isSubcontracted && !isProc) {
+    row.runRulePlanned = true;
+    row.notes = markNotesRunRulePlanned(row.notes);
+  }
+}
+
+function perPieceFromRow(
+  storedRuntime: number,
+  qty: number,
+  row: { notes?: string | null; runRulePlanned?: boolean | null },
+  isSubcontracted?: boolean
+): number {
+  return runPerPieceFromStoredTotal(storedRuntime, qty, {
+    isSubcontracted: Boolean(isSubcontracted),
+    runRulePlanned: isRunRulePlanned(row),
+  });
+}
 
 /** Grep backend logs: `[SwitchOp]` — set SWITCH_OP_DEBUG=0 to silence. */
 function logSwitchOp(event: string, payload: Record<string, unknown> = {}): void {
@@ -289,16 +352,20 @@ async function restoreWrongfullyMergedMainLineBacklog(opJobId: number): Promise<
     return Boolean(meta._mergedIntoSwitchedPartAssignmentId);
   });
 
+  const isSubcontracted = Boolean(opJob.is_fully_subcontracted);
   const perUnit =
     ordered > 0 && opJob.estimated_runtime_minutes
-      ? Number(opJob.estimated_runtime_minutes) / ordered
+      ? runPerPieceFromStoredTotal(Number(opJob.estimated_runtime_minutes), ordered, {
+          isSubcontracted,
+          runRulePlanned: Boolean((opJob as any).runRulePlanned),
+        })
       : 0;
 
   for (const row of mergedAway) {
     row.assignedQuantity = need;
     row.schedulingStatus = "pending";
     if (perUnit > 0) {
-      row.estimatedRuntimeMinutes = Math.max(1, Math.round(perUnit * need));
+      applyCardRuntimeMinutes(row, need, perUnit, isSubcontracted);
     }
     const meta = parseAssignmentNotes(row.notes);
     delete meta._mergedIntoSwitchedPartAssignmentId;
@@ -363,10 +430,14 @@ export async function reconcileSwitchedPartQuantitiesForProductionJob(
         const cur = getAssignedOperationQuantity(row);
         if (cur > partQty && partQty > 0) {
           const runtime = Number(row.estimatedRuntimeMinutes ?? 0);
-          const perUnit = cur > 0 && runtime > 0 ? runtime / cur : 0;
+          const isSub = Boolean(row.job?.is_fully_subcontracted);
+          const perUnit =
+            cur > 0 && runtime > 0
+              ? perPieceFromRow(runtime, cur, row, isSub)
+              : 0;
           row.assignedQuantity = partQty;
           if (perUnit > 0) {
-            row.estimatedRuntimeMinutes = Math.max(1, Math.round(perUnit * partQty));
+            applyCardRuntimeMinutes(row, partQty, perUnit, isSub);
           }
           await aRepo.save(row);
           fixes += 1;
@@ -410,10 +481,14 @@ export async function reconcileSwitchedPartQuantitiesForProductionJob(
       const cur = getAssignedOperationQuantity(row);
       if (cur === expectedForPart) continue;
       const runtime = Number(row.estimatedRuntimeMinutes ?? 0);
-      const perUnit = cur > 0 && runtime > 0 ? runtime / cur : 0;
+      const isSub = Boolean(row.job?.is_fully_subcontracted);
+      const perUnit =
+        cur > 0 && runtime > 0
+          ? perPieceFromRow(runtime, cur, row, isSub)
+          : 0;
       row.assignedQuantity = expectedForPart;
       if (perUnit > 0) {
-        row.estimatedRuntimeMinutes = Math.max(1, Math.round(perUnit * expectedForPart));
+        applyCardRuntimeMinutes(row, expectedForPart, perUnit, isSub);
       }
       await aRepo.save(row);
       fixes += 1;
@@ -508,6 +583,7 @@ async function resolveProducedQtyForSwitch(assignment: JobScheduleAssignment): P
   } catch {
     /* timer optional */
   }
+  const switchBaseline = getBaselineProducedQtyForPartSwitch(assignment);
   const producedLive = estimateProducedFromRuntimeElapsed(
     {
       assignedQuantity: assignment.assignedQuantity,
@@ -515,8 +591,13 @@ async function resolveProducedQtyForSwitch(assignment: JobScheduleAssignment): P
       job: assignment.job,
       notes: assignment.notes,
       productionPartId: assignment.productionPartId,
+      firstOffRequired: assignment.firstOffRequired,
+      firstOffStatus: assignment.firstOffStatus,
+      schedulingStatus: assignment.schedulingStatus,
+      actualOperationStartTime: assignment.actualOperationStartTime,
     },
-    runtimeSec
+    runtimeSec,
+    { baseline: switchBaseline }
   );
   const assigned = getAssignedOperationQuantity(assignment);
   const producedOnCard = Math.floor(producedLive);
@@ -735,8 +816,11 @@ export async function switchProducedUnitsToNextOperation(
 
     // Keep per-unit runtime stable for units left on this op (e.g. 1 min/unit after switching 2 of 5).
     const sourceRuntimeBefore = Number(freshSource.estimatedRuntimeMinutes ?? 0);
+    const sourceIsSub = Boolean(freshSource.job?.is_fully_subcontracted);
     const sourcePerUnit =
-      assignedBefore > 0 && sourceRuntimeBefore > 0 ? sourceRuntimeBefore / assignedBefore : 0;
+      assignedBefore > 0 && sourceRuntimeBefore > 0
+        ? perPieceFromRow(sourceRuntimeBefore, assignedBefore, freshSource, sourceIsSub)
+        : 0;
 
     const switchedOut = getSwitchedOutQty(freshSource.notes);
     const now = new Date();
@@ -817,7 +901,7 @@ export async function switchProducedUnitsToNextOperation(
     if (remaining > 0) {
       freshSource.assignedQuantity = remaining;
       if (sourcePerUnit > 0) {
-        freshSource.estimatedRuntimeMinutes = Math.max(1, Math.round(sourcePerUnit * remaining));
+        applyCardRuntimeMinutes(freshSource, remaining, sourcePerUnit, sourceIsSub);
       }
       // Broken-for-queue jobs must stay pending (tier 2) — paused/setup_ready jumps ahead and can auto-start.
       if (wasBrokenWaitingInQueue) {
@@ -836,7 +920,7 @@ export async function switchProducedUnitsToNextOperation(
         freshSource.actualEndTime = freshSource.actualEndTime || now;
         freshSource.completedAt = freshSource.completedAt || now;
         if (sourcePerUnit > 0) {
-          freshSource.estimatedRuntimeMinutes = Math.max(1, Math.round(sourcePerUnit * qty));
+          applyCardRuntimeMinutes(freshSource, qty, sourcePerUnit, sourceIsSub);
         }
       } else {
         // Units were transferred out rather than completed here
@@ -905,15 +989,28 @@ export async function switchProducedUnitsToNextOperation(
         .map(summarizeSwitchedCard),
     });
 
+    const nextFoRequired = Boolean(
+      nextOpJob.first_off_required ?? templateAssignment.firstOffRequired
+    );
+    const nextIsSub = Boolean(nextOpJob.is_fully_subcontracted);
+    const nextOrdered = Number(nextOpJob.ordered_qty || 0);
     const runtimePerUnit =
-      nextOpJob.ordered_qty > 0 && nextOpJob.estimated_runtime_minutes
-        ? nextOpJob.estimated_runtime_minutes / nextOpJob.ordered_qty
+      nextOrdered > 0 && nextOpJob.estimated_runtime_minutes
+        ? runPerPieceFromStoredTotal(Number(nextOpJob.estimated_runtime_minutes), nextOrdered, { isSubcontracted: Boolean(nextIsSub), runRulePlanned: Boolean((nextOpJob as any).runRulePlanned) })
         : templateAssignment.estimatedRuntimeMinutes &&
-            getAssignedOperationQuantity(templateAssignment) > 0
-          ? Number(templateAssignment.estimatedRuntimeMinutes) /
-            getAssignedOperationQuantity(templateAssignment)
+            Number(templateAssignment.assignedQuantity ?? 0) > 0
+          ? perPieceFromRow(
+              Number(templateAssignment.estimatedRuntimeMinutes),
+              Number(templateAssignment.assignedQuantity),
+              templateAssignment,
+              nextIsSub
+            )
           : 0;
-    const runtimeForQty = runtimePerUnit > 0 ? Math.round(runtimePerUnit * qty) : null;
+    const nextIsProc = isProcessWorkcenter(templateAssignment.machine);
+    const runtimeForQty =
+      runtimePerUnit > 0
+        ? cardEstimatedRuntimeMinutes(qty, runtimePerUnit, nextFoRequired, nextIsSub, nextIsProc)
+        : null;
 
     if (mergeTarget && mergeTarget.productionPartId) {
       merged = true;
@@ -924,9 +1021,9 @@ export async function switchProducedUnitsToNextOperation(
         await pRepo.save(part);
       }
       mergeTarget.assignedQuantity = (mergeTarget.assignedQuantity || 0) + qty;
-      if (runtimeForQty != null) {
-        mergeTarget.estimatedRuntimeMinutes =
-          (mergeTarget.estimatedRuntimeMinutes || 0) + runtimeForQty;
+      if (runtimePerUnit > 0) {
+        // Recompute full card from new qty (FO rule is not additive).
+        applyCardRuntimeMinutes(mergeTarget, Number(mergeTarget.assignedQuantity || 0), runtimePerUnit, nextIsSub);
       }
       mergeTarget.notes = mergeAssignmentNotes(mergeTarget.notes, {
         _switchedPart: true,
@@ -979,6 +1076,15 @@ export async function switchProducedUnitsToNextOperation(
       }
       partId = part.id;
 
+      const switchNotesBase = JSON.stringify({
+        _switchedPart: true,
+        _switchedPartLabel: label,
+        _productionPartTag: "SWITCHED PART",
+        Operation: `Switched batch · ${label}`,
+      });
+      const nextIsProc = isProcessWorkcenter(templateAssignment.machine);
+      const markNextRule =
+        isFoRunPieceRuleEnabled() && !nextIsSub && !nextIsProc && runtimePerUnit > 0;
       const newAssignment = aRepo.create({
         job: nextOpJob,
         machine: templateAssignment.machine,
@@ -994,12 +1100,8 @@ export async function switchProducedUnitsToNextOperation(
         assignedBy: userId ?? null,
         responsibleUserId,
         productionPartId: part.id,
-        notes: JSON.stringify({
-          _switchedPart: true,
-          _switchedPartLabel: label,
-          _productionPartTag: "SWITCHED PART",
-          Operation: `Switched batch · ${label}`,
-        }),
+        runRulePlanned: markNextRule ? true : null,
+        notes: markNextRule ? markNotesRunRulePlanned(switchNotesBase) : switchNotesBase,
       });
       await aRepo.save(newAssignment);
       part.currentAssignmentId = newAssignment.id;
@@ -1022,7 +1124,10 @@ export async function switchProducedUnitsToNextOperation(
 
       const mainAssigned = getAssignedOperationQuantity(row);
       const mainRuntime = Number(row.estimatedRuntimeMinutes ?? 0);
-      const mainPerUnit = mainAssigned > 0 && mainRuntime > 0 ? mainRuntime / mainAssigned : runtimePerUnit;
+      const mainPerUnit =
+        mainAssigned > 0 && mainRuntime > 0
+          ? perPieceFromRow(mainRuntime, mainAssigned, row, nextIsSub)
+          : runtimePerUnit;
       const mainRemaining = Math.max(0, mainAssigned - qty);
       if (mainRemaining <= 0) {
         row.schedulingStatus = "cancelled";
@@ -1034,7 +1139,7 @@ export async function switchProducedUnitsToNextOperation(
       } else {
         row.assignedQuantity = mainRemaining;
         if (mainPerUnit > 0) {
-          row.estimatedRuntimeMinutes = Math.max(1, Math.round(mainPerUnit * mainRemaining));
+          applyCardRuntimeMinutes(row, mainRemaining, mainPerUnit, nextIsSub);
         }
         row.notes = mergeAssignmentNotes(row.notes, {
           _remainingAfterPartialSwitch: true,
@@ -1197,16 +1302,16 @@ export async function consolidateRemainingIntoUntouchedSwitchedBatch(
 
     const targetAssigned = getAssignedOperationQuantity(target);
     const targetRuntime = Number(target.estimatedRuntimeMinutes ?? 0);
+    const targetSub = Boolean(target.job?.is_fully_subcontracted);
     const perUnit =
-      targetAssigned > 0 && targetRuntime > 0 ? targetRuntime / targetAssigned : 0;
+      targetAssigned > 0 && targetRuntime > 0
+        ? perPieceFromRow(targetRuntime, targetAssigned, target, targetSub)
+        : 0;
 
     const newTargetAssigned = targetAssigned + remQty;
     target.assignedQuantity = newTargetAssigned;
     if (perUnit > 0) {
-      target.estimatedRuntimeMinutes = Math.max(
-        1,
-        Math.round(target.estimatedRuntimeMinutes || 0) + perUnit * remQty
-      );
+      applyCardRuntimeMinutes(target, newTargetAssigned, perUnit, targetSub);
     }
     part.quantity = Math.max(part.quantity || 0, 0) + remQty;
 
@@ -1295,7 +1400,11 @@ export async function consolidateMergeableSwitchedCardsOnOp(nextOpJobId: number)
     let mergedQty = 0;
     let primaryAssigned = getAssignedOperationQuantity(primary);
     const primaryRuntime = Number(primary.estimatedRuntimeMinutes ?? 0);
-    const perUnit = primaryAssigned > 0 && primaryRuntime > 0 ? primaryRuntime / primaryAssigned : 0;
+    const primarySub = Boolean(primary.job?.is_fully_subcontracted);
+    const perUnit =
+      primaryAssigned > 0 && primaryRuntime > 0
+        ? perPieceFromRow(primaryRuntime, primaryAssigned, primary, primarySub)
+        : 0;
 
     for (const other of ordered.slice(1)) {
       const otherQty = getAssignedOperationQuantity(other);
@@ -1304,9 +1413,7 @@ export async function consolidateMergeableSwitchedCardsOnOp(nextOpJobId: number)
       primaryAssigned += otherQty;
       primary.assignedQuantity = primaryAssigned;
       if (perUnit > 0) {
-        primary.estimatedRuntimeMinutes = Math.round(
-          (primary.estimatedRuntimeMinutes || 0) + perUnit * otherQty
-        );
+        applyCardRuntimeMinutes(primary, primaryAssigned, perUnit, primarySub);
       }
 
       if (other.productionPartId && other.productionPartId !== primary.productionPartId) {
@@ -1459,11 +1566,14 @@ export async function advanceCompletedPartToNextOperation(
     const foldPart = await partRepo.findOne({ where: { id: foldTarget.productionPartId } });
     const foldAssigned = getAssignedOperationQuantity(foldTarget);
     const foldRuntime = Number(foldTarget.estimatedRuntimeMinutes ?? 0);
+    const foldSub = Boolean(nextOpJob.is_fully_subcontracted);
     const perUnit =
-      foldAssigned > 0 && foldRuntime > 0 ? foldRuntime / foldAssigned : 0;
+      foldAssigned > 0 && foldRuntime > 0
+        ? perPieceFromRow(foldRuntime, foldAssigned, foldTarget, foldSub)
+        : 0;
     foldTarget.assignedQuantity = foldAssigned + qty;
     if (perUnit > 0) {
-      foldTarget.estimatedRuntimeMinutes = Math.round(foldRuntime + perUnit * qty);
+      applyCardRuntimeMinutes(foldTarget, Number(foldTarget.assignedQuantity || 0), perUnit, foldSub);
     }
     if (foldPart) {
       foldPart.quantity = Math.max(foldPart.quantity || 0, 0) + qty;
@@ -1483,15 +1593,35 @@ export async function advanceCompletedPartToNextOperation(
     return foldTarget.id;
   }
 
+  const advanceFo = Boolean(nextOpJob.first_off_required ?? template.firstOffRequired);
+  const advanceSub = Boolean(nextOpJob.is_fully_subcontracted);
+  const advanceOrdered = Number(nextOpJob.ordered_qty || 0);
   const runtimePerUnit =
-    nextOpJob.ordered_qty > 0 && nextOpJob.estimated_runtime_minutes
-      ? nextOpJob.estimated_runtime_minutes / nextOpJob.ordered_qty
-      : template.estimatedRuntimeMinutes && getAssignedOperationQuantity(template) > 0
-        ? Number(template.estimatedRuntimeMinutes) / getAssignedOperationQuantity(template)
+    advanceOrdered > 0 && nextOpJob.estimated_runtime_minutes
+      ? runPerPieceFromStoredTotal(Number(nextOpJob.estimated_runtime_minutes), advanceOrdered, { isSubcontracted: Boolean(advanceSub), runRulePlanned: Boolean((nextOpJob as any).runRulePlanned) })
+      : template.estimatedRuntimeMinutes && Number(template.assignedQuantity ?? 0) > 0
+        ? perPieceFromRow(
+            Number(template.estimatedRuntimeMinutes),
+            Number(template.assignedQuantity),
+            template,
+            advanceSub
+          )
         : 0;
-  const runtimeForQty = runtimePerUnit > 0 ? Math.round(runtimePerUnit * qty) : null;
+  const advanceIsProc = isProcessWorkcenter(template.machine);
+  const runtimeForQty =
+    runtimePerUnit > 0
+      ? cardEstimatedRuntimeMinutes(qty, runtimePerUnit, advanceFo, advanceSub, advanceIsProc)
+      : null;
   const responsibleUserId = await resolveResponsibleUserIdForMachine(template.machine.id);
 
+  const advanceNotesBase = JSON.stringify({
+    _switchedPart: true,
+    _switchedPartLabel: part.partLabel,
+    _productionPartTag: "SWITCHED PART",
+    Operation: `Switched batch · ${part.partLabel}`,
+  });
+  const markAdvanceRule =
+    isFoRunPieceRuleEnabled() && !advanceSub && !advanceIsProc && runtimePerUnit > 0;
   const created = assignmentRepo.create({
     job: nextOpJob,
     machine: template.machine,
@@ -1506,12 +1636,8 @@ export async function advanceCompletedPartToNextOperation(
     sequenceOrder: template.sequenceOrder,
     responsibleUserId,
     productionPartId: part.id,
-    notes: JSON.stringify({
-      _switchedPart: true,
-      _switchedPartLabel: part.partLabel,
-      _productionPartTag: "SWITCHED PART",
-      Operation: `Switched batch · ${part.partLabel}`,
-    }),
+    runRulePlanned: markAdvanceRule ? true : null,
+    notes: markAdvanceRule ? markNotesRunRulePlanned(advanceNotesBase) : advanceNotesBase,
   });
   await assignmentRepo.save(created);
 
@@ -1525,7 +1651,10 @@ export async function advanceCompletedPartToNextOperation(
         ? Math.max(0, Number(row.assignedQuantity) || 0)
         : getAssignedOperationQuantity(row);
     const mainRuntime = Number(row.estimatedRuntimeMinutes ?? 0);
-    const mainPerUnit = mainAssigned > 0 && mainRuntime > 0 ? mainRuntime / mainAssigned : runtimePerUnit;
+    const mainPerUnit =
+      mainAssigned > 0 && mainRuntime > 0
+        ? perPieceFromRow(mainRuntime, mainAssigned, row, advanceSub)
+        : runtimePerUnit;
     const mainRemaining = Math.max(0, mainAssigned - qty);
     if (mainRemaining <= 0) {
       row.schedulingStatus = "cancelled";
@@ -1537,7 +1666,7 @@ export async function advanceCompletedPartToNextOperation(
     } else {
       row.assignedQuantity = mainRemaining;
       if (mainPerUnit > 0) {
-        row.estimatedRuntimeMinutes = Math.max(1, Math.round(mainPerUnit * mainRemaining));
+        applyCardRuntimeMinutes(row, mainRemaining, mainPerUnit, advanceSub);
       }
       row.notes = mergeAssignmentNotes(row.notes, {
         _remainingAfterPartialSwitch: true,

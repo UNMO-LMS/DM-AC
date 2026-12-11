@@ -32,7 +32,15 @@ export const GrnItemsEditor: React.FC<Props> = ({
   const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
   const updateItem = (idx: number, patch: Partial<GrnItemDraft>) => {
-    if (readOnly) return;
+    // View mode can still edit Expected By when allowExpectedDateEdit is set.
+    if (readOnly) {
+      const keys = Object.keys(patch);
+      const onlyExpectedDate =
+        allowExpectedDateEdit &&
+        keys.length > 0 &&
+        keys.every((k) => k === "expectedRemainingDate");
+      if (!onlyExpectedDate) return;
+    }
     const next = items.map((it, i) => (i === idx ? { ...it, ...patch } : it));
     onChange(next);
   };

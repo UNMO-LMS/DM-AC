@@ -8,6 +8,8 @@ type Props = {
   className?: string;
   /** Quotation header: cloud-save icon instead of checkmark. */
   quotationStyle?: boolean;
+  /** Optional retry handler rendered as a clickable Retry Save button on error. */
+  onRetry?: () => void;
 };
 
 /**
@@ -17,6 +19,7 @@ export function FormAutosaveInline({
   saveState,
   className = "",
   quotationStyle = false,
+  onRetry,
 }: Props) {
   const base =
     "inline-flex items-center gap-1 min-w-[13.5rem] text-[12px] font-normal leading-4 transition-opacity duration-150 q-autosave-inline";
@@ -25,7 +28,20 @@ export function FormAutosaveInline({
     return (
       <span key="error" className={`${base} text-red-600 ${className}`} aria-live="polite">
         <AlertCircle className="h-3 w-3 shrink-0" aria-hidden />
-        <span>Autosave failed — use Retry Save</span>
+        {onRetry ? (
+          <>
+            <span>Autosave failed —</span>
+            <button
+              type="button"
+              onClick={onRetry}
+              className="underline font-semibold text-red-700 hover:text-red-900 cursor-pointer"
+            >
+              Retry Save
+            </button>
+          </>
+        ) : (
+          <span>Autosave failed — use Retry Save</span>
+        )}
       </span>
     );
   }

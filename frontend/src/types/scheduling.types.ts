@@ -136,6 +136,10 @@ export interface ScheduleAssignment {
   first_off_duration_minutes?: number;
   first_off_cost?: number;
   first_off_status?: string;
+  fo_run_piece_rule_enabled?: boolean;
+  fo_plan_assumes_approved?: boolean;
+  setup_attempt_count?: number;
+  fo_attempt_count?: number;
   active_machine_issue?: import("./machinist.types").MachineIssueReport | null;
   active_machine_issues?: import("./machinist.types").MachineIssueReport[];
   /** Machine-level break — when set, all ops on this machine are blocked. */

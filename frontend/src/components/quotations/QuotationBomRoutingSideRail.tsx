@@ -54,6 +54,9 @@ type Props = {
   onOpenRoutingOpDetail?: (opId: number | string) => void;
   onReorderRoutingOps?: (fromIndex: number, toIndex: number) => void | Promise<void>;
   onPickBom: (item: CatalogItem) => void | Promise<void>;
+  /** Shown under BOM picker when a duplicate variation is blocked. */
+  bomDuplicateError?: string | null;
+  onDismissBomDuplicateError?: () => void;
   onPickResource: (payload: RoutingDragPayload) => void;
   onSelectOp: (opId: number | string) => void;
   onPatchOperation: (opId: number | string, patch: Record<string, unknown>) => void;
@@ -316,6 +319,8 @@ export const QuotationBomRoutingSideRail: React.FC<Props> = ({
   onDrawerBack,
   onDrawerTab,
   onPickBom,
+  bomDuplicateError = null,
+  onDismissBomDuplicateError,
   onPickResource,
   onPatchOperation,
   onRoutingTemplateApplied,
@@ -586,8 +591,27 @@ export const QuotationBomRoutingSideRail: React.FC<Props> = ({
                         bomTabLayout
                         quotationDrawerLayout
                         disabled={readOnly}
-                        onSelect={(item) => void onPickBom(item)}
+                        onSelect={(item) => {
+                          onDismissBomDuplicateError?.();
+                          void onPickBom(item);
+                        }}
                       />
+                      {bomDuplicateError ? (
+                        <div
+                          role="alert"
+                          className="q-bom-routing-overlay__bom-duplicate-error"
+                        >
+                          <span>{bomDuplicateError}</span>
+                          <button
+                            type="button"
+                            className="q-bom-routing-overlay__bom-duplicate-error-dismiss"
+                            aria-label="Dismiss"
+                            onClick={() => onDismissBomDuplicateError?.()}
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ) : null}
                     </div>
                   ) : (
                     <p className="q-bom-routing-overlay__bom-selection-hint">

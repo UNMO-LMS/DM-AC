@@ -2,7 +2,8 @@ import { AppDataSource } from "../config/data-source";
 import { Routing } from "../entity/Routing";
 import { SalesOrderItemJob } from "../entity/SalesOrderItemJob";
 import { SalesOrderItem } from "../entity/SalesOrderItem";
-import { EntityManager, Repository } from "typeorm";
+import { EntityManager, In, Repository } from "typeorm";
+import { Machine } from "../entity/Machine";
 import { productionJobOperationPrefix } from "../utils/operationJobDisplay";
 
 export type CreateOperationJobsOptions = {
@@ -235,9 +236,50 @@ export class RoutingService {
         : "Active");
 
     // Create one Scheduling job per operation, then bulk save
+    const {
+      isFoRunPieceRuleEnabled,
+      isProcessWorkcenter,
+      plannedEstimatedRuntimeMinutes,
+    } = await import("./operationTimePlan");
+
+    // Batch-load workcenter categories so Process operations are excluded from FO_RUN_PIECE_RULE
+    const workCenterIds = Array.from(
+      new Set(
+        routingOperations
+          .map((op) => Number(op.workCenterId ?? op.work_center_id))
+          .filter((id) => Number.isFinite(id) && id > 0)
+      )
+    );
+    const workCenterCategoryMap = new Map<number, string>();
+    if (workCenterIds.length > 0) {
+      const machineRepo = manager
+        ? manager.getRepository(Machine)
+        : AppDataSource.getRepository(Machine);
+      const machines = await machineRepo.find({
+        where: { id: In(workCenterIds) },
+        select: ["id", "category"],
+      });
+      for (const m of machines) {
+        workCenterCategoryMap.set(m.id, m.category);
+      }
+    }
+
     const jobsToCreate: SalesOrderItemJob[] = [];
     for (const operation of routingOperations) {
-      const totalRuntime = Number(operation.runtimePerUnitMinutes) * quantity;
+      const foRequired = Boolean(operation.firstOffRequired);
+      const isSubcontracted = !!operation.isSubcontracted;
+      const wcId = Number(operation.workCenterId ?? operation.work_center_id);
+      const isProcess = isProcessWorkcenter(
+        Number.isFinite(wcId) ? workCenterCategoryMap.get(wcId) : null
+      );
+      const totalRuntime = plannedEstimatedRuntimeMinutes({
+        qty: quantity,
+        runPerPieceMinutes: Number(operation.runtimePerUnitMinutes),
+        isSubcontracted,
+        isProcess,
+      });
+      const runRulePlanned =
+        isFoRunPieceRuleEnabled() && !isSubcontracted && !isProcess ? true : null;
 
       const sequence = operation.operationSequence;
       const subJobNumber = parentIdPrefix ? `${parentIdPrefix}.${sequence}` : null;
@@ -253,7 +295,7 @@ export class RoutingService {
         due_date: stockJob ? null : soItem!.production_due_date,
         estimated_setup_time_minutes: operation.setupTimeMinutes,
         estimated_runtime_minutes: Math.round(totalRuntime),
-        first_off_required: Boolean(operation.firstOffRequired),
+        first_off_required: foRequired,
         first_off_duration_minutes: Number(operation.firstOffDurationMinutes || 0),
         first_off_cost: Number(operation.firstOffCost || 0),
         required_machine_type: operation.machineType || null,
@@ -263,6 +305,7 @@ export class RoutingService {
         parentJob: productionParent || null,
         is_fully_subcontracted: !!operation.isSubcontracted,
         vendor_id: operation.vendorId || null,
+        runRulePlanned,
       });
       jobsToCreate.push(job);
     }

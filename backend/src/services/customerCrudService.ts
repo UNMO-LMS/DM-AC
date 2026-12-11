@@ -1,5 +1,8 @@
 import { AppDataSource } from "../config/data-source";
 import { Customer } from "../entity/Customer";
+import { Quotation } from "../entity/Quotation";
+import { SalesOrder } from "../entity/SalesOrder";
+import { PurchaseOrder } from "../entity/PurchaseOrder";
 import { ILike } from "typeorm";
 
 export interface CustomerAiWritePayload {
@@ -130,6 +133,34 @@ export async function deleteCustomerViaAi(
   const repo = AppDataSource.getRepository(Customer);
   const customer = await repo.findOne({ where: { id: customerId } });
   if (!customer) return { ok: false, message: "Customer not found." };
+
+  const quotationCount = await AppDataSource.getRepository(Quotation).count({
+    where: { customer: { id: customerId } },
+  });
+  const salesOrderCount = await AppDataSource.getRepository(SalesOrder).count({
+    where: { customer: { id: customerId } },
+  });
+  const purchaseOrderCount = await AppDataSource.getRepository(PurchaseOrder).count({
+    where: { customerId },
+  });
+
+  const linkedParts: string[] = [];
+  if (quotationCount > 0) linkedParts.push("Quotations");
+  if (salesOrderCount > 0) linkedParts.push("Sales Orders");
+  if (purchaseOrderCount > 0) linkedParts.push("Purchase Orders");
+  if (linkedParts.length > 0) {
+    const linkedLabel =
+      linkedParts.length === 1
+        ? linkedParts[0]
+        : linkedParts.length === 2
+          ? `${linkedParts[0]} and ${linkedParts[1]}`
+          : `${linkedParts.slice(0, -1).join(", ")}, and ${linkedParts[linkedParts.length - 1]}`;
+    return {
+      ok: false,
+      message: `This customer has ${linkedLabel}. Please delete or reassign those records before deleting the customer.`,
+    };
+  }
+
   await repo.remove(customer);
   return { ok: true };
 }

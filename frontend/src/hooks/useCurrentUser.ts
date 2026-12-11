@@ -106,7 +106,9 @@ export function useCurrentUser() {
     const stopAuthLogout = listenToAuthLogout(() => {
       setUser(null);
       setError("Not signed in");
-      window.location.replace("/login");
+      const path = window.location.pathname || "";
+      const onMachinistPortal = path.includes("/machinist-portal");
+      window.location.replace(onMachinistPortal ? "/app/machinist-portal" : "/app/login");
     });
 
     return () => {

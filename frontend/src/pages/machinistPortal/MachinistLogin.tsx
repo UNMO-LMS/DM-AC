@@ -1,194 +1,267 @@
-import React, { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { Eye, EyeOff } from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { machinistPortalService } from "../../api/machinistPortalService";
+import { normalizeEntityImageUrl } from "../../components/shared/EntityAvatar";
 import { queueLoginSuccessToast } from "../../lib/appToast";
+import type { CardItem, LoginKind, Status, View } from "./shopFloor/types";
+import { COPYRIGHT, STATUS_LABEL, STATUS_ORDER, VIEW_TEXT } from "./shopFloor/data";
+import { Header } from "./shopFloor/Header";
+import { ItemCard } from "./shopFloor/ItemCard";
+import { LoginPanel } from "./shopFloor/LoginPanel";
+import { storeTerminalSession } from "./shopFloor/terminalSession";
+import "./shopFloor/machinistShopFloor.css";
+
+function readView(): View {
+  return window.location.hash === "#/processes" ? "processes" : "machines";
+}
+
+type ShopFloorApiItem = {
+  id: number;
+  name: string;
+  subtitle?: string | null;
+  category: "machine" | "process" | string;
+  status: Status;
+  statusHint?: "first_off" | "paused" | "setup" | "queued" | null;
+  imageUrl?: string | null;
+  jobText?: string | null;
+  percent?: number | null;
+  note?: string | null;
+  machine_setup_activity?: {
+    job_label: string;
+    machine_busy: boolean;
+    setup_timer_running: boolean;
+    run_timer_running: boolean;
+    active_operator_name: string | null;
+  } | null;
+  barPercent?: number | null;
+  personName?: string | null;
+  personInitials?: string | null;
+  footerKind?: "timer" | "text";
+  timerBaseSeconds?: number | null;
+  footerText?: string | null;
+  footerAccent?: boolean;
+  activeAssignmentId?: number | null;
+};
+
+function mapApiItem(raw: ShopFloorApiItem): CardItem {
+  const initials =
+    raw.personInitials ||
+    (raw.personName
+      ? raw.personName
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((p) => p[0]!.toUpperCase())
+          .join("")
+      : undefined);
+
+  return {
+    id: String(raw.id),
+    machineId: raw.id,
+    name: raw.name,
+    subtitle: raw.subtitle || (raw.category === "process" ? "Process" : "Machine"),
+    status: raw.status,
+    statusHint: raw.statusHint ?? null,
+    image: normalizeEntityImageUrl(raw.imageUrl) || "/app/images/ampracore-icon.png",
+    jobText: raw.jobText || undefined,
+    percent: raw.percent ?? undefined,
+    note: raw.note || undefined,
+    barPercent: Math.max(0, Math.min(100, Number(raw.barPercent ?? raw.percent ?? 0))),
+    person: raw.personName ? { name: raw.personName, initials: initials || "--" } : undefined,
+    personFallback: "Unassigned",
+    footer:
+      raw.footerKind === "timer"
+        ? { kind: "timer", baseSeconds: Math.max(0, Number(raw.timerBaseSeconds ?? 0)) }
+        : { kind: "text", text: raw.footerText || "Idle", accent: !!raw.footerAccent },
+    activeAssignmentId: raw.activeAssignmentId ?? null,
+  };
+}
 
 export const MachinistLogin: React.FC = () => {
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
-  const [pin, setPin] = useState("");
-  const [showPin, setShowPin] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [pinFocused, setPinFocused] = useState(false);
+  const [view, setView] = useState<View>(readView);
+  const [machines, setMachines] = useState<CardItem[]>([]);
+  const [processes, setProcesses] = useState<CardItem[]>([]);
+  const [machineId, setMachineId] = useState<string | null>(null);
+  const [processId, setProcessId] = useState<string | null>(null);
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const panelRef = useRef<HTMLElement | null>(null);
 
-  // Keypad / hardware keys only feed the PIN when the PIN field is focused
-  // (or nothing is focused). Never steal digits/backspace from the email field.
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      const tag = target?.tagName?.toLowerCase();
-      const isTypingInField =
-        tag === "input" || tag === "textarea" || target?.isContentEditable;
-
-      // Let the email (and any other) input handle its own typing/deletion.
-      if (isTypingInField && !pinFocused) return;
-
-      if (/^\d$/.test(e.key)) {
-        e.preventDefault();
-        handleKeypadPress(e.key);
-      } else if (e.key === "Backspace") {
-        e.preventDefault();
-        handleKeypadPress("delete");
-      } else if (e.key === "Delete") {
-        e.preventDefault();
-        handleKeypadPress("clear");
-      } else if (e.key === "Enter") {
-        if (email && pin.length === 4) {
-          e.preventDefault();
-          void handleSubmit();
-        }
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [email, pin, pinFocused]);
-
-  const handleSubmit = async (e?: React.FormEvent) => {
-    e?.preventDefault();
-    setLoading(true);
-    setError(null);
+  const loadFloor = useCallback(async () => {
     try {
-      const data = await machinistPortalService.login(email, pin);
-      if (data.ok !== false) {
-        queueLoginSuccessToast(data.user?.fullName);
-        navigate("/machinist-portal/dashboard");
-      } else {
-        throw new Error(data.message || "Invalid credentials");
-      }
+      const data = await machinistPortalService.getShopFloor();
+      setMachines((data.machines || []).map((item) => mapApiItem(item as ShopFloorApiItem)));
+      setProcesses((data.processes || []).map((item) => mapApiItem(item as ShopFloorApiItem)));
+      setLoadError(null);
+      setTick(0);
     } catch (err: any) {
-      setError(err?.response?.data?.message || err.message || "Login failed");
-    } finally {
-      setLoading(false);
+      setLoadError(err?.response?.data?.message || err?.message || "Failed to load shop floor");
     }
-  };
+  }, []);
 
-  const handleKeypadPress = (val: string) => {
-    if (val === "clear") setPin("");
-    else if (val === "delete") setPin((prev) => prev.slice(0, -1));
-    else if (pin.length < 4) setPin((prev) => prev + val);
-  };
+  useEffect(() => {
+    void loadFloor();
+    const poll = window.setInterval(() => void loadFloor(), 15000);
+    return () => window.clearInterval(poll);
+  }, [loadFloor]);
+
+  useEffect(() => {
+    const onHash = () => setView(readView());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  useEffect(() => {
+    setFocusedId(null);
+  }, [view]);
+
+  useEffect(() => {
+    const t = window.setInterval(() => setTick((n) => n + 1), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+
+  const items = view === "machines" ? machines : processes;
+  const selectedId = view === "machines" ? machineId : processId;
+  const setSelectedId = view === "machines" ? setMachineId : setProcessId;
+  const selected: CardItem | null = items.find((i) => i.id === selectedId) ?? null;
+
+  const visibleItems = useMemo(() => {
+    if (!focusedId) return items;
+    const match = items.filter((i) => i.id === focusedId);
+    return match.length ? match : items;
+  }, [items, focusedId]);
+
+  const isFiltered = focusedId !== null && visibleItems.length < items.length;
+
+  const handleSelect = useCallback(
+    (id: string) => {
+      const next = id === selectedId ? null : id;
+      setSelectedId(next);
+      if (next && window.matchMedia("(max-width: 1023px)").matches) {
+        window.setTimeout(() => {
+          panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 50);
+      }
+    },
+    [selectedId, setSelectedId],
+  );
+
+  const handleSearchSelect = useCallback((id: string) => {
+    setFocusedId(id);
+  }, []);
+
+  const handleBack = useCallback(() => setFocusedId(null), []);
+
+  const handleLogin = useCallback(
+    async (kind: LoginKind, pin: string, item: CardItem | null): Promise<string> => {
+      if (kind === "admin") {
+        navigate("/login");
+        return "";
+      }
+      if (!item) return "Select a workcenter first.";
+
+      const data = await machinistPortalService.loginTerminal(pin, item.machineId);
+      if (data.ok === false) {
+        throw new Error(data.message || "Invalid PIN");
+      }
+
+      const expiresAt =
+        typeof data.expiresAt === "number"
+          ? data.expiresAt
+          : Date.now() + 5 * 60 * 1000;
+      storeTerminalSession(item.machineId, expiresAt);
+      queueLoginSuccessToast(data.user?.fullName);
+
+      if (data.redirect === "operation" && data.activeAssignmentId) {
+        navigate(`/machinist-portal/operations/${data.activeAssignmentId}`);
+      } else {
+        navigate(`/machinist-portal/dashboard?machineId=${item.machineId}`);
+      }
+      return "Login successful";
+    },
+    [navigate],
+  );
+
+  const counts = useMemo(() => {
+    const c: Record<Status, number> = { running: 0, waiting: 0, pending: 0, available: 0, down: 0 };
+    items.forEach((i) => {
+      c[i.status] += 1;
+    });
+    return c;
+  }, [items]);
+
+  const text = VIEW_TEXT[view];
 
   return (
-    <div className="flex min-h-screen bg-[#F0D9DB] font-sans">
-      <div className="hidden md:flex flex-1 bg-gradient-to-br from-[#1e293b] to-[#0f172a] text-white p-12 flex-col justify-between">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight">Ampracore MRP</h2>
-          <p className="text-slate-400 mt-2">Workcenter Shop Floor Interface</p>
-        </div>
-        <div className="max-w-md bg-white/5 p-6 rounded-2xl border border-white/10">
-          <h3 className="font-semibold text-lg">Shop Floor Job Tracking</h3>
-          <p className="text-sm text-slate-300 mt-2">
-            Log in to view assigned tasks, run setup and runtime timers, and record completions.
+    <div className="machinist-shop-floor">
+      <div className="app">
+      <main className="floor">
+        <Header view={view} items={items} onSelect={handleSearchSelect} onClearSearch={handleBack} />
+
+        {loadError && (
+          <p className="login__msg" role="alert" style={{ padding: "0 1rem" }}>
+            {loadError}
           </p>
-        </div>
-        <p className="text-sm text-slate-500">© Ampracore Systems</p>
-      </div>
+        )}
 
-      <div className="flex-1 flex items-center justify-center p-8">
-        <div className="w-full max-w-sm space-y-6 bg-white rounded-2xl shadow-md border border-black/5 p-8">
-          <div className="text-center md:text-left">
-            <h1 className="text-2xl font-bold text-[#9F111E]">Machinist Login</h1>
-            <p className="text-sm text-gray-500 mt-1">Enter your email and PIN code</p>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {error && (
-              <div className="p-4 rounded-lg bg-red-50 text-red-700 text-sm font-semibold">{error}</div>
-            )}
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700">Email Address</label>
-              <input
-                type="email"
-                required
-                autoComplete="username"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                onFocus={() => setPinFocused(false)}
-                className="mt-1 block w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm focus:border-[#A00000] focus:outline-none"
-                placeholder="you@company.com"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700">PIN Code</label>
-              <div className="relative mt-1">
-                <input
-                  type={showPin ? "text" : "password"}
-                  required
-                  readOnly
-                  value={pin}
-                  inputMode="numeric"
-                  onFocus={() => setPinFocused(true)}
-                  onBlur={() => setPinFocused(false)}
-                  className="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-center text-lg font-semibold tracking-widest focus:outline-none focus:border-[#A00000]"
-                  placeholder="••••"
-                  maxLength={4}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPin((prev) => !prev)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  aria-label={showPin ? "Hide PIN" : "Show PIN"}
-                >
-                  {showPin ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 py-2">
-              {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((num) => (
-                <button
-                  key={num}
-                  type="button"
-                  onClick={() => handleKeypadPress(num)}
-                  className="h-12 rounded-xl bg-gray-50 border border-gray-200 font-semibold text-lg hover:bg-gray-100"
-                >
-                  {num}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => handleKeypadPress("clear")}
-                className="h-12 rounded-xl bg-gray-100 text-gray-700 text-sm font-medium"
-              >
-                Clear
-              </button>
-              <button
-                type="button"
-                onClick={() => handleKeypadPress("0")}
-                className="h-12 rounded-xl bg-gray-50 border border-gray-200 font-semibold text-lg"
-              >
-                0
-              </button>
-              <button
-                type="button"
-                onClick={() => handleKeypadPress("delete")}
-                className="h-12 rounded-xl bg-gray-100 text-gray-700 text-sm font-medium"
-              >
-                Del
-              </button>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-3 bg-[#A00000] hover:bg-[#8A0E1A] text-white rounded-xl text-sm font-semibold disabled:opacity-50"
+        {isFiltered && (
+          <button type="button" className="backbtn" onClick={handleBack}>
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
             >
-              {loading ? "Authenticating…" : "Login to Portal"}
-            </button>
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+            Back to all {view === "machines" ? "machines" : "processes"}
+          </button>
+        )}
 
-            <Link
-              to="/login"
-              className="flex w-full items-center justify-center py-2.5 rounded-xl border border-gray-300 text-gray-700 text-sm font-semibold hover:bg-gray-50 transition-colors"
-            >
-              Admin / Director Login
-            </Link>
-          </form>
+        <section className="grid" aria-label={text.nounTitle + "s"}>
+          {visibleItems.map((item) => (
+            <ItemCard
+              key={item.id}
+              item={item}
+              tick={tick}
+              selected={item.id === selectedId}
+              onSelect={handleSelect}
+            />
+          ))}
+        </section>
+
+        <div className="summary">
+          <ul>
+            {STATUS_ORDER.map((s) => (
+              <li key={s}>
+                {counts[s]} {STATUS_LABEL[s]}
+              </li>
+            ))}
+          </ul>
+          <span className="summary__online">
+            {items.length} {text.plural} Online
+          </span>
         </div>
+
+        <footer className="copy">{COPYRIGHT}</footer>
+      </main>
+
+      <aside className="side" ref={panelRef} aria-label="Login">
+        <LoginPanel
+          key={`${view}-${selectedId ?? "none"}`}
+          view={view}
+          selected={selected}
+          onChangeSelection={() => setSelectedId(null)}
+          onLogin={handleLogin}
+        />
+      </aside>
       </div>
     </div>
   );

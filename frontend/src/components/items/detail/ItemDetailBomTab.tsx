@@ -459,6 +459,13 @@ export const ItemDetailBomTab: React.FC<Props> = ({ item, rawMaterialPickerV2 = 
     const comp = componentOverride ?? selectedComponent;
     const componentId = componentOverride?.id ?? Number(newComponentId);
     if (!componentId || !comp) return;
+    const alreadyInBom = bom.some(
+      (row) => Number((row as any).componentItemId ?? (row as any).component_item_id) === Number(componentId)
+    );
+    if (alreadyInBom) {
+      alert("This variation already exists in the BOM. Duplicate entries are not allowed.");
+      return;
+    }
     try {
       const isRoundBar = (comp as any)?.material_form === "Round Bar";
       const isHollowBar = (comp as any)?.material_form === "Hollow Bar";
@@ -553,7 +560,12 @@ export const ItemDetailBomTab: React.FC<Props> = ({ item, rawMaterialPickerV2 = 
       fetchBom();
     } catch (err: any) {
       console.error(err);
-      alert(err.response?.data?.message || err.message || "Failed to add component.");
+      const msg = String(err.response?.data?.message || err.message || "");
+      if (/already exists|duplicate/i.test(msg)) {
+        alert("This variation already exists in the BOM. Duplicate entries are not allowed.");
+        return;
+      }
+      alert(msg || "Failed to add component.");
     }
   };
 

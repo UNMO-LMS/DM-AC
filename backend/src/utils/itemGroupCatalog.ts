@@ -17,22 +17,24 @@ export function sqlLegacyCatalogListRow(alias = "i"): string {
   return `(${sqlExcludeGroupParents(alias)} AND ${sqlExcludeV2SizeChildren(alias)})`;
 }
 
-/** Items catalog (unified): all manufactured rows (legacy and v2) + dual-listed assemblies. */
+const ITEMS_CATALOG_TYPES_SQL = `'Make Sell', 'Make Only', 'Buy Only', 'Buy Sell', 'Buy Lot Tracked'`;
+
+/** Items catalog (unified): uncategorized Make/Buy parts + dual-listed assemblies. */
 export function sqlLegacyItemsListRow(alias = "item"): string {
-  const makeParts = `(${alias}.inventory_category IS NULL AND (${alias}.item_type IN ('Make Sell', 'Make Only') OR ${alias}.item_type IS NULL OR COALESCE(${alias}.items_v2_listed, 0) = 0))`;
+  const catalogParts = `(${alias}.inventory_category IS NULL AND (${alias}.item_type IN (${ITEMS_CATALOG_TYPES_SQL}) OR ${alias}.item_type IS NULL))`;
   const assemblyV2 = `(${alias}.inventory_category = '${ASSEMBLIES_COMPONENT_CATEGORY}' AND COALESCE(${alias}.inventory_v2_listed, 0) = 1)`;
-  return `(${sqlLegacyCatalogListRow(alias)} AND (${makeParts} OR ${assemblyV2}))`;
+  return `(${sqlLegacyCatalogListRow(alias)} AND (${catalogParts} OR ${assemblyV2}))`;
 }
 
 /**
  * Items v2 list (unified):
- * - Make parts (both legacy and Items v2)
+ * - Uncategorized Make/Buy parts (type changes must not orphan Items rows)
  * - Inventory v2 Assemblies Component (inventory_v2_listed) — dual-listed as items
  */
 export function sqlItemsV2ListRow(alias = "item"): string {
-  const makeParts = `(${alias}.inventory_category IS NULL AND (${alias}.item_type IN ('Make Sell', 'Make Only') OR ${alias}.item_type IS NULL OR COALESCE(${alias}.items_v2_listed, 0) = 1))`;
+  const catalogParts = `(${alias}.inventory_category IS NULL AND (${alias}.item_type IN (${ITEMS_CATALOG_TYPES_SQL}) OR ${alias}.item_type IS NULL OR COALESCE(${alias}.items_v2_listed, 0) = 1))`;
   const assemblyV2 = `(${alias}.inventory_category = '${ASSEMBLIES_COMPONENT_CATEGORY}' AND COALESCE(${alias}.inventory_v2_listed, 0) = 1)`;
-  return `(${sqlLegacyCatalogListRow(alias)} AND (${makeParts} OR ${assemblyV2}))`;
+  return `(${sqlLegacyCatalogListRow(alias)} AND (${catalogParts} OR ${assemblyV2}))`;
 }
 
 /**

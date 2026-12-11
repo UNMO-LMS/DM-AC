@@ -1,21 +1,62 @@
-node_modules/
-dist/
+node_modules
+dist
+coverage
 .env
-.env.*
-!.env.example
-uploads/
-output/
+.DS_Store
+public/uploads
+uploads
+
+# Generated PDF/layout artifacts (local scripts still write here)
+backend/test-output/
+
+# Local QA screenshots/PDFs (not committed)
+/assets/
+backend/scripts/issue1-qa-pdf-snapshot.ts
+
+# Debug and test files
 *.log
+*.txt
+!README.txt
+!package-lock.json
+debug_*.ts
+debug_*.js
+test_*.ts
+test_*.js
+check_*.ts
+*_debug_*.txt
 
-*.pdf
+# Temporary fix scripts (one-time use)
+fix_*.js
+add_*.js
+create_*_table.js
 
-code-export.txt
-push-to-github.ps1
-change.ps1
-export-code.ps1
+.env.local
+env.production.template
+Guide-DataBase-Backup/**/live-db.env
 
+# Local Playwright (quotation responsive QA)
+frontend/e2e/.local/.auth/
+frontend/e2e/.local/screenshots/
+frontend/e2e/.local/playwright-report/
+frontend/e2e/.local/test-results/
 
-backend/uploads/
-backend/tmp/
-backend/feedback-submissions.json
+# Frontend specific
+logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+dist-ssr
+*.local
+.vscode/*
+!.vscode/extensions.json
+.idea
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
 
+# TypeScript incremental build cache
+*.tsbuildinfo

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { CheckCircle2, Loader2, Package } from "lucide-react";
 import type { QuotationLineItem } from "../../types/quotation.types";
 import { getPersistedQuotationItemId } from "../../lib/quotationLineItems";
+import { QuotationLineItemTypeBadge } from "../../lib/quotationLineItemTypeBadge";
 
 const ADDITIONAL_COST_SENTINEL = "__ADDITIONAL_COST__";
 
@@ -98,7 +99,8 @@ export const QuotationPartialWonItemsPanel: React.FC<Props> = ({
                 <span className="w-5 h-5 rounded-md bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                 </span>
-                <span className="truncate font-medium">{it.item_title || "Item"}</span>
+                <span className="truncate font-medium min-w-0">{it.item_title || "Item"}</span>
+                <QuotationLineItemTypeBadge item={it as any} />
                 <span className="ml-auto text-[11px] text-emerald-800 shrink-0">
                   qty {it.quantity ?? 1}
                   {it.lead_time || it.leadTime
@@ -140,8 +142,11 @@ export const QuotationPartialWonItemsPanel: React.FC<Props> = ({
                       onChange={() => !blocked && toggle(it.key)}
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[12px] font-semibold text-gray-900 truncate">
-                        {it.item_title || "Item"}
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <span className="block text-[12px] font-semibold text-gray-900 truncate">
+                          {it.item_title || "Item"}
+                        </span>
+                        <QuotationLineItemTypeBadge item={it as any} />
                       </span>
                       {!saved ? (
                         <span className="text-[10px] text-amber-800">

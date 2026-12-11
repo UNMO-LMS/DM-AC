@@ -172,7 +172,9 @@ function quotationItemAlreadyOnSalesOrder(
   const title = normalizeTitle((qi as any).item_title || (qi as any).itemTitle);
 
   return (order.items || []).some((soi) => {
-    if (soi.quotation_item_id != null && Number(soi.quotation_item_id) === qiId) return true;
+    if (soi.quotation_item_id != null) {
+      return Number(soi.quotation_item_id) === qiId;
+    }
     if (catalogId && soi.itemId != null && Number(soi.itemId) === catalogId) return true;
     if (title && normalizeTitle(soi.itemTitle) === title) return true;
     return false;

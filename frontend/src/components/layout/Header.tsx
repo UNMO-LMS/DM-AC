@@ -13,7 +13,6 @@ import { NotificationDropdownPanel } from "../notifications/NotificationDropdown
 import { openNotificationFromBell, viewAllNotificationsHref } from "../../lib/openNotificationFromBell";
 import toast from "react-hot-toast";
 import { DashboardReportDownloadButton } from "../reports/DashboardReportDownloadButton";
-import { TextGenerateEffect } from "@/components/ui/text-generate-effect";
 
 interface HeaderModule {
   parentCrumb: string;
@@ -308,9 +307,7 @@ const ITEMS_V2_MODULE: HeaderModule = {
   nameOf: (i) => i.itemName || (i.itemId && !/^IT#?\d+$/i.test(String(i.itemId).trim()) ? i.itemId : null) || "—",
   subOf: (i) => i.item_type || i.itemSubtitle || "—",
   matches: (i, s) =>
-    (i.item_type === "Make Sell" ||
-      i.item_type === "Make Only" ||
-      i.inventory_category === "Assemblies Component") &&
+    (!i.inventory_category || i.inventory_category === "Assemblies Component") &&
     fieldsMatch([i.itemName, i.itemId, i.itemSubtitle, i.item_type, i.inventory_category, i.status, ...(i.tags || [])], s),
 };
 
@@ -330,9 +327,7 @@ const ITEMS_MODULE: HeaderModule = {
   nameOf: (i) => i.itemName || (i.itemId && !/^IT#?\d+$/i.test(String(i.itemId).trim()) ? i.itemId : null) || "—",
   subOf: (i) => i.item_type || i.itemSubtitle || "—",
   matches: (i, s) =>
-    (i.item_type === "Make Sell" ||
-      i.item_type === "Make Only" ||
-      i.inventory_category === "Assemblies Component") &&
+    (!i.inventory_category || i.inventory_category === "Assemblies Component") &&
     fieldsMatch([i.itemName, i.itemId, i.itemSubtitle, i.item_type, i.inventory_category, i.status, ...(i.tags || [])], s),
 };
 
@@ -979,7 +974,7 @@ export const Header: React.FC = () => {
   if (isFullScreen) return null;
 
   return (
-    <header className="sticky top-0 left-0 right-0 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 px-3.5 sm:px-6 py-3 shrink-0 bg-white/50 backdrop-blur-lg shadow-[0px_2px_10px_rgba(0,0,0,0.04)] z-50">
+    <header className="sticky top-0 left-0 right-0 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 px-3.5 sm:px-6 py-3 shrink-0 bg-white shadow-[0px_2px_10px_rgba(0,0,0,0.04)] z-50">
       {/* Top Header Row: Title & Mobile Header Controls */}
       <div className="flex items-center justify-between gap-3 w-full sm:w-auto flex-1 min-w-0">
         {/* Left Title Area */}
@@ -1002,7 +997,7 @@ export const Header: React.FC = () => {
             </div>
             <div className="flex items-center gap-3">
               <h1 className="text-[17px] sm:text-[22px] font-bold text-[#0F172A] leading-tight truncate">
-                <TextGenerateEffect key={pageTitle} as="span" className="max-w-full truncate align-bottom" staggerDuration={0.07} transition={{ duration: 0.45 }}>{pageTitle}</TextGenerateEffect>
+                {pageTitle}
               </h1>
             </div>
           </div>

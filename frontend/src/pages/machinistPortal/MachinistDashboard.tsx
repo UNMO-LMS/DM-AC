@@ -28,7 +28,12 @@ import { AttachmentPreview } from "../../components/shared/AttachmentPreview";
 import { useMachinistPortal } from "../../hooks/useMachinistPortal";
 import { EmployeeAvatar } from "../../components/shared/EmployeeAvatar";
 import { formatOperationCode, formatProductionJobId } from "../../lib/jobUtils";
+import { readTerminalSession } from "./shopFloor/terminalSession";
 import type { MachinistAssignment } from "../../types/machinist.types";
+import {
+  plannedRuntimeMinutesTotal,
+  plannedSetupMinutesTotal,
+} from "../../lib/operationTimePlanDisplay";
 
 
 type Bucket = "ready" | "running" | "pending" | "complete";
@@ -277,6 +282,9 @@ export const MachinistDashboard: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const urlStatus = searchParams.get("status") as Bucket | null;
+  const urlMachineId = Number(searchParams.get("machineId") || 0) || null;
+  const terminalMachineId = readTerminalSession()?.machineId ?? null;
+  const scopedMachineId = urlMachineId || terminalMachineId;
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [authChecked, setAuthChecked] = useState(false);
@@ -325,7 +333,11 @@ export const MachinistDashboard: React.FC = () => {
       .catch(() => navigate("/machinist-portal"));
   }, [navigate]);
 
-  const machineIdParam = typeof dropdownMode === "number" ? dropdownMode : undefined;
+  const machineIdParam = scopedMachineId
+    ? scopedMachineId
+    : typeof dropdownMode === "number"
+      ? dropdownMode
+      : undefined;
   const runnableOnlyParam = dropdownMode === "next_runnable";
 
   const { loading, error, assignments, machines, statusCounts, refetch } = useMachinistPortal(
@@ -334,6 +346,12 @@ export const MachinistDashboard: React.FC = () => {
     machineIdParam,
     runnableOnlyParam
   );
+
+  useEffect(() => {
+    if (scopedMachineId && typeof dropdownMode !== "number") {
+      setDropdownMode(scopedMachineId);
+    }
+  }, [scopedMachineId]);
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -495,47 +513,65 @@ export const MachinistDashboard: React.FC = () => {
       search={search}
       onSearchChange={setSearch}
       actions={
-        <button
-          type="button"
-          onClick={() => setAddMachineOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#A00000] text-white text-sm font-semibold hover:bg-[#800000]"
-        >
-          <Plus className="w-4 h-4" />
-          {canDirectAssignMachine ? "Add Machine" : "Request Machine"}
-        </button>
+        scopedMachineId ? undefined : (
+          <button
+            type="button"
+            onClick={() => setAddMachineOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#A00000] text-white text-sm font-semibold hover:bg-[#800000]"
+          >
+            <Plus className="w-4 h-4" />
+            {canDirectAssignMachine ? "Add Machine" : "Request Machine"}
+          </button>
+        )
       }
     >
       <div className="p-5 space-y-5">
         <div className="bg-white rounded-2xl border-2 border-gray-200 shadow-sm p-5">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div>
-              <h2 className="text-base font-semibold text-gray-900">My Machines</h2>
-              <p className="text-xs text-gray-500 mt-0.5">Jobs are scoped to these machines only</p>
+              <h2 className="text-base font-semibold text-gray-900">
+                {scopedMachineId ? "Machine View" : "My Machines"}
+              </h2>
+              <p className="text-xs text-gray-500 mt-0.5">
+                {scopedMachineId
+                  ? "Jobs and timers for the workcenter you signed into"
+                  : "Jobs are scoped to these machines only"}
+              </p>
             </div>
-            {machines.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  value={typeof dropdownMode === "number" ? String(dropdownMode) : dropdownMode}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (val === "next_runnable") setDropdownMode("next_runnable");
-                    else if (val === "all_queue") setDropdownMode("all_queue");
-                    else setDropdownMode(Number(val));
-                  }}
-                  className="h-9 w-full max-w-full sm:max-w-xs rounded-lg border border-gray-200 px-3 text-sm focus:outline-none focus:border-[#A00000] truncate font-medium bg-white"
-                >
-                  <option value="all_queue">All machines — full queue ({assignments.length} jobs)</option>
-                  <option value="next_runnable">All machines — next runnable job each</option>
-                  {machines.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name} — machine queue
-                    </option>
-                  ))}
-                </select>
+            {scopedMachineId ? (
+              <div className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-semibold text-gray-900">
+                <Cpu className="w-4 h-4 text-[#A00000] shrink-0" />
+                <span className="truncate max-w-[16rem]">
+                  {machines.find((m) => m.id === scopedMachineId)?.name ||
+                    `Machine #${scopedMachineId}`}
+                </span>
               </div>
+            ) : (
+              machines.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={typeof dropdownMode === "number" ? String(dropdownMode) : dropdownMode}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === "next_runnable") setDropdownMode("next_runnable");
+                      else if (val === "all_queue") setDropdownMode("all_queue");
+                      else setDropdownMode(Number(val));
+                    }}
+                    className="h-9 w-full max-w-full sm:max-w-xs rounded-lg border border-gray-200 px-3 text-sm focus:outline-none focus:border-[#A00000] truncate font-medium bg-white"
+                  >
+                    <option value="all_queue">All machines — full queue ({assignments.length} jobs)</option>
+                    <option value="next_runnable">All machines — next runnable job each</option>
+                    {machines.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name} — machine queue
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )
             )}
           </div>
-          {machines.length === 0 && (
+          {!scopedMachineId && machines.length === 0 && (
             <p className="text-sm text-gray-500">
               {canDirectAssignMachine
                 ? "No machines assigned yet — use Add Machine to assign shop-floor machines to yourself."
@@ -881,8 +917,12 @@ export const MachinistDashboard: React.FC = () => {
                               return <span className="text-[11px] text-gray-500">{q.text}</span>;
                             })()}
                           </td>
-                          <td className="px-3 py-3 text-gray-500 font-medium">{a.setup_time_minutes ?? 0}m</td>
-                          <td className="px-3 py-3 text-gray-500 font-medium">{a.estimated_runtime_minutes ?? 0}m</td>
+                          <td className="px-3 py-3 text-gray-500 font-medium">
+                            {plannedSetupMinutesTotal(a)}m
+                          </td>
+                          <td className="px-3 py-3 text-gray-500 font-medium">
+                            {plannedRuntimeMinutesTotal(a)}m
+                          </td>
                           <td className="px-3 py-3">
                             <div className="flex items-center gap-2 min-w-[110px]">
                               <div className="flex-1 h-2 rounded-full bg-gray-100 overflow-hidden">

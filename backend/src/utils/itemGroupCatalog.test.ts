@@ -32,7 +32,9 @@ describe("itemGroupCatalog", () => {
     expect(sqlItemsV2ListRow("item")).toContain("items_v2_listed");
     expect(sqlItemsV2ListRow("item")).toContain("inventory_v2_listed");
     expect(sqlItemsV2ListRow("item")).toContain("Assemblies Component");
-    expect(sqlLegacyItemsListRow("item")).toContain("items_v2_listed");
+    expect(sqlItemsV2ListRow("item")).toContain("Buy Only");
+    expect(sqlLegacyItemsListRow("item")).toContain("Buy Only");
+    expect(sqlLegacyItemsListRow("item")).toContain("Make Only");
   });
 
   it("filters group parents from in-memory catalog rows (canary seed simulation)", () => {

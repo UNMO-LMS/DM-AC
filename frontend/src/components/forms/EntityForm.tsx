@@ -344,9 +344,11 @@ export const EntityForm: React.FC<EntityFormProps> = ({
       { name: 'Profile Picture', value: formData.profilePicture },
       { name: 'Point of Contact', value: hasValidPOC },
       { name: 'Document', value: hasValidDoc },
+      { name: 'Credit Limit', value: formData.creditLimit != null ? String(formData.creditLimit) : '' },
       ...(entityType === "Vendor"
         ? [
           { name: 'Lead Time (Days)', value: formData.leadTimeDays != null && formData.leadTimeDays > 0 ? String(formData.leadTimeDays) : '' },
+          { name: 'Speciality', value: formData.speciality || '' },
         ]
         : [
           { name: 'Customer Keyword', value: formData.industry || '' },
@@ -595,8 +597,12 @@ export const EntityForm: React.FC<EntityFormProps> = ({
   useEffect(() => {
     if (entityId == null || !enableComments) return;
     let cancelled = false;
+    const commentsUrl =
+      entityType === "Vendor"
+        ? `/api/vendor-comments/${entityId}`
+        : `/api/comments/${entityId}`;
     api
-      .get(`/api/comments/${entityId}`)
+      .get(commentsUrl)
       .then((res) => {
         if (cancelled) return;
         const list = res.data?.comments ?? [];
@@ -610,7 +616,7 @@ export const EntityForm: React.FC<EntityFormProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [entityId, enableComments]);
+  }, [entityId, enableComments, entityType]);
 
   return (
     <>

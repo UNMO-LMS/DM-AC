@@ -30,7 +30,24 @@ import {
   sendBackUnallocatedBlankPo,
   capFreeIssueReceiveQuantities,
   getFreeIssueComponentReceiptRows,
+  isBlankPurchaseOrder,
 } from "../services/freeIssueMaterialService";
+
+/** True customer free-issue (no Blank PO). GRN-FREE-* alone is not enough — Blank PO replacements share that prefix. */
+function isCustomerFreeIssueGrn(g: {
+  poId?: number | null;
+  grnNumber?: string | null;
+  purchaseOrder?: any;
+  items?: Array<{ ownershipSource?: string | null }>;
+}): boolean {
+  const ownerships = (g.items || []).map((it) => String(it.ownershipSource || "").toLowerCase());
+  if (ownerships.some((o) => o === "blank_po_replacement")) return false;
+  if (g.purchaseOrder && isBlankPurchaseOrder(g.purchaseOrder)) return false;
+  if (ownerships.some((o) => o === "customer_free_issue")) return true;
+  if (!g.poId) return true;
+  // GRN-FREE with a real vendor PO should not happen; treat as free-issue only without PO.
+  return false;
+}
 import { autoAllocateVendorMaterialPoToJob } from "../services/vendorMaterialGrnAutoAllocate";
 import {
   appendAwaitingReserveNoteIfNeeded,
@@ -666,7 +683,7 @@ export const goodsReceiptController = {
     try {
       const repo = AppDataSource.getRepository(GoodsReceipt);
       const list = await repo.find({
-        relations: ["purchaseOrder", "purchaseOrder.vendor", "items"],
+        relations: ["purchaseOrder", "purchaseOrder.vendor", "purchaseOrder.customer", "items"],
         order: { updatedAt: "DESC" },
       });
 
@@ -683,14 +700,24 @@ export const goodsReceiptController = {
       }
 
       const data = list.map((g) => {
-        const isFreeIssue =
-          !g.poId ||
-          String(g.grnNumber || "").toUpperCase().startsWith("GRN-FREE");
+        const isFreeIssue = isCustomerFreeIssueGrn(g);
+        const isBlankPoReplacement =
+          !isFreeIssue &&
+          ((g.items || []).some(
+            (it) => String(it.ownershipSource || "").toLowerCase() === "blank_po_replacement"
+          ) ||
+            isBlankPurchaseOrder(g.purchaseOrder));
         return {
           ...g,
           attachments: parseAttachmentList(g.attachments),
           isFreeIssue,
-          purchaseOrder: isFreeIssue ? null : g.purchaseOrder,
+          isBlankPoReplacement,
+          // Keep PO on Blank PO replacements (even when GRN number is GRN-FREE-*).
+          purchaseOrder: isFreeIssue && !g.poId ? null : g.purchaseOrder,
+          customerName:
+            (g.purchaseOrder as any)?.customer?.customerName ||
+            (g.purchaseOrder as any)?.customer_name ||
+            null,
           items: (g.items || []).map((it) => ({
             ...it,
             attachments: parseAttachmentList(it.attachments),
@@ -1649,6 +1676,13 @@ export const goodsReceiptController = {
           }
         }
 
+        // Header totals must match component lines (not parent FG quantity).
+        const savedLines = await txGrnItemRepo.find({ where: { goodsReceiptId: savedGrn.id } });
+        savedGrn.totalReceivedQty = savedLines.reduce((s, line) => s + Number(line.receivedQty || 0), 0);
+        savedGrn.totalAcceptedQty = savedLines.reduce((s, line) => s + Number(line.acceptedQty || 0), 0);
+        savedGrn.totalRejectedQty = savedLines.reduce((s, line) => s + Number(line.rejectedQty || 0), 0);
+        await txGrnRepo.save(savedGrn);
+
         if (job) {
           const allocationRows = await manager.getRepository(JobMaterialAllocation).find({
             where: { jobId: job.id },
@@ -1834,21 +1868,25 @@ export const goodsReceiptController = {
         return res.status(404).json({ ok: false, message: "GRN details not found." });
       }
 
-      const isFreeIssue =
-        !grn.poId ||
-        String(grn.grnNumber || "").toUpperCase().startsWith("GRN-FREE");
+      const isFreeIssue = isCustomerFreeIssueGrn(grn);
+      const isBlankPoReplacement =
+        !isFreeIssue &&
+        ((grn.items || []).some(
+          (it) => String(it.ownershipSource || "").toLowerCase() === "blank_po_replacement"
+        ) ||
+          isBlankPurchaseOrder(grn.purchaseOrder));
 
       let customerName: string | null =
         (grn.purchaseOrder as any)?.customer?.customerName ||
         (grn.purchaseOrder as any)?.customer_name ||
         null;
 
-      if (isFreeIssue && !customerName) {
+      if ((isFreeIssue || isBlankPoReplacement) && !customerName) {
         const noteMatch = String(grn.notes || "").match(/from customer\s*\(([^)]+)\)/i);
         if (noteMatch?.[1]) customerName = noteMatch[1].trim();
       }
 
-      if (isFreeIssue && !customerName && grn.jobId) {
+      if ((isFreeIssue || isBlankPoReplacement) && !customerName && grn.jobId) {
         try {
           const job = await AppDataSource.getRepository(SalesOrderItemJob).findOne({
             where: { id: Number(grn.jobId) },
@@ -1877,6 +1915,7 @@ export const goodsReceiptController = {
         data: {
           ...grn,
           isFreeIssue,
+          isBlankPoReplacement,
           customerName,
           attachments: parseAttachmentList(grn.attachments),
           items: (grn.items || []).map((it) => ({

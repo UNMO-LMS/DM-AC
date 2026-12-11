@@ -126,6 +126,7 @@ export const QuotationBomRoutingOverlay: React.FC<Props> = ({
   const [workCategories, setWorkCategories] = useState<{ id: number; name: string; displayName?: string }[]>([]);
   const [savingOpId, setSavingOpId] = useState<number | string | null>(null);
   const [bomPickerRevision, setBomPickerRevision] = useState(0);
+  const [bomDuplicateError, setBomDuplicateError] = useState<string | null>(null);
   const [routingNotes, setRoutingNotes] = useState("");
   const [addingCatalogResource, setAddingCatalogResource] = useState(false);
   const [routingDropActive, setRoutingDropActive] = useState(false);
@@ -648,7 +649,25 @@ export const QuotationBomRoutingOverlay: React.FC<Props> = ({
 
   const addBomComponent = async (component: CatalogItem) => {
     if (readOnly) return;
+    const componentId = Number(component.id);
+    const alreadyInBom = bomRows.some((row) => {
+      const rowComponentId = Number(
+        row.componentItemId ??
+          row.component_item_id ??
+          row.componentItem?.id ??
+          row.component_item?.id
+      );
+      return Number.isFinite(rowComponentId) && rowComponentId === componentId;
+    });
+    const duplicateMsg =
+      "This variation already exists in the BOM. Duplicate entries are not allowed.";
+    if (alreadyInBom) {
+      setBomDuplicateError(duplicateMsg);
+      toast.error(duplicateMsg, { id: "bom-duplicate-variation", duration: 5000 });
+      return;
+    }
     try {
+      setBomDuplicateError(null);
       await bomService.createBom({
         parentItemId: itemId,
         componentItemId: component.id,
@@ -661,7 +680,13 @@ export const QuotationBomRoutingOverlay: React.FC<Props> = ({
       await refreshCost(true);
       setBomPickerRevision((n) => n + 1);
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || "Failed to add BOM item");
+      const msg = String(err?.response?.data?.message || "");
+      if (/already exists|duplicate/i.test(msg)) {
+        setBomDuplicateError(duplicateMsg);
+        toast.error(duplicateMsg, { id: "bom-duplicate-variation", duration: 5000 });
+        return;
+      }
+      toast.error(msg || "Failed to add BOM item");
     }
   };
 
@@ -770,6 +795,8 @@ export const QuotationBomRoutingOverlay: React.FC<Props> = ({
               });
             }}
             onPickBom={(hit) => void addBomComponent(hit)}
+            bomDuplicateError={bomDuplicateError}
+            onDismissBomDuplicateError={() => setBomDuplicateError(null)}
             onPickResource={(p) => {
               void addFromResource(p);
             }}

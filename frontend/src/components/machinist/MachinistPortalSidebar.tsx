@@ -33,6 +33,8 @@ export const MachinistPortalSidebar: React.FC<Props> = ({ counts }) => {
 
   const logout = async () => {
     try {
+      const { clearTerminalSession } = await import("../../pages/machinistPortal/shopFloor/terminalSession");
+      clearTerminalSession();
       await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
     } finally {
       notifyAuthLogout();

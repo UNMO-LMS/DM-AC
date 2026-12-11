@@ -4,6 +4,10 @@ import { Vendor } from "../entity/Vendor";
 import { Notification } from "../entity/Notification";
 import { User } from "../entity/User";
 import { PurchaseOrder } from "../entity/PurchaseOrder";
+import { QuotationItem } from "../entity/QuotationItem";
+import { SalesOrderItem } from "../entity/SalesOrderItem";
+import { SalesOrderItemJob } from "../entity/SalesOrderItemJob";
+import { Item } from "../entity/Item";
 import { Like, In } from "typeorm";
 import { logRecordHistory, broadcastDeletionNotification } from "../services/recordHistoryService";
 import { syncVendorProfileToSubcontractorMachine } from "../services/subcontractorMachineSync";
@@ -249,7 +253,20 @@ export const addVendor = async (req: Request, res: Response) => {
             return res.status(400).json({ ok: false, message: "Vendor name is required" });
         }
 
+        const trimmedName = vendorName.toString().trim();
         const vendorRepo = AppDataSource.getRepository(Vendor);
+
+        // Block duplicate vendor names (case-insensitive); duplicate emails remain allowed (#75).
+        const existingByName = await vendorRepo
+            .createQueryBuilder("v")
+            .where("LOWER(TRIM(v.vendorName)) = LOWER(:name)", { name: trimmedName })
+            .getOne();
+        if (existingByName) {
+            return res.status(400).json({
+                ok: false,
+                message: "A vendor with this name already exists.",
+            });
+        }
 
         let vendorCode = (providedCode || "").toString().trim();
         if (!vendorCode) {
@@ -371,6 +388,24 @@ export const updateVendor = async (req: Request, res: Response) => {
         const previousName = String(vendor.vendorName || "").trim();
 
         const body = { ...req.body };
+        if (body.vendorName !== undefined) {
+            const trimmedUpdatedName = String(body.vendorName || "").trim();
+            if (!trimmedUpdatedName) {
+                return res.status(400).json({ ok: false, message: "Vendor name is required" });
+            }
+            const duplicateByName = await vendorRepo
+                .createQueryBuilder("v")
+                .where("LOWER(TRIM(v.vendorName)) = LOWER(:name)", { name: trimmedUpdatedName })
+                .andWhere("v.id != :id", { id })
+                .getOne();
+            if (duplicateByName) {
+                return res.status(400).json({
+                    ok: false,
+                    message: "A vendor with this name already exists.",
+                });
+            }
+            body.vendorName = trimmedUpdatedName;
+        }
         if (body.pointsOfContact !== undefined) {
             body.pointsOfContact =
                 Array.isArray(body.pointsOfContact) && body.pointsOfContact.length > 0
@@ -595,10 +630,45 @@ export const deleteVendor = async (req: Request, res: Response) => {
 
         const vendorRepo = AppDataSource.getRepository(Vendor);
         const poRepo = AppDataSource.getRepository(PurchaseOrder);
+        const quotationItemRepo = AppDataSource.getRepository(QuotationItem);
+        const salesOrderItemRepo = AppDataSource.getRepository(SalesOrderItem);
+        const jobRepo = AppDataSource.getRepository(SalesOrderItemJob);
+        const itemRepo = AppDataSource.getRepository(Item);
 
         const linkedPOs = await poRepo.count({ where: { vendorId: id } });
+        const linkedQuotationItems = await quotationItemRepo.count({ where: { vendor_id: id } });
+        const linkedSalesOrderItems = await salesOrderItemRepo.count({ where: { vendor_id: id } });
+        const linkedJobs = await jobRepo.count({ where: { vendor_id: id } });
+        const linkedItems = await itemRepo.count({ where: { vendorId: id } });
+
+        const linkedParts: string[] = [];
         if (linkedPOs > 0) {
-            return res.status(400).json({ ok: false, message: `Cannot delete vendor because it is linked to ${linkedPOs} purchase order(s).` });
+            linkedParts.push(`${linkedPOs} purchase order${linkedPOs === 1 ? "" : "s"}`);
+        }
+        if (linkedQuotationItems > 0) {
+            linkedParts.push(`${linkedQuotationItems} quotation line${linkedQuotationItems === 1 ? "" : "s"}`);
+        }
+        if (linkedSalesOrderItems > 0) {
+            linkedParts.push(`${linkedSalesOrderItems} sales order line${linkedSalesOrderItems === 1 ? "" : "s"}`);
+        }
+        if (linkedJobs > 0) {
+            linkedParts.push(`${linkedJobs} job${linkedJobs === 1 ? "" : "s"}`);
+        }
+        if (linkedItems > 0) {
+            linkedParts.push(`${linkedItems} item${linkedItems === 1 ? "" : "s"}`);
+        }
+
+        if (linkedParts.length > 0) {
+            const linkedLabel =
+                linkedParts.length === 1
+                    ? linkedParts[0]
+                    : linkedParts.length === 2
+                        ? `${linkedParts[0]} and ${linkedParts[1]}`
+                        : `${linkedParts.slice(0, -1).join(", ")}, and ${linkedParts[linkedParts.length - 1]}`;
+            return res.status(400).json({
+                ok: false,
+                message: `Cannot delete vendor because it is linked to ${linkedLabel}.`,
+            });
         }
 
         const vendor = await vendorRepo.findOne({ where: { id } });

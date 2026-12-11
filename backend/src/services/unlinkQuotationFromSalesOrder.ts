@@ -117,8 +117,17 @@ export async function unlinkQuotationFromSalesOrder(
     }
 
     const remaining = await itemRepo.find({ where: { salesOrder: { id: salesOrderId } } });
-    so.subtotal = remaining.reduce((sum, it) => sum + Number(it.total || 0), 0);
-    so.total_amount = Number(so.subtotal) + Number(so.tax_amount || 0);
+    const subtotal = remaining.reduce((sum, it) => sum + Number(it.total || 0), 0);
+    const shipping = Number(so.shipping_cost || 0);
+    const cert = Number(so.certifications_charge || 0);
+    const discount = Number(so.discount || 0);
+    const taxable = Math.max(0, subtotal + shipping + cert - discount);
+    const round2 = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
+    so.subtotal = round2(subtotal);
+    so.tax_amount = so.include_tax === false ? 0 : round2(taxable * 0.2);
+    so.total_amount = round2(
+      subtotal + Number(so.tax_amount || 0) + shipping + cert - discount
+    );
     so.items = remaining;
     await soRepo.save(so);
   }

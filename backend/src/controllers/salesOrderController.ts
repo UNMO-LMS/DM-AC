@@ -37,6 +37,11 @@ import {
   roundPdfMoney,
   sumPdfLineSubtotals,
 } from "../utils/pdfMarkupDistribution";
+import { normalizeShippingCostMode, resolveShippingTotal } from "../utils/shippingCostMode";
+import {
+  normalizeCertificationCostMode,
+  resolveCertificationTotal,
+} from "../utils/certificationCostMode";
 import { formatExplicitSalesOrderCustomerPo } from "../services/salesOrderPoResolver";
 import { customerFacingLineNotes } from "../utils/temporaryLineItem";
 import { assertSalesOrderEditableByContractReview } from "../services/contractSalesOrderGateService";
@@ -47,9 +52,11 @@ import { parseLinePriceTiers } from "../utils/linePriceTiers";
 import { catalogPreviewForItemId, loadCatalogPreviewMap } from "../utils/catalogCoverPreview";
 import { dispatchSalesOrderInProgressEmail, dispatchSalesOrderFeedbackEmail } from "./salesOrderEmailController";
 import { isStrictManufacturingJobComplete } from "../services/jobStatusSyncService";
+import { validateTimelineDates } from "./salesOrderItemTimeline.controller";
 import {
   buildReservedJobNote,
   buildReservedPartialJobNote,
+  deriveJobSourceType,
 } from "../types/jobSourceType";
 import { evaluateSalesOrderShipReadiness, evaluateShipmentLinesReadiness } from "../services/salesOrderShipReadiness";
 import { transferQuotationItemsToSalesOrder } from "../services/transferQuotationItemsToSalesOrder";
@@ -205,7 +212,7 @@ export async function buildSalesOrderPdfData(order: SalesOrder) {
         name: String(item.itemTitle || catalog?.itemName || "").trim(),
         leadTime: item.lead_time || item.leadTime || (item.lead_time_days ? `${item.lead_time_days} days` : ""),
         deliveryDue: formatPdfDate(item.delivery_due_date || item.deliveryDueDate),
-        markup_pct: Number(item.markup_pct ?? item.markupPct ?? item.markup_percent ?? 0),
+        markup_pct: Number(item.markup_pct ?? item.markupPct ?? item.markup_percent ?? markupPct ?? 0),
         description: (() => {
           const subtitle = item.itemSubtitle;
           if (subtitle && subtitle !== "__ADDITIONAL_COST__") return String(subtitle).trim();
@@ -233,8 +240,9 @@ export async function buildSalesOrderPdfData(order: SalesOrder) {
   );
 
   /**
-   * Calculate expected subtotal based on per-line markups.
-   * This is the true target — it should match order.subtotal if UI calculated correctly.
+   * Expected subtotal with per-line markups. Document markup_percent is a line
+   * fallback when building rawItems — do NOT multiply by global markup again
+   * or PDF double-applies (e.g. £100 @ 20% → £144 instead of £120).
    */
   const expectedSubtotalWithMarkups = roundPdfMoney(
     rawItems.reduce((sum: number, item: any) => {
@@ -245,17 +253,13 @@ export async function buildSalesOrderPdfData(order: SalesOrder) {
     }, 0)
   );
 
-  let targetSubtotal: number;
-  if (markupPct > 0) {
-    const calculatedWithGlobal = roundPdfMoney(expectedSubtotalWithMarkups * (1 + markupPct / 100));
-    targetSubtotal = Number(order.subtotal || 0);
-    if (!targetSubtotal || Math.abs(targetSubtotal - calculatedWithGlobal) > 0.02) {
-      targetSubtotal = calculatedWithGlobal;
-    }
-  } else {
-    // No global document markup: target subtotal must match expected subtotal based on line items + line markups.
-    // Discrepancies between stored header subtotal and items must not be distributed as artificial line markup.
-    targetSubtotal = expectedSubtotalWithMarkups;
+  const storedSubtotalHeader = roundPdfMoney(Number(order.subtotal || 0));
+  let targetSubtotal = expectedSubtotalWithMarkups;
+  if (
+    storedSubtotalHeader > 0 &&
+    Math.abs(storedSubtotalHeader - expectedSubtotalWithMarkups) <= 0.02
+  ) {
+    targetSubtotal = storedSubtotalHeader;
   }
 
   const items = distributeMarkupInPdfItems(rawItems, targetSubtotal, {
@@ -273,8 +277,18 @@ export async function buildSalesOrderPdfData(order: SalesOrder) {
   const certificationsChargeRatePdf = Number(
     order.certifications_charge || (order as any).certificationsCharge || quotation.certifications_charge || quotation.certificationsCharge || 0
   );
-  const shippingCost = shippingRatePdf * lineCountPdf;
-  const certificationsCharge = certificationsChargeRatePdf * lineCountPdf;
+  const shippingCostMode = normalizeShippingCostMode(
+    (order as any).shipping_cost_mode ?? (order as any).shippingCostMode ?? quotation.shipping_cost_mode ?? quotation.shippingCostMode
+  );
+  const certificationsChargeMode = normalizeCertificationCostMode(
+    (order as any).certifications_charge_mode ?? (order as any).certificationsChargeMode ?? quotation.certifications_charge_mode ?? quotation.certificationsChargeMode
+  );
+  const shippingCost = resolveShippingTotal(shippingRatePdf, lineCountPdf, shippingCostMode);
+  const certificationsCharge = resolveCertificationTotal(
+    certificationsChargeRatePdf,
+    lineCountPdf,
+    certificationsChargeMode
+  );
   const certificationsTitle =
     order.certifications_title || (order as any).certificationsTitle || quotation.certifications_title || quotation.certificationsTitle || "";
   const discountVal = Number(order.discount ?? quotation.discount ?? 0);
@@ -282,8 +296,8 @@ export async function buildSalesOrderPdfData(order: SalesOrder) {
   const discountValue = Number(order.discount_value ?? (order as any).discountValue ?? quotation.discount_value ?? quotation.discountValue ?? 0);
   const includeTax = order.include_tax !== false && (order.include_tax !== undefined ? Boolean(order.include_tax) : (quotation ? quotation.include_tax !== false : true));
   const taxableBase = Math.max(0, subtotal - discountVal + shippingCost + certificationsCharge);
-  const taxAmount = includeTax ? roundPdfMoney(taxableBase * 0.20) : Number(order.tax_amount ?? quotation.tax_amount ?? 0);
-  const calculatedTotal = subtotal - discountVal + taxAmount + shippingCost + certificationsCharge;
+  const taxAmount = includeTax ? roundPdfMoney(taxableBase * 0.20) : 0;
+  const calculatedTotal = roundPdfMoney(subtotal - discountVal + taxAmount + shippingCost + certificationsCharge);
 
   return {
     docCode: order.sales_order_number ? (order.sales_order_number.startsWith("SI-") ? order.sales_order_number : `SI-${order.sales_order_number}`) : "SI-SO-001",
@@ -584,6 +598,13 @@ export const createSalesOrder = async (req: Request, res: Response) => {
 
     if (!items || !Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ ok: false, message: "At least one item is required to save a sales order." });
+    }
+
+    for (const item of items) {
+      const timelineErrors = validateTimelineDates(normalizeItemTimeline(item));
+      if (timelineErrors.length > 0) {
+        return res.status(400).json({ ok: false, message: timelineErrors[0], errors: timelineErrors });
+      }
     }
 
     const userId = (req as any).userId || null;
@@ -1181,10 +1202,32 @@ export const createSalesOrderFromQuotation = async (req: Request, res: Response)
         }
       }
 
-      // Recalculate totals for the Sales Order to match only the won line items
-      newOrder.subtotal = soSubtotal;
-      newOrder.tax_amount = newOrder.include_tax ? soSubtotal * 0.2 : 0;
-      newOrder.total_amount = newOrder.subtotal + newOrder.tax_amount;
+      // Recalculate totals for won lines including shipping / cert / discount.
+      const lineCount = Math.max(
+        1,
+        (await itemRepo.count({ where: { salesOrder: { id: newOrder.id } } })) || 0
+      );
+      const shippingTotal = resolveShippingTotal(
+        Number(newOrder.shipping_cost || 0),
+        lineCount,
+        normalizeShippingCostMode(newOrder.shipping_cost_mode)
+      );
+      const certificationsTotal = resolveCertificationTotal(
+        Number(newOrder.certifications_charge || 0),
+        lineCount,
+        normalizeCertificationCostMode(newOrder.certifications_charge_mode)
+      );
+      const discountTotal = Math.max(0, Number(newOrder.discount || 0));
+      const taxableBase = Math.max(
+        0,
+        soSubtotal - discountTotal + shippingTotal + certificationsTotal
+      );
+      newOrder.subtotal = roundPdfMoney(soSubtotal);
+      newOrder.tax_amount =
+        newOrder.include_tax === false ? 0 : roundPdfMoney(taxableBase * 0.2);
+      newOrder.total_amount = roundPdfMoney(
+        soSubtotal - discountTotal + Number(newOrder.tax_amount || 0) + shippingTotal + certificationsTotal
+      );
       await soRepo.save(newOrder);
 
       quotation.sales_order_id = newOrder.id;
@@ -1582,11 +1625,29 @@ export const getSalesOrderById = async (req: Request, res: Response) => {
       }
 
       linkedJobs = jobs.map((j: any) => {
+        const item = j.item;
+        const totalOrder = Number(item?.quantity ?? j.ordered_qty ?? 0);
+        const reserveQty = Number(item?.reserve_qty || 0);
+        const lineSubcontracted = item
+          ? isLineSubcontracted({
+              is_subcontracted: !!item.is_subcontracted,
+              pricing_mode: (item as any).pricing_mode,
+            })
+          : false;
+        // Match listJobs / formatJobResponse so warehouse-reserved jobs show Completed on SO.
         const sourceType =
           j.sourceType ||
-          (j.is_fully_subcontracted ? "subcontract_full" : "standard_manufacture");
+          deriveJobSourceType({
+            freeIssue: !!item?.free_issue,
+            fulfillmentMode: item?.fulfillment_mode,
+            reserveQty,
+            soQuantity: totalOrder,
+            isFullySubcontracted: !!j.is_fully_subcontracted || lineSubcontracted,
+            isLineSubcontracted: lineSubcontracted,
+          });
+        const effectiveStatus = sourceType === "reserved" ? "Completed" : j.status;
         const subcontracted = sourceType === "subcontract_full" || !!j.is_fully_subcontracted;
-        const incomplete = !isStrictManufacturingJobComplete(j.status, j);
+        const incomplete = !isStrictManufacturingJobComplete(effectiveStatus, j);
 
         const childOps = allJobs.filter((c: any) => Number(c.parentJobId) === Number(j.id));
         const totalOps = childOps.length;
@@ -1599,7 +1660,7 @@ export const getSalesOrderById = async (req: Request, res: Response) => {
         return {
           id: j.id,
           job_number: j.job_number,
-          status: j.status,
+          status: effectiveStatus,
           created_at: j.created_at ?? null,
           updated_at: j.updated_at ?? null,
           shop_floor_tone,
@@ -2252,7 +2313,22 @@ export const updateSalesOrder = async (req: Request, res: Response) => {
                 existing.lead_time = item.lead_time || item.leadTime || null;
               }
               if (!completedJobItemIds.has(Number(existing.id))) {
-                applyTimelineToItem(existing, normalizeItemTimeline(item));
+                const incomingTimeline = normalizeItemTimeline(item);
+                if (Object.values(incomingTimeline).some((v) => v !== undefined)) {
+                  const mergedTimeline = {
+                    ordered_date: incomingTimeline.ordered_date !== undefined ? incomingTimeline.ordered_date : existing.ordered_date,
+                    production_due_date: incomingTimeline.production_due_date !== undefined ? incomingTimeline.production_due_date : existing.production_due_date,
+                    ship_by_date: incomingTimeline.ship_by_date !== undefined ? incomingTimeline.ship_by_date : existing.ship_by_date,
+                    delivery_due_date: incomingTimeline.delivery_due_date !== undefined ? incomingTimeline.delivery_due_date : existing.delivery_due_date,
+                    estimated_low_priority_date: incomingTimeline.estimated_low_priority_date !== undefined ? incomingTimeline.estimated_low_priority_date : existing.estimated_low_priority_date,
+                    estimated_moderate_priority_date: incomingTimeline.estimated_moderate_priority_date !== undefined ? incomingTimeline.estimated_moderate_priority_date : existing.estimated_moderate_priority_date,
+                  };
+                  const timelineErrors = validateTimelineDates(mergedTimeline);
+                  if (timelineErrors.length > 0) {
+                    throw Object.assign(new Error(timelineErrors[0]), { status: 400 });
+                  }
+                  applyTimelineToItem(existing, incomingTimeline);
+                }
               }
 
               // If transitioning to STOCK_RESERVED, deduct/reserve stock in inventory and generate Completed Job
@@ -2353,6 +2429,10 @@ export const updateSalesOrder = async (req: Request, res: Response) => {
               retainedIds.add(existing.id);
           } else {
             const timeline = normalizeItemTimeline(item);
+            const timelineErrors = validateTimelineDates(timeline);
+            if (timelineErrors.length > 0) {
+              throw Object.assign(new Error(timelineErrors[0]), { status: 400 });
+            }
             const flags = resolveSubcontractPersistence({
               is_subcontracted: item.is_subcontracted === true,
               pricing_mode: item.pricing_mode ?? item.pricingMode,
@@ -2787,6 +2867,51 @@ export const deleteSalesOrder = async (req: Request, res: Response) => {
         throw err;
       }
 
+      const quotationCount = await manager.getRepository(Quotation).count({
+        where: { sales_order_id: id },
+      });
+      if (quotationCount > 0) {
+        const err: any = new Error(
+          quotationCount === 1
+            ? "This sales order cannot be deleted because it is linked to a quotation. Unlink the quotation first."
+            : `This sales order cannot be deleted because it is linked to ${quotationCount} quotations. Unlink them first.`
+        );
+        err.status = 400;
+        throw err;
+      }
+
+      const purchaseOrderCount = await manager.getRepository(PurchaseOrder).count({
+        where: { salesOrderId: id },
+      });
+      if (purchaseOrderCount > 0) {
+        const err: any = new Error(
+          purchaseOrderCount === 1
+            ? "This sales order cannot be deleted because it is linked to a purchase order."
+            : `This sales order cannot be deleted because it is linked to ${purchaseOrderCount} purchase orders.`
+        );
+        err.status = 400;
+        throw err;
+      }
+
+      let qualityInspectionCount = 0;
+      try {
+        const { QualityInspection } = require("../entity/QualityInspection");
+        qualityInspectionCount = await manager.getRepository(QualityInspection).count({
+          where: { relatedSalesOrderId: id },
+        });
+      } catch {
+        qualityInspectionCount = 0;
+      }
+      if (qualityInspectionCount > 0) {
+        const err: any = new Error(
+          qualityInspectionCount === 1
+            ? "This sales order cannot be deleted because it is linked to a quality inspection."
+            : `This sales order cannot be deleted because it is linked to ${qualityInspectionCount} quality inspections.`
+        );
+        err.status = 400;
+        throw err;
+      }
+
       // Release reserved stock for all items in the deleted Sales Order
       for (const item of order.items || []) {
         if (item.itemId && (item.reserve_qty || 0) > 0) {
@@ -2835,7 +2960,15 @@ export const deleteSalesOrder = async (req: Request, res: Response) => {
     if (Number(err.status) === 400) {
       return res.status(400).json({ ok: false, message: err.message });
     }
-    res.status(500).json({ ok: false, message: "Delete failed" });
+    const raw = String(err?.message || err?.sqlMessage || "");
+    if (/ER_ROW_IS_REFERENCED|foreign key|Cannot delete/i.test(raw)) {
+      return res.status(400).json({
+        ok: false,
+        message:
+          "This sales order cannot be deleted because it is linked to other records (quotation, purchase order, quality inspection, or job).",
+      });
+    }
+    res.status(500).json({ ok: false, message: raw || "Delete failed" });
   }
 };
 
@@ -3158,6 +3291,13 @@ export const reserveStock = async (req: Request, res: Response) => {
       }
     });
 
+    try {
+      const soId = Number(soi.salesOrder?.id || (soi as any).sales_order_id);
+      if (soId) await SalesOrderStatusSyncService.syncOnAllJobsComplete(soId);
+    } catch (syncErr) {
+      console.warn("[SalesOrderController] SO status sync after reserveStock skipped:", syncErr);
+    }
+
     return res.json({ ok: true, message: k > 0 ? `Successfully reserved ${k} units from warehouse stock` : `Successfully unreserved stock` });
   } catch (err: any) {
     console.error("[SalesOrderController] Stock reservation error:", err);
@@ -3469,7 +3609,9 @@ export const getSalesOrderShipmentContext = async (req: Request, res: Response) 
         Object.assign(order, refreshedOrder);
       }
     }
-    const hasRemaining = lines.some((l) => l.remainingQty > 0);
+    // Lock shipping only when the order itself is fully shipped — not when nothing
+    // is shippable yet because remaining qty is still in production.
+    const hasRemaining = lines.some((l) => l.orderRemainingQty > 0);
     const shippedLocked = !hasRemaining && lines.some((l) => l.shippedQty > 0);
     const {
       resolveStoredShipmentInvoiceBase,

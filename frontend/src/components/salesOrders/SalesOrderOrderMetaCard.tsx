@@ -7,6 +7,12 @@ import {
   getQuotationStatusValueClass,
 } from "../quotations/quotationFieldUtils";
 import { AutosaveStatus } from "../ui/AutosaveStatus";
+import {
+  countInternalNoteWords,
+  INTERNAL_NOTE_MAX_WORDS,
+  restrictInternalNoteInput,
+  shouldBlockInternalNoteInsert,
+} from "../../lib/internalNoteLimits";
 
 type Props = {
   isBlankSo: boolean;
@@ -192,12 +198,36 @@ export const SalesOrderOrderMetaCard: React.FC<Props> = ({
                     id="so-blank-notes"
                     disabled={readOnly}
                     value={internalNotes}
-                    onChange={(e) => onInternalNotesChange(e.target.value)}
+                    onChange={(e) =>
+                      onInternalNotesChange(
+                        restrictInternalNoteInput(internalNotes || "", e.target.value)
+                      )
+                    }
+                    onBeforeInput={(e) => {
+                      const t = e.currentTarget;
+                      if (
+                        shouldBlockInternalNoteInsert(
+                          internalNotes || "",
+                          t.selectionStart,
+                          t.selectionEnd,
+                          e.nativeEvent.inputType
+                        )
+                      ) {
+                        e.preventDefault();
+                      }
+                    }}
                     rows={3}
                     className="w-full q-field-input bg-transparent outline-none resize-y min-h-[4.5rem]"
                     placeholder="Shop floor instructions…"
                     data-tutorial="so-field-notes"
                   />
+                  {!readOnly ? (
+                    <div className="mt-1 flex justify-end">
+                      <span className="text-[11px] font-medium tabular-nums text-gray-400">
+                        {countInternalNoteWords(internalNotes || "")}/{INTERNAL_NOTE_MAX_WORDS}
+                      </span>
+                    </div>
+                  ) : null}
                 </div>
               </div>
             ) : null}

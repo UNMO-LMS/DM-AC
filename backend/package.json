@@ -32,6 +32,8 @@
     "db:seed:holiday-request": "npx ts-node --compiler-options '{\"module\":\"commonjs\",\"moduleResolution\":\"node\"}' scripts/seed-holiday-request.ts",
     "db:seed:licenses": "npx ts-node --compiler-options '{\"module\":\"commonjs\",\"moduleResolution\":\"node\"}' src/scripts/seed-app-licenses.ts",
     "investigate:user": "npx ts-node --compiler-options '{\"module\":\"commonjs\",\"moduleResolution\":\"node\"}' src/scripts/investigate-user-access.ts",
+    "db:set-machinist-test-pins": "npx ts-node --transpile-only src/scripts/set-machinist-test-pins.ts",
+    "db:seed-shop-floor-demo": "npx ts-node --transpile-only src/scripts/seed-shop-floor-demo-status.ts",
     "db:migrate:machines-category": "node scripts/run-machines-category-migration.js",
     "db:set-process-categories": "node scripts/run-set-process-categories.js",
     "db:overwrite-contract-template": "npx ts-node src/scripts/overwriteContractReviewTemplate.ts",

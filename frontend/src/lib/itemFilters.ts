@@ -87,15 +87,22 @@ export function isBuyItem(item: CatalogItem): boolean {
 }
 
 /**
- * Items / Items 2 catalogs: manufactured parts only (Make Sell / Make Only).
- * Anything with an inventory category (assemblies, raw material, tooling, consumables)
- * is listed under Inventory / Inventory 2 only — one DB row, not a second create.
+ * Items / Items 2 catalogs: parts without an inventory category.
+ * Includes Make* and Buy* so changing type on an Items row (e.g. Make Only → Buy Only)
+ * does not remove it from the Items list. Rows with an inventory category stay on Inventory.
  */
 export function isManufacturedCatalogItem(item: CatalogItem): boolean {
   if (hasInventoryCategory(item)) return false;
   const type = item.item_type;
-  if (type === "Make Sell" || type === "Make Only") return true;
-  if (type === "Buy Sell" || type === "Buy Only" || type === "Buy Lot Tracked") return false;
+  if (
+    type === "Make Sell" ||
+    type === "Make Only" ||
+    type === "Buy Sell" ||
+    type === "Buy Only" ||
+    type === "Buy Lot Tracked"
+  ) {
+    return true;
+  }
   return (
     !type &&
     !item.vendorId &&

@@ -1,29 +1,56 @@
-# change3.ps1 - Status icon text ke foran baad (FRONTEND ONLY)
-# Pehle change1.ps1 aur change2.ps1 chale hon.
-# Run from Code2:  powershell -ExecutionPolicy Bypass -File .\change3.ps1
+# change1.ps1  -  Frontend fix: white screen on /app (QuotationInternalNoteCard)
+# Error: "internalNoteLimits.ts does not provide an export named 'restrictInternalNoteInput'"
+# Sirf frontend\src\lib\internalNoteLimits.ts ko patch karta hai. Backend ko touch nahi karta.
+# Run: Code2 root folder mein  ->  .\change1.ps1
+Set-Location $PSScriptRoot
 
-$ErrorActionPreference = "Stop"
-$root = (Get-Location).Path
-if (-not (Test-Path (Join-Path $root "frontend\src"))) { $root = $PSScriptRoot }
-$path = Join-Path $root "frontend\src\components\quotations\design\animated-select.css"
-if (-not (Test-Path $path)) { throw "animated-select.css nahi mili. Script Code2 folder se chalayen." }
+$file = Join-Path $PSScriptRoot "frontend\src\lib\internalNoteLimits.ts"
+if (-not (Test-Path $file)) { Write-Host "File nahi mili: $file (script Code2 root mein chalao)" -ForegroundColor Red; exit 1 }
 
-$utf8 = New-Object System.Text.UTF8Encoding($false)
-$css = [System.IO.File]::ReadAllText($path)
+$content = Get-Content $file -Raw
+$hasRestrict = $content -match 'export function restrictInternalNoteInput'
+$hasBlock    = $content -match 'export function shouldBlockInternalNoteInsert'
 
-if ($css.Contains("change3: status icon")) { Write-Host "[skip] change3 pehle se applied hai" -ForegroundColor Yellow; exit 0 }
-if (-not $css.Contains("q-st--status")) { throw "[fail] Pehle change2.ps1 chalayen. Kuch change nahi hua." }
+if ($hasRestrict -and $hasBlock) {
+    Write-Host "Patch pehle se lagi hui hai. Kuch karne ki zaroorat nahi." -ForegroundColor Green
+    exit 0
+}
 
-$block = @'
+$add = @'
 
-/* ===== change3: status icon text ke foran right par ===== */
-.q-st.q-st--status {
-  justify-content: flex-end; /* row-reverse me flex-end = left side se pack */
+/**
+ * onChange guard: agar naya text word limit paar kar de aur pehle se lamba ho,
+ * to purani value wapas (paste/typing dono ke liye). Delete/shorten hamesha allowed.
+ */
+export function restrictInternalNoteInput(previous: string, next: string): string {
+  if (next.length <= previous.length) return next;
+  return countInternalNoteWords(next) > INTERNAL_NOTE_MAX_WORDS ? previous : next;
+}
+
+/**
+ * onBeforeInput guard: limit par pohanch kar naya word shuru karne wali typing rok do.
+ * Selection replace, delete, aur kisi lafz ke andar edit allowed rehta hai.
+ */
+export function shouldBlockInternalNoteInsert(
+  current: string,
+  selectionStart: number | null | undefined,
+  selectionEnd: number | null | undefined,
+  inputType?: string
+): boolean {
+  if (!inputType || !inputType.startsWith("insert")) return false;
+  if (countInternalNoteWords(current) < INTERNAL_NOTE_MAX_WORDS) return false;
+  const start = selectionStart ?? current.length;
+  const end = selectionEnd ?? start;
+  if (end > start) return false; // selection replace ho rahi hai
+  const before = current.charAt(start - 1);
+  const after = current.charAt(start);
+  const insideWord = before !== "" && !/\s/.test(before) && after !== "" && !/\s/.test(after);
+  return !insideWord;
 }
 '@
-$nl = if ($css.Contains("`r`n")) { "`r`n" } else { "`n" }
-if (-not (Test-Path "$path.bak-change3")) { Copy-Item $path "$path.bak-change3" }
-[System.IO.File]::WriteAllText($path, $css.TrimEnd() + $nl + ($block -replace "`r?`n", $nl) + $nl, $utf8)
 
-Write-Host "[ok] Icon ab text ke foran baad hai." -ForegroundColor Green
-Write-Host "Ab:  cd frontend; npx vite build; cd ..   phir Ctrl+F5" -ForegroundColor Cyan
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+[System.IO.File]::WriteAllText($file, ($content.TrimEnd() + "`r`n" + $add), $utf8)
+
+Write-Host "Patch lag gayi: internalNoteLimits.ts mein restrictInternalNoteInput + shouldBlockInternalNoteInsert add ho gaye." -ForegroundColor Green
+Write-Host "Browser refresh karo (Ctrl+F5); Vite khud reload kar dega." -ForegroundColor Cyan

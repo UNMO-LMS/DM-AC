@@ -642,6 +642,10 @@ export const schedulingController = {
               // Persist heal so labor gates and board stay in sync (fire-and-forget save later batch)
               void AppDataSource.getRepository(JobScheduleAssignment).save(assignment).catch(() => undefined);
             }
+            const {
+              foPlanAssumesApproved,
+              foRunPieceRuleApiFields,
+            } = require("../services/operationTimePlan") as typeof import("../services/operationTimePlan");
             return {
               first_off_required: fo.required,
               first_off_duration_minutes: fo.durationMinutes,
@@ -649,6 +653,15 @@ export const schedulingController = {
               first_off_status: fo.status,
               firstOffRequired: fo.required,
               firstOffStatus: fo.status,
+              fo_plan_assumes_approved: foPlanAssumesApproved({
+                firstOffRequired: assignment.firstOffRequired,
+                firstOffStatus: assignment.firstOffStatus,
+                firstOffDurationMinutes: assignment.firstOffDurationMinutes,
+                firstOffCost: assignment.firstOffCost,
+                schedulingStatus: assignment.schedulingStatus,
+                job: assignment.job,
+              }),
+              ...foRunPieceRuleApiFields(assignment),
             };
           })(),
           active_machine_issue: getActiveMachineIssueFromNotes(assignment.notes),
@@ -982,9 +995,36 @@ export const schedulingController = {
         let finalAssignedQuantity = assigned_quantity ? Number(assigned_quantity) : null;
         let finalRuntime = estimated_runtime_minutes ? Number(estimated_runtime_minutes) : null;
 
+        let assignRunRulePlanned: boolean | null = null;
+        let assignNotes: string | null = notes || null;
         if (finalAssignedQuantity && job.ordered_qty > 0 && job.estimated_runtime_minutes) {
-          const runtimePerUnit = job.estimated_runtime_minutes / job.ordered_qty;
-          finalRuntime = Math.round(finalAssignedQuantity * runtimePerUnit);
+          const {
+            isFoRunPieceRuleEnabled,
+            isProcessWorkcenter,
+            markNotesRunRulePlanned,
+            plannedEstimatedRuntimeMinutes,
+            runPerPieceFromStoredTotal,
+          } = await import("../services/operationTimePlan");
+          const isSub = Boolean(job.is_fully_subcontracted);
+          const isProc = isProcessWorkcenter(machine);
+          const runtimePerUnit = runPerPieceFromStoredTotal(
+            Number(job.estimated_runtime_minutes),
+            Number(job.ordered_qty),
+            {
+              isSubcontracted: isSub,
+              runRulePlanned: Boolean((job as any).runRulePlanned),
+            }
+          );
+          finalRuntime = plannedEstimatedRuntimeMinutes({
+            qty: Number(finalAssignedQuantity),
+            runPerPieceMinutes: runtimePerUnit,
+            isSubcontracted: isSub,
+            isProcess: isProc,
+          });
+          if (isFoRunPieceRuleEnabled() && !isSub && !isProc) {
+            assignRunRulePlanned = true;
+            assignNotes = markNotesRunRulePlanned(assignNotes);
+          }
         } else if (!finalAssignedQuantity) {
           finalAssignedQuantity = job.ordered_qty;
         }
@@ -1007,7 +1047,8 @@ export const schedulingController = {
           sequenceOrder: sequence_order ? Number(sequence_order) : null,
           assignedBy: (req as any).userId || null,
           responsibleUserId,
-          notes: notes || null,
+          runRulePlanned: assignRunRulePlanned,
+          notes: assignNotes,
           machineTypeValidated: machineTypeValidated,
         });
 

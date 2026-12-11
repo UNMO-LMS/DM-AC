@@ -7,3 +7,24 @@ export const api = axios.create({
     Accept: "application/json",
   },
 });
+
+api.interceptors.response.use(
+  (res) => res,
+  (err) => {
+    const code = err?.response?.data?.code;
+    if (err?.response?.status === 401 && code === "MACHINIST_SESSION_EXPIRED") {
+      try {
+        sessionStorage.removeItem("machinistTerminalMachineId");
+        sessionStorage.removeItem("machinistTerminalExpiresAt");
+        sessionStorage.removeItem("machinistTerminalSessionKind");
+      } catch {
+        /* ignore */
+      }
+      const path = window.location.pathname || "";
+      if (path.includes("/machinist-portal") && !path.endsWith("/machinist-portal")) {
+        window.location.replace("/app/machinist-portal");
+      }
+    }
+    return Promise.reject(err);
+  }
+);

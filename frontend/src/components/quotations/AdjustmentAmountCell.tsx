@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from "react";
-import { formatMoney, getCurrencySymbol } from "../../lib/quotationMath";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import toast from "react-hot-toast";
+import { formatMoney, getCurrencySymbol, MAX_DISCOUNT_PERCENT } from "../../lib/quotationMath";
 
 type Props = {
   value: number;
@@ -7,16 +8,23 @@ type Props = {
   readOnly?: boolean;
   ariaLabel: string;
   onChange: (value: number) => void;
+  /** When "percent", show/edit as 10% … 100% (capped). */
+  mode?: "amount" | "percent";
+  max?: number;
 };
 
-/** Click to edit amount; white box while editing; closes on blur / Escape / outside click. */
+/** Click to edit amount or percent; white box while editing; closes on blur / Escape / outside click. */
 export const AdjustmentAmountCell: React.FC<Props> = ({
   value,
   currencyCode = "GBP",
   readOnly = false,
   ariaLabel,
   onChange,
+  mode = "amount",
+  max,
 }) => {
+  const isPercent = mode === "percent";
+  const maxValue = max ?? (isPercent ? MAX_DISCOUNT_PERCENT : undefined);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(String(value || 0));
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -25,6 +33,24 @@ export const AdjustmentAmountCell: React.FC<Props> = ({
   const moneySym = getCurrencySymbol(currencyCode);
 
   draftRef.current = draft;
+
+  const commit = useCallback(() => {
+    const raw = Number(draftRef.current);
+    if (Number.isFinite(raw) && maxValue != null && raw > maxValue) {
+      toast.error(
+        isPercent
+          ? `Discount cannot exceed ${maxValue}%`
+          : `Value cannot exceed ${formatMoney(maxValue, currencyCode)}`,
+        { id: "adjustment-max-error" }
+      );
+      setDraft(String(value || 0));
+      setEditing(false);
+      return;
+    }
+    const next = Math.max(0, Number.isFinite(raw) ? raw : 0);
+    onChange(next);
+    setEditing(false);
+  }, [currencyCode, isPercent, maxValue, onChange, value]);
 
   useEffect(() => {
     if (!editing) setDraft(String(value || 0));
@@ -40,23 +66,19 @@ export const AdjustmentAmountCell: React.FC<Props> = ({
     if (!editing) return;
     const onDoc = (e: MouseEvent) => {
       if (!wrapRef.current?.contains(e.target as Node)) {
-        const next = Math.max(0, Number(draftRef.current) || 0);
-        onChange(next);
-        setEditing(false);
+        commit();
       }
     };
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
-  }, [editing, onChange]);
+  }, [editing, commit]);
 
-  const commit = () => {
-    const next = Math.max(0, Number(draftRef.current) || 0);
-    onChange(next);
-    setEditing(false);
-  };
+  const display = isPercent
+    ? `${Math.round((Number(value) || 0) * 10) / 10}%`
+    : formatMoney(value, currencyCode);
 
   if (readOnly) {
-    return <span className="q-adjustment-amount-display">{formatMoney(value, currencyCode)}</span>;
+    return <span className="q-adjustment-amount-display">{display}</span>;
   }
 
   if (!editing) {
@@ -67,21 +89,24 @@ export const AdjustmentAmountCell: React.FC<Props> = ({
         onClick={() => setEditing(true)}
         aria-label={`Edit ${ariaLabel}`}
       >
-        {formatMoney(value, currencyCode)}
+        {display}
       </button>
     );
   }
 
   return (
     <div ref={wrapRef} className="q-adjustment-amount-field">
-      <span className="q-adjustment-amount-field__sym" aria-hidden>
-        {moneySym}
-      </span>
+      {!isPercent ? (
+        <span className="q-adjustment-amount-field__sym" aria-hidden>
+          {moneySym}
+        </span>
+      ) : null}
       <input
         ref={inputRef}
         type="number"
         min={0}
-        step={0.01}
+        max={maxValue}
+        step={isPercent ? 1 : 0.01}
         className="q-adjustment-amount-input"
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
@@ -98,6 +123,11 @@ export const AdjustmentAmountCell: React.FC<Props> = ({
         }}
         aria-label={ariaLabel}
       />
+      {isPercent ? (
+        <span className="q-adjustment-amount-field__sym" aria-hidden>
+          %
+        </span>
+      ) : null}
     </div>
   );
 };

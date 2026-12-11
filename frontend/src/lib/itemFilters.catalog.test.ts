@@ -56,4 +56,16 @@ describe("catalog separation: inventory vs items", () => {
     expect(filterByMode([row], "items-v2")).toHaveLength(1);
     expect(filterByMode([row], "items")).toHaveLength(1);
   });
+
+  it("keeps Items rows on the list after type changes to Buy Only", () => {
+    const row = base({
+      item_type: "Buy Only",
+      items_v2_listed: true,
+      inventory_category: null,
+    });
+    expect(isManufacturedCatalogItem(row)).toBe(true);
+    expect(filterByMode([row], "items")).toHaveLength(1);
+    expect(filterByMode([row], "items-v2")).toHaveLength(1);
+    expect(isInventoryCatalogItem(row)).toBe(true);
+  });
 });

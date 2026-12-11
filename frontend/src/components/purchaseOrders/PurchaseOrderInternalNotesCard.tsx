@@ -7,28 +7,35 @@ import { QuotationInternalNotesCard } from "../quotations/QuotationInternalNotes
 type Props = {
   isEdit: boolean;
   entityId?: number;
-  notes: string;
   readOnly?: boolean;
-  onNotesChange: (val: string) => void;
+  pendingComments?: string[];
+  onPendingCommentsChange?: (comments: string[]) => void;
   onCountChange?: (count: number) => void;
 };
 
 export const PurchaseOrderInternalNotesCard = forwardRef<CommentPanelHandle, Props>(
   function PurchaseOrderInternalNotesCard(
-    { isEdit, entityId, notes, readOnly = false, onNotesChange, onCountChange },
+    {
+      isEdit,
+      entityId,
+      readOnly = false,
+      pendingComments,
+      onPendingCommentsChange,
+      onCountChange,
+    },
     ref
   ) {
     const [collapsed, setCollapsed] = useState(false);
 
     if (isEdit && entityId) {
       return (
-        <div className="q-quotation-card" id="posec-notes">
+        <div className="q-quotation-card" id="posec-comments">
           <QuotationCollapsibleCardHeader
             collapsed={collapsed}
             onToggle={() => setCollapsed(!collapsed)}
-            ariaLabel={collapsed ? "Expand Internal Notes" : "Collapse Internal Notes"}
+            ariaLabel={collapsed ? "Expand Comments" : "Collapse Comments"}
           >
-            <h2 className="q-card-title">Internal Notes</h2>
+            <h2 className="q-card-title">Comments</h2>
           </QuotationCollapsibleCardHeader>
           <div
             className={`q-quotation-card__body-wrap ${collapsed ? "q-quotation-card__body-wrap--collapsed" : ""}`}
@@ -50,12 +57,12 @@ export const PurchaseOrderInternalNotesCard = forwardRef<CommentPanelHandle, Pro
     }
 
     return (
-      <div id="posec-notes">
+      <div id="posec-comments">
         <QuotationInternalNotesCard
-          notes={notes}
           readOnly={readOnly}
           defaultCollapsed={false}
-          onNotesChange={onNotesChange}
+          pendingComments={pendingComments}
+          onPendingCommentsChange={onPendingCommentsChange}
         />
       </div>
     );

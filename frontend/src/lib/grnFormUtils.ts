@@ -68,22 +68,22 @@ export function resolveGrnSourceLabel(input: {
   vendorId?: number | null;
   ownershipSource?: string | null;
 }): string {
-  const grn = String(input.grnNumber || "").toUpperCase();
-  const freeIssue =
-    input.isFreeIssue === true ||
-    !input.poId ||
-    grn.startsWith("GRN-FREE");
-  if (freeIssue) return "Customer Free Issue";
-
   const ownership = String(input.ownershipSource || "").toLowerCase();
-  if (ownership === "blank_po_replacement" || ownership === "customer_free_issue") {
-    return ownership === "blank_po_replacement" ? "Blank PO Replacement" : "Customer Free Issue";
-  }
-
+  // Blank PO replacements also use GRN-FREE-* numbers — classify ownership / blank PO first.
+  if (ownership === "blank_po_replacement") return "Blank PO Replacement";
   const blankPo =
     input.isBlankPo === true ||
     (input.customerId != null && Number(input.customerId) > 0 && !input.vendorId);
   if (blankPo) return "Blank PO Replacement";
+
+  if (ownership === "customer_free_issue") return "Customer Free Issue";
+
+  const grn = String(input.grnNumber || "").toUpperCase();
+  const freeIssue =
+    input.isFreeIssue === true ||
+    !input.poId ||
+    (grn.startsWith("GRN-FREE") && !input.poId);
+  if (freeIssue) return "Customer Free Issue";
 
   const poType = String(input.poType || "").toLowerCase();
   if (poType === "subcontractor" || poType === "subcontract") {

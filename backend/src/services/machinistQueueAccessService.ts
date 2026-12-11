@@ -1,5 +1,6 @@
 import { JobScheduleAssignment } from "../entity/JobScheduleAssignment";
 import {
+  getActiveOperatorFromNotes,
   isAwaitingLaborStart,
   isMachineOccupyingAssignment,
   isSetupAwaitingLabor,
@@ -19,11 +20,22 @@ export function isAssignmentTerminal(a: JobScheduleAssignment): boolean {
   return false;
 }
 
+export type QueueBlockingDetail = {
+  job_label: string;
+  scheduling_status: string;
+  /** True when setup_ready / running / paused is holding the machine. */
+  machine_busy: boolean;
+  setup_timer_running: boolean;
+  run_timer_running: boolean;
+  active_operator_name: string | null;
+};
+
 export type QueueAccessInfo = {
   can_start: boolean;
   is_queue_locked: boolean;
   queue_locked_reason: string | null;
   is_head_of_queue: boolean;
+  queue_blocking_detail?: QueueBlockingDetail | null;
 };
 
 function statusKey(status: string | null | undefined): string {
@@ -129,7 +141,7 @@ function blockingForAssignment(
   return { blocking: ahead, isNextRunnable: !ahead };
 }
 
-function jobLabel(assignment: JobScheduleAssignment): string {
+export function queueJobLabel(assignment: JobScheduleAssignment): string {
   const job = assignment.job;
   const rawNum = String(job?.job_number || "").trim();
   const dotted = rawNum.match(/^#?(\d+\.\d+)$/);
@@ -157,6 +169,43 @@ function jobLabel(assignment: JobScheduleAssignment): string {
   if (jobNumber) return jobNumber.startsWith("Job ") ? jobNumber : `Job ${jobNumber}`;
   if (opName) return `Operation ${opName}`;
   return `another job (queue slot #${assignment.queuePosition ?? "?"})`;
+}
+
+/** @deprecated internal alias */
+const jobLabel = queueJobLabel;
+
+export function summarizeQueueBlockingJob(
+  blocking: JobScheduleAssignment | null | undefined
+): QueueBlockingDetail | null {
+  if (!blocking) return null;
+  const st = statusKey(blocking.schedulingStatus);
+  const op = getActiveOperatorFromNotes(blocking.notes);
+  const occupying = isMachineOccupyingAssignment(blocking);
+  const setupTimerRunning =
+    occupying &&
+    (st === "setup_ready" ||
+      (Boolean(blocking.actualSetupStartTime) && !isSetupAwaitingLabor(blocking) && !blocking.actualOperationStartTime));
+  const runTimerRunning =
+    occupying && (st === "running" || (st === "paused" && Boolean(blocking.actualOperationStartTime)));
+  return {
+    job_label: queueJobLabel(blocking),
+    scheduling_status: st,
+    machine_busy: occupying,
+    setup_timer_running: setupTimerRunning,
+    run_timer_running: runTimerRunning,
+    active_operator_name: op.name?.trim() || null,
+  };
+}
+
+export function findMachineSetupActivity(
+  machineQueue: JobScheduleAssignment[],
+  routingLockedIds: Set<number> = new Set()
+): QueueBlockingDetail | null {
+  const ordered = orderedMachineQueue(machineQueue);
+  const occupying = ordered.find((a) => isMachineOccupyingAssignment(a));
+  if (occupying) return summarizeQueueBlockingJob(occupying);
+  const head = findAssignmentBlockingQueueStart(ordered, routingLockedIds);
+  return summarizeQueueBlockingJob(head);
 }
 
 /** Jobs that finished setup and await labor do not hold the machine — they must not block the next setup. */
@@ -386,8 +435,21 @@ export async function resolveQueueAccessForAssignment(
 ): Promise<QueueAccessInfo & { routing_locked: boolean; routing_locked_ids: Set<number> }> {
   const routingLockedIds = await resolveRoutingLockedAssignmentIds(machineQueue);
   const routingLocked = routingLockedIds.has(assignment.id);
+  const base = computeQueueAccessForAssignment(
+    assignment,
+    machineQueue,
+    routingLocked,
+    routingLockedIds
+  );
+  let queue_blocking_detail: QueueBlockingDetail | null = null;
+  if (base.is_queue_locked) {
+    const ordered = orderedMachineQueue(machineQueue);
+    const { blocking } = blockingForAssignment(assignment, ordered, routingLockedIds);
+    queue_blocking_detail = summarizeQueueBlockingJob(blocking);
+  }
   return {
-    ...computeQueueAccessForAssignment(assignment, machineQueue, routingLocked, routingLockedIds),
+    ...base,
+    queue_blocking_detail,
     routing_locked: routingLocked,
     routing_locked_ids: routingLockedIds,
   };

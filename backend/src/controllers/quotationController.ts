@@ -75,9 +75,8 @@ function computeQuotationStoredTotals(input: {
       ? roundPdfMoney(Number(input.taxAmountOverride))
       : roundPdfMoney(taxableBase * QUOTATION_VAT_RATE)
     : 0;
-  const totalAmount = roundPdfMoney(
-    subtotal - discount + taxAmount + shippingCost + certificationsCharge
-  );
+  // Match Summary footer: total is floored taxable base + tax (never negative).
+  const totalAmount = roundPdfMoney(taxableBase + taxAmount);
   return { subtotal, discount, shippingCost, certificationsCharge, taxableBase, taxAmount, totalAmount };
 }
 import { unlinkQuotationFromSalesOrder } from "../services/unlinkQuotationFromSalesOrder";
@@ -234,31 +233,26 @@ export async function buildQuotationPdfData(quotation: any) {
   );
 
   /**
-   * Calculate expected subtotal based on per-line markups.
-   * This is the true target — it should match quotation.subtotal if UI calculated correctly.
+   * Expected subtotal with per-line markups (document markup_percent is the line fallback
+   * when building rawItems — same as UI resolveLineMarkup). Do NOT multiply by global
+   * markup again or PDF double-applies (e.g. £100 @ 20% → £144 instead of £120).
    */
   const expectedSubtotalWithMarkups = roundPdfMoney(
     rawItems.reduce((sum: number, item: any) => {
       const lineRaw = item.subtotal;
-      const markupPct = Number(item.markup_pct ?? 0);
-      const lineWithMarkup = lineRaw * (1 + markupPct / 100);
+      const lineMarkupPct = Number(item.markup_pct ?? 0);
+      const lineWithMarkup = lineRaw * (1 + lineMarkupPct / 100);
       return sum + lineWithMarkup;
     }, 0)
   );
 
-  /**
-   * Use expected subtotal (with per-line markups applied) as the target.
-   * Fall back to quotation.subtotal if it looks reasonable, otherwise use calculated expected.
-   */
-  let targetSubtotal: number;
-  if (markupPct > 0) {
-    const calculatedWithGlobal = roundPdfMoney(expectedSubtotalWithMarkups * (1 + markupPct / 100));
-    targetSubtotal = Number(quotation.subtotal || 0);
-    if (!targetSubtotal || Math.abs(targetSubtotal - calculatedWithGlobal) > 0.02) {
-      targetSubtotal = calculatedWithGlobal;
-    }
-  } else {
-    targetSubtotal = expectedSubtotalWithMarkups;
+  const storedSubtotalHeader = roundPdfMoney(Number(quotation.subtotal || 0));
+  let targetSubtotal = expectedSubtotalWithMarkups;
+  if (
+    storedSubtotalHeader > 0 &&
+    Math.abs(storedSubtotalHeader - expectedSubtotalWithMarkups) <= 0.02
+  ) {
+    targetSubtotal = storedSubtotalHeader;
   }
 
   const items = distributeMarkupInPdfItems(rawItems, targetSubtotal, {
@@ -592,6 +586,24 @@ export const createQuotation = async (req: Request, res: Response) => {
     }
 
 
+    if (typeof customer_notes === "string" && Buffer.byteLength(customer_notes, "utf8") > 65000) {
+      return res.status(400).json({
+        message: "Notes are too long. Please shorten your notes and try again.",
+      });
+    }
+
+    if (discount_type === "percent" && Number(discount_value) > 100) {
+      return res.status(400).json({ message: "Discount cannot exceed 100%" });
+    }
+
+    const createIssueDate = quoted_date ? String(quoted_date).slice(0, 10) : "";
+    const createExpiryDate = expiration_date ? String(expiration_date).slice(0, 10) : "";
+    if (createIssueDate && createExpiryDate && createExpiryDate < createIssueDate) {
+      return res.status(400).json({
+        message: "Expiry Date must be on or after the Issue Date.",
+      });
+    }
+
     const isCustomNumber = Boolean(req.body.is_custom_number);
     const customQuotationNumber = (quotation_number || "").trim();
     if (customQuotationNumber && customQuotationNumber.length > 50) {
@@ -776,6 +788,17 @@ export const createQuotation = async (req: Request, res: Response) => {
     });
   } catch (error: any) {
     console.error("Error creating quotation:", error);
+    const sqlMessage = String(error?.sqlMessage || error?.message || "");
+    if (
+      error?.code === "ER_DATA_TOO_LONG" ||
+      /Data too long for column 'customer_notes'/i.test(sqlMessage)
+    ) {
+      return res.status(400).json({
+        message:
+          "Notes are too long for the current database schema. Ask an admin to run migrations (ExpandCustomerNotesToText), then try again.",
+        error: sqlMessage,
+      });
+    }
     res.status(500).json({ message: error?.message || "Internal Server Error" });
   }
 };
@@ -1326,6 +1349,24 @@ export const updateQuotation = async (req: Request, res: Response) => {
     assign("customer_address", customer_address);
     assign("shipping_method", shipping_method);
     assign("payment_terms", payment_terms);
+    if (typeof customer_notes === "string" && Buffer.byteLength(customer_notes, "utf8") > 65000) {
+      return res.status(400).json({
+        message: "Notes are too long. Please shorten your notes and try again.",
+      });
+    }
+
+    const nextDiscountType =
+      discount_type !== undefined
+        ? discount_type === "percent"
+          ? "percent"
+          : "amount"
+        : quotation.discount_type || "amount";
+    const nextDiscountValue =
+      discount_value !== undefined ? Number(discount_value) : Number(quotation.discount_value || 0);
+    if (nextDiscountType === "percent" && nextDiscountValue > 100) {
+      return res.status(400).json({ message: "Discount cannot exceed 100%" });
+    }
+
     assign("customer_notes", customer_notes);
     assign("customer_po", customer_po);
     if (status !== undefined) {
@@ -1360,6 +1401,15 @@ export const updateQuotation = async (req: Request, res: Response) => {
     assign("lead_time", lead_time);
     assign("expiration_date", expiration_date);
     assign("quoted_date", quoted_date);
+    {
+      const issueDate = String(quotation.quoted_date || "").slice(0, 10);
+      const expiryDate = String(quotation.expiration_date || "").slice(0, 10);
+      if (issueDate && expiryDate && expiryDate < issueDate) {
+        return res.status(400).json({
+          message: "Expiry Date must be on or after the Issue Date.",
+        });
+      }
+    }
     assign("low_priority_date", low_priority_date);
     assign("moderate_priority_date", moderate_priority_date);
     assign("high_priority_date", high_priority_date);
@@ -1540,6 +1590,17 @@ export const updateQuotation = async (req: Request, res: Response) => {
     });
   } catch (error: any) {
     console.error("Error updating quotation:", error);
+    const sqlMessage = String(error?.sqlMessage || error?.message || "");
+    if (
+      error?.code === "ER_DATA_TOO_LONG" ||
+      /Data too long for column 'customer_notes'/i.test(sqlMessage)
+    ) {
+      return res.status(400).json({
+        message:
+          "Notes are too long for the current database schema. Ask an admin to run migrations (ExpandCustomerNotesToText), then try again.",
+        error: sqlMessage,
+      });
+    }
     return res.status(500).json({
       message: "Internal Server Error",
       error: error.message,

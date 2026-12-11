@@ -956,6 +956,21 @@ export class TaskCompletionService {
     if (fo.required && assignment.firstOffStatus !== "approved") {
       assignment.firstOffStatus = "pending";
     }
+
+    const jobRepo = AppDataSource.getRepository(SalesOrderItemJob);
+    if (assignment.job?.id) {
+      const job =
+        assignment.job.id != null
+          ? assignment.job
+          : await jobRepo.findOne({ where: { id: assignment.job.id } });
+      if (job && !fo.required) {
+        const { applySetupPieceCreditOnce } = await import("./foRunPieceCreditService");
+        if (applySetupPieceCreditOnce(assignment, job)) {
+          await jobRepo.save(job);
+        }
+      }
+    }
+
     await assignmentRepo.save(assignment);
 
     console.log(`[TaskCompletion] Task ${assignmentId} setup marked complete (runtime not started)`);
@@ -982,6 +997,58 @@ export class TaskCompletionService {
         icon: "🛠️",
       }).catch((err) => console.error("[TaskCompletion] Setup-complete notification failed", err));
     }
+
+    try {
+      await this.tryAutoFinishZeroRunLabor(assignmentId, options?.userId);
+    } catch (autoErr) {
+      console.warn("[TaskCompletion] zero-run auto finish skipped:", autoErr);
+    }
+  }
+
+  /**
+   * Qty 1 (zero run pieces): setup is the only production — auto start/finish labor when allowed.
+   */
+  static async tryAutoFinishZeroRunLabor(
+    assignmentId: number,
+    userId?: number
+  ): Promise<boolean> {
+    const assignmentRepo = AppDataSource.getRepository(JobScheduleAssignment);
+    const assignment = await assignmentRepo.findOne({
+      where: { id: assignmentId },
+      relations: ["job", "machine", "job.item"],
+    });
+    if (!assignment) return false;
+
+    const { isZeroRunShopFloorAssignment } = await import("./operationTimePlan");
+    if (!isZeroRunShopFloorAssignment(assignment)) return false;
+    if (!isSetupCompleteOnAssignment(assignment)) return false;
+
+    const fo = resolveAssignmentFirstOff({
+      firstOffRequired: assignment.firstOffRequired,
+      firstOffDurationMinutes: assignment.firstOffDurationMinutes,
+      firstOffCost: assignment.firstOffCost,
+      firstOffStatus: assignment.firstOffStatus,
+      schedulingStatus: assignment.schedulingStatus,
+      job: assignment.job,
+    });
+    if (fo.required && fo.status !== "approved") return false;
+
+    if (assignment.schedulingStatus === "completed") return true;
+
+    if (
+      assignment.schedulingStatus === "running" &&
+      TaskTimerService.hasPlannedRuntimeElapsed(assignment)
+    ) {
+      await this.completeTask(assignmentId, userId);
+      return true;
+    }
+
+    if (assignment.schedulingStatus !== "setup_ready" || assignment.actualOperationStartTime) {
+      return false;
+    }
+
+    await this.finishSetupAndStartRuntime(assignmentId, userId);
+    return true;
   }
 
   /**

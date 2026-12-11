@@ -1082,7 +1082,7 @@ export const generatePurchaseOrderHTML = (
   if (data.additionalNote && String(data.additionalNote).trim()) {
     footerLeft.push({ label: "ADDITIONAL DETAILS", value: data.additionalNote });
   }
-  footerLeft.push({ label: "NOTES", value: (data.notes || "").trim() || "None" });
+  footerLeft.push({ label: "INTERNAL NOTE", value: (data.notes || "").trim() || "None" });
 
   const docCode = template?.docCode || data.docCode || "SI-PU-001";
   const revisionNo = data.revisionNo || "01";
@@ -1229,7 +1229,9 @@ export const generateSalesOrderHTML = (
         <th style="width:85px;text-align:right;">SUBTOTAL</th>
       </tr>`,
     itemsBodyHtml,
-    footerLeft: (data.notes || "").trim() ? [{ label: "NOTES", value: (data.notes || "").trim() }] : [],
+    footerLeft: (data.notes || "").trim()
+      ? [{ label: "INTERNAL NOTE", value: (data.notes || "").trim() }]
+      : [],
     totalsCardHtml,
     closingHtml: `
       <p>${escapeHtml(closingText)}</p>
@@ -1400,7 +1402,8 @@ export const renderQuotationHTML = (
         <th style="width:85px;text-align:right;">SUBTOTAL</th>
       </tr>`,
     itemsBodyHtml: itemsHtml,
-    footerLeft: (data.notes || "").trim() ? [{ label: "NOTES", value: (data.notes || "").trim() }] : [],
+    // Internal notes are private and must never appear on customer-facing Quotation PDFs (#39).
+    footerLeft: [],
     totalsCardHtml,
     closingHtml: termsHtml,
     template,

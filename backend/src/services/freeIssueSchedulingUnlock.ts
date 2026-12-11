@@ -142,6 +142,8 @@ async function autoAssignOperationJobs(
     const scheduledStart = opJob.earliest_start_date
       ? new Date(`${opJob.earliest_start_date}T00:00:00`)
       : undefined;
+    const { markNotesRunRulePlanned } = await import("./operationTimePlan");
+    const jobRuleMarked = Boolean((opJob as any).runRulePlanned);
     assignmentsToSave.push(
       assignmentRepo.create({
         job: opJob,
@@ -154,6 +156,8 @@ async function autoAssignOperationJobs(
         firstOffCost: Number(opJob.first_off_cost || 0),
         firstOffStatus: opJob.first_off_required ? "pending" : "not_required",
         assignedQuantity: opJob.ordered_qty,
+        runRulePlanned: jobRuleMarked ? true : null,
+        notes: jobRuleMarked ? markNotesRunRulePlanned(null) : null,
         ...(scheduledStart ? { scheduledStartTime: scheduledStart } : {}),
       })
     );
