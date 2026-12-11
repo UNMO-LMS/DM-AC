@@ -1,16 +1,13 @@
 # =====================================================================
-# change19.ps1  -  Drawer ki Operations list (aalco, Aberlink ...) par hover
-#                  ka smooth FADE effect (FRONTEND ONLY, sirf CSS)
+# change19.ps1  -  Drawer Operations cards ka hover FADE wapas hatao (REVERT)
+#                  (FRONTEND ONLY, sirf CSS)
 #
-# Pehle hover par card ka rang jhatke se (0.15s) badal jata tha.
-# Ab hover par sab kuch dheere se fade hota hai (0.4s):
-#   - card ka background halka pink + border red
-#   - left ka dot red, arrow white
-#   - "Sub Contractor" tag red
-#   - naam ka text halka red + card ke neeche halki red glow
-# Koi hilna / slide nahi - sirf simple fade, hover hatane par wapas fade out.
+# Pehle wala change19 (hover par slow fade + glow + red naam) hata diya jata hai.
+# Hover wapas pehle jaisa tez (0.15s) aur simple ho jata hai.
 #
-# File badli jati hai (sirf 1):  frontend\src\index.css   (end mein CSS add)
+# Agar wo block laga hi nahi tha to kuch nahi badalta.
+#
+# File: frontend\src\index.css   (sirf wo purana block nikalta hai)
 # Backend ko haath NAHI lagaya. Backup folder NAHI banta.
 # Dobara chalane par safe hai.
 # Run from:  ...\ampracore\Code2   ->   .\change19.ps1
@@ -29,65 +26,17 @@ if (-not (Test-Path $path)) { throw "File missing: $path" }
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $raw  = [IO.File]::ReadAllText($path)
 
-if ($raw.Contains("bom-op-card-hover-fade")) {
-  Write-Host "  [skip] index.css  pehle se applied" -ForegroundColor Yellow
+if (-not $raw.Contains("bom-op-card-hover-fade")) {
+  Write-Host "  [skip] index.css  hover fade block hai hi nahi - kuch badalna nahi" -ForegroundColor Yellow
   return
 }
 
-$css = @'
+$rx = '(?s)(\r?\n)*/\* ===== bom-op-card-hover-fade.*?@media \(prefers-reduced-motion: reduce\) \{.*?\.q-bom-routing-overlay__drawer-op-tag \{\s*transition: none;\s*\}\s*\}\s*'
+$m = [regex]::Matches($raw, $rx)
+if ($m.Count -ne 1) { throw "Hover fade block pehchana nahi gaya ($($m.Count) match). index.css mein 'bom-op-card-hover-fade' khud dekh kar hata dein." }
 
-/* ===== bom-op-card-hover-fade: drawer operations cards par smooth fade hover ===== */
-.q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-card {
-  transition:
-    background-color 0.4s ease,
-    border-color 0.4s ease,
-    box-shadow 0.4s ease;
-}
-
-.q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-grip {
-  transition: background-color 0.4s ease;
-}
-
-.q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-chevron {
-  transition: filter 0.4s ease;
-}
-
-.q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-name {
-  transition: color 0.4s ease;
-}
-
-.q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-tag {
-  transition:
-    background-color 0.4s ease,
-    border-color 0.4s ease,
-    color 0.4s ease;
-}
-
-/* hover: halka red glow (fade-in), naam halka red */
-.q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-card:hover:not(:disabled) {
-  box-shadow: 0 4px 12px -6px rgba(160, 0, 0, 0.35);
-}
-
-.q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-card:hover:not(:disabled) .q-bom-routing-overlay__drawer-op-name {
-  color: #a00000;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-card,
-  .q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-grip,
-  .q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-chevron,
-  .q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-name,
-  .q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-tag {
-    transition: none;
-  }
-}
-'@
-
-$eol = if ($raw.Contains("`r`n")) { "`r`n" } else { "`n" }
-$css = $css.Replace("`r`n", "`n").Replace("`n", $eol)
-if (-not $raw.EndsWith($eol)) { $raw += $eol }
-
-[IO.File]::WriteAllText($path, ($raw + $css.TrimStart("`r", "`n") + $eol), $utf8)
-Write-Host "  [ok] src\index.css  (operations cards hover fade)" -ForegroundColor Green
+$out = $raw.Replace($m[0].Value, [Environment]::NewLine)
+[IO.File]::WriteAllText($path, $out, $utf8)
+Write-Host "  [ok] src\index.css  (hover fade hata diya, hover wapas tez)" -ForegroundColor Green
 Write-Host ""
-Write-Host "Done. Browser refresh karke drawer ki list par hover karein." -ForegroundColor Cyan
+Write-Host "Done. Browser refresh karein." -ForegroundColor Cyan
