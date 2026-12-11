@@ -28,6 +28,9 @@ const PRIORITY_COLOR: Record<string, string> = {
   Urgent: "red",
 };
 
+/** Status dropdown: sirf yeh do rang mein (baqi simple). */
+const COLORED_STATUS = new Set(["won", "partially won"]);
+
 const CURRENCY_SYMBOL: Record<string, string> = {
   GBP: "\u00a3",
   EUR: "\u20ac",
@@ -67,10 +70,14 @@ export const QuotationAntSelect: React.FC<Props> = ({
     value: o.value,
     label: o.label,
     render: renderOption(o.value, o.label, statusField),
-    tone:
-      statusField || PRIORITY_COLOR[o.value]
+    tone: statusField
+      ? COLORED_STATUS.has(o.value.toLowerCase())
+        ? STATUS_TONE[o.value.toLowerCase()]
+        : undefined
+      : PRIORITY_COLOR[o.value]
         ? (STATUS_TONE[o.value.toLowerCase()] ?? DEFAULT_STATUS_TONE)
         : undefined,
+    toneAlways: statusField,
   }));
 
   return (

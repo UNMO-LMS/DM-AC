@@ -12,6 +12,7 @@ export type AnimatedSelectOption = {
   render?: React.ReactNode;
   /** Status colour (any CSS colour). Paints the whole row and the value bar. */
   tone?: string;
+  toneAlways?: boolean;
 };
 
 type Props = {
@@ -227,7 +228,7 @@ export function AnimatedSelect({
                     delay: open ? Math.min(i, 10) * 0.045 : Math.min(n - 1 - i, 10) * 0.02,
                   }}
                   style={{ height: itemHeight, pointerEvents: open ? "auto" : "none", ...toneStyle(opt.tone, i) }}
-                  className={cx("q-as-item", isSel && "q-as-item--selected", isSel && opt.tone && "q-as-item--tone")}
+                  className={cx("q-as-item", isSel && "q-as-item--selected", (isSel || opt.toneAlways) && opt.tone && "q-as-item--tone")}
                 >
                   {opt.render ?? opt.label}
                 </motion.button>

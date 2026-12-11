@@ -397,3 +397,31 @@
 .q-st.q-st--status {
   justify-content: flex-end; /* row-reverse me flex-end = left side se pack */
 }
+
+/* ===== change3-dropdown-font-hover: option text trigger jitna (13px), left align, theme hover ===== */
+html body .q-as-panel .q-as-item {
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+html body .q-as-panel .q-as-item.q-as-item--selected,
+html body .q-as-panel .q-as-item.q-as-item--tone,
+html body .q-as-panel .q-as-item.q-as-item--tone.q-as-item--selected {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* theme hover (primary #A00000) - tone wali rows apna tone-hover rakhti hain */
+html body .q-as-panel .q-as-item:not(.q-as-item--tone):hover {
+  background: #fdf0f0;
+  color: #a00000;
+}
+
+html body .q-as-panel .q-as-item:not(.q-as-item--tone).q-as-item--selected,
+html body .q-as-panel .q-as-item:not(.q-as-item--tone).q-as-item--selected:hover {
+  background: #fdf0f0;
+  color: #a00000;
+  box-shadow: inset 0 0 0 1px rgba(160, 0, 0, 0.3);
+}
