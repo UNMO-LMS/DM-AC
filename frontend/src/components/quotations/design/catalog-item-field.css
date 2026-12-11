@@ -126,3 +126,148 @@
     transform: none;
   }
 }
+/* ==== change1: static header (Details height + typography), static thumbs, plain currency ==== */
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-cat-header {
+  padding: var(--q-card-header-pad-y, 8px) var(--q-card-header-pad-x, 12px) !important;
+  min-height: 0 !important;
+  gap: 8px;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-cat-header h2,
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-cat-header .q-card-title {
+  font-size: var(--c28-card-title, 13px);
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: #0f172a;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-cat-header .q-cat-icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 0;
+  animation: none !important;
+  transition: none !important;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-cat-header .q-cat-close {
+  padding: 2px;
+  line-height: 0;
+}
+
+.q-catalog-search-option__thumb,
+.q-catalog-search-option__thumb:hover,
+.q-as-item:hover .q-catalog-search-option__thumb {
+  transform: none !important;
+  transition: none !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+
+.q-catalog-search-option__thumb {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.q-catalog-search-option__thumb--img {
+  background: #ffffff;
+}
+
+.q-catalog-search-option__thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.q-catalog-search-option__thumb-fallback,
+.q-as-item:hover .q-catalog-search-option__thumb-fallback {
+  color: #94a3b8 !important;
+}
+
+.q-catalog-search-option__currency {
+  display: inline;
+  margin-right: 2px;
+  font: inherit;
+  color: inherit;
+}
+/* ==== change2: no header icon, uniform field alignment (label + value same offsets everywhere) ==== */
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-cat-header .q-cat-icon {
+  display: none !important;
+}
+
+/* plain boxed inputs (Unit Price, Markup, Qty, Origin, UOM, Item Type, Material ETA ...) */
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) {
+  height: var(--c28-field-h, 50px) !important;
+  min-height: var(--c28-field-h, 50px) !important;
+  padding: 0 14px 6px 14px !important;
+  justify-content: flex-end !important;
+}
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) .q-field-label {
+  top: 8px !important;
+  left: 14px !important;
+  font-size: var(--c28-label, 11px) !important;
+  line-height: 13px !important;
+  font-weight: 500 !important;
+}
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) .q-field-input,
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) .q-field-currency,
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) input {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: var(--c28-value, 14px) !important;
+  line-height: 22px !important;
+  font-weight: 500 !important;
+  text-indent: 0 !important;
+}
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box .flex.items-center.gap-1 {
+  gap: 4px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* dropdown fields (Item Name, Lead Time ...) - same label + value offsets as boxed inputs */
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-f {
+  position: relative;
+}
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-f .q-f__label {
+  top: 9px !important;
+  left: 15px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: var(--c28-label, 11px) !important;
+  line-height: 13px !important;
+  font-weight: 500 !important;
+}
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-f .q-as-trigger {
+  height: var(--c28-field-h, 50px) !important;
+  min-height: var(--c28-field-h, 50px) !important;
+  padding: 0 12px 6px 14px !important;
+  align-items: flex-end !important;
+  font-size: var(--c28-value, 14px) !important;
+  line-height: 22px !important;
+  font-weight: 500 !important;
+}
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-f .q-as-value,
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-f .q-as-search {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: var(--c28-value, 14px) !important;
+  line-height: 22px !important;
+  font-weight: 500 !important;
+}
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-f .q-as-suffix {
+  align-self: center;
+  margin-top: 12px;
+}
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-f .q-as-prefix {
+  display: none !important;
+}

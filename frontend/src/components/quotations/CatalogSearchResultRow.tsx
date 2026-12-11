@@ -1,7 +1,5 @@
-import { useContext, useEffect, useRef, useState } from "react";
-import { ImageIcon } from "../ui/ImageIcon";
-import { CurrencyPoundIcon, type CurrencyPoundIconHandle } from "../ui/CurrencyPoundIcon";
-import { AnimatedSelectOpenContext } from "./design/selectOpenContext";
+import { useEffect, useState } from "react";
+import { ImageOff } from "lucide-react";
 import type { CatalogItem } from "../../types/quotation.types";
 import { catalogItemDescriptionLine, getItemPreviewSource } from "../../lib/itemDetailUtils";
 import { catalogSearchTypeTag } from "../../lib/catalogSearchTypeTag";
@@ -30,7 +28,10 @@ function listUnitPrice(item: CatalogItem): number {
   return Number(raw);
 }
 
-/** Row content only (no button) so it can sit inside the animated dropdown rows too. */
+/**
+ * Row content only (no button) so it can sit inside the dropdown rows too.
+ * change1: static image / static "missing image" icon, plain currency symbol (no animations).
+ */
 export function CatalogSearchResultContent({
   item,
   currencyCode = "GBP",
@@ -38,9 +39,8 @@ export function CatalogSearchResultContent({
   quantity = 1,
   useMaterialFormulaPricing = false,
 }: Omit<Props, "onSelect" | "className">) {
-  const title = item.itemName || item.itemTitle || "—";
-  const subtitle =
-    catalogItemDescriptionLine(item) || item.itemSubtitle?.trim() || "";
+  const title = item.itemName || item.itemTitle || "â€”";
+  const subtitle = catalogItemDescriptionLine(item) || item.itemSubtitle?.trim() || "";
   const thumb = getItemPreviewSource(item);
   const tag = catalogSearchTypeTag(item.item_type);
   const stored = listUnitPrice(item);
@@ -50,18 +50,8 @@ export function CatalogSearchResultContent({
   const [price, setPrice] = useState<number | null>(
     cached != null ? cached : !resolveLiveCost && stored > 0 ? stored : null
   );
-  const [loadingCost, setLoadingCost] = useState(
-    resolveLiveCost && cached == null
-  );
+  const [loadingCost, setLoadingCost] = useState(resolveLiveCost && cached == null);
   const [imgFailed, setImgFailed] = useState(false);
-  /** Bumped on hover / dropdown open: remounts the gallery icon so it draws again. */
-  const [iconReplay, setIconReplay] = useState(0);
-  const selectOpen = useContext(AnimatedSelectOpenContext);
-  const poundRef = useRef<CurrencyPoundIconHandle>(null);
-
-  useEffect(() => {
-    if (selectOpen) setIconReplay((n) => n + 1);
-  }, [selectOpen]);
 
   useEffect(() => {
     setImgFailed(false);
@@ -87,7 +77,6 @@ export function CatalogSearchResultContent({
         if (cancelled) return;
         const priced = lineFieldsFromItemCost(cost, qty, 0);
         const unit = Number(priced.price) || 0;
-        // Prefer live cost when positive; otherwise keep stored list price if any.
         const next = unit > 0 ? unit : stored;
         unitCostCache.set(cacheKey, next);
         setPrice(next);
@@ -106,60 +95,45 @@ export function CatalogSearchResultContent({
   const unitLabel = item.unit_of_measure?.trim() || "piece";
   const perLabel = unitLabel.toLowerCase() === "piece" ? "per piece" : `per ${unitLabel}`;
   const showPrice = price != null;
+  const hasImage = Boolean(thumb) && !imgFailed;
 
   return (
-    <div
-      className="q-catalog-search-option__row"
-      onMouseEnter={() => poundRef.current?.startAnimation()}
-    >
+    <div className="q-catalog-search-option__row">
       <div
-        className="q-catalog-search-option__thumb"
+        className={`q-catalog-search-option__thumb${hasImage ? " q-catalog-search-option__thumb--img" : " q-catalog-search-option__thumb--missing"}`}
         aria-hidden
-        onMouseEnter={() => setIconReplay((n) => n + 1)}
       >
-        {thumb && !imgFailed ? (
+        {hasImage ? (
           <img
-            src={thumb}
+            src={thumb as string}
             alt=""
+            loading="lazy"
             className="q-catalog-search-option__thumb-img"
             onError={() => setImgFailed(true)}
           />
         ) : (
-          <ImageIcon key={iconReplay} size={18} className="q-catalog-search-option__thumb-fallback" />
+          <ImageOff size={16} strokeWidth={1.75} className="q-catalog-search-option__thumb-fallback" />
         )}
       </div>
       <div className="q-catalog-search-option__body">
         <div className="q-catalog-search-option__title-row">
           <span className="q-catalog-search-option__name">{title}</span>
           {tag ? (
-            <span
-              className={`q-catalog-search-option__tag q-catalog-search-option__tag--${tag}`}
-            >
+            <span className={`q-catalog-search-option__tag q-catalog-search-option__tag--${tag}`}>
               {tag === "sell" ? "SELL" : "MAKE"}
             </span>
           ) : null}
         </div>
-        {subtitle ? (
-          <p className="q-catalog-search-option__sub">{subtitle}</p>
-        ) : null}
+        {subtitle ? <p className="q-catalog-search-option__sub">{subtitle}</p> : null}
       </div>
       {showPrice || loadingCost ? (
         <div className="q-catalog-search-option__price">
           <span className="q-catalog-search-option__amount">
             {loadingCost && price == null ? (
-              "…"
+              "â€¦"
             ) : (
               <>
-                {getCurrencySymbol(currencyCode) === "£" ? (
-                  <CurrencyPoundIcon
-                    ref={poundRef}
-                    size={16}
-                    className="q-catalog-search-option__currency"
-                    onMouseEnter={() => poundRef.current?.startAnimation()}
-                  />
-                ) : (
-                  getCurrencySymbol(currencyCode)
-                )}
+                <span className="q-catalog-search-option__currency">{getCurrencySymbol(currencyCode)}</span>
                 {Number(price || 0).toFixed(2)}
               </>
             )}

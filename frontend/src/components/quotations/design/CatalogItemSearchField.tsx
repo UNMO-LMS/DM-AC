@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Search } from "lucide-react";
+
 import { quotationService } from "../../../api/quotationService";
+import { itemService } from "../../../api/itemService";
 import type { CatalogItem } from "../../../types/quotation.types";
 import { QFieldShell } from "./QField";
 import { AnimatedSelect, type AnimatedSelectOption } from "./AnimatedSelect";
@@ -19,17 +20,43 @@ type Props = {
   /** Text when the search finds nothing and the box is empty / has a term. */
   emptyHint?: string;
   onSelect: (item: CatalogItem) => void;
+  /** change2: cross (X) after select, same as Details > Customer. */
+  onClear?: () => void;
 };
 
+/** change1: backend search returns [] for an empty term, so on open (no text) we browse the item list instead. */
+const BROWSE_LIMIT = 40;
+let browseCache: CatalogItem[] | null = null;
+
+async function loadBrowseItems(): Promise<CatalogItem[]> {
+  if (browseCache) return browseCache;
+  let rows: CatalogItem[] = [];
+  try {
+    const res = await quotationService.searchItems("", true, false, { browse: true });
+    rows = Array.isArray(res) ? res : [];
+  } catch {
+    rows = [];
+  }
+  if (!rows.length) {
+    const all = (await itemService.getAllWithInventory()) as unknown as CatalogItem[];
+    rows = (Array.isArray(all) ? all : [])
+      .filter((it) => (it as { is_active?: unknown }).is_active !== false)
+      .sort((a, b) => String(a.itemName || "").localeCompare(String(b.itemName || "")));
+  }
+  const out = rows.slice(0, BROWSE_LIMIT);
+  if (out.length) browseCache = out;
+  return out;
+}
+
 async function loadItems(term: string): Promise<CatalogItem[]> {
-  const res = await quotationService.searchItems(term, true, false, term ? undefined : { browse: true });
+  if (!term) return loadBrowseItems();
+  const res = await quotationService.searchItems(term, true, false);
   return Array.isArray(res) ? res : [];
 }
 
 /**
- * Add Catalogue Item > Item Name: same animated dropdown as Details > Customer
- * (spring open, staggered rows, arrow-to-cross, search icon), rows show the
- * hover-animated gallery icon when the item has no photo.
+ * Item Name: same dropdown as Details > Customer. Opens on click with a list of items
+ * (photo if the item has one, otherwise a plain missing-image icon).
  */
 export const CatalogItemSearchField: React.FC<Props> = ({
   itemName,
@@ -41,6 +68,7 @@ export const CatalogItemSearchField: React.FC<Props> = ({
   useMaterialFormulaPricing = false,
   emptyHint,
   onSelect,
+  onClear,
 }) => {
   const [open, setOpen] = useState(false);
   const [term, setTerm] = useState("");
@@ -116,7 +144,7 @@ export const CatalogItemSearchField: React.FC<Props> = ({
           setOpen(o);
           if (!o) setTerm("");
         }}
-        prefix={currentKey ? undefined : <Search size={15} strokeWidth={1.75} aria-hidden />}
+        onClear={disabled || !onClear ? undefined : onClear}
         emptyText={emptyText}
         itemHeight={58}
         minPanelWidth={470}

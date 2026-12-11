@@ -1,0 +1,201 @@
+/* change3: Add Catalogue Item > Item Name animated dropdown (same family as Details > Customer) */
+
+/* ---- row content inside the animated panel ---- */
+.q-as-item .q-catalog-search-option__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.q-as-item .q-catalog-search-option__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.q-as-item .q-catalog-search-option__name {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+  color: #0f172a;
+}
+
+.q-as-item .q-catalog-search-option__sub {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  color: #94a3b8;
+}
+
+.q-as-item .q-catalog-search-option__tag {
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.q-as-item .q-catalog-search-option__amount {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 18px;
+  color: #0f172a;
+}
+
+.q-as-item .q-catalog-search-option__per {
+  font-size: 11px;
+  line-height: 14px;
+  color: #94a3b8;
+}
+
+.q-as-item--selected .q-catalog-search-option__name,
+.q-as-item--selected .q-catalog-search-option__amount {
+  color: #a00000;
+}
+
+/* closed value bar: only the item name, one line (no thumb / price) */
+.q-as-trigger .q-catalog-search-option__row {
+  display: block;
+}
+
+.q-as-trigger .q-catalog-search-option__thumb,
+.q-as-trigger .q-catalog-search-option__tag,
+.q-as-trigger .q-catalog-search-option__sub,
+.q-as-trigger .q-catalog-search-option__price {
+  display: none;
+}
+
+.q-as-trigger .q-catalog-search-option__name {
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+
+/* ---- gallery icon: lifts + tilts on hover, redraws (see CatalogSearchResultContent) ---- */
+.q-catalog-search-option__thumb {
+  transition:
+    transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.q-catalog-search-option__thumb:hover,
+.q-as-item:hover .q-catalog-search-option__thumb {
+  transform: scale(1.1) rotate(-4deg);
+  border-color: rgba(160, 0, 0, 0.45);
+  background: #fdf0f0;
+  box-shadow: 0 3px 10px rgba(160, 0, 0, 0.16);
+}
+
+.q-catalog-search-option__thumb:hover .q-catalog-search-option__thumb-fallback,
+.q-as-item:hover .q-catalog-search-option__thumb-fallback {
+  color: #a00000;
+}
+
+/* ---- Item Name field inside the catalogue card: same height as the other card fields ---- */
+#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-f--item .q-as-trigger {
+  height: var(--c28-field-h, 50px);
+}
+
+/* ---- change4: SELL tag = amber (was green), animated pound icon next to the price ---- */
+.q-catalog-search-option__tag.q-catalog-search-option__tag--sell {
+  background: #fef3c7;
+  border-color: #fcd34d;
+  color: #92400e;
+}
+
+.q-catalog-search-option__amount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1px;
+}
+
+.q-catalog-search-option__currency {
+  display: inline-flex;
+  align-items: center;
+  color: #a00000;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .q-catalog-search-option__thumb {
+    transition: none;
+  }
+  .q-catalog-search-option__thumb:hover,
+  .q-as-item:hover .q-catalog-search-option__thumb {
+    transform: none;
+  }
+}
+/* ==== change1: static header (Details height + typography), static thumbs, plain currency ==== */
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-cat-header {
+  padding: var(--q-card-header-pad-y, 8px) var(--q-card-header-pad-x, 12px) !important;
+  min-height: 0 !important;
+  gap: 8px;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-cat-header h2,
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-cat-header .q-card-title {
+  font-size: var(--c28-card-title, 13px);
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: #0f172a;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-cat-header .q-cat-icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 0;
+  animation: none !important;
+  transition: none !important;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-cat-header .q-cat-close {
+  padding: 2px;
+  line-height: 0;
+}
+
+.q-catalog-search-option__thumb,
+.q-catalog-search-option__thumb:hover,
+.q-as-item:hover .q-catalog-search-option__thumb {
+  transform: none !important;
+  transition: none !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+
+.q-catalog-search-option__thumb {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.q-catalog-search-option__thumb--img {
+  background: #ffffff;
+}
+
+.q-catalog-search-option__thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.q-catalog-search-option__thumb-fallback,
+.q-as-item:hover .q-catalog-search-option__thumb-fallback {
+  color: #94a3b8 !important;
+}
+
+.q-catalog-search-option__currency {
+  display: inline;
+  margin-right: 2px;
+  font: inherit;
+  color: inherit;
+}
