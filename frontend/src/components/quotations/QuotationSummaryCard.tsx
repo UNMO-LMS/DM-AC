@@ -22,11 +22,9 @@ import {
 } from "../../lib/certificationCostMode";
 import { AdjustmentAmountCell } from "./AdjustmentAmountCell";
 import { SpotlightButton } from "../ui/button-2";
-import { LayoutListIcon, type LayoutListIconHandle } from "../ui/animated-icons/LayoutListIcon";
-import { NotebookPenIcon, type NotebookPenIconHandle } from "../ui/animated-icons/NotebookPenIcon";
-import { HandshakeIcon, ClockIcon, BadgeCheckIcon, type MenuIconHandle } from "../ui/animated-icons/MenuIcons";
-import { BadgePercentIcon } from "../ui/animated-icons/BadgePercentIcon";
-import { TruckIcon } from "../ui/animated-icons/TruckIcon";
+import { type LayoutListIconHandle } from "../ui/animated-icons/LayoutListIcon";
+import { type NotebookPenIconHandle } from "../ui/animated-icons/NotebookPenIcon";
+import { type MenuIconHandle } from "../ui/animated-icons/MenuIcons";
 import { QuotationAnchoredMenu } from "./QuotationAnchoredMenu";
 import {
   isCatalogQuotationLine,
@@ -253,7 +251,6 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                     onBlur={() => stopIcon("discount")}
                   >
                     <span className="q-anchored-menu__option-leading">
-                      <BadgePercentIcon ref={(h) => { iconRefs.current.discount = h; }} size={16} className="q-anchored-menu__option-icon q-menu-anim-icon" />
                       <span className="q-anchored-menu__option-label">Discount</span>
                     </span>
                     {discountEnabled ? (
@@ -289,7 +286,6 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                     onBlur={() => stopIcon("certification")}
                   >
                     <span className="q-anchored-menu__option-leading">
-                      <BadgeCheckIcon ref={(h) => { iconRefs.current.certification = h; }} size={16} className="q-anchored-menu__option-icon q-menu-anim-icon" />
                       <span className="q-anchored-menu__option-label">Certification Fee</span>
                     </span>
                     {certificationCharge > 0 ? (
@@ -321,7 +317,6 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                     onBlur={() => stopIcon("shipping")}
                   >
                     <span className="q-anchored-menu__option-leading">
-                      <TruckIcon ref={(h) => { iconRefs.current.shipping = h; }} size={16} className="q-anchored-menu__option-icon q-menu-anim-icon" />
                       <span className="q-anchored-menu__option-label">Shipping Cost</span>
                     </span>
                     {shippingCost > 0 ? (
@@ -396,15 +391,6 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                       }}
                     >
                       <span className="q-anchored-menu__option-leading">
-                        {item.anim === "catalogue" ? (
-                          <LayoutListIcon ref={catalogueIconRef} size={16} className="q-anchored-menu__option-icon q-menu-anim-icon" />
-                        ) : item.anim === "manual" ? (
-                          <NotebookPenIcon ref={manualIconRef} size={16} className="q-anchored-menu__option-icon q-menu-anim-icon" />
-                        ) : item.anim === "subcontract" ? (
-                          <HandshakeIcon ref={(h) => { iconRefs.current.subcontract = h; }} size={16} className="q-anchored-menu__option-icon q-menu-anim-icon" />
-                        ) : item.anim === "temporary" ? (
-                          <ClockIcon ref={(h) => { iconRefs.current.temporary = h; }} size={16} className="q-anchored-menu__option-icon q-menu-anim-icon" />
-                        ) : null}
                         <span className="q-anchored-menu__option-label">{item.label}</span>
                       </span>
                     </button>
