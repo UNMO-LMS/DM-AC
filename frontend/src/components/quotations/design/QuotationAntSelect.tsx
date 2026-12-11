@@ -1,7 +1,7 @@
 import React from "react";
 import { QFieldShell } from "./QField";
 import { AnimatedSelect, type AnimatedSelectOption } from "./AnimatedSelect";
-import { DEFAULT_STATUS_TONE, STATUS_TONE } from "./StatusIcon";
+import { STATUS_TONE } from "./StatusIcon";
 
 type Option = { value: string; label: string; disabled?: boolean };
 
@@ -21,13 +21,6 @@ type Props = {
   error?: string;
 };
 
-const PRIORITY_COLOR: Record<string, string> = {
-  Low: "green",
-  Medium: "gold",
-  High: "volcano",
-  Urgent: "red",
-};
-
 /** Status dropdown: sirf yeh do rang mein (baqi simple). */
 const COLORED_STATUS = new Set(["won", "partially won"]);
 
@@ -40,7 +33,7 @@ const CURRENCY_SYMBOL: Record<string, string> = {
 };
 
 function renderOption(value: string, label: string, status: boolean): React.ReactNode {
-  if (status || PRIORITY_COLOR[value]) return label;
+  if (status) return label;
   if (CURRENCY_SYMBOL[value]) {
     return (
       <span className="q-opt">
@@ -74,9 +67,7 @@ export const QuotationAntSelect: React.FC<Props> = ({
       ? COLORED_STATUS.has(o.value.toLowerCase())
         ? STATUS_TONE[o.value.toLowerCase()]
         : undefined
-      : PRIORITY_COLOR[o.value]
-        ? (STATUS_TONE[o.value.toLowerCase()] ?? DEFAULT_STATUS_TONE)
-        : undefined,
+      : undefined,
     toneAlways: statusField,
   }));
 
