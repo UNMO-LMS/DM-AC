@@ -1,19 +1,19 @@
 # =====================================================================
-# change13.ps1  -  Tab switch par page blink band (FRONTEND ONLY)
+# change19.ps1  -  Drawer ki Operations list (aalco, Aberlink ...) par hover
+#                  ka smooth FADE effect (FRONTEND ONLY, sirf CSS)
 #
-# Wajah: jab aap dusre tab se wapas aate hain to kuch components window
-# "focus" / "visibilitychange" par data dobara load karte hain aur har
-# baar loading=true kar dete hain => skeleton / "Loading..." / banner
-# ek dam gayab-hota-aata hai (blink).
+# Pehle hover par card ka rang jhatke se (0.15s) badal jata tha.
+# Ab hover par sab kuch dheere se fade hota hai (0.4s):
+#   - card ka background halka pink + border red
+#   - left ka dot red, arrow white
+#   - "Sub Contractor" tag red
+#   - naam ka text halka red + card ke neeche halki red glow
+# Koi hilna / slide nahi - sirf simple fade, hover hatane par wapas fade out.
 #
-# Fix: tab wapas aane par refresh CHUP-CHAP (silent) hota hai, loading
-# state nahi badalti. Data wahi update hota hai, screen blink nahi karti.
-#   1. hooks\useWorkflowPageTags.ts              (tags banner blink)
-#   2. components\quotations\QuotationContractReviewPanel.tsx
-#   3. components\salesOrders\SalesOrderContractReviewPanel.tsx
-#   4. components\quotations\QuotationAssociatedRecordsCard.tsx
-# Backup NAHI banta. Dobara chalane par safe hai.
-# Run from:  ...\ampracore\Code2   ->   .\change13.ps1
+# File badli jati hai (sirf 1):  frontend\src\index.css   (end mein CSS add)
+# Backend ko haath NAHI lagaya. Backup folder NAHI banta.
+# Dobara chalane par safe hai.
+# Run from:  ...\ampracore\Code2   ->   .\change19.ps1
 # =====================================================================
 $ErrorActionPreference = "Stop"
 
@@ -23,62 +23,71 @@ if (-not (Test-Path (Join-Path $root "frontend\src"))) {
   else { throw "frontend\src nahi mila. Script ko Code2 folder se chalayen." }
 }
 
-$src  = Join-Path $root "frontend\src"
-$utf8 = New-Object System.Text.UTF8Encoding($false)
+$path = Join-Path $root "frontend\src\index.css"
+if (-not (Test-Path $path)) { throw "File missing: $path" }
 
-function Patch-File {
-  param([string]$Rel, [object[]]$Pairs)
-  $path = Join-Path $src $Rel
-  if (-not (Test-Path $path)) { throw "File missing: $path" }
-  $t = [IO.File]::ReadAllText($path)
-  $done = 0
-  foreach ($p in $Pairs) {
-    $kind = $p[0]; $old = $p[1]; $new = $p[2]
-    if ($kind -eq "str") {
-      if ($t.Contains($old)) { $t = $t.Replace($old, $new); $done++ }
-    } else {
-      if ([regex]::IsMatch($t, $old)) { $t = [regex]::Replace($t, $old, $new, 1); $done++ }
-    }
-  }
-  if ($done -gt 0) {
-    [IO.File]::WriteAllText($path, $t, $utf8)
-    Write-Host "  [ok] $Rel  ($done edit)" -ForegroundColor Green
-  } else {
-    Write-Host "  [skip] $Rel  pehle se applied" -ForegroundColor Yellow
-  }
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+$raw  = [IO.File]::ReadAllText($path)
+
+if ($raw.Contains("bom-op-card-hover-fade")) {
+  Write-Host "  [skip] index.css  pehle se applied" -ForegroundColor Yellow
+  return
 }
 
-$sigOld = 'const load = useCallback(async () => {'
-$sigNew = 'const load = useCallback(async (opts?: { silent?: boolean }) => {'
-$loadRx = '(?m)^([ \t]*)setLoading\(true\);'
-$loadNew = '$1if (!opts?.silent) setLoading(true);'
+$css = @'
 
-# 1) Workflow page tags banner
-Patch-File "hooks\useWorkflowPageTags.ts" @(
-  ,@("str", $sigOld, $sigNew)
-  ,@("rx",  $loadRx, $loadNew)
-  ,@("str", 'const onFocus = () => void load();', 'const onFocus = () => void load({ silent: true });')
-)
+/* ===== bom-op-card-hover-fade: drawer operations cards par smooth fade hover ===== */
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-card {
+  transition:
+    background-color 0.4s ease,
+    border-color 0.4s ease,
+    box-shadow 0.4s ease;
+}
 
-# 2) Quotation contract review panel
-Patch-File "components\quotations\QuotationContractReviewPanel.tsx" @(
-  ,@("str", $sigOld, $sigNew)
-  ,@("rx",  $loadRx, $loadNew)
-  ,@("str", 'if (document.visibilityState === "visible") load();', 'if (document.visibilityState === "visible") load({ silent: true });')
-)
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-grip {
+  transition: background-color 0.4s ease;
+}
 
-# 3) Sales order contract review panel
-Patch-File "components\salesOrders\SalesOrderContractReviewPanel.tsx" @(
-  ,@("str", $sigOld, $sigNew)
-  ,@("rx",  $loadRx, $loadNew)
-  ,@("str", 'if (document.visibilityState === "visible") load();', 'if (document.visibilityState === "visible") load({ silent: true });')
-)
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-chevron {
+  transition: filter 0.4s ease;
+}
 
-# 4) Associated records: refresh (refreshKey > 0) chup-chap
-Patch-File "components\quotations\QuotationAssociatedRecordsCard.tsx" @(
-  ,@("rx", $loadRx, '$1if (refreshKey === 0) setLoading(true);')
-)
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-name {
+  transition: color 0.4s ease;
+}
 
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-tag {
+  transition:
+    background-color 0.4s ease,
+    border-color 0.4s ease,
+    color 0.4s ease;
+}
+
+/* hover: halka red glow (fade-in), naam halka red */
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-card:hover:not(:disabled) {
+  box-shadow: 0 4px 12px -6px rgba(160, 0, 0, 0.35);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-card:hover:not(:disabled) .q-bom-routing-overlay__drawer-op-name {
+  color: #a00000;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-card,
+  .q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-grip,
+  .q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-chevron,
+  .q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-name,
+  .q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-tag {
+    transition: none;
+  }
+}
+'@
+
+$eol = if ($raw.Contains("`r`n")) { "`r`n" } else { "`n" }
+$css = $css.Replace("`r`n", "`n").Replace("`n", $eol)
+if (-not $raw.EndsWith($eol)) { $raw += $eol }
+
+[IO.File]::WriteAllText($path, ($raw + $css.TrimStart("`r", "`n") + $eol), $utf8)
+Write-Host "  [ok] src\index.css  (operations cards hover fade)" -ForegroundColor Green
 Write-Host ""
-Write-Host "[done] change13 applied (frontend only, no backup)." -ForegroundColor Green
-Write-Host "       Browser hard refresh: Ctrl+Shift+R, phir tab switch karke check karein." -ForegroundColor Cyan
+Write-Host "Done. Browser refresh karke drawer ki list par hover karein." -ForegroundColor Cyan

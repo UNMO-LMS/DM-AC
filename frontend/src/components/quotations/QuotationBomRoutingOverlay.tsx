@@ -972,7 +972,7 @@ export const QuotationBomRoutingOverlay: React.FC<Props> = ({
                     {sortedOperations.length === 0 ? (
                       <button
                         type="button"
-                        className="q-bom-routing-overlay__routing-op-chip q-bom-routing-overlay__routing-op-chip--empty"
+                        className={`q-bom-routing-overlay__routing-op-chip q-bom-routing-overlay__routing-op-chip--empty${sidePanel?.view === "drawer" && (sidePanel.drawerTab === "operations" || sidePanel.drawerTab === "routingSetting") ? " is-selected" : ""}`}
                         onClick={() => !readOnly && openRoutingPanel(null, "resources", "operations")}
                         disabled={readOnly}
                       >

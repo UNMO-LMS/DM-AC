@@ -12308,3 +12308,257 @@ body:has(.q-bom-routing-overlay) {
   background: #8b0000 !important;
   border-color: #8b0000 !important;
 }
+/* ===== bom-empty-chip-simple: "No Operations" chip simple look, hover par halka red theme ===== */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip.q-bom-routing-overlay__routing-op-chip--empty {
+  height: 30px;
+  min-height: 30px;
+  padding: 2px 14px;
+  overflow: visible;
+  border: 1px solid rgba(160, 0, 0, 0.25);
+  border-radius: 9999px;
+  background-color: #fff1f1;
+  box-shadow: none;
+  transform: none;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+/* gloss layers band */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip.q-bom-routing-overlay__routing-op-chip--empty::before,
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip.q-bom-routing-overlay__routing-op-chip--empty::after {
+  content: none;
+  display: none;
+}
+
+/* text: simple red, koi fade/mask nahi */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip.q-bom-routing-overlay__routing-op-chip--empty .q-bom-routing-overlay__routing-op-chip-label {
+  color: #a00000;
+  opacity: 1;
+  transform: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+  transition: color 0.2s ease;
+}
+
+/* hover: brand red theme */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip.q-bom-routing-overlay__routing-op-chip--empty:hover:not(:disabled) {
+  transform: none;
+  background-color: #a00000;
+  border-color: #a00000;
+  box-shadow: none;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip.q-bom-routing-overlay__routing-op-chip--empty:hover:not(:disabled) .q-bom-routing-overlay__routing-op-chip-label {
+  color: #ffffff;
+  opacity: 1;
+  transform: none;
+}
+
+/* click: dabna nahi, bas thora gehra red */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip.q-bom-routing-overlay__routing-op-chip--empty:active:not(:disabled) {
+  transform: none;
+  background-color: #8b0000;
+  border-color: #8b0000;
+  box-shadow: none;
+}
+/* ===== bom-empty-chip-center: No Operations - selected border, left align, kam padding, hover-fix ===== */
+
+/* strip (sirf jab "No Operations" chip ho): patli, chip left mein, scroll jagah nahi */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-indicator-track:has(.q-bom-routing-overlay__routing-op-chip--empty) {
+  height: auto;
+  min-height: 40px;
+  padding: 5px 12px;
+  justify-content: flex-start;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-indicator-inline:has(.q-bom-routing-overlay__routing-op-chip--empty) {
+  justify-content: flex-start;
+  padding: 0 !important;
+  overflow: hidden !important;
+  cursor: default;
+}
+
+/* click par select (bom-empty-chip-hover-fix): saaf red border, white background, red text */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip.q-bom-routing-overlay__routing-op-chip--empty.is-selected {
+  border: 1px solid #a00000;
+  box-shadow: inset 0 0 0 1px #a00000;
+  background-color: #ffffff;
+  transform: none;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip.q-bom-routing-overlay__routing-op-chip--empty.is-selected .q-bom-routing-overlay__routing-op-chip-label {
+  color: #a00000;
+}
+
+/* selected par bhi hover: red theme (red bg + white text), click ke baad bhi hover effect */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip.q-bom-routing-overlay__routing-op-chip--empty.is-selected:hover:not(:disabled) {
+  border: 1px solid #a00000;
+  box-shadow: none;
+  background-color: #a00000;
+  transform: none;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip.q-bom-routing-overlay__routing-op-chip--empty.is-selected:hover:not(:disabled) .q-bom-routing-overlay__routing-op-chip-label {
+  color: #ffffff;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip.q-bom-routing-overlay__routing-op-chip--empty.is-selected:active:not(:disabled) {
+  border: 1px solid #8b0000;
+  box-shadow: none;
+  background-color: #8b0000;
+  transform: none;
+}
+/* ===== bom-drawer-smooth-v3: drawer simple + smooth + bahut slow open/close ===== */
+
+/* drawer: width / min-width / slide - sab ek saath, dheere dheere */
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer {
+  min-width: 0;
+  transition:
+    flex-basis 1.2s cubic-bezier(0.45, 0, 0.25, 1),
+    width 1.2s cubic-bezier(0.45, 0, 0.25, 1),
+    min-width 1.2s cubic-bezier(0.45, 0, 0.25, 1),
+    opacity 0.8s ease,
+    transform 1.2s cubic-bezier(0.45, 0, 0.25, 1),
+    border-color 0.3s ease;
+  will-change: flex-basis, width, transform, opacity;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer:not(.is-open) {
+  transition-duration: 0.9s;
+}
+
+/* purani animations band: koi slide / stagger nahi */
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-open .q-bom-routing-overlay__drawer-inner,
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-open .q-bom-routing-overlay__drawer-panel-header,
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-open .q-bom-routing-overlay__drawer-segment-wrap,
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-open .q-bom-routing-overlay__drawer-body > *,
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-open .q-bom-routing-overlay__drawer-op-list > li {
+  animation: none;
+}
+
+/* andar ka content: drawer khulne ke baad halka fade-in */
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-open .q-bom-routing-overlay__drawer-inner {
+  opacity: 1;
+  transition: opacity 0.8s ease 0.4s, visibility 0s;
+}
+
+/* close: content pehle fade, visibility drawer band hone ke baad hide */
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer:not(.is-open) .q-bom-routing-overlay__drawer-inner {
+  opacity: 0;
+  transition: opacity 0.4s ease, visibility 0s linear 0.9s;
+}
+
+/* resize drag ke dauran koi transition nahi (handle cursor ke saath chipka rahe) */
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-resizing,
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer.is-resizing .q-bom-routing-overlay__drawer-inner {
+  transition: none !important;
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .q-bom-routing-overlay .q-bom-routing-overlay__drawer,
+  .q-bom-routing-overlay .q-bom-routing-overlay__drawer * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+/* ===== bom-buttons-simple: Open full item / Add BOM Item simple flat + drawer header fix ===== */
+
+/* 1) flat red button: koi border, shadow ya press effect nahi */
+.q-bom-routing-overlay .q-neo-btn.q-neo-btn--default {
+  background: #a00000;
+  color: #ffffff !important;
+  border: 0;
+  border-radius: 8px;
+  box-shadow: none !important;
+  transform: none;
+  transition: background-color 0.15s ease;
+}
+
+.q-bom-routing-overlay .q-neo-btn.q-neo-btn--default:hover,
+.q-bom-routing-overlay .q-neo-btn.q-neo-btn--default:active {
+  background: #8a0000;
+  border: 0;
+  box-shadow: none !important;
+  transform: none;
+}
+
+.q-bom-routing-overlay .q-neo-btn.q-neo-btn--default:disabled {
+  box-shadow: none !important;
+  transform: none;
+}
+
+.q-bom-routing-overlay .q-neo-btn.q-neo-btn--default:focus-visible {
+  outline: 2px solid #a00000;
+  outline-offset: 2px;
+}
+
+/* shadow ke liye jo extra jagah thi, ab zarurat nahi */
+.q-bom-routing-overlay .q-bom-routing-overlay__bom-add-row {
+  padding: 0;
+}
+
+/* 2) drawer header: X | title | Show Operation - overlap nahi */
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-panel-header:has(.q-bom-routing-overlay__drawer-show-routing) {
+  gap: 12px;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-panel-header:has(.q-bom-routing-overlay__drawer-show-routing) .q-bom-routing-overlay__drawer-panel-header-code {
+  position: static;
+  left: auto;
+  transform: none;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
+  text-align: left;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-panel-header:has(.q-bom-routing-overlay__drawer-show-routing) .q-bom-routing-overlay__drawer-show-routing {
+  margin-left: 0;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+/* ===== bom-op-card-hover-fade: drawer operations cards par smooth fade hover ===== */
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-card {
+  transition:
+    background-color 0.4s ease,
+    border-color 0.4s ease,
+    box-shadow 0.4s ease;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-grip {
+  transition: background-color 0.4s ease;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-chevron {
+  transition: filter 0.4s ease;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-name {
+  transition: color 0.4s ease;
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-tag {
+  transition:
+    background-color 0.4s ease,
+    border-color 0.4s ease,
+    color 0.4s ease;
+}
+
+/* hover: halka red glow (fade-in), naam halka red */
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-card:hover:not(:disabled) {
+  box-shadow: 0 4px 12px -6px rgba(160, 0, 0, 0.35);
+}
+
+.q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-card:hover:not(:disabled) .q-bom-routing-overlay__drawer-op-name {
+  color: #a00000;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-card,
+  .q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-grip,
+  .q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-chevron,
+  .q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-name,
+  .q-bom-routing-overlay .q-bom-routing-overlay__drawer-op-tag {
+    transition: none;
+  }
+}

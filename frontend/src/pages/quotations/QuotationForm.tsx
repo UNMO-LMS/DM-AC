@@ -516,6 +516,8 @@ const QuotationFormScreen: React.FC = () => {
   itemsRef.current = items;
   const summaryQtyRecostSeqRef = useRef<Map<string, number>>(new Map());
   const [selectedItemKey, setSelectedItemKey] = useState<string | null>(null);
+  // Add Item ke baad naye item ki key - card band hote hi isay open kar dete hain
+  const pendingOpenItemKeyRef = useRef<string | null>(null);
   const [lineDocumentShareRequest, setLineDocumentShareRequest] = useState<{
     token: number;
     sourceKey: string;
@@ -4140,12 +4142,21 @@ const QuotationFormScreen: React.FC = () => {
                       onClose={() => {
                         setShowRightItemCard(false);
                         setEditingItem(null);
-                        clearQuotationLineSelection();
+                        const openKey = pendingOpenItemKeyRef.current;
+                        pendingOpenItemKeyRef.current = null;
+                        if (openKey) {
+                          const added = itemsRef.current.find((it) => it.key === openKey);
+                          setSelectedItemKey(openKey);
+                          setSelectedItemTitle(added?.item_title || "");
+                        } else {
+                          clearQuotationLineSelection();
+                        }
                       }}
                       quotationStatus={status}
                       onAddItem={(newItem) => {
                         const next = [...items, newItem];
                         itemsRef.current = next;
+                        pendingOpenItemKeyRef.current = newItem.key;
                         setItems(next);
                         markDirty();
                       }}
