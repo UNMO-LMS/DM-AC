@@ -1,11 +1,12 @@
 # =====================================================================
-# change2.ps1  -  Add Manual Item  (FRONTEND ONLY)  - run AFTER change1.ps1
-#   1. Header "Add Manual Item" ke saath wala icon remove
-#   2. Item Name ka search icon remove
-#   3. Item Name select hone ke baad cross (X) - Customer dropdown jaisa
-#   4. Lead Time select hone ke baad cross (X)
-#   5. Sab inputs ki alignment same (label + value ka margin / size ek jaisa)
-# Run from:  ...\ampracore\Code2   ->   .\change2.ps1
+# change4.ps1  -  Add Manual Item  (FRONTEND ONLY, backend untouched)
+#   1. Item Name dropdown list ka text 2-3 size chota (name / sub / price / tag)
+#      + thumb 40px -> 30px, row height 58 -> 46 (list compact)
+#   2. Sab inputs ki padding/margin theek: label aur value ke darmiyan
+#      upar-neeche proper gap (Qty <-> 1, Unit Price <-> 33 ...), Details jaisa
+#      Item Name / Lead Time (dropdown fields) par bhi same spacing
+# Run from:  ...\ampracore\Code2   ->   .\change4.ps1
+# Dobara chalane par safe hai (marker se skip).
 # =====================================================================
 $ErrorActionPreference = "Stop"
 
@@ -14,211 +15,165 @@ if (-not (Test-Path (Join-Path $root "frontend\src"))) {
   if ($PSScriptRoot -and (Test-Path (Join-Path $PSScriptRoot "frontend\src"))) { $root = $PSScriptRoot }
   else { throw "frontend\src nahi mila. Script ko Code2 folder se chalayen." }
 }
-$q = Join-Path $root "frontend\src\components\quotations"
-$files = @{
-  Card  = Join-Path $q "CreateManualItemCard.tsx"
-  Field = Join-Path $q "design\CatalogItemSearchField.tsx"
-  Css   = Join-Path $q "design\catalog-item-field.css"
-}
-foreach ($f in $files.Values) { if (-not (Test-Path $f)) { throw "File missing: $f" } }
 
+$q   = Join-Path $root "frontend\src\components\quotations"
+$css = Join-Path $q "design\catalog-item-field.css"
+$tsx = Join-Path $q "design\CatalogItemSearchField.tsx"
+foreach ($f in @($css, $tsx)) { if (-not (Test-Path $f)) { throw "File missing: $f" } }
+
+# ---- backup ----
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
-$bk = Join-Path $root "_backup_change2\$stamp"
+$bk = Join-Path $root "_backup_change4\$stamp"
 New-Item -ItemType Directory -Force -Path $bk | Out-Null
-foreach ($f in $files.Values) { Copy-Item $f -Destination $bk -Force }
+Copy-Item $css -Destination $bk -Force
+Copy-Item $tsx -Destination $bk -Force
 Write-Host "[backup] $bk" -ForegroundColor DarkGray
 
 $utf8 = New-Object System.Text.UTF8Encoding($false)
-function Read-Lf([string]$p) { return ([IO.File]::ReadAllText($p)) -replace "`r`n", "`n" }
-function Write-Lf([string]$p, [string]$t) { [IO.File]::WriteAllText($p, $t, $utf8) }
-function Rep([string]$text, [string]$old, [string]$new, [string]$what) {
-  $old = $old -replace "`r`n", "`n"; $new = $new -replace "`r`n", "`n"
-  if ($new -ne "" -and $text.Contains($new) -and -not $text.Contains($old)) { Write-Host "  [skip] $what (already applied)" -ForegroundColor Yellow; return $text }
-  if (-not $text.Contains($old)) {
-    if ($new -eq "") { Write-Host "  [skip] $what (already applied)" -ForegroundColor Yellow; return $text }
-    throw "Pattern nahi mila: $what  (pehle change1.ps1 chalaya?)"
-  }
-  Write-Host "  [ok]   $what" -ForegroundColor Green
-  return $text.Replace($old, $new)
+
+# ---------------------------------------------------------------------
+# STEP 1 - dropdown row height (TSX): 58 -> 46
+# ---------------------------------------------------------------------
+$t = [IO.File]::ReadAllText($tsx)
+if ($t.Contains("itemHeight={46}")) {
+  Write-Host "  [skip] itemHeight already 46" -ForegroundColor Yellow
+} elseif ($t.Contains("itemHeight={58}")) {
+  $t = $t.Replace("itemHeight={58}", "itemHeight={46}")
+  [IO.File]::WriteAllText($tsx, $t, $utf8)
+  Write-Host "  [ok] CatalogItemSearchField.tsx  itemHeight 58 -> 46" -ForegroundColor Green
+} else {
+  throw "itemHeight={58} nahi mila CatalogItemSearchField.tsx mein"
 }
 
-# =====================================================================
-# MODULE 1 : design\CatalogItemSearchField.tsx  (no search icon, clear X)
-# =====================================================================
-Write-Host "`n[1/3] design\CatalogItemSearchField.tsx" -ForegroundColor Cyan
-$t = Read-Lf $files.Field
+# ---------------------------------------------------------------------
+# STEP 2 - CSS (dropdown text size + input spacing)
+# ---------------------------------------------------------------------
+$marker = "/* ==== change4: manual item dropdown compact + input spacing ==== */"
+$c = [IO.File]::ReadAllText($css)
+if ($c.Contains($marker)) {
+  Write-Host "  [skip] CSS change4 already applied" -ForegroundColor Yellow
+} else {
+  $ids = "#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form"
+  $box = ".q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox)"
 
-$t = Rep $t @'
-import { Search } from "lucide-react";
-'@ '' "remove Search import"
+  $block = @'
 
-$t = Rep $t @'
-  emptyHint?: string;
-  onSelect: (item: CatalogItem) => void;
-};
-'@ @'
-  emptyHint?: string;
-  onSelect: (item: CatalogItem) => void;
-  /** change2: cross (X) after select, same as Details > Customer. */
-  onClear?: () => void;
-};
-'@ "prop: onClear"
+/* ==== change4: manual item dropdown compact + input spacing ==== */
 
-$t = Rep $t @'
-  emptyHint,
-  onSelect,
-}) => {
-'@ @'
-  emptyHint,
-  onSelect,
-  onClear,
-}) => {
-'@ "destructure onClear"
-
-$t = Rep $t @'
-        prefix={currentKey ? undefined : <Search size={15} strokeWidth={1.75} aria-hidden />}
-'@ @'
-        onClear={disabled || !onClear ? undefined : onClear}
-'@ "search icon -> clear X"
-
-Write-Lf $files.Field $t
-
-# =====================================================================
-# MODULE 2 : CreateManualItemCard.tsx  (no header icon, clear handlers)
-# =====================================================================
-Write-Host "`n[2/3] CreateManualItemCard.tsx" -ForegroundColor Cyan
-$t = Read-Lf $files.Card
-
-$t = Rep $t @'
-          <span className="q-cat-icon" aria-hidden>
-            {isCatalog ? (
-              <LayoutList size={16} strokeWidth={2} />
-            ) : mode === "subcontract" ? (
-              <Handshake size={16} strokeWidth={2} />
-            ) : mode === "temporary" ? (
-              <Clock size={16} strokeWidth={2} />
-            ) : (
-              <NotebookPen size={16} strokeWidth={2} />
-            )}
-          </span>
-'@ '' "remove header icon"
-
-$t = Rep $t 'import { X, Loader2, Search, AlertTriangle, CheckCircle2, LayoutList, NotebookPen, Handshake, Clock } from "lucide-react";' 'import { X, Loader2, Search, AlertTriangle, CheckCircle2 } from "lucide-react";' "clean unused icon imports"
-
-$t = Rep $t @'
-            onSelect={handleSelectCatalogItem}
-          />
-        ) : (
-'@ @'
-            onSelect={handleSelectCatalogItem}
-            onClear={() => {
-              setItemNumber("");
-              clearCatalogDerivedFields();
-            }}
-          />
-        ) : (
-'@ "Item Name: clear X"
-
-$t = Rep $t @'
-                value={leadTime}
-                options={LEAD_TIME_OPTIONS.map((opt) => ({ value: opt, label: opt }))}
-                onChange={setLeadTime}
-              />
-'@ @'
-                value={leadTime}
-                options={LEAD_TIME_OPTIONS.map((opt) => ({ value: opt, label: opt }))}
-                onChange={setLeadTime}
-                clearable
-              />
-'@ "Lead Time: clear X"
-
-Write-Lf $files.Card $t
-
-# =====================================================================
-# MODULE 3 : design\catalog-item-field.css  (uniform alignment)
-# =====================================================================
-Write-Host "`n[3/3] design\catalog-item-field.css" -ForegroundColor Cyan
-$c = Read-Lf $files.Css
-if ($c.Contains("==== change2:")) { Write-Host "  [skip] css already applied" -ForegroundColor Yellow }
-else {
-  $c += @'
-
-/* ==== change2: no header icon, uniform field alignment (label + value same offsets everywhere) ==== */
-#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-cat-header .q-cat-icon {
-  display: none !important;
+/* ---- A) dropdown list: text 2-3 size chota (panel portal me render hota hai) ---- */
+html body .q-as-panel .q-as-item .q-catalog-search-option__row { gap: 10px !important; }
+html body .q-as-panel .q-as-item .q-catalog-search-option__name {
+  font-size: 11.5px !important;
+  line-height: 15px !important;
+  font-weight: 600 !important;
+}
+html body .q-as-panel .q-as-item .q-catalog-search-option__sub {
+  font-size: 9.5px !important;
+  line-height: 13px !important;
+  font-weight: 400 !important;
+}
+html body .q-as-panel .q-as-item .q-catalog-search-option__tag {
+  font-size: 8px !important;
+  min-width: 32px !important;
+  height: 14px !important;
+  padding: 1px 6px !important;
+  line-height: 12px !important;
+}
+html body .q-as-panel .q-as-item .q-catalog-search-option__amount {
+  font-size: 11.5px !important;
+  line-height: 15px !important;
+  font-weight: 700 !important;
+}
+html body .q-as-panel .q-as-item .q-catalog-search-option__per {
+  font-size: 9px !important;
+  line-height: 12px !important;
+}
+html body .q-as-panel .q-as-item .q-catalog-search-option__thumb {
+  flex: 0 0 30px !important;
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 7px !important;
+}
+html body .q-as-panel .q-as-item .q-catalog-search-option__thumb-fallback {
+  width: 14px !important;
+  height: 14px !important;
 }
 
-/* plain boxed inputs (Unit Price, Markup, Qty, Origin, UOM, Item Type, Material ETA ...) */
-#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) {
+/* ---- B) boxed inputs (Unit Price, Markup, Qty, Origin, UOM, Item Type ...) ----
+   label upar (top 7px), value neeche (padding-top 23px) => Qty aur 1 ke beech proper gap */
+@@IDS@@ @@BOX@@ {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
   height: var(--c28-field-h, 50px) !important;
   min-height: var(--c28-field-h, 50px) !important;
-  padding: 0 14px 6px 14px !important;
-  justify-content: flex-end !important;
+  padding: 23px 14px 0 14px !important;
+  box-sizing: border-box !important;
 }
-#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) .q-field-label {
-  top: 8px !important;
+@@IDS@@ @@BOX@@ .q-field-label {
+  position: absolute !important;
+  top: 7px !important;
   left: 14px !important;
+  right: 14px !important;
+  transform: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
   font-size: var(--c28-label, 11px) !important;
   line-height: 13px !important;
   font-weight: 500 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) .q-field-input,
-#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) .q-field-currency,
-#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) input {
+@@IDS@@ @@BOX@@ .q-field-input,
+@@IDS@@ @@BOX@@ .q-field-currency,
+@@IDS@@ @@BOX@@ input {
   margin: 0 !important;
   padding: 0 !important;
   font-size: var(--c28-value, 14px) !important;
   line-height: 22px !important;
   font-weight: 500 !important;
-  text-indent: 0 !important;
-}
-#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box .flex.items-center.gap-1 {
-  gap: 4px !important;
-  margin: 0 !important;
-  padding: 0 !important;
 }
 
-/* dropdown fields (Item Name, Lead Time ...) - same label + value offsets as boxed inputs */
-#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-f {
-  position: relative;
-}
-#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-f .q-f__label {
-  top: 9px !important;
-  left: 15px !important;
+/* ---- C) dropdown fields (Item Name, Lead Time ...) - same label/value gap ---- */
+@@IDS@@ .q-catalog-item-card .q-f .q-f__label {
+  top: 7px !important;
+  left: 14px !important;
   margin: 0 !important;
   padding: 0 !important;
-  font-size: var(--c28-label, 11px) !important;
   line-height: 13px !important;
-  font-weight: 500 !important;
 }
-#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-f .q-as-trigger {
+@@IDS@@ .q-catalog-item-card .q-f .q-as-trigger {
   height: var(--c28-field-h, 50px) !important;
   min-height: var(--c28-field-h, 50px) !important;
-  padding: 0 12px 6px 14px !important;
-  align-items: flex-end !important;
-  font-size: var(--c28-value, 14px) !important;
-  line-height: 22px !important;
-  font-weight: 500 !important;
+  padding: 23px 12px 0 14px !important;
+  align-items: flex-start !important;
+  box-sizing: border-box !important;
 }
-#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-f .q-as-value,
-#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-f .q-as-search {
+@@IDS@@ .q-catalog-item-card .q-f .q-as-value,
+@@IDS@@ .q-catalog-item-card .q-f .q-as-search {
   margin: 0 !important;
   padding: 0 !important;
-  font-size: var(--c28-value, 14px) !important;
   line-height: 22px !important;
-  font-weight: 500 !important;
 }
-#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-f .q-as-suffix {
+@@IDS@@ .q-catalog-item-card .q-f .q-as-suffix,
+@@IDS@@ .q-catalog-item-card .q-f .q-as-clear {
   align-self: center;
-  margin-top: 12px;
-}
-#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-f .q-as-prefix {
-  display: none !important;
+  margin-top: 8px;
 }
 '@
-  Write-Lf $files.Css $c
-  Write-Host "  [ok]   css appended" -ForegroundColor Green
+
+  $block = $block.Replace("@@IDS@@", $ids).Replace("@@BOX@@", $box)
+  $nl = "`n"
+  if ($c.Contains("`r`n")) { $nl = "`r`n"; $block = $block -replace "`r?`n", "`r`n" }
+  $c = $c.TrimEnd() + $nl + $block + $nl
+  [IO.File]::WriteAllText($css, $c, $utf8)
+  Write-Host "  [ok] catalog-item-field.css  dropdown compact + input spacing" -ForegroundColor Green
 }
 
-Write-Host "`nchange2 applied. Frontend dev server restart karein." -ForegroundColor Cyan
-Write-Host "Rollback: $bk se files wapas copy karein." -ForegroundColor DarkGray
+Write-Host ""
+Write-Host "[done] change4 applied (frontend only)." -ForegroundColor Green
+Write-Host "       Browser hard refresh: Ctrl+Shift+R" -ForegroundColor Cyan
+Write-Host "       Undo: backup files wapas copy karein -> $bk" -ForegroundColor DarkGray

@@ -92,3 +92,44 @@
   animation: none;
   opacity: 0;
 }
+
+/* ==== change3: toast thin text + fade + soft gradient ==== */
+
+/* 1) Very slight gradient - same brand red, only a faint shade shift */
+.ampra-toast-iris {
+  background: linear-gradient(135deg, #ab1414 0%, #a11111 48%, #8e0f0f 100%);
+}
+
+/* 2) Thin text (Inter 300 is the lightest weight loaded in index.html) */
+.ampra-toast-shell p {
+  font-weight: 300 !important;
+  letter-spacing: 0.3px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 3) Text fade in / fade out */
+@keyframes ampra-toast-text-fade-in {
+  0%   { opacity: 0; transform: translateY(3px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes ampra-toast-text-fade-out {
+  0%   { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-2px); }
+}
+
+.ampra-toast-content {
+  animation: ampra-toast-text-fade-in 0.55s ease-out 0.2s both;
+}
+
+.ampra-toast-shell--exit .ampra-toast-content {
+  animation: ampra-toast-text-fade-out 0.24s ease-in forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ampra-toast-content,
+  .ampra-toast-shell--exit .ampra-toast-content {
+    animation-duration: 0.01ms;
+    animation-delay: 0s;
+  }
+}

@@ -146,7 +146,7 @@ export const CatalogItemSearchField: React.FC<Props> = ({
         }}
         onClear={disabled || !onClear ? undefined : onClear}
         emptyText={emptyText}
-        itemHeight={58}
+        itemHeight={46}
         minPanelWidth={470}
         onChange={(v) => {
           const it = byId.get(v);
