@@ -1256,3 +1256,28 @@ html #quotation-form#quotation-form#quotation-form .q-summary-empty-bar {
   --c37-label: 10px;
   --c37-value: 13px;
 }
+
+/* ===== change2-no-placeholder-billing-radius =====
+   1) Quotation form mein koi hint/placeholder nahi dikhta (label hi kaafi hai).
+      color transparent rakha hai taake :placeholder-shown wali label logic na toote.
+   2) Billing Address (multi-line): label overlay ka radius field radius se chhota tha, is liye corner "kata hua" dikhta tha. */
+#quotation-form#quotation-form#quotation-form .q-f .ant-input::placeholder,
+#quotation-form#quotation-form#quotation-form .q-f textarea::placeholder,
+#quotation-form#quotation-form#quotation-form .q-f input::placeholder,
+#quotation-form#quotation-form#quotation-form .q-f .q-as-search::placeholder,
+#quotation-form#quotation-form#quotation-form .q-f .ant-select-selection-placeholder {
+  color: transparent !important;
+  opacity: 0 !important;
+}
+
+#quotation-form#quotation-form#quotation-form .q-f .q-as-placeholder {
+  visibility: hidden;
+}
+
+#quotation-form#quotation-form#quotation-form .q-f.q-f--area .ant-input {
+  border-radius: var(--q-field-r, 8px);
+}
+
+#quotation-form#quotation-form#quotation-form .q-f.q-f--area .q-f__label.q-f__label {
+  border-radius: calc(var(--q-field-r, 8px) - 1px) calc(var(--q-field-r, 8px) - 1px) 0 0;
+}

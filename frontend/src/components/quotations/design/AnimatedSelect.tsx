@@ -36,6 +36,8 @@ type Props = {
   itemGap?: number;
   minPanelWidth?: number;
   onOpenChange?: (open: boolean) => void;
+  /** Agar diya ho aur value selected ho, to chevron ki jagah X dikhta hai; click = unselect. */
+  onClear?: () => void;
 };
 
 type Geo = {
@@ -80,6 +82,7 @@ export function AnimatedSelect({
   itemGap = 3,
   minPanelWidth = 0,
   onOpenChange,
+  onClear,
 }: Props) {
   const [open, setOpenState] = useState(false);
   const [innerQuery, setInnerQuery] = useState("");
@@ -288,7 +291,39 @@ export function AnimatedSelect({
           <span className="q-as-value q-as-placeholder">{placeholder}</span>
         )}
         <span className="q-as-suffix">
-          <AnimatedChevron isOpen={open} />
+          {onClear && value && !disabled ? (
+            <button
+              type="button"
+              className="q-as-clear"
+              aria-label="Clear selection"
+              title="Clear"
+              onMouseDown={(e) => e.preventDefault()}
+              onKeyDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onClear();
+                setOpenState(false);
+                onOpenChange?.(false);
+              }}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width={16}
+                height={16}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
+                <path d="M 6 6 L 18 18" />
+                <path d="M 6 18 L 18 6" />
+              </svg>
+            </button>
+          ) : (
+            <AnimatedChevron isOpen={open} />
+          )}
         </span>
       </div>
       {createPortal(panel, document.body)}

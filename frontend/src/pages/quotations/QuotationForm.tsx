@@ -419,7 +419,7 @@ const QuotationFormScreen: React.FC = () => {
   const [notes, setNotes] = useState("");
   const [pendingComments, setPendingComments] = useState<string[]>([]);
   const [paymentTerms, setPaymentTerms] = useState("");
-  const [status, setStatus] = useState("Draft");
+  const [status, setStatus] = useState("");
   const [rejectionModalOpen, setRejectionModalOpen] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
   const [partialWonLinePickerOpen, setPartialWonLinePickerOpen] = useState(false);
@@ -444,9 +444,9 @@ const QuotationFormScreen: React.FC = () => {
   const resolveWonStateCallbackRef = useRef<((value: Record<string, boolean> | null) => void) | null>(null);
   const hasConfirmedWonLinesRef = useRef(false);
   const wonModalPurposeRef = useRef<"initial_partial" | "partial_to_won" | "save_flow" | null>(null);
-  const [priority, setPriority] = useState("Medium");
+  const [priority, setPriority] = useState("");
   const [quotationType, setQuotationType] = useState("calculator");
-  const [currencyCode, setCurrencyCode] = useState("GBP");
+  const [currencyCode, setCurrencyCode] = useState("");
   const [customerTier, setCustomerTier] = useState("");
   const [lastModifiedBy, setLastModifiedBy] = useState("");
   const [lastModifiedDateLabel, setLastModifiedDateLabel] = useState("");
@@ -853,14 +853,14 @@ const QuotationFormScreen: React.FC = () => {
     setBillingAddress("");
     setNotes("");
     setPaymentTerms("");
-    setStatus("Draft");
+    setStatus("");
     setStatusAtLoad("Draft");
-    setPriority("Medium");
+    setPriority("");
     setCustomerPo("");
     setLeadTime("");
     setExpirationDate("");
     setQuotationType("calculator");
-    setCurrencyCode("GBP");
+    setCurrencyCode("");
     setCustomerTier("");
     setShippingMethod("");
     setLowPriorityDate("");
@@ -1879,7 +1879,7 @@ const QuotationFormScreen: React.FC = () => {
   }, [isEdit, id, initialLoading, salesOrder]);
 
   const handleSave = async (overrideStatus?: string) => {
-    let currentStatus = overrideStatus || status;
+    let currentStatus = overrideStatus || status || "Draft";
     if (!isEdit && createdQuotationIdRef.current) {
       clearDirtyState();
       navigate(`/quotations/edit/${createdQuotationIdRef.current}`, { replace: true });
@@ -2215,9 +2215,9 @@ const QuotationFormScreen: React.FC = () => {
         customer_notes: notes,
         customer_po: customerPo,
         status: currentStatus.toLowerCase(),
-        priority: priority.toLowerCase(),
+        priority: (priority || "Medium").toLowerCase(),
         quotation_type: quotationType,
-        currency_code: currencyCode,
+        currency_code: currencyCode || "GBP",
         customer_tier: customerTier,
         shipping_method: shippingMethod,
         lead_time: leadTime,
@@ -2591,6 +2591,15 @@ const QuotationFormScreen: React.FC = () => {
   };
 
   const handleStatusChange = (nextStatus: string) => {
+    if (!nextStatus) {
+      // X se unselect: sirf naye quotation par allowed (edit mode mein status zaroori hai).
+      if (!isEdit) {
+        userChangedStatusRef.current = true;
+        setStatus("");
+        markDirty();
+      }
+      return;
+    }
     const next = nextStatus.toLowerCase().trim();
     const prev = status.toLowerCase().trim();
 
@@ -3086,9 +3095,9 @@ const QuotationFormScreen: React.FC = () => {
         customer_notes: notes,
         customer_po: customerPo,
         status: currentStatus,
-        priority: priority.toLowerCase(),
+        priority: (priority || "Medium").toLowerCase(),
         quotation_type: quotationType,
-        currency_code: currencyCode,
+        currency_code: currencyCode || "GBP",
         customer_tier: customerTier,
         shipping_method: shippingMethod,
         lead_time: leadTime,
@@ -3828,7 +3837,7 @@ const QuotationFormScreen: React.FC = () => {
                   <StickyWhenFits>
                   <QuotationSummaryCard
                     items={items}
-                    currencyCode={currencyCode}
+                    currencyCode={currencyCode || "GBP"}
                     quotationStatus={status}
                     readOnly={isRestricted}
                     discountEnabled={discountEnabled}
@@ -4061,7 +4070,7 @@ const QuotationFormScreen: React.FC = () => {
                   {showLineItemInspector && selectedInspectorLine ? (
                     <QuotationCatalogItemInspector
                       item={selectedInspectorLine}
-                      currencyCode={currencyCode}
+                      currencyCode={currencyCode || "GBP"}
                       quotationStatus={status}
                       useMaterialFormulaPricing={useMaterialFormulaPricing}
                       readOnly={
@@ -4112,7 +4121,7 @@ const QuotationFormScreen: React.FC = () => {
                   ) : showRightItemCard ? (
                     <CreateManualItemCard
                       mode={createDrawerMode}
-                      currencyCode={currencyCode}
+                      currencyCode={currencyCode || "GBP"}
                       useMaterialFormulaPricing={useMaterialFormulaPricing}
                       initialItem={editingItem}
                       onClose={() => {
@@ -4294,7 +4303,7 @@ const QuotationFormScreen: React.FC = () => {
       {bomRoutingLine?.itemId ? (
         <QuotationBomRoutingOverlay
           line={bomRoutingLine}
-          currencyCode={currencyCode}
+          currencyCode={currencyCode || "GBP"}
           readOnly={
             isRestricted || quotationLineCatalogCostFrozen(status, bomRoutingLine)
           }

@@ -21,6 +21,8 @@ type Props = {
   tierField?: boolean;
   statusPartial?: boolean;
   statusField?: boolean;
+  /** Selected value par X dikhao, click se unselect. */
+  clearable?: boolean;
   /** Shown under the field inside the Ant Design quotation form. */
   error?: string;
 };
@@ -30,7 +32,7 @@ export const QuotationFieldSelect: React.FC<Props> = (props) => {
   // Ant Design only inside the quotation form; other modules keep the old dropdown.
   const useAnt = React.useContext(QuotationDesignContext);
   if (useAnt) return <QuotationAntSelect {...props} />;
-  const { statusField, error: _error, ...rest } = props;
+  const { statusField, error: _error, clearable: _clearable, ...rest } = props;
   return (
     <AppAnchoredSelect
       {...rest}

@@ -18,6 +18,8 @@ type Props = {
   tierField?: boolean;
   statusPartial?: boolean;
   statusField?: boolean;
+  /** Selected value par chevron ki jagah X dikhao (unselect karne ke liye). */
+  clearable?: boolean;
   error?: string;
 };
 
@@ -54,6 +56,7 @@ export const QuotationAntSelect: React.FC<Props> = ({
   disabled = false,
   placeholder = "Select",
   statusField = false,
+  clearable = false,
   error,
 }) => {
   const items = options.filter((o) => o.value !== "" && !o.disabled);
@@ -83,6 +86,7 @@ export const QuotationAntSelect: React.FC<Props> = ({
         error={Boolean(error)}
         searchable={searchable}
         onChange={(v) => onChange(v)}
+        onClear={clearable && value ? () => onChange("") : undefined}
       />
     </QFieldShell>
   );

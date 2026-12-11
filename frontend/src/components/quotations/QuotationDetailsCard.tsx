@@ -323,7 +323,9 @@ export const QuotationDetailsCard: React.FC<Props> = ({
 
                 <QuotationFieldSelect
                   label="Currency"
-                  value={currencyCode || "GBP"}
+                  value={currencyCode}
+                  placeholder="Select currency"
+                  clearable
                   options={CURRENCIES.map((c) => ({ value: c, label: c }))}
                   onChange={onCurrencyChange}
                   disabled={readOnly}
@@ -365,6 +367,8 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                   }
                   labelClassName={isPartiallyWon ? "!text-[#f19b13]" : ""}
                   value={status}
+                  placeholder="Select status"
+                  clearable={!isEdit}
                   options={resolvedStatusOptions}
                   onChange={onStatusChange}
                   disabled={readOnly}
@@ -383,7 +387,9 @@ export const QuotationDetailsCard: React.FC<Props> = ({
 
                 <QuotationFieldSelect
                   label="Priority"
-                  value={priority || "Medium"}
+                  value={priority}
+                  placeholder="Select priority"
+                  clearable
                   options={PRIORITIES.map((p) => ({ value: p, label: p }))}
                   onChange={onPriorityChange}
                   disabled={readOnly}
@@ -397,6 +403,7 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                     onChange={(v) => onCustomerTierChange?.(v)}
                     disabled={readOnly}
                     tierField
+                    clearable
                     placeholder="Select tier"
                     fieldBoxClassName={err("customerTier") ? "q-field-box--error" : ""}
                     error={hidePaymentTerms ? err("customerTier") : undefined}

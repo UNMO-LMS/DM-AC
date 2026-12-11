@@ -434,3 +434,31 @@ html body .q-as-panel .q-as-item.q-as-item--tone.q-as-item--selected {
   font-size: calc(13px * 0.82);
   font-weight: 500;
 }
+
+/* ===== change1-clear-button: selected value par chevron ki jagah X ===== */
+.q-as-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #64748b;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+.q-as-clear:hover,
+.q-as-clear:active,
+.q-as-clear:focus {
+  background: transparent;
+  box-shadow: none;
+  color: #a00000;
+}
+.q-as-clear:focus-visible {
+  outline: 2px solid #a00000;
+  outline-offset: 1px;
+}
