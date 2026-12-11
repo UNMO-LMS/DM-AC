@@ -520,14 +520,6 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                   >
                     <td className="text-center q-table-cell q-table-cell--muted">
                       <div className="q-row-index">
-                        {!readOnly || onSelectItem ? (
-                          <span
-                            className={`q-row-radio${isSelected ? " q-row-radio--on" : ""}`}
-                            role="radio"
-                            aria-checked={isSelected}
-                            aria-label="Select line"
-                          />
-                        ) : null}
                         <span>{idx + 1}</span>
                       </div>
                       {!readOnly || onSelectItem ? (
@@ -753,7 +745,7 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                 </div>
                 <div className="q-adjustment-metrics__col q-adjustment-metrics__col--muted">—</div>
                 <div className="q-adjustment-metrics__col q-adjustment-metrics__col--total q-adjustment-metrics__col--discount-total">
-                  ({formatMoney(effectiveDiscount, currencyCode)})
+                  {formatMoney(effectiveDiscount, currencyCode)}
                 </div>
                 {!readOnly ? (
                   <button
@@ -932,7 +924,7 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                   </span>
                 </div>
                 <span className="q-fin-value q-fin-value--neg">
-                  ({formatMoney(effectiveDiscount, currencyCode)})
+                  {formatMoney(effectiveDiscount, currencyCode)}
                 </span>
               </div>
             )}

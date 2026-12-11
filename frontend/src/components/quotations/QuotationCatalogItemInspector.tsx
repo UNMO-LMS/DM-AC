@@ -29,11 +29,9 @@ import type { LineDocumentFile } from "../../lib/lineDocuments";
 import { vendorService } from "../../api/vendorService";
 import { SubcontractVendorSummary } from "./SubcontractVendorSummary";
 import { QuotationItemPriceBreakPanel } from "./QuotationItemPriceBreakPanel";
-import { InspectorTitleIcon } from "./InspectorTitleIcon";
 import { InspectorCloseButton } from "./InspectorCloseButton";
 import { InspectorOpenItemLink } from "./InspectorOpenItemLink";
 import { ManualItemBadgeLabel } from "./ManualItemBadgeLabel";
-import { RealismButton } from "../ui/shiny-borders-button";
 import {
   resolvePriceBreakAmounts,
 } from "../../lib/quotationMath";
@@ -449,7 +447,6 @@ export const QuotationCatalogItemInspector: React.FC<Props> = ({
       <div className="q-item-inspector__header">
         <div className="q-item-inspector__header-main">
           <div className="q-item-inspector__title-row">
-            <InspectorTitleIcon key={item.key} />
             <h3 className="q-item-inspector__title" title={item.item_title || undefined}>
               {item.item_title}
             </h3>
@@ -788,13 +785,13 @@ export const QuotationCatalogItemInspector: React.FC<Props> = ({
                 onChange={setViewPerUnit}
               />
               {quotationLineSupportsBomRouting(item) ? (
-                <RealismButton
+                <button type="button" className="q-insp-bom-simple"
                   title="Quick BOM and routing for this item"
                   onClick={() => onOpenBomRouting?.()}
                 >
                   <ExternalLink className="h-3 w-3 shrink-0" strokeWidth={2} aria-hidden />
                   <span>BOM / Routing</span>
-                </RealismButton>
+                </button>
               ) : null}
             </div>
           </div>

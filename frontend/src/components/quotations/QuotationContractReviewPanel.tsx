@@ -55,8 +55,8 @@ export const QuotationContractReviewPanel: React.FC<Props> = ({
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (opts?: { silent?: boolean }) => {
+    if (!opts?.silent) setLoading(true);
     try {
       const list = await contractService.listByQuotation(quotationId);
       setContracts(list);
@@ -73,7 +73,7 @@ export const QuotationContractReviewPanel: React.FC<Props> = ({
 
   useEffect(() => {
     const onVis = () => {
-      if (document.visibilityState === "visible") load();
+      if (document.visibilityState === "visible") load({ silent: true });
     };
     document.addEventListener("visibilitychange", onVis);
     return () => document.removeEventListener("visibilitychange", onVis);

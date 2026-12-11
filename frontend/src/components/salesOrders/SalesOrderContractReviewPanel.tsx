@@ -110,13 +110,13 @@ export const SalesOrderContractReviewPanel: React.FC<Props> = ({
   const onContractsChangeRef = useRef(onContractsChange);
   onContractsChangeRef.current = onContractsChange;
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (opts?: { silent?: boolean }) => {
     if (!salesOrderId) {
       setContracts([]);
       setLoading(false);
       return;
     }
-    setLoading(true);
+    if (!opts?.silent) setLoading(true);
     try {
       const list = await contractService.listBySalesOrder(salesOrderId);
       setContracts(list);
@@ -138,7 +138,7 @@ export const SalesOrderContractReviewPanel: React.FC<Props> = ({
 
   useEffect(() => {
     const onVis = () => {
-      if (document.visibilityState === "visible") load();
+      if (document.visibilityState === "visible") load({ silent: true });
     };
     document.addEventListener("visibilitychange", onVis);
     return () => document.removeEventListener("visibilitychange", onVis);

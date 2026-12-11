@@ -377,3 +377,134 @@ html body .q-as-panel .q-as-item .q-catalog-search-option__thumb-fallback {
   align-self: center;
   margin-top: 8px;
 }
+
+/* ==== change6: manual item = Details alignment ==== */
+
+/* ---- A) boxed inputs: Unit Price, Markup, Qty, Item Origin, UOM, Item Type ----
+   Details jaisa: label top 6 / left 12, value padding-top 18, line 20px */
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  align-items: stretch !important;
+  height: var(--c28-field-h, 50px) !important;
+  min-height: var(--c28-field-h, 50px) !important;
+  padding: 18px 12px 5px 12px !important;
+  box-sizing: border-box !important;
+}
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) .q-field-label {
+  position: absolute !important;
+  top: 6px !important;
+  left: 12px !important;
+  right: 12px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: none !important;
+  font-size: var(--c28-label, 11px) !important;
+  line-height: 12px !important;
+  font-weight: 500 !important;
+}
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) .q-field-input,
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) .q-field-currency,
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) input {
+  display: block;
+  height: 20px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  text-indent: 0 !important;
+  font-size: var(--c28-value, 14px) !important;
+  line-height: 20px !important;
+  font-weight: 500 !important;
+}
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) .q-field-currency {
+  display: inline-block !important;
+  width: auto !important;
+}
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) .flex.items-center.gap-1 {
+  gap: 4px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  height: 20px !important;
+  align-items: center !important;
+}
+
+/* ---- B) Item Name (search icon wala box, agar purana layout ho) ---- */
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) .q-field-search {
+  top: 18px !important;
+  right: 12px !important;
+  transform: none !important;
+  height: 20px !important;
+}
+
+/* ---- C) dropdown fields: Item Name, Lead Time, Material ETA (q-f + q-as-trigger) ---- */
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-f .q-f__label {
+  top: 6px !important;
+  left: 12px !important;
+  right: 36px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: var(--c28-label, 11px) !important;
+  line-height: 12px !important;
+  font-weight: 500 !important;
+}
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-f .q-as-trigger {
+  height: var(--c28-field-h, 50px) !important;
+  min-height: var(--c28-field-h, 50px) !important;
+  padding: 18px 12px 5px 12px !important;
+  gap: 0 !important;
+  align-items: flex-start !important;
+  box-sizing: border-box !important;
+  font-size: var(--c28-value, 14px) !important;
+  font-weight: 500 !important;
+  line-height: 20px !important;
+}
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-f .q-as-value,
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-f .q-as-search {
+  margin: 0 !important;
+  padding: 0 !important;
+  text-indent: 0 !important;
+  height: 20px !important;
+  font-size: var(--c28-value, 14px) !important;
+  line-height: 20px !important;
+  font-weight: 500 !important;
+}
+/* Item Name: value ke aage ka extra indent khatam */
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-f .q-as-trigger .q-catalog-search-option,
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-f .q-as-trigger .q-catalog-search-option__row,
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-f .q-as-trigger .q-catalog-search-option__body,
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-f .q-as-trigger .q-catalog-search-option__name {
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  text-indent: 0 !important;
+  line-height: 20px !important;
+}
+/* X (clear) aur chevron / calendar icon: value ki line (20px) mein center */
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-f .q-as-suffix {
+  align-self: flex-start !important;
+  height: 20px !important;
+  margin: 0 0 0 auto !important;
+  display: flex !important;
+  align-items: center !important;
+}
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-f .q-as-clear {
+  width: 20px !important;
+  height: 20px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  align-self: auto !important;
+}
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-f .q-as-prefix { display: none !important; }
+
+/* ---- D) Free Issue Material checkbox box: baqi fields jitni height, text center ---- */
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-catalog-item-card .q-field-box--checkbox {
+  height: var(--c28-field-h, 50px) !important;
+  min-height: var(--c28-field-h, 50px) !important;
+  padding: 0 12px !important;
+  display: flex !important;
+  align-items: center !important;
+  box-sizing: border-box !important;
+}

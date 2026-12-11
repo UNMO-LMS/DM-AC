@@ -20,14 +20,14 @@ export function useWorkflowPageTags(entityType: string, refreshKey = 0) {
   const [allTags, setAllTags] = useState<WorkflowPageTag[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (opts?: { silent?: boolean }) => {
     if (!entityType) {
       setFullPageTags([]);
       setAllTags([]);
       setLoading(false);
       return;
     }
-    setLoading(true);
+    if (!opts?.silent) setLoading(true);
     try {
       const data = await workflowService.entityPageTags(entityType);
       setFullPageTags((data.fullPageTags ?? []) as WorkflowPageTag[]);
@@ -45,7 +45,7 @@ export function useWorkflowPageTags(entityType: string, refreshKey = 0) {
   }, [load, refreshKey]);
 
   useEffect(() => {
-    const onFocus = () => void load();
+    const onFocus = () => void load({ silent: true });
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
   }, [load]);

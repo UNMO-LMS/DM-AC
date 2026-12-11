@@ -4255,7 +4255,7 @@ const QuotationFormScreen: React.FC = () => {
                       <div id="q-missing-anchor-notes" className="scroll-mt-24">
                         <QuotationInternalNoteCard
                           note={notes}
-                          readOnly={isRestricted}
+                          readOnly={isRestricted} defaultCollapsed
                           fieldErrors={errors}
                           emphasizeMissing={missingFieldsModalOpen}
                           onNoteChange={(newNote) => {

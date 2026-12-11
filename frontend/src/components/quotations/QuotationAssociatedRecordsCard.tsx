@@ -95,7 +95,7 @@ export const QuotationAssociatedRecordsCard: React.FC<Props> = ({
     }
 
     if (quotationId) {
-      setLoading(true);
+      if (refreshKey === 0) setLoading(true);
       quotationService
         .getAssociatedRecords(quotationId)
         .then((data) => {

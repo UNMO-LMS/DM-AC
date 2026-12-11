@@ -1281,3 +1281,167 @@ html #quotation-form#quotation-form#quotation-form .q-summary-empty-bar {
 #quotation-form#quotation-form#quotation-form .q-f.q-f--area .q-f__label.q-f__label {
   border-radius: calc(var(--q-field-r, 8px) - 1px) calc(var(--q-field-r, 8px) - 1px) 0 0;
 }
+
+/* ==== change7: inspector header = selected summary row red ==== */
+.q-row-radio { display: none !important; }
+
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-inspector .q-item-inspector__header {
+  background: #a00000 !important;
+  border-bottom: 1px solid #7f0000 !important;
+  color: #ffffff !important;
+}
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-inspector .q-item-inspector__title {
+  color: #ffffff !important;
+}
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-inspector .q-item-inspector__subtitle {
+  color: #f7b3b4 !important;
+}
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-inspector .q-item-inspector__badge:not(.q-item-inspector__badge--won):not(.q-item-inspector__badge--job) {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+}
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-inspector .q-item-inspector__badge svg {
+  color: #ffffff !important;
+  stroke: currentColor !important;
+}
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-inspector :is(.q-item-inspector__header-link, .q-item-inspector__close) {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+  border: none !important;
+}
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-inspector :is(.q-item-inspector__header-link, .q-item-inspector__close):hover {
+  background: rgba(255, 255, 255, 0.26) !important;
+}
+
+/* ==== change8: BOM / Routing simple button ==== */
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-inspector .q-insp-bom-simple {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  padding: 6px 12px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: #a00000 !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  color: #ffffff !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 16px !important;
+  cursor: pointer;
+  transform: none !important;
+  transition: none !important;
+  animation: none !important;
+}
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-inspector .q-insp-bom-simple:hover {
+  background: #8f0000 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-inspector .q-insp-bom-simple:active,
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-inspector .q-insp-bom-simple:focus,
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-inspector .q-insp-bom-simple:focus-visible {
+  box-shadow: none !important;
+  outline: none !important;
+  transform: none !important;
+}
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-inspector .q-insp-bom-simple svg {
+  width: 12px !important;
+  height: 12px !important;
+  flex-shrink: 0;
+  color: #ffffff !important;
+}
+
+/* ==== change9: no underline on summary list item title ==== */
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-table tbody tr .q-line-item-row1,
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-table tbody tr .q-line-item-title,
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-table tbody tr .q-line-title,
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-table tbody tr:hover .q-line-item-title,
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-table tbody tr:hover .q-line-title,
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-table tbody tr:focus-visible .q-line-item-title,
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-table tbody tr:focus-visible .q-line-title,
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-table tbody tr.q-summary-row--clickable:hover .q-line-item-title,
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-summary-table tbody tr.q-summary-row--selected .q-line-item-title {
+  text-decoration: none !important;
+  text-decoration-line: none !important;
+}
+
+/* ==== change10: compact fee & cost adjustment cards ==== */
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned {
+  min-height: 0 !important;
+  padding: 6px 12px !important;
+  gap: 4px 12px !important;
+}
+
+/* title + switch ek hi line (flex-wrap sirf tab jab jagah bilkul na ho) */
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-card__main {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 2px 10px !important;
+  min-width: 0;
+}
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-card__title-row {
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+}
+
+/* Discount description: ek line, ellipsis (card chhota rahe) */
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-card__desc {
+  flex: 1 1 100% !important;
+  margin: 0 !important;
+  line-height: 14px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* Per Item / Overall switch: chhota */
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-card__main [role="radiogroup"] {
+  margin: 0 !important;
+  padding: 2px !important;
+  flex: 0 0 auto !important;
+}
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-card__main [role="radiogroup"] button {
+  height: 22px !important;
+  padding-left: 10px !important;
+  padding-right: 10px !important;
+  font-size: 11px !important;
+  line-height: 1 !important;
+}
+
+/* ==== change11: equal height adjustment cards ==== */
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned {
+  height: 56px !important;
+  min-height: 56px !important;
+  max-height: 56px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  box-sizing: border-box !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+}
+
+/* title + switch ek line, kabhi wrap nahi (height barabar rahe) */
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-card__main:has([role="radiogroup"]) {
+  flex-wrap: nowrap !important;
+}
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-card__main:has([role="radiogroup"]) .q-adjustment-card__title-row {
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-card__main:has([role="radiogroup"]) .q-adjustment-card__title {
+  white-space: nowrap !important;
+}
+
+/* card ke andar ke columns bhi center */
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-metrics__col,
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-remove {
+  align-self: center !important;
+}
