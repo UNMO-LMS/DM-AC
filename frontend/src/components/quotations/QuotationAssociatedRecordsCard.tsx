@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Search, ArrowUp, Loader2, ExternalLink } from "lucide-react";
 import { QuotationCollapsibleCardHeader } from "./QuotationCollapsibleCardHeader";
-import { CardIcon } from "./design/CardIcon";
 import { useNavigate } from "react-router-dom";
 import { quotationService } from "../../api/quotationService";
 import { getQuotationStatusPillClass } from "./quotationFieldUtils";
@@ -150,7 +149,7 @@ export const QuotationAssociatedRecordsCard: React.FC<Props> = ({
         trailing={headerActions}
       >
         <div className="flex items-center gap-2 min-w-0">
-          <h2 className={useLargeTitle ? "q-card-title-lg" : "q-card-title"}><CardIcon name="records" />{title}</h2>
+          <h2 className={useLargeTitle ? "q-card-title-lg" : "q-card-title"}>{title}</h2>
           {liveRecords.length > 0 && (
             <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-red-50 text-[#8B0000]">
               {liveRecords.length}

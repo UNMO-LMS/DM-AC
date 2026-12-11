@@ -1,7 +1,7 @@
 import React from "react";
 import { QFieldShell } from "./QField";
 import { AnimatedSelect, type AnimatedSelectOption } from "./AnimatedSelect";
-import { DEFAULT_STATUS_TONE, STATUS_TONE, StatusIcon } from "./StatusIcon";
+import { DEFAULT_STATUS_TONE, STATUS_TONE } from "./StatusIcon";
 
 type Option = { value: string; label: string; disabled?: boolean };
 
@@ -37,22 +37,7 @@ const CURRENCY_SYMBOL: Record<string, string> = {
 };
 
 function renderOption(value: string, label: string, status: boolean): React.ReactNode {
-  if (status) {
-    return (
-      <span className="q-st q-st--status">
-        <StatusIcon status={value} />
-        {label}
-      </span>
-    );
-  }
-  if (PRIORITY_COLOR[value]) {
-    return (
-      <span className="q-st">
-        <StatusIcon status={value} />
-        {label}
-      </span>
-    );
-  }
+  if (status || PRIORITY_COLOR[value]) return label;
   if (CURRENCY_SYMBOL[value]) {
     return (
       <span className="q-opt">

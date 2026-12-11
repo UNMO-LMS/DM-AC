@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { QuotationCollapsibleCardHeader } from "./QuotationCollapsibleCardHeader";
-import { CardIcon } from "./design/CardIcon";
 import toast from "react-hot-toast";
 import { api } from "../../lib/api";
 import type { LineDocumentFile } from "../../lib/lineDocuments";
@@ -117,7 +116,7 @@ export const QuotationFileAttachmentsCard: React.FC<Props> = ({
         onToggle={() => setCollapsed(!collapsed)}
         ariaLabel={collapsed ? "Expand File Attachments" : "Collapse File Attachments"}
       >
-        <h2 className="q-card-title"><CardIcon name="attachments" />
+        <h2 className="q-card-title">
           File Attachments
           {hasMissing ? (
             <span className="q-quotation-card__missing-pill">

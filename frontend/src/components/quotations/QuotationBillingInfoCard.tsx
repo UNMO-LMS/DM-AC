@@ -1,7 +1,6 @@
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { QuotationCollapsibleCardHeader } from "./QuotationCollapsibleCardHeader";
-import { CardIcon } from "./design/CardIcon";
 import { QuotationFieldSelect } from "./QuotationFieldSelect";
 import { QuotationTextField } from "./design/QuotationTextField";
 import { QuotationDesignContext } from "./design/designContext";
@@ -89,7 +88,7 @@ export const QuotationBillingInfoCard: React.FC<Props> = ({
         onToggle={() => setCollapsed(!collapsed)}
         ariaLabel={collapsed ? "Expand Billing Info" : "Collapse Billing Info"}
       >
-        <h2 className="q-card-title"><CardIcon name="billing" />
+        <h2 className="q-card-title">
           Billing Info
           {hasMissing ? (
             <span className="q-quotation-card__missing-pill">

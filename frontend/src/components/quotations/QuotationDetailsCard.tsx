@@ -1,7 +1,6 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { Search, Check, Loader2 } from "lucide-react";
 import { QuotationCollapsibleCardHeader } from "./QuotationCollapsibleCardHeader";
-import { CardIcon } from "./design/CardIcon";
 import { QuotationDesignContext } from "./design/designContext";
 import { CustomerSearchField } from "./design/CustomerSearchField";
 import { QuotationTextField } from "./design/QuotationTextField";
@@ -190,7 +189,7 @@ export const QuotationDetailsCard: React.FC<Props> = ({
         onToggle={() => setCollapsed(!collapsed)}
         ariaLabel={collapsed ? "Expand details" : "Collapse details"}
       >
-        <h2 className="q-card-title"><CardIcon name="details" />Details</h2>
+        <h2 className="q-card-title">Details</h2>
       </QuotationCollapsibleCardHeader>
 
       <div

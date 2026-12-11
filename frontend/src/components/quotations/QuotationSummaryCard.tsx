@@ -28,7 +28,6 @@ import { HandshakeIcon, ClockIcon, BadgeCheckIcon, type MenuIconHandle } from ".
 import { BadgePercentIcon } from "../ui/animated-icons/BadgePercentIcon";
 import { TruckIcon } from "../ui/animated-icons/TruckIcon";
 import { QuotationAnchoredMenu } from "./QuotationAnchoredMenu";
-import { CardIcon } from "./design/CardIcon";
 import {
   isCatalogQuotationLine,
   isManualQuotationLine,
@@ -214,7 +213,7 @@ export const QuotationSummaryCard: React.FC<Props> = ({
     >
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h2 className="q-card-title-lg"><CardIcon name="summary" />Summary</h2>
+        <h2 className="q-card-title-lg">Summary</h2>
 
         {!readOnly && (
           <div className="q-summary-actions flex flex-wrap items-center gap-3">

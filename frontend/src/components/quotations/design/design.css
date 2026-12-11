@@ -1091,3 +1091,168 @@ html #quotation-form#quotation-form#quotation-form .q-summary-empty-bar {
     margin-bottom: 0;
   }
 }
+
+/* ===== change50-smaller-ui: Create Quotation - typography / icons / padding ek step aur chhote =====
+   Neeche ke variables badal kar size tune karo (change28 / change29 ke variables yahin override hote hain). */
+#quotation-form#quotation-form#quotation-form {
+  --c28-title: 20px;
+  --c28-title-lh: 26px;
+  --c28-btn-font: 13px;
+  --c28-card-title: 12px;
+  --c28-card-title-lg: 13px;
+  --c28-label: 10px;
+  --c28-value: 13px;
+  --c28-field-h: 44px;
+  --c28-icon: 12px;
+  --c28-row-gap: 10px;
+  --c29-label: 10px;
+  --c29-value: 13px;
+  --q-card-body-pad: 12px;
+  --q-card-header-pad-y: 8px;
+  --q-card-header-pad-x: 12px;
+  --q-card-header-min-h: 24px;
+}
+
+/* A) Top nav */
+#quotation-form#quotation-form#quotation-form .q-page-title {
+  padding-left: 10px;
+  border-left-width: 3px;
+}
+
+#quotation-form#quotation-form#quotation-form .shiny-cta {
+  padding: 0.5rem 1.125rem;
+}
+
+#quotation-form#quotation-form#quotation-form .shiny-cta__plus {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+#quotation-form#quotation-form#quotation-form .q-create-btn {
+  min-height: 34px;
+  padding-inline: 20px;
+}
+
+/* B) Card headers (Details / Billing Info / Deliverables Timeline / File Attachments / Associated Records / Summary) */
+#quotation-form#quotation-form#quotation-form .q-quotation-card__header {
+  padding: 8px 12px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-card-title,
+#quotation-form#quotation-form#quotation-form .q-card-title-lg {
+  line-height: 16px;
+}
+
+/* C) Fields: label / value / padding */
+#quotation-form#quotation-form#quotation-form .q-f .q-f__label,
+#quotation-form#quotation-form#quotation-form .q-f.q-f--lg .q-f__label {
+  top: 6px;
+  left: 12px;
+  line-height: 12px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-f .ant-input,
+#quotation-form#quotation-form#quotation-form .q-f.q-f--lg .ant-input {
+  padding: 18px 12px 5px;
+  line-height: 20px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-f .ant-input-affix-wrapper {
+  padding: 16px 12px 3px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-f .ant-input-affix-wrapper .ant-input {
+  padding: 0;
+}
+
+#quotation-form#quotation-form#quotation-form .q-f .ant-select,
+#quotation-form#quotation-form#quotation-form .q-f .ant-picker,
+#quotation-form#quotation-form#quotation-form .q-f.q-f--lg .ant-select,
+#quotation-form#quotation-form#quotation-form .q-f.q-f--lg .ant-picker {
+  padding-top: 11px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-f .ant-select .ant-select-content,
+#quotation-form#quotation-form#quotation-form .q-f .ant-select .ant-select-selection-item,
+#quotation-form#quotation-form#quotation-form .q-f .ant-select .ant-select-selection-placeholder,
+#quotation-form#quotation-form#quotation-form .q-f .ant-select .ant-select-selection-search-input,
+#quotation-form#quotation-form#quotation-form .q-f.q-f--lg .ant-select .ant-select-content,
+#quotation-form#quotation-form#quotation-form .q-f.q-f--lg .ant-select .ant-select-selection-item,
+#quotation-form#quotation-form#quotation-form .q-f.q-f--lg .ant-select .ant-select-selection-placeholder,
+#quotation-form#quotation-form#quotation-form .q-f.q-f--lg .ant-select .ant-select-selection-search-input {
+  line-height: 20px;
+}
+
+/* animated select + date picker triggers (Customer, Status, Priority, Currency, Customer Tier, dates) */
+#quotation-form#quotation-form#quotation-form .q-as-trigger,
+#quotation-form#quotation-form#quotation-form .q-f--lg .q-as-trigger {
+  padding-top: 12px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-as-value,
+#quotation-form#quotation-form#quotation-form .q-f--lg .q-as-value,
+#quotation-form#quotation-form#quotation-form .q-as-search,
+#quotation-form#quotation-form#quotation-form .q-f--lg .q-as-search {
+  line-height: 20px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-dp-icon {
+  font-size: 13px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-dp-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* D) Summary: Add adjustment / Add Item buttons + totals */
+#quotation-form#quotation-form#quotation-form .q-summary-actions > div > button {
+  min-height: 30px !important;
+  min-width: 112px !important;
+  padding: 0 12px !important;
+  gap: 6px !important;
+  font-size: 12px !important;
+}
+
+#quotation-form#quotation-form#quotation-form .q-summary-actions > div > button svg {
+  width: 12px !important;
+  height: 12px !important;
+}
+
+#quotation-form#quotation-form#quotation-form .q-summary-actions > div > button span {
+  font-size: 12px !important;
+}
+
+#quotation-form#quotation-form#quotation-form .q-fin-label,
+#quotation-form#quotation-form#quotation-form .q-fin-label--emphasis,
+#quotation-form#quotation-form#quotation-form .q-summary-footer .q-fin-label,
+#quotation-form#quotation-form#quotation-form .q-summary-footer .q-fin-label--emphasis {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-summary-table .q-line-item-row1,
+#quotation-form#quotation-form#quotation-form .q-summary-table .q-line-item-title,
+#quotation-form#quotation-form#quotation-form .q-summary-table .q-table-cell,
+#quotation-form#quotation-form#quotation-form .q-summary-table .q-table-cell--money,
+#quotation-form#quotation-form#quotation-form .q-summary-table .q-table-cell--muted,
+#quotation-form#quotation-form#quotation-form .q-summary-table input,
+#quotation-form#quotation-form#quotation-form .q-summary-table .q-summary-inline-input,
+#quotation-form#quotation-form#quotation-form .q-summary-table .q-summary-cell-input__pct,
+#quotation-form#quotation-form#quotation-form .q-fin-value,
+#quotation-form#quotation-form#quotation-form .q-fin-total-label,
+#quotation-form#quotation-form#quotation-form .q-fin-total-value {
+  line-height: 18px;
+}
+
+/* E) File Attachments dropzone icon */
+#quotation-form#quotation-form#quotation-form .q-item-attachments__dropzone-icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* F) Item inspector (drawer) typography */
+#quotation-form#quotation-form#quotation-form .q-item-inspector {
+  --c37-label: 10px;
+  --c37-value: 13px;
+}

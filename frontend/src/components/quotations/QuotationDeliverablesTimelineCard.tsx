@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AlertCircle, Calendar } from "lucide-react";
 import { QuotationCollapsibleCardHeader } from "./QuotationCollapsibleCardHeader";
-import { CardIcon } from "./design/CardIcon";
 import { QDatePicker as DateField } from "./design/QDatePicker";
 import { getQuotationFieldFillClass } from "./quotationFieldUtils";
 
@@ -135,7 +134,7 @@ export const QuotationDeliverablesTimelineCard: React.FC<Props> = ({
         onToggle={() => setCollapsed(!collapsed)}
         ariaLabel={collapsed ? "Expand Deliverables Timeline" : "Collapse Deliverables Timeline"}
       >
-        <h2 className="q-card-title"><CardIcon name="timeline" />
+        <h2 className="q-card-title">
           Deliverables Timeline
           {hasMissing ? (
             <span className="q-quotation-card__missing-pill">
