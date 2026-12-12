@@ -12,6 +12,8 @@ import { PurchaseOrderSummaryCard } from "../../components/purchaseOrders/Purcha
 import { PurchaseOrderInternalNotesCard } from "../../components/purchaseOrders/PurchaseOrderInternalNotesCard";
 import { QuotationInternalNoteCard } from "../../components/quotations/QuotationInternalNoteCard";
 import { QuotationFileAttachmentsCard } from "../../components/quotations/QuotationFileAttachmentsCard";
+import { QuotationDesignProvider } from "../../components/quotations/design/QuotationDesignProvider";
+import { QuotationDesignContext } from "../../components/quotations/design/designContext";
 import {
   PurchaseOrderCreateInventoryItemCard,
   type PurchaseOrderCreateLinePayload,
@@ -100,7 +102,7 @@ const parsePoc = (str: any) => {
   }
 };
 
-export const PurchaseOrderForm: React.FC = () => {
+const PurchaseOrderFormScreen: React.FC = () => {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -2035,7 +2037,7 @@ export const PurchaseOrderForm: React.FC = () => {
         onDragOver={preventFormFileDrop}
         onDrop={preventFormFileDrop}
       >
-        <div className="w-full px-3 sm:px-6 pt-3 pb-4 sm:pt-4 sm:pb-5 max-w-full overflow-x-hidden">
+        <div id="quotation-form" className="w-full px-3 sm:px-6 pt-3 pb-4 sm:pt-4 sm:pb-5 max-w-full overflow-x-clip">
           <QuotationHeaderTabs
             formId="purchase-order-form"
             quotationNumber={poNumber}
@@ -2443,7 +2445,8 @@ export const PurchaseOrderForm: React.FC = () => {
                 onSent={(linkedId) => setXeroPoId(linkedId || "linked")}
               />
             )}
-            <GrnModal
+            <QuotationDesignContext.Provider value={false}>
+<GrnModal
               open={grnModal.open}
               poId={Number(id)}
               poNumber={poNumber}
@@ -2457,9 +2460,16 @@ export const PurchaseOrderForm: React.FC = () => {
               onClose={handleGrnModalClose}
               onSaved={handleGrnSaved}
             />
+</QuotationDesignContext.Provider>
           </>
         )}
       </form>
     </DashboardLayout>
   );
 };
+
+export const PurchaseOrderForm: React.FC = () => (
+  <QuotationDesignProvider>
+    <PurchaseOrderFormScreen />
+  </QuotationDesignProvider>
+);

@@ -4979,7 +4979,7 @@ const SalesOrderFormScreen: React.FC = () => {
                       </div>
 
                       <div id="q-missing-anchor-notes" className="scroll-mt-24">
-                        <QuotationInternalNoteCard
+                        <QuotationInternalNoteCard defaultCollapsed
                           note={notes}
                           readOnly={isOrderReadOnly}
                           fieldErrors={errors}

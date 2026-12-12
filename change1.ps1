@@ -1,26 +1,24 @@
 # =====================================================================
-# change6.ps1 - Sales Order page ko Quotation DESIGN system par lagao
-#               (FRONTEND ONLY - functionality wahi, sirf look/feel)
+# change10.ps1 - Summary adjustments: title + Per Item/Per Shipment toggle
+#                (change9 ki jagah; FRONTEND ONLY, sirf CSS)
 #
-# Masla: Quotation ka poora design (dropdown animation, customer field ke
-# icons, card header tint, sticky header, floating fields, Create button)
-# CSS mein "#quotation-form" par scoped hai aur QuotationDesignProvider se
-# on hota hai. SO ka form id "sales-order-form" hai, isliye wo sab SO par
-# lagta hi nahi tha. change5 (sirf CSS copy) is liye kaafi nahi tha.
+# change9 se masla theek nahi hua tha: Quotation page par "main" column
+# sirf ~209px ki hai aur title (~100px) + toggle (~148px) ek line mein
+# fit hi nahi hote -> title "C" reh jata tha.
 #
-# Is script ke 4 steps:
-#   1) SalesOrderForm.tsx : QuotationDesignProvider se wrap (Quotation jaisa)
-#                           + page container par id="quotation-form"
-#                           + overflow-x-hidden -> overflow-x-clip
-#                             (hidden sticky header ko tora deta tha)
-#   2) QuotationDetailsCard.tsx : design mode mein SO ka "Point Of Contact"
-#                           field chhup jata tha -> SO ke liye wapas dikhao
-#   3) index.css : change5 ka CSS block hata do (ab double ho jata, zoom bhi
-#                           0.82 x 0.82 ban jata)
-#   4) Kuch bhi backend / API / state logic ko haath NAHI lagaya.
+# Ab (flex-wrap):
+#   * Jagah ho (wide card)  -> ek line: title left, toggle right.
+#   * Thodi kam jagah       -> title upar, toggle neeche, dono rows mein
+#                              ek hi x par (alignment barabar), title poora.
+#   * Bohat kam (card<=620) -> poora card 2 line: upar title+toggle,
+#                              neeche amount | qty | total | x.
+#   * Dono rows ek saath wrap hoti hain (title ka basis same hai).
+#   * Toggle fixed equal width, Per Item = Per Shipment.
 #
-# Dobara chalane par safe hai (har step pehle check karta hai).
-# Run from:  ...\ampracore\Code2   ->   .\change6.ps1
+# Pehle change9 ka block (agar laga ho) hata deta hai, phir yeh lagata hai.
+# File: frontend\src\components\quotations\design\design.css
+# Dobara chalane par safe hai (purana change10 block replace hota hai).
+# Run from:  ...\ampracore\Code2   ->   .\change10.ps1
 # =====================================================================
 $ErrorActionPreference = "Stop"
 
@@ -30,100 +28,185 @@ if (-not (Test-Path (Join-Path $root "frontend\src"))) {
   else { throw "frontend\src nahi mila. Script ko Code2 folder se chalayen." }
 }
 
+$path = Join-Path $root "frontend\src\components\quotations\design\design.css"
+if (-not (Test-Path $path)) { throw "File missing: $path" }
+
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $nl   = [Environment]::NewLine
+$raw  = [IO.File]::ReadAllText($path)
+$out  = $raw
 
-function Get-Src([string]$rel) {
-  $p = Join-Path $root $rel
-  if (-not (Test-Path $p)) { throw "File missing: $p" }
-  return $p
+if (-not $out.Contains("q-adjustment-card--aligned")) {
+  throw "design.css mein adjustment card rules nahi mile - yeh sahi project nahi lagta."
 }
 
-# ---------------------------------------------------------------------
-# 1) SalesOrderForm.tsx
-# ---------------------------------------------------------------------
-$soPath = Get-Src "frontend\src\pages\salesOrders\SalesOrderForm.tsx"
-$so     = [IO.File]::ReadAllText($soPath)
-$soNew  = $so
+# 1) change9 block hatao (agar hai)
+$rx9 = '(?s)(\r?\n)*/\* ===== change9-summary-responsive START.*?change9-summary-responsive END ===== \*/[ \t]*(\r?\n)?'
+$m9  = [regex]::Matches($out, $rx9)
+if ($m9.Count -eq 1) {
+  $out = $out.Remove($m9[0].Index, $m9[0].Length)
+  Write-Host "  [ok] purana change9 block hata diya" -ForegroundColor Green
+} elseif ($m9.Count -gt 1) {
+  throw "change9 ke $($m9.Count) blocks mile (1 hona chahiye). design.css mein khud dekhein."
+}
 
-# 1a) import
-$impAnchor = 'import { SalesOrderSummaryCard } from "../../components/salesOrders/SalesOrderSummaryCard";'
-$impNew    = 'import { QuotationDesignProvider } from "../../components/quotations/design/QuotationDesignProvider";'
-if ($soNew.Contains($impNew)) {
-  Write-Host "  [skip] SalesOrderForm.tsx  import pehle se hai" -ForegroundColor Yellow
+$block = @'
+/* ===== change10-summary-wrap START =====
+   Fee & Cost Adjustments: title + Per Item/Per Shipment toggle.
+   * Jagah ho  -> ek line (title left, toggle right)
+   * Thodi kam -> title upar, toggle neeche (dono rows ek hi x par)
+   * Bohat kam (card <= 620px) -> poora card 2 line: upar title+toggle,
+     neeche amount | qty | total | x   (pehle sirf viewport par hota tha)
+   Sirf CSS. Hatana ho to START se END tak delete karein. */
+
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list {
+  container-name: qadj;
+  container-type: inline-size;
+}
+
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-card__main:has([role="radiogroup"]) {
+  --q-adj-toggle-w: 164px;
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  align-content: center !important;
+  justify-content: flex-start !important;
+  gap: 2px 10px !important;
+  min-width: 0 !important;
+}
+
+/* title: basis same dono rows mein -> dono ek saath wrap hote hain */
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-card__main:has([role="radiogroup"]) .q-adjustment-card__title-row {
+  flex: 1 0 116px !important;
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+}
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-card__main:has([role="radiogroup"]) .q-adjustment-card__title {
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  line-height: 16px !important;
+}
+/* pill sirf bohat wide card par (rate amount column mein pehle se hai) */
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-card__main:has([role="radiogroup"]) .q-adjustment-pill {
+  display: none !important;
+}
+
+/* toggle: fixed equal width, option apne text ke hisaab se */
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-card__main:has([role="radiogroup"]) [role="radiogroup"] {
+  display: flex !important;
+  flex: 0 0 var(--q-adj-toggle-w) !important;
+  width: var(--q-adj-toggle-w) !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+}
+html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-card__main:has([role="radiogroup"]) [role="radiogroup"] button {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  padding-left: 8px !important;
+  padding-right: 8px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* bohat wide card: pill wapas */
+@container qadj (min-width: 1100px) {
+  html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-card__main:has([role="radiogroup"]) .q-adjustment-pill {
+    display: inline-flex !important;
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+}
+
+/* chhoti card: poora card 2 line (upar title+toggle, neeche numbers) */
+@container qadj (max-width: 620px) {
+  html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px 12px !important;
+    height: auto !important;
+    min-height: 56px !important;
+    max-height: none !important;
+    padding: 8px 12px !important;
+    width: 100% !important;
+  }
+  html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-card__gutter {
+    display: none !important;
+  }
+  html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-card__main {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    padding: 0 !important;
+  }
+  html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-metrics__col--muted {
+    display: none !important;
+  }
+  html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-metrics__col--amount {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    text-align: left !important;
+    padding: 0 !important;
+  }
+  html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-metrics__col--qty {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    padding: 0 !important;
+  }
+  html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-metrics__col--total {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    text-align: right !important;
+    padding: 0 !important;
+  }
+  html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-remove {
+    margin-left: auto !important;
+    justify-self: auto !important;
+  }
+}
+
+/* bohat chhoti card */
+@container qadj (max-width: 400px) {
+  html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-card__main:has([role="radiogroup"]) {
+    --q-adj-toggle-w: 132px;
+  }
+  html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-card__main:has([role="radiogroup"]) [role="radiogroup"] button {
+    padding-left: 5px !important;
+    padding-right: 5px !important;
+    font-size: 10px !important;
+  }
+  html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-fee-adjustments__list .q-adjustment-card.q-adjustment-card--aligned .q-adjustment-card__desc {
+    font-size: 9px !important;
+  }
+}
+/* ===== change10-summary-wrap END ===== */
+'@
+$block = $block.Trim() -replace "`r?`n", $nl
+
+# 2) change10 block add / update
+$rx10 = '(?s)(\r?\n)*/\* ===== change10-summary-wrap START.*?change10-summary-wrap END ===== \*/[ \t]*(\r?\n)?'
+$m10  = [regex]::Matches($out, $rx10)
+if ($m10.Count -gt 1) { throw "change10 ke $($m10.Count) blocks mile (1 hona chahiye). design.css mein khud dekhein." }
+if ($m10.Count -eq 1) {
+  $out = $out.Remove($m10[0].Index, $m10[0].Length)
+  Write-Host "  [ok] purana change10 block update kiya" -ForegroundColor Green
 } else {
-  if (-not $soNew.Contains($impAnchor)) { throw "SalesOrderForm.tsx: SalesOrderSummaryCard import line nahi mili." }
-  $soNew = $soNew.Replace($impAnchor, $impAnchor + $nl + $impNew)
-  Write-Host "  [ok] SalesOrderForm.tsx  QuotationDesignProvider import" -ForegroundColor Green
+  Write-Host "  [ok] change10 block add kiya" -ForegroundColor Green
 }
+$out = $out.TrimEnd() + $nl + $nl + $block + $nl
 
-# 1b) component ka naam badlo + end mein wrapper export
-$expOld = 'export const SalesOrderForm: React.FC = () => {'
-$expNew = 'const SalesOrderFormScreen: React.FC = () => {'
-if ($soNew.Contains($expOld)) {
-  $soNew = $soNew.Replace($expOld, $expNew)
-  $soNew = $soNew.TrimEnd() + $nl + $nl +
-    'export const SalesOrderForm: React.FC = () => (' + $nl +
-    '  <QuotationDesignProvider>' + $nl +
-    '    <SalesOrderFormScreen />' + $nl +
-    '  </QuotationDesignProvider>' + $nl +
-    ');' + $nl
-  Write-Host "  [ok] SalesOrderForm.tsx  Provider wrapper (Quotation jaisa)" -ForegroundColor Green
-} elseif ($soNew.Contains($expNew)) {
-  Write-Host "  [skip] SalesOrderForm.tsx  wrapper pehle se hai" -ForegroundColor Yellow
-} else {
-  throw "SalesOrderForm.tsx: 'export const SalesOrderForm' line nahi mili."
-}
-
-# 1c) page container: id + overflow-x-clip
-$boxOld = '<div className="w-full px-3 sm:px-6 pt-3 pb-4 sm:pt-4 sm:pb-5 max-w-full overflow-x-hidden">'
-$boxNew = '<div id="quotation-form" className="w-full px-3 sm:px-6 pt-3 pb-4 sm:pt-4 sm:pb-5 max-w-full overflow-x-clip">'
-if ($soNew.Contains($boxOld)) {
-  $cnt = ([regex]::Matches($soNew, [regex]::Escape($boxOld))).Count
-  if ($cnt -ne 1) { throw "SalesOrderForm.tsx: page container $cnt jagah mila (1 hona chahiye)." }
-  $soNew = $soNew.Replace($boxOld, $boxNew)
-  Write-Host "  [ok] SalesOrderForm.tsx  container: id=quotation-form + overflow-x-clip (sticky header theek)" -ForegroundColor Green
-} elseif ($soNew.Contains($boxNew)) {
-  Write-Host "  [skip] SalesOrderForm.tsx  container pehle se theek hai" -ForegroundColor Yellow
-} else {
-  throw "SalesOrderForm.tsx: page container div nahi mila."
-}
-
-if ($soNew -ne $so) { [IO.File]::WriteAllText($soPath, $soNew, $utf8) }
-
-# ---------------------------------------------------------------------
-# 2) QuotationDetailsCard.tsx  (SO ka Point Of Contact design mode mein bhi dikhao)
-# ---------------------------------------------------------------------
-$dcPath = Get-Src "frontend\src\components\quotations\QuotationDetailsCard.tsx"
-$dc     = [IO.File]::ReadAllText($dcPath)
-$pocOld = '{hidePaymentTerms ? null : pocField}'
-$pocNew = '{hidePaymentTerms && detailsVariant !== "sales_order" ? null : pocField}'
-if ($dc.Contains($pocOld)) {
-  $dc = $dc.Replace($pocOld, $pocNew)
-  [IO.File]::WriteAllText($dcPath, $dc, $utf8)
-  Write-Host "  [ok] QuotationDetailsCard.tsx  SO ka Point Of Contact wapas dikhta rahega" -ForegroundColor Green
-} elseif ($dc.Contains($pocNew)) {
-  Write-Host "  [skip] QuotationDetailsCard.tsx  pehle se theek hai" -ForegroundColor Yellow
-} else {
-  throw "QuotationDetailsCard.tsx: pocField line nahi mili."
-}
-
-# ---------------------------------------------------------------------
-# 3) index.css  -  change5 block hata do
-# ---------------------------------------------------------------------
-$cssPath = Get-Src "frontend\src\index.css"
-$css     = [IO.File]::ReadAllText($cssPath)
-$rx = '(?s)(\r?\n)*/\* ===== change5-so-typography START.*?change5-so-typography END ===== \*/[ \t]*(\r?\n)?'
-$m  = [regex]::Matches($css, $rx)
-if ($m.Count -eq 1) {
-  $css = $css.Remove($m[0].Index, $m[0].Length).TrimEnd() + $nl
-  [IO.File]::WriteAllText($cssPath, $css, $utf8)
-  Write-Host "  [ok] index.css  change5 block hata diya (ab design CSS khud lagta hai)" -ForegroundColor Green
-} elseif ($m.Count -eq 0) {
-  Write-Host "  [skip] index.css  change5 block hai hi nahi" -ForegroundColor Yellow
-} else {
-  throw "index.css mein change5 ke $($m.Count) blocks mile (1 hona chahiye). Khud dekh kar hata dein."
-}
-
-Write-Host ""
-Write-Host "  [done] Sales Order ab Quotation design par hai. Dev server restart + Ctrl+F5 karein." -ForegroundColor Cyan
+[IO.File]::WriteAllText($path, $out, $utf8)
+Write-Host "  [done] Summary adjustments wrap/align theek. Ctrl+F5 karein." -ForegroundColor Cyan
