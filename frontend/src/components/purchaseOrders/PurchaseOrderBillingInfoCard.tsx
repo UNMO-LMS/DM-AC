@@ -1,9 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { QuotationCollapsibleCardHeader } from "../quotations/QuotationCollapsibleCardHeader";
-import {
-  focusQuotationFieldControl,
-  getQuotationFieldFillClass,
-} from "../quotations/quotationFieldUtils";
+import { QuotationTextField } from "../quotations/design/QuotationTextField";
+import { QDatePicker } from "../quotations/design/QDatePicker";
 import { QuotationFieldSelect } from "../quotations/QuotationFieldSelect";
 
 const PAYMENT_TERMS = ["Net 7", "Net 15", "Net 30", "Net 60", "Net 90"];
@@ -97,10 +95,11 @@ export const PurchaseOrderBillingInfoCard: React.FC<Props> = ({
       >
         <div className="q-quotation-card__body-inner">
           <div className="q-quotation-card__body">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-[9px]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-[9px] sm:gap-x-3">
               <div>
                 <QuotationFieldSelect
                   label="Payment Terms"
+                  clearable
                   value={paymentTerms}
                   options={paymentTermsOptions}
                   onChange={onPaymentTermsChange}
@@ -115,6 +114,7 @@ export const PurchaseOrderBillingInfoCard: React.FC<Props> = ({
               <div>
                 <QuotationFieldSelect
                   label="Shipping Method"
+                  clearable
                   value={shippingMethod}
                   options={shippingOptions}
                   onChange={onShippingMethodChange}
@@ -126,121 +126,55 @@ export const PurchaseOrderBillingInfoCard: React.FC<Props> = ({
                 ) : null}
               </div>
 
-              <div>
-                <div
-                  className={`q-field-box q-field-box--date relative ${getQuotationFieldFillClass(createdDate)} ${
-                    err("createdDate") ? "q-field-box--error" : ""
-                  }`}
-                  onClick={(e) => focusQuotationFieldControl(e.currentTarget, e.target)}
-                >
-                  <label className="q-field-label" htmlFor="po-billing-created-date">
-                    Created Date
-                  </label>
-                  <input
-                    id="po-billing-created-date"
-                    type="date"
-                    disabled={readOnly}
-                    value={createdDate}
-                    onChange={(e) => onCreatedDateChange(e.target.value)}
-                    className="w-full q-field-input q-field-input--date bg-transparent outline-none"
-                  />
-                </div>
-                {err("createdDate") ? (
-                  <span className="q-field-helper">{err("createdDate")}</span>
-                ) : null}
-              </div>
+              <QDatePicker
+                label="Created Date"
+                value={createdDate}
+                readOnly={readOnly}
+                onChange={onCreatedDateChange}
+                hasError={Boolean(err("createdDate"))}
+                errorText={err("createdDate")}
+              />
 
-              <div>
-                <div
-                  className={`q-field-box relative ${getQuotationFieldFillClass(leadTimeDays)} ${
-                    err("leadTimeDays") ? "q-field-box--error" : ""
-                  }`}
-                  onClick={(e) => focusQuotationFieldControl(e.currentTarget, e.target)}
-                >
-                  <label className="q-field-label" htmlFor="po-billing-lead-time">
-                    Lead Time (days)
-                  </label>
-                  <input
-                    id="po-billing-lead-time"
-                    type="text"
-                    inputMode="numeric"
-                    disabled={readOnly}
-                    value={leadTimeDays}
-                    onChange={(e) => onLeadTimeDaysChange(e.target.value)}
-                    className="w-full q-field-input bg-transparent outline-none"
-                  />
-                </div>
-                {err("leadTimeDays") ? (
-                  <span className="q-field-helper">{err("leadTimeDays")}</span>
-                ) : null}
+              <QuotationTextField
+                id="po-billing-lead-time"
+                label="Lead Time (days)"
+                value={leadTimeDays}
+                disabled={readOnly}
+                error={err("leadTimeDays")}
+                onChange={onLeadTimeDaysChange}
+              />
+
+              <div className="sm:col-span-2">
+                <QuotationTextField
+                  id="po-billing-vendor-address"
+                  label="Vendor Address"
+                  value={vendorAddress}
+                  disabled={readOnly}
+                  error={err("vendorAddress")}
+                  onChange={onVendorAddressChange}
+                />
               </div>
 
               <div className="sm:col-span-2">
-                <div
-                  className={`q-field-box relative ${getQuotationFieldFillClass(vendorAddress)} ${
-                    err("vendorAddress") ? "q-field-box--error" : ""
-                  }`}
-                  onClick={(e) => focusQuotationFieldControl(e.currentTarget, e.target)}
-                >
-                  <label className="q-field-label" htmlFor="po-billing-vendor-address">
-                    Vendor Address
-                  </label>
-                  <input
-                    id="po-billing-vendor-address"
-                    type="text"
-                    disabled={readOnly}
-                    value={vendorAddress}
-                    onChange={(e) => onVendorAddressChange(e.target.value)}
-                    className="w-full q-field-input bg-transparent outline-none"
-                  />
-                </div>
-                {err("vendorAddress") ? (
-                  <span className="q-field-helper">{err("vendorAddress")}</span>
-                ) : null}
+                <QuotationTextField
+                  id="po-billing-ship-to"
+                  label="Ship To"
+                  value={shipTo}
+                  disabled={readOnly}
+                  error={err("shipTo")}
+                  onChange={onShipToChange}
+                />
               </div>
 
               <div className="sm:col-span-2">
-                <div
-                  className={`q-field-box relative min-h-0 h-auto items-start py-2 ${getQuotationFieldFillClass(
-                    shipTo
-                  )} ${err("shipTo") ? "q-field-box--error" : ""}`}
-                  onClick={(e) => focusQuotationFieldControl(e.currentTarget, e.target)}
-                >
-                  <label className="q-field-label" htmlFor="po-billing-ship-to">
-                    Ship To
-                  </label>
-                  <textarea
-                    id="po-billing-ship-to"
-                    rows={2}
-                    disabled={readOnly}
-                    value={shipTo}
-                    onChange={(e) => onShipToChange(e.target.value)}
-                    className="w-full q-field-input bg-transparent outline-none resize-none min-h-[48px]"
-                  />
-                </div>
-                {err("shipTo") ? <span className="q-field-helper">{err("shipTo")}</span> : null}
-              </div>
-
-              <div className="sm:col-span-2">
-                <div
-                  className={`q-field-box relative min-h-0 h-auto items-start py-2 ${getQuotationFieldFillClass(
-                    billTo
-                  )} ${err("billTo") ? "q-field-box--error" : ""}`}
-                  onClick={(e) => focusQuotationFieldControl(e.currentTarget, e.target)}
-                >
-                  <label className="q-field-label" htmlFor="po-billing-bill-to">
-                    Bill To
-                  </label>
-                  <textarea
-                    id="po-billing-bill-to"
-                    rows={2}
-                    disabled={readOnly}
-                    value={billTo}
-                    onChange={(e) => onBillToChange(e.target.value)}
-                    className="w-full q-field-input bg-transparent outline-none resize-none min-h-[48px]"
-                  />
-                </div>
-                {err("billTo") ? <span className="q-field-helper">{err("billTo")}</span> : null}
+                <QuotationTextField
+                  id="po-billing-bill-to"
+                  label="Bill To"
+                  value={billTo}
+                  disabled={readOnly}
+                  error={err("billTo")}
+                  onChange={onBillToChange}
+                />
               </div>
             </div>
           </div>

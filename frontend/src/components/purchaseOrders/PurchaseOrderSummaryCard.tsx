@@ -1,5 +1,7 @@
 import React, { useRef, useState } from "react";
-import { Plus, Trash2, X } from "lucide-react";
+import { Check, ChevronDown, Plus, Trash2, X } from "lucide-react";
+import { SpotlightButton } from "../ui/button-2";
+import { SegmentedControl } from "../ui/segmented-control";
 import type { PurchaseOrderItemDto } from "../../types/purchaseOrder.types";
 import { formatMoney, getCurrencySymbol, type DiscountType } from "../../lib/quotationMath";
 import { splitPoItemDescription } from "../../lib/catalogItemDisplay";
@@ -65,6 +67,8 @@ export const PurchaseOrderSummaryCard: React.FC<Props> = ({
   const [certificationMode, setCertificationMode] = useState<"per_item" | "overall">("overall");
   const [shippingMode, setShippingMode] = useState<"per_shipment" | "overall">("overall");
   const adjustmentMenuRef = useRef<HTMLDivElement>(null);
+  const [addItemMenuOpen, setAddItemMenuOpen] = useState(false);
+  const addItemMenuRef = useRef<HTMLDivElement>(null);
 
   // Footer must match form tax/grand total + PDF (entered amount once), not rate × line count.
   const totalShipping = Number(shippingCost) || 0;
@@ -83,29 +87,38 @@ export const PurchaseOrderSummaryCard: React.FC<Props> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <h2 className="q-card-title-lg">PO Items</h2>
         {!readOnly ? (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="q-summary-actions flex flex-wrap items-center gap-3">
             <div className="relative" ref={adjustmentMenuRef}>
-              <button
+              <SpotlightButton
                 type="button"
-                onClick={() => setAdjustmentMenuOpen(!adjustmentMenuOpen)}
-                className={`q-action-btn-secondary px-3 py-1 bg-[#F1F5F9] border border-[#cbd5e1] rounded hover:bg-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs ${
-                  adjustmentMenuOpen ? "ring-2 ring-[#a00000]/20 border-[#a00000]/40" : ""
-                }`}
+                variant="secondary"
+                onClick={() => {
+                  setAdjustmentMenuOpen(!adjustmentMenuOpen);
+                  setAddItemMenuOpen(false);
+                }}
+                className={`q-action-btn-secondary px-3 py-1 bg-[#F1F5F9] border border-[#cbd5e1] rounded hover:bg-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs ${adjustmentMenuOpen ? "ring-2 ring-[#a00000]/20 border-[#a00000]/40" : ""}`}
               >
-                <Plus className="w-3 h-3 shrink-0 text-slate-600" />
+                <Plus className="q-btn-plus w-3 h-3 shrink-0 text-slate-600" />
                 <span>Add adjustment</span>
-              </button>
+                <ChevronDown
+                  className={`w-3 h-3 shrink-0 opacity-90 text-slate-600 q-add-item-chevron ${adjustmentMenuOpen ? "q-add-item-chevron--open" : ""}`}
+                />
+              </SpotlightButton>
               <QuotationAnchoredMenu
                 anchorRef={adjustmentMenuRef}
                 isOpen={adjustmentMenuOpen}
                 onClose={() => setAdjustmentMenuOpen(false)}
                 maxHeight={320}
+                minPanelWidth={260}
+                exitMs={280}
+                className="q-sum-menu"
               >
                 <div className="w-full py-1.5 divide-y divide-gray-100">
                   <div className="px-4 py-2.5 flex items-center justify-between">
-                    <span className="text-xs font-bold text-gray-900">Discount</span>
+                    <span className="q-anchored-menu__option-leading"><span className="q-anchored-menu__option-label">Discount</span></span>
                     {discountEnabled ? (
-                      <span className="text-[10px] font-semibold text-[#15803D] bg-[#DCFCE7] px-2 py-0.5 rounded-full">
+                      <span className="q-adj-added">
+                        <Check aria-hidden strokeWidth={3} />
                         Added
                       </span>
                     ) : (
@@ -119,16 +132,18 @@ export const PurchaseOrderSummaryCard: React.FC<Props> = ({
                           onDiscountChange?.(true, "amount", starter);
                           setAdjustmentMenuOpen(false);
                         }}
-                        className="text-[11px] font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 px-2.5 py-1 rounded-md transition-colors cursor-pointer"
+                        className="q-adj-add-btn"
                       >
-                        + Add
+                        <Plus className="q-adj-add-plus" aria-hidden strokeWidth={2.5} />
+                        <span>Add</span>
                       </button>
                     )}
                   </div>
                   <div className="px-4 py-2.5 flex items-center justify-between">
-                    <span className="text-xs font-bold text-gray-900">Certification Fee</span>
+                    <span className="q-anchored-menu__option-leading"><span className="q-anchored-menu__option-label">Certification Fee</span></span>
                     {certificationCharge > 0 ? (
-                      <span className="text-[10px] font-semibold text-[#15803D] bg-[#DCFCE7] px-2 py-0.5 rounded-full">
+                      <span className="q-adj-added">
+                        <Check aria-hidden strokeWidth={3} />
                         Added
                       </span>
                     ) : (
@@ -138,16 +153,18 @@ export const PurchaseOrderSummaryCard: React.FC<Props> = ({
                           onCertificationChargeChange?.(150);
                           setAdjustmentMenuOpen(false);
                         }}
-                        className="text-[11px] font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 px-2.5 py-1 rounded-md transition-colors cursor-pointer"
+                        className="q-adj-add-btn"
                       >
-                        + Add
+                        <Plus className="q-adj-add-plus" aria-hidden strokeWidth={2.5} />
+                        <span>Add</span>
                       </button>
                     )}
                   </div>
                   <div className="px-4 py-2.5 flex items-center justify-between">
-                    <span className="text-xs font-bold text-gray-900">Shipping Cost</span>
+                    <span className="q-anchored-menu__option-leading"><span className="q-anchored-menu__option-label">Shipping Cost</span></span>
                     {shippingCost > 0 ? (
-                      <span className="text-[10px] font-semibold text-[#15803D] bg-[#DCFCE7] px-2 py-0.5 rounded-full">
+                      <span className="q-adj-added">
+                        <Check aria-hidden strokeWidth={3} />
                         Added
                       </span>
                     ) : (
@@ -157,9 +174,10 @@ export const PurchaseOrderSummaryCard: React.FC<Props> = ({
                           onShippingCostChange?.(150);
                           setAdjustmentMenuOpen(false);
                         }}
-                        className="text-[11px] font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 px-2.5 py-1 rounded-md transition-colors cursor-pointer"
+                        className="q-adj-add-btn"
                       >
-                        + Add
+                        <Plus className="q-adj-add-plus" aria-hidden strokeWidth={2.5} />
+                        <span>Add</span>
                       </button>
                     )}
                   </div>
@@ -167,17 +185,50 @@ export const PurchaseOrderSummaryCard: React.FC<Props> = ({
               </QuotationAnchoredMenu>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setAdjustmentMenuOpen(false);
-                onOpenAddItem?.();
-              }}
-              className="q-action-btn-primary px-3 py-1 text-white bg-[#a00000] rounded hover:bg-[#8a0000] transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
-            >
-              <Plus className="w-3 h-3 shrink-0" />
-              <span>Add Item</span>
-            </button>
+            <div className="relative" ref={addItemMenuRef}>
+              <SpotlightButton
+                type="button"
+                variant="primary"
+                onClick={() => {
+                  setAddItemMenuOpen(!addItemMenuOpen);
+                  setAdjustmentMenuOpen(false);
+                }}
+                className={`q-action-btn-primary px-3 py-1 text-white bg-[#a00000] rounded hover:bg-[#8a0000] transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5 ${addItemMenuOpen ? "ring-2 ring-white/30" : ""}`}
+              >
+                <Plus className="q-btn-plus w-3 h-3 shrink-0" />
+                <span>Add Item</span>
+                <ChevronDown
+                  className={`w-3 h-3 shrink-0 opacity-90 q-add-item-chevron ${addItemMenuOpen ? "q-add-item-chevron--open" : ""}`}
+                />
+              </SpotlightButton>
+
+              <QuotationAnchoredMenu
+                anchorRef={addItemMenuRef}
+                isOpen={addItemMenuOpen}
+                onClose={() => setAddItemMenuOpen(false)}
+                align="right"
+                minPanelWidth={232}
+                exitMs={280}
+                className="q-sum-menu"
+                panelRole="menu"
+              >
+                <div className="q-anchored-menu__list">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="q-anchored-menu__option q-anchored-menu__option--action"
+                    onClick={() => {
+                      setAddItemMenuOpen(false);
+                      onOpenAddItem?.();
+                    }}
+                  >
+                    <span className="q-anchored-menu__option-leading">
+                      <span className="q-anchored-menu__option-label">Add catalogue Item</span>
+                    </span>
+                  </button>
+                </div>
+              </QuotationAnchoredMenu>
+            </div>
           </div>
         ) : null}
       </div>
@@ -329,7 +380,7 @@ export const PurchaseOrderSummaryCard: React.FC<Props> = ({
       {hasAdjustments && showFooter ? (
         <div className="pt-2">
           <p className="q-fee-adjustments__heading">FEE &amp; COST ADJUSTMENTS</p>
-          <div className="q-fee-adjustments__list space-y-2">
+          <div className="q-fee-adjustments__list">
             {discountEnabled && (
               <div
                 className={`q-adjustment-card q-adjustment-card--discount q-adjustment-card--aligned${
@@ -387,39 +438,22 @@ export const PurchaseOrderSummaryCard: React.FC<Props> = ({
                 <div className="q-adjustment-card__main">
                   <div className="q-adjustment-card__title-row">
                     <span className="q-adjustment-card__title">Certification Fee</span>
-                    <span className="text-[10px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">
+                    <span className="q-adjustment-pill q-adjustment-pill--certification">
                       ISO &amp; Compliance
                     </span>
                   </div>
-                  <p className="q-adjustment-card__desc">
-                    ISO &amp; compliance sign-off and material testing
-                  </p>
-                  <div
-                    className="q-shipping-mode-switch q-certification-mode-switch mt-1"
-                    role="group"
+                  <SegmentedControl
                     aria-label="Certification charge scope"
-                  >
-                    <button
-                      type="button"
-                      className={`q-shipping-mode-switch__btn ${
-                        certificationMode === "per_item" ? "is-active !bg-blue-600 !text-white" : ""
-                      }`}
-                      disabled={readOnly}
-                      onClick={() => setCertificationMode("per_item")}
-                    >
-                      Per Shipment
-                    </button>
-                    <button
-                      type="button"
-                      className={`q-shipping-mode-switch__btn ${
-                        certificationMode === "overall" ? "is-active !bg-blue-600 !text-white" : ""
-                      }`}
-                      disabled={readOnly}
-                      onClick={() => setCertificationMode("overall")}
-                    >
-                      Overall
-                    </button>
-                  </div>
+                    tone="blue"
+                    className="mt-1.5"
+                    disabled={readOnly}
+                    value={certificationMode}
+                    onValueChange={(v) => setCertificationMode(v)}
+                    options={[
+                      { value: "per_item" as const, label: "Per Item" },
+                      { value: "overall" as const, label: "Overall" },
+                    ]}
+                  />
                 </div>
                 <div className="q-adjustment-metrics__col q-adjustment-metrics__col--amount">
                   <AdjustmentAmountCell
@@ -450,7 +484,7 @@ export const PurchaseOrderSummaryCard: React.FC<Props> = ({
             )}
             {shippingCost > 0 && (
               <div
-                className={`q-adjustment-card q-adjustment-card--shipping q-adjustment-card--aligned${
+                className={`q-adjustment-card q-adjustment-card--shipping q-adjustment-card--shipping-mode q-adjustment-card--aligned${
                   readOnly ? " is-readonly" : ""
                 }`}
               >
@@ -458,39 +492,22 @@ export const PurchaseOrderSummaryCard: React.FC<Props> = ({
                 <div className="q-adjustment-card__main">
                   <div className="q-adjustment-card__title-row">
                     <span className="q-adjustment-card__title">Shipping Cost</span>
-                    <span className="text-[10px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full">
+                    <span className="q-adjustment-pill q-adjustment-pill--shipping-mode">
                       Express Logistics
                     </span>
                   </div>
-                  <p className="q-adjustment-card__desc">
-                    Courier delivery &amp; logistics handling fee
-                  </p>
-                  <div
-                    className="q-shipping-mode-switch mt-1"
-                    role="group"
+                  <SegmentedControl
                     aria-label="Shipping charge scope"
-                  >
-                    <button
-                      type="button"
-                      className={`q-shipping-mode-switch__btn ${
-                        shippingMode === "per_shipment" ? "is-active !bg-indigo-600 !text-white" : ""
-                      }`}
-                      disabled={readOnly}
-                      onClick={() => setShippingMode("per_shipment")}
-                    >
-                      Per Shipment
-                    </button>
-                    <button
-                      type="button"
-                      className={`q-shipping-mode-switch__btn ${
-                        shippingMode === "overall" ? "is-active !bg-indigo-600 !text-white" : ""
-                      }`}
-                      disabled={readOnly}
-                      onClick={() => setShippingMode("overall")}
-                    >
-                      Overall
-                    </button>
-                  </div>
+                    tone="purple"
+                    className="mt-1.5"
+                    disabled={readOnly}
+                    value={shippingMode}
+                    onValueChange={(v) => setShippingMode(v)}
+                    options={[
+                      { value: "per_shipment" as const, label: "Per Shipment" },
+                      { value: "overall" as const, label: "Overall" },
+                    ]}
+                  />
                 </div>
                 <div className="q-adjustment-metrics__col q-adjustment-metrics__col--amount">
                   <AdjustmentAmountCell

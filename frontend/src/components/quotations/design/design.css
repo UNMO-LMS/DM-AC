@@ -1588,3 +1588,36 @@ html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-ord
   }
 }
 /* ===== change10-summary-wrap END ===== */
+
+/* ===== po-uniform-fields:start (sirf Purchase Order page) ===== */
+#quotation-form#quotation-form#quotation-form:has(#posec-vendor) {
+  --po-radius: 8px;
+  --po-card-gap: 16px;
+}
+
+/* sab inputs / dropdowns / date / textarea ka radius ek */
+#quotation-form#quotation-form#quotation-form:has(#posec-vendor) .q-f .ant-input,
+#quotation-form#quotation-form#quotation-form:has(#posec-vendor) .q-as-trigger:not(.is-open),
+#quotation-form#quotation-form#quotation-form:has(#posec-vendor) .q-field-box,
+#quotation-form#quotation-form#quotation-form:has(#posec-vendor) .q-insp-internal-note__box {
+  border-radius: var(--po-radius) !important;
+}
+#quotation-form#quotation-form#quotation-form:has(#posec-vendor) .q-as-trigger.is-open:not(.is-up) {
+  border-radius: var(--po-radius) var(--po-radius) 0 0 !important;
+}
+#quotation-form#quotation-form#quotation-form:has(#posec-vendor) .q-as-trigger.is-open.is-up {
+  border-radius: 0 0 var(--po-radius) var(--po-radius) !important;
+}
+
+/* upar neeche aur side ka faasla card ke andar ek jaisa */
+#quotation-form#quotation-form#quotation-form:has(#posec-vendor) .q-quotation-card__body .grid {
+  row-gap: var(--c28-row-gap);
+  column-gap: var(--c28-row-gap);
+}
+
+/* cards ke darmiyan dono columns mein ek jaisa faasla */
+#quotation-form#quotation-form#quotation-form #posec-vendor > * + *,
+#quotation-form#quotation-form#quotation-form:has(#posec-vendor) .q-quotation-right-rail > * + * {
+  margin-top: var(--po-card-gap) !important;
+}
+/* ===== po-uniform-fields:end ===== */

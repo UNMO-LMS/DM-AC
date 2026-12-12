@@ -13,6 +13,7 @@ import { PurchaseOrderInternalNotesCard } from "../../components/purchaseOrders/
 import { QuotationInternalNoteCard } from "../../components/quotations/QuotationInternalNoteCard";
 import { QuotationFileAttachmentsCard } from "../../components/quotations/QuotationFileAttachmentsCard";
 import { QuotationDesignProvider } from "../../components/quotations/design/QuotationDesignProvider";
+import { QuotationFormSkeleton } from "../../components/quotations/design/QuotationFormSkeleton";
 import { QuotationDesignContext } from "../../components/quotations/design/designContext";
 import {
   PurchaseOrderCreateInventoryItemCard,
@@ -148,8 +149,8 @@ const PurchaseOrderFormScreen: React.FC = () => {
   const [vendorName, setVendorName] = useState("");
   const [vendorEmail, setVendorEmail] = useState("");
   const [vendorPhone, setVendorPhone] = useState("");
-  const [status, setStatus] = useState("Draft");
-  const [poType, setPoType] = useState("Standard");
+  const [status, setStatus] = useState("");
+  const [poType, setPoType] = useState("");
   const [createdDate, setCreatedDate] = useState("");
   const [notesToVendor, setNotesToVendor] = useState("");
   const [pendingComments, setPendingComments] = useState<string[]>([]);
@@ -161,8 +162,8 @@ const PurchaseOrderFormScreen: React.FC = () => {
   const [pocList, setPocList] = useState<any[]>([]);
   const [leadTimeDays, setLeadTimeDays] = useState("");
 
-  const [currencyCode, setCurrencyCode] = useState("GBP");
-  const [priority, setPriority] = useState("Medium");
+  const [currencyCode, setCurrencyCode] = useState("");
+  const [priority, setPriority] = useState("");
   const [shippingMethod, setShippingMethod] = useState("");
   const [paymentTerms, setPaymentTerms] = useState("");
   const [vendorAddress, setVendorAddress] = useState("");
@@ -463,7 +464,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
 
     if (
       freeIssueBlocksPoProgress &&
-      String(status || "").toLowerCase() === "draft" &&
+      String(status || "Draft").toLowerCase() === "draft" &&
       String(nextStatus || "").toLowerCase() !== "draft"
     ) {
       toast.error(
@@ -723,9 +724,9 @@ const PurchaseOrderFormScreen: React.FC = () => {
         setVendorName("");
         setVendorEmail("");
         setVendorPhone("");
-        setStatus("Draft");
+        setStatus("");
         statusAtLoadRef.current = "Draft";
-        setPoType("Standard");
+        setPoType("");
         setNotesToVendor("");
         setPendingComments([]);
         setRequiredDocumentation([]);
@@ -733,8 +734,11 @@ const PurchaseOrderFormScreen: React.FC = () => {
         setPointOfContact("");
         setPocList([]);
         setLeadTimeDays("");
-        setCurrencyCode("GBP");
-        setPriority("Medium");
+        setCurrencyCode("");
+        setPriority("");
+        setCreatedDate("");
+        setShipTo("");
+        setBillTo("");
         setShippingMethod("");
         setPaymentTerms("");
         setVendorAddress("");
@@ -780,9 +784,6 @@ const PurchaseOrderFormScreen: React.FC = () => {
           const next = await purchaseOrderService.getNextNumber();
           if (!cancelled) {
             setPoNumber(next);
-            setCreatedDate(new Date().toISOString().split("T")[0]);
-            setShipTo(DEFAULT_PO_COMPANY_ADDRESS);
-            setBillTo(DEFAULT_PO_COMPANY_ADDRESS);
           }
         } catch {
           /* ignore */
@@ -1478,19 +1479,19 @@ const PurchaseOrderFormScreen: React.FC = () => {
       is_custom_number: userEditedPoNumberRef.current,
       vendor_id: (isBlankPurchaseOrder || isFreeIssuePo) ? null : (vendor?.id || null),
       customer_id: customerId || null,
-      created_date: createdDate,
-      status: status.toLowerCase(),
-      receiving_status: status.toLowerCase(),
-      po_type: (isBlankPurchaseOrder || isFreeIssuePo) && poType === "Subcontractor" ? "Standard" : poType,
+      created_date: createdDate || (isEdit ? createdDate : new Date().toISOString().split("T")[0]),
+      status: (status || "Draft").toLowerCase(),
+      receiving_status: (status || "Draft").toLowerCase(),
+      po_type: (isBlankPurchaseOrder || isFreeIssuePo) && poType === "Subcontractor" ? "Standard" : poType || "Standard",
       notes_to_vendor: notesToVendor,
       required_documentation: requiredDocumentation,
-      ship_to: shipTo,
-      bill_to: billTo,
+      ship_to: shipTo || (isEdit ? shipTo : DEFAULT_PO_COMPANY_ADDRESS),
+      bill_to: billTo || (isEdit ? billTo : DEFAULT_PO_COMPANY_ADDRESS),
       quote_ref: quoteRef,
       point_of_contact: pointOfContact,
       lead_time_days: leadTimeDays ? Number(leadTimeDays) : undefined,
-      currency_code: currencyCode,
-      priority,
+      currency_code: currencyCode || "GBP",
+      priority: priority || "Medium",
       shipping_method: shippingMethod,
       payment_terms: paymentTerms,
       vendor_address: vendorAddress,
@@ -1605,7 +1606,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
     if (
       freeIssueBlocksPoProgress &&
       String(statusAtLoadRef.current || status || "").toLowerCase() === "draft" &&
-      String(status || "").toLowerCase() !== "draft"
+      String(status || "Draft").toLowerCase() !== "draft"
     ) {
       if (!quiet) {
         toast.error(
@@ -1909,6 +1910,21 @@ const PurchaseOrderFormScreen: React.FC = () => {
 
   const handlePickVendorForNewPo = async (v: Vendor) => {
     await selectVendor(v);
+    markDirty();
+  };
+
+  const handleClearVendorForNewPo = () => {
+    setVendor(null);
+    setVendorName("");
+    setVendorEmail("");
+    setVendorPhone("");
+    setVendorAddress("");
+    setVendorSpecialty("");
+    setPaymentTerms("");
+    setShippingMethod("");
+    setPocList([]);
+    setPointOfContact("");
+    markDirty();
   };
 
   useEffect(() => {
@@ -2012,9 +2028,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
   if (initialLoading) {
     return (
       <DashboardLayout hideHeader>
-        <div className="flex items-center justify-center min-h-[60vh]">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#A00000]" />
-        </div>
+        <QuotationFormSkeleton />
       </DashboardLayout>
     );
   }
@@ -2156,8 +2170,10 @@ const PurchaseOrderFormScreen: React.FC = () => {
                 <div className="min-w-0 space-y-6" id="posec-vendor" data-tutorial="posec-vendor">
                   <PurchaseOrderDetailsCard
                     vendorName={isFreeIssuePo ? (customerName || vendorName) : vendorName}
-                    showVendorSearch={!isEdit && !isFreeIssuePo && !vendor}
+                    showVendorSearch={!isEdit && !isFreeIssuePo}
                     onVendorSelect={handlePickVendorForNewPo}
+                    onVendorClear={handleClearVendorForNewPo}
+                    selectedVendorId={vendor?.id}
                     vendorPhone={vendorPhone}
                     vendorEmail={vendorEmail}
                     quoteRef={quoteRef}
@@ -2197,7 +2213,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
                   <div id="posec-items" data-tutorial="posec-items">
                     <PurchaseOrderSummaryCard
                       items={items}
-                      currencyCode={currencyCode}
+                      currencyCode={currencyCode || "GBP"}
                       readOnly={isPoLocked}
                       hidePricing={isBlankPurchaseOrder}
                       selectedLineIndex={selectedLineIndex}
@@ -2260,6 +2276,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
 
                   <div id="posec-required-docs" data-tutorial="posec-required-docs">
                     <PurchaseOrderRequiredDocsCard
+                      defaultCollapsed={false}
                       requiredDocumentation={requiredDocumentation}
                       readOnly={isPoLocked}
                       onChange={(next) => { setRequiredDocumentation(next); markDirty(); }}
@@ -2270,14 +2287,14 @@ const PurchaseOrderFormScreen: React.FC = () => {
                 <div className="min-w-0 q-quotation-right-rail space-y-4">
                   {showRightItemCard ? (
                     <PurchaseOrderCreateInventoryItemCard
-                      currencyCode={currencyCode}
+                      currencyCode={currencyCode || "GBP"}
                       onClose={() => setShowRightItemCard(false)}
                       onAdd={(payload) => appendPoLineFromCreatePayload(payload)}
                     />
                   ) : showRightInspector && selectedItem ? (
                     <PurchaseOrderLineInspector
                       item={selectedItem}
-                      currencyCode={currencyCode}
+                      currencyCode={currencyCode || "GBP"}
                       readOnly={isPoLocked}
                       allowNotesWhenReadOnly={isEdit && Boolean(id) && Boolean(selectedItem.id)}
                       onSaveNotesOnly={(note) => {
