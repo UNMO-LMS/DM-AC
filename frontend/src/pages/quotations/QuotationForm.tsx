@@ -458,6 +458,33 @@ const QuotationFormScreen: React.FC = () => {
   const [customerPo, setCustomerPo] = useState("");
   const [leadTime, setLeadTime] = useState("");
   const [quotedDate, setQuotedDate] = useState("");
+  // change7: sticky-bottom left column (ek hi scrollbar; lamba ho to end tak page ke saath scroll, phir chipak jaye)
+  useEffect(() => {
+    let el: HTMLElement | null = null;
+    let ro: ResizeObserver | null = null;
+    const apply = () => {
+      if (!el) return;
+      el.style.top = Math.min(92, window.innerHeight - el.offsetHeight - 16) + "px";
+    };
+    const attach = () => {
+      const found = document.querySelector<HTMLElement>("#quotation-form .q-left-col");
+      if (found && found !== el) {
+        ro?.disconnect();
+        el = found;
+        ro = new ResizeObserver(apply);
+        ro.observe(el);
+      }
+      apply();
+    };
+    attach();
+    window.addEventListener("resize", apply);
+    const timer = window.setInterval(attach, 1000);
+    return () => {
+      window.removeEventListener("resize", apply);
+      window.clearInterval(timer);
+      ro?.disconnect();
+    };
+  }, []);
   const [expirationDate, setExpirationDate] = useState("");
   const expirationDateRef = useRef(expirationDate);
   expirationDateRef.current = expirationDate;
@@ -1156,8 +1183,6 @@ const QuotationFormScreen: React.FC = () => {
           if (!cancelled) {
             userEditedQuotationNumberRef.current = false;
             setQuotationNumber(next);
-            const today = new Date().toISOString().split("T")[0];
-            setQuotedDate(today);
           }
         }
       } catch (err: any) {
@@ -2487,8 +2512,7 @@ const QuotationFormScreen: React.FC = () => {
       resetNewQuotationForm();
       quotationService.getNextNumber().then((next) => {
         setQuotationNumber(next);
-        const today = new Date().toISOString().split("T")[0];
-        setQuotedDate(today);
+        setQuotedDate("");
       });
     }
   };
