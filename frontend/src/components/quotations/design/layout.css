@@ -164,3 +164,25 @@
 #quotation-form#quotation-form .sticky.top-0:has(.q-page-title) {
   padding-top: 1.5rem;
 }
+
+/* change8: sticky columns - right column (Billing, Timeline, Files...) bhi chipke */
+@media (min-width: 1024px) {
+  #quotation-form#quotation-form .q-quotation-right-rail:has(> .q-quotation-right-stack--enter) {
+    align-self: start;
+    position: sticky;
+    top: 92px;
+  }
+}
+
+/* change9: bottom space khatam */
+#quotation-form#quotation-form {
+  padding-bottom: 0;
+}
+
+/* change10:start */
+#quotation-form#quotation-form#quotation-form .q-adjustment-amount-display,
+#quotation-form#quotation-form#quotation-form .q-adjustment-amount-input,
+#quotation-form#quotation-form#quotation-form .q-adjustment-amount-field__sym {
+  font-size: 12px !important;
+}
+/* change10:end */

@@ -458,22 +458,27 @@ const QuotationFormScreen: React.FC = () => {
   const [customerPo, setCustomerPo] = useState("");
   const [leadTime, setLeadTime] = useState("");
   const [quotedDate, setQuotedDate] = useState("");
-  // change7: sticky-bottom left column (ek hi scrollbar; lamba ho to end tak page ke saath scroll, phir chipak jaye)
+  // change8: sticky columns (chhota column upar chipka rahe; screen se lamba ho to apne end par chipke)
   useEffect(() => {
-    let el: HTMLElement | null = null;
-    let ro: ResizeObserver | null = null;
+    const observed = new Set<HTMLElement>();
     const apply = () => {
-      if (!el) return;
-      el.style.top = Math.min(92, window.innerHeight - el.offsetHeight - 16) + "px";
+      observed.forEach((el) => {
+        if (!el.isConnected) {
+          observed.delete(el);
+          return;
+        }
+        const z = el.getBoundingClientRect().height / el.offsetHeight || 1; /* change9: #quotation-form zoom */ el.style.top = Math.min(92, (window.innerHeight - 16) / z - el.offsetHeight) + "px";
+      });
     };
+    const ro = new ResizeObserver(apply);
     const attach = () => {
-      const found = document.querySelector<HTMLElement>("#quotation-form .q-left-col");
-      if (found && found !== el) {
-        ro?.disconnect();
-        el = found;
-        ro = new ResizeObserver(apply);
-        ro.observe(el);
-      }
+      document
+        .querySelectorAll<HTMLElement>("#quotation-form .q-left-col, #quotation-form .q-quotation-right-rail")
+        .forEach((el) => {
+          if (observed.has(el)) return;
+          observed.add(el);
+          ro.observe(el);
+        });
       apply();
     };
     attach();
@@ -482,7 +487,7 @@ const QuotationFormScreen: React.FC = () => {
     return () => {
       window.removeEventListener("resize", apply);
       window.clearInterval(timer);
-      ro?.disconnect();
+      ro.disconnect();
     };
   }, []);
   const [expirationDate, setExpirationDate] = useState("");
@@ -3840,7 +3845,7 @@ const QuotationFormScreen: React.FC = () => {
                       onCustomerSelect={handlePickCustomerForNewQt}
                       onCustomerClear={isEdit ? undefined : clearCustomerForNewQt}
                       onPhoneChange={(val) => {
-                        setCustomerPhone(val);
+                        setCustomerPhone(val.replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "")); /* change11: phone digits only */
                         markDirty();
                       }}
                       onEmailChange={(val) => {
