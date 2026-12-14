@@ -342,6 +342,8 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                       label="Shipping Status"
                       value={shippedStatus}
                       options={shippedStatusOptions}
+                      placeholder="Select shipping status"
+                      clearable={!isEdit}
                       onChange={onShippedStatusChange ?? (() => {})}
                       disabled={readOnly || shippedLocked || String(shippedStatus).toLowerCase() === "shipped"}
                     />

@@ -1,81 +1,85 @@
-# change3.ps1 - Create Sales Order: customer select hone ke baad arrow ki jagah X (sirf frontend)
-# Run (Code2 folder se):  powershell -ExecutionPolicy Bypass -File .\change3.ps1
+# change7.ps1 - Create Sales Order sticky columns:
+#  (1) stick hone par bilkul na hile (top integer px, sirf tab likhna jab value badle, 1s wala dobara-likhna band)
+#  (2) Associated Records (right) aur Associated Jobs (left) ke neeche same jagah (GAP, default 24px)
+# SIRF FRONTEND. change6.ps1 pehle apply hona zaroori hai.
+# Run (Code2 folder se):  powershell -ExecutionPolicy Bypass -File .\change7.ps1
 
 $ErrorActionPreference = 'Stop'
 $root = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
-$file = Join-Path $root 'frontend\src\pages\salesOrders\SalesOrderForm.tsx'
-if (-not (Test-Path -LiteralPath $file)) {
-  Write-Host "File nahi mili: $file" -ForegroundColor Red
+$utf8 = New-Object Text.UTF8Encoding($false)
+$formFile = Join-Path $root 'frontend\src\pages\salesOrders\SalesOrderForm.tsx'
+if (-not (Test-Path -LiteralPath $formFile)) { Write-Host "File nahi mili: $formFile" -ForegroundColor Red; exit 1 }
+
+$form = [IO.File]::ReadAllText($formFile, $utf8)
+if ($form.Contains('change7:')) { Write-Host "change7 pehle se apply hai." -ForegroundColor Yellow; exit 0 }
+if (-not $form.Contains('// change6:')) { Write-Host "Pehle change6.ps1 chalayen." -ForegroundColor Red; exit 1 }
+$nl = if ($form.Contains("`r`n")) { "`r`n" } else { "`n" }
+
+$start = $form.IndexOf('  // change6:', [StringComparison]::Ordinal)
+$endMarker = '  }, []);'
+$endIdx = $form.IndexOf($endMarker, $start, [StringComparison]::Ordinal)
+if ($start -lt 0 -or $endIdx -lt 0 -or ($endIdx - $start) -gt 3000) {
+  Write-Host "change6 ka effect block nahi mila. Koi file change nahi hui." -ForegroundColor Red
   exit 1
 }
+$endIdx += $endMarker.Length
 
-$utf8 = New-Object Text.UTF8Encoding($false)
-$t = [IO.File]::ReadAllText($file, $utf8)
-if ($t.Contains('clearCustomerForNewSo')) {
-  Write-Host "change3 pehle se apply hai." -ForegroundColor Yellow
-  exit 0
-}
-$nl = if ($t.Contains("`r`n")) { "`r`n" } else { "`n" }
+$effect = @'
+  // change7: sticky columns - no jitter + left/right ke neeche same gap
+  useEffect(() => {
+    const GAP = 24; // Associated Jobs / Associated Records ke neeche jagah (px) - yahan se badlo
+    const TOP = 92; // header ke neeche
+    const observed = new Set<HTMLElement>();
+    const apply = () => {
+      const wide = window.innerWidth >= 1024;
+      observed.forEach((el) => {
+        if (!el.isConnected) {
+          observed.delete(el);
+          return;
+        }
+        const pad = wide ? GAP + "px" : "";
+        if (el.style.paddingBottom !== pad) el.style.paddingBottom = pad;
+        if (!wide) {
+          if (el.style.top) el.style.top = "";
+          return;
+        }
+        const h = el.offsetHeight;
+        if (!h) return;
+        const z = Math.round((el.getBoundingClientRect().height / h || 1) * 1000) / 1000;
+        const top = Math.round(Math.min(TOP, window.innerHeight / z - h)) + "px";
+        if (el.style.top !== top) el.style.top = top;
+      });
+    };
+    const ro = new ResizeObserver(apply);
+    const attach = () => {
+      let added = false;
+      document
+        .querySelectorAll<HTMLElement>("#quotation-form .q-left-col, #quotation-form .q-quotation-right-rail")
+        .forEach((el) => {
+          if (observed.has(el)) return;
+          observed.add(el);
+          ro.observe(el);
+          added = true;
+        });
+      if (added) apply();
+    };
+    attach();
+    window.addEventListener("resize", apply);
+    const timer = window.setInterval(attach, 1000);
+    return () => {
+      window.removeEventListener("resize", apply);
+      window.clearInterval(timer);
+      ro.disconnect();
+    };
+  }, []);
+'@.TrimEnd()
+$effect = $effect -replace "`r?`n", $nl
 
-function Edit-Once([string]$pattern, [scriptblock]$make, [string]$name) {
-  $rx = [regex]$pattern
-  if ($rx.Matches($script:t).Count -ne 1) {
-    Write-Host "$name : anchor nahi mila. File change nahi hui." -ForegroundColor Red
-    exit 1
-  }
-  $m = $rx.Match($script:t)
-  $new = & $make $m
-  $script:t = $script:t.Substring(0, $m.Index) + $new + $script:t.Substring($m.Index + $m.Length)
-  Write-Host "$name : done" -ForegroundColor Green
-}
+$form = $form.Substring(0, $start) + $effect + $form.Substring($endIdx)
+Write-Host "sticky effect replace: done" -ForegroundColor Green
 
-# 1) clear function
-Edit-Once '(?m)^  const selectCustomer = async \(c: QuotationCustomerLite\) => \{' {
-  param($m)
-  (@(
-    '  const customerPickRef = useRef(0);',
-    '',
-    '  const clearCustomerForNewSo = () => {',
-    '    customerPickRef.current += 1;',
-    '    setCustomer(null);',
-    '    setCustomerName("");',
-    '    setCustomerPhone("");',
-    '    setCustomerEmail("");',
-    '    setBillingAddress("");',
-    '    setPaymentTerms("");',
-    '    setCurrencyCode("GBP");',
-    '    setCustomerTier("Bronze");',
-    '    setPocList([]);',
-    '    setSelectedPoc("");',
-    '    markDirty();',
-    '  };',
-    '',
-    ''
-  ) -join $nl) + $m.Value
-} 'Step 1 (clear function)'
-
-# 2) X dabane ke baad purani customer request fields dobara na bhare
-Edit-Once '(?m)^    setCustomer\(c\);\r?\n    setCustomerName\(c\.customerName\);\r?\n    setErrors\(\(e\) => \(\{ \.\.\.e, customer: "" \}\)\);' {
-  param($m)
-  '    const pick = ++customerPickRef.current;' + $nl + $m.Value
-} 'Step 2 (request guard)'
-
-Edit-Once '(?m)^      const full = await salesOrderService\.getCustomer\(c\.id\);' {
-  param($m)
-  $m.Value + $nl + '      if (pick !== customerPickRef.current) return;'
-} 'Step 3 (response check)'
-
-Edit-Once '(?m)^    \} catch \{(\r?\n      setCustomerPhone\(c\.phoneNo \|\| ""\);)' {
-  param($m)
-  '    } catch {' + $nl + '      if (pick !== customerPickRef.current) return;' + $m.Groups[1].Value
-} 'Step 4 (error check)'
-
-# 3) X button ko Details card se jorna
-Edit-Once '(?m)^([ \t]*)onCustomerSelect=\{\(c\) => void selectCustomer\(c\)\}' {
-  param($m)
-  $m.Value + $nl + $m.Groups[1].Value + 'onCustomerClear={isEdit ? undefined : clearCustomerForNewSo}'
-} 'Step 5 (X button)'
-
-Copy-Item -LiteralPath $file -Destination ($file + '.bak-change3') -Force
-[IO.File]::WriteAllText($file, $t, $utf8)
-Write-Host "change3 complete. Browser mein Ctrl+F5 karein." -ForegroundColor Cyan
+Copy-Item -LiteralPath $formFile -Destination "$formFile.bak-change7" -Force
+[IO.File]::WriteAllText($formFile, $form, $utf8)
+Write-Host ""
+Write-Host "change7 apply ho gaya. Frontend dev server restart/refresh karo." -ForegroundColor Cyan
+Write-Host "Backup: SalesOrderForm.tsx.bak-change7" -ForegroundColor DarkGray

@@ -291,10 +291,57 @@ const SalesOrderFormScreen: React.FC = () => {
   const [soCommentsCollapsed, setSoCommentsCollapsed] = useState(true);
   const [paymentTerms, setPaymentTerms] = useState("");
   const [status, setStatus] = useState("Draft");
-  const [priority, setPriority] = useState("Medium");
+  const [priority, setPriority] = useState(""); // change5: default blank
   const [paymentStatus, setPaymentStatus] = useState("Unpaid");
-  const [shippedStatus, setShippedStatus] = useState("Not Shipped");
+  const [shippedStatus, setShippedStatus] = useState(""); // change4: default blank
   const [salesPerson, setSalesPerson] = useState("");
+  // change7: sticky columns - no jitter + left/right ke neeche same gap
+  useEffect(() => {
+    const GAP = 24; // Associated Jobs / Associated Records ke neeche jagah (px) - yahan se badlo
+    const TOP = 92; // header ke neeche
+    const observed = new Set<HTMLElement>();
+    const apply = () => {
+      const wide = window.innerWidth >= 1024;
+      observed.forEach((el) => {
+        if (!el.isConnected) {
+          observed.delete(el);
+          return;
+        }
+        const pad = wide ? GAP + "px" : "";
+        if (el.style.paddingBottom !== pad) el.style.paddingBottom = pad;
+        if (!wide) {
+          if (el.style.top) el.style.top = "";
+          return;
+        }
+        const h = el.offsetHeight;
+        if (!h) return;
+        const z = Math.round((el.getBoundingClientRect().height / h || 1) * 1000) / 1000;
+        const top = Math.round(Math.min(TOP, window.innerHeight / z - h)) + "px";
+        if (el.style.top !== top) el.style.top = top;
+      });
+    };
+    const ro = new ResizeObserver(apply);
+    const attach = () => {
+      let added = false;
+      document
+        .querySelectorAll<HTMLElement>("#quotation-form .q-left-col, #quotation-form .q-quotation-right-rail")
+        .forEach((el) => {
+          if (observed.has(el)) return;
+          observed.add(el);
+          ro.observe(el);
+          added = true;
+        });
+      if (added) apply();
+    };
+    attach();
+    window.addEventListener("resize", apply);
+    const timer = window.setInterval(attach, 1000);
+    return () => {
+      window.removeEventListener("resize", apply);
+      window.clearInterval(timer);
+      ro.disconnect();
+    };
+  }, []);
   const [customerPo, setCustomerPo] = useState("");
   const [bomRoutingLineKey, setBomRoutingLineKey] = useState<string | null>(null);
   const [shippingMethod, setShippingMethod] = useState("");
@@ -307,7 +354,7 @@ const SalesOrderFormScreen: React.FC = () => {
   const [apiSoItems, setApiSoItems] = useState<SalesOrderItemDto[]>([]);
   const authoritySoItems = apiSoItems.length > 0 ? apiSoItems : soItems;
   const [currencyCode, setCurrencyCode] = useState("GBP");
-  const [customerTier, setCustomerTier] = useState("Bronze");
+  const [customerTier, setCustomerTier] = useState("");
   const [pocList, setPocList] = useState<{ fullName: string; phoneNumber?: string; email?: string }[]>([]);
   const [selectedPoc, setSelectedPoc] = useState("");
   const [includeTax, setIncludeTax] = useState(true);
@@ -1242,6 +1289,11 @@ const SalesOrderFormScreen: React.FC = () => {
   };
 
   const handleShippedStatusChange = (next: string) => {
+    if (!String(next || "").trim()) {
+      setShippedStatus("");
+      markDirty();
+      return;
+    }
     const key = String(next).toLowerCase().replace(/\s+/g, "_");
     const wantsShipAction = key === "shipped" || key === "partial" || key.includes("partial");
 
@@ -1507,12 +1559,12 @@ const SalesOrderFormScreen: React.FC = () => {
     setPendingComments([]);
     setPaymentTerms(isBlank ? "Internal" : "");
     setStatus("Draft");
-    setPriority("Medium");
+    setPriority("");
     setPaymentStatus(isBlank ? "Internal" : "Unpaid");
-    setShippedStatus(isBlank ? "Internal" : "Not Shipped");
+    setShippedStatus(isBlank ? "Internal" : "");
     setCustomerPo("");
     setCurrencyCode("GBP");
-    setCustomerTier("Bronze");
+    setCustomerTier("");
     setSelectedPoc("");
     setPocList([]);
     setItems([]);
@@ -1867,7 +1919,7 @@ const SalesOrderFormScreen: React.FC = () => {
     setBillingAddress("");
     setPaymentTerms("");
     setCurrencyCode("GBP");
-    setCustomerTier("Bronze");
+    setCustomerTier("");
     setPocList([]);
     setSelectedPoc("");
     markDirty();
@@ -3446,11 +3498,11 @@ const SalesOrderFormScreen: React.FC = () => {
         customer_notes: notes,
         customer_po: customerPo,
         status: toApiStatus(overrides?.status ?? status),
-        priority: priority.toLowerCase(),
+        priority: (priority || "Medium").toLowerCase(),
         // payment_status is system-derived (dispatch + Xero); omit from save payload
-        shipped_status: isBlankSo ? "internal" : toApiShipped(effectiveShipped),
+        shipped_status: isBlankSo ? "internal" : toApiShipped(effectiveShipped || "Not Shipped"),
         currency_code: currencyCode,
-        customer_tier: customerTier,
+        customer_tier: customerTier || "Bronze",
         sales_person: salesPerson,
         subtotal: round2(fin.subtotalWithMarkup),
         include_tax: includeTax,
@@ -4455,7 +4507,7 @@ const SalesOrderFormScreen: React.FC = () => {
               ) : null}
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start w-full max-w-full">
-                <div ref={soMainColumnRef} className="min-w-0 space-y-6" id="sosec-info" data-tutorial="sosec-info">
+                <div ref={soMainColumnRef} className="q-left-col min-w-0 space-y-6" id="sosec-info" data-tutorial="sosec-info">
                   {!isBlankSo ? (
                     <div id="q-missing-anchor-details" className="scroll-mt-24">
                       <QuotationDetailsCard
