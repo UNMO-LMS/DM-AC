@@ -14,6 +14,7 @@ import { QuotationInternalNoteCard } from "../../components/quotations/Quotation
 import { QuotationFileAttachmentsCard } from "../../components/quotations/QuotationFileAttachmentsCard";
 import { QuotationDesignProvider } from "../../components/quotations/design/QuotationDesignProvider";
 import { QuotationFormSkeleton } from "../../components/quotations/design/QuotationFormSkeleton";
+import { WorkflowPageTagsBanner } from "../../components/shared/WorkflowPageTagsBanner"; /* po-change1: tags banner */
 import { QuotationDesignContext } from "../../components/quotations/design/designContext";
 import {
   PurchaseOrderCreateInventoryItemCard,
@@ -149,7 +150,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
   const [vendorName, setVendorName] = useState("");
   const [vendorEmail, setVendorEmail] = useState("");
   const [vendorPhone, setVendorPhone] = useState("");
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState("Draft"); // po-change2: default Draft
   const [poType, setPoType] = useState("");
   const [createdDate, setCreatedDate] = useState("");
   const [notesToVendor, setNotesToVendor] = useState("");
@@ -164,6 +165,53 @@ const PurchaseOrderFormScreen: React.FC = () => {
 
   const [currencyCode, setCurrencyCode] = useState("");
   const [priority, setPriority] = useState("");
+  // po-change1: sticky columns - no jitter + left/right ke neeche same gap
+  useEffect(() => {
+    const GAP = 24; // columns ke neeche jagah (px) - yahan se badlo
+    const TOP = 92; // header ke neeche
+    const observed = new Set<HTMLElement>();
+    const apply = () => {
+      const wide = window.innerWidth >= 1024;
+      observed.forEach((el) => {
+        if (!el.isConnected) {
+          observed.delete(el);
+          return;
+        }
+        const pad = wide ? GAP + "px" : "";
+        if (el.style.paddingBottom !== pad) el.style.paddingBottom = pad;
+        if (!wide) {
+          if (el.style.top) el.style.top = "";
+          return;
+        }
+        const h = el.offsetHeight;
+        if (!h) return;
+        const z = Math.round((el.getBoundingClientRect().height / h || 1) * 1000) / 1000;
+        const top = Math.round(Math.min(TOP, window.innerHeight / z - h)) + "px";
+        if (el.style.top !== top) el.style.top = top;
+      });
+    };
+    const ro = new ResizeObserver(apply);
+    const attach = () => {
+      let added = false;
+      document
+        .querySelectorAll<HTMLElement>("#purchase-order-form .q-left-col, #purchase-order-form .q-quotation-right-rail")
+        .forEach((el) => {
+          if (observed.has(el)) return;
+          observed.add(el);
+          ro.observe(el);
+          added = true;
+        });
+      if (added) apply();
+    };
+    attach();
+    window.addEventListener("resize", apply);
+    const timer = window.setInterval(attach, 1000);
+    return () => {
+      window.removeEventListener("resize", apply);
+      window.clearInterval(timer);
+      ro.disconnect();
+    };
+  }, []);
   const [shippingMethod, setShippingMethod] = useState("");
   const [paymentTerms, setPaymentTerms] = useState("");
   const [vendorAddress, setVendorAddress] = useState("");
@@ -724,7 +772,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
         setVendorName("");
         setVendorEmail("");
         setVendorPhone("");
-        setStatus("");
+        setStatus("Draft"); // po-change2: default Draft
         statusAtLoadRef.current = "Draft";
         setPoType("");
         setNotesToVendor("");
@@ -2028,7 +2076,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
   if (initialLoading) {
     return (
       <DashboardLayout hideHeader>
-        <QuotationFormSkeleton />
+        <QuotationFormSkeleton label="Loading purchase order" />
       </DashboardLayout>
     );
   }
@@ -2051,7 +2099,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
         onDragOver={preventFormFileDrop}
         onDrop={preventFormFileDrop}
       >
-        <div id="quotation-form" className="w-full px-3 sm:px-6 pt-3 pb-4 sm:pt-4 sm:pb-5 max-w-full overflow-x-clip">
+        <div id="quotation-form" className="w-full px-3 sm:px-6 pb-4 sm:pb-5 max-w-full overflow-x-clip">
           <QuotationHeaderTabs
             formId="purchase-order-form"
             quotationNumber={poNumber}
@@ -2083,6 +2131,8 @@ const PurchaseOrderFormScreen: React.FC = () => {
             saving={saving}
             disabled={isPoLocked}
           />
+
+          <WorkflowPageTagsBanner entityType="purchase_order" />
 
           {isEdit && id && xeroPoId ? (
             <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -2167,7 +2217,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
               ) : null}
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start w-full max-w-full">
-                <div className="min-w-0 space-y-6" id="posec-vendor" data-tutorial="posec-vendor">
+                <div className="q-left-col min-w-0 space-y-6" id="posec-vendor" data-tutorial="posec-vendor">
                   <PurchaseOrderDetailsCard
                     vendorName={isFreeIssuePo ? (customerName || vendorName) : vendorName}
                     showVendorSearch={!isEdit && !isFreeIssuePo}
@@ -2407,7 +2457,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
                         <QuotationInternalNoteCard
                           note={notesToVendor}
                           readOnly={isPoLocked}
-                          defaultCollapsed={false}
+                          defaultCollapsed={true}
                           onNoteChange={(val) => {
                             setNotesToVendor(val);
                             markDirty();

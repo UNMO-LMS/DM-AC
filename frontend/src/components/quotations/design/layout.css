@@ -192,3 +192,17 @@
   background-color: #F8FAFC;
   backdrop-filter: none;
 }
+
+/* po-change1:start - Create Purchase Order: sticky right column + solid header */
+@media (min-width: 1024px) {
+  #purchase-order-form #quotation-form#quotation-form .q-quotation-right-rail {
+    align-self: start;
+    position: sticky;
+    top: 92px;
+  }
+}
+#purchase-order-form #quotation-form#quotation-form .sticky.top-0:has(.q-page-title) {
+  background-color: #F8FAFC;
+  backdrop-filter: none;
+}
+/* po-change1:end */

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { purchaseOrderService } from "../../api/purchaseOrderService";
 import { itemService } from "../../api/itemService";
 import type { CatalogItem } from "../../types/quotation.types";
@@ -39,7 +39,8 @@ export const PoItemSearchField: React.FC<Props> = ({ itemNumber, selectedId, cur
   const [failed, setFailed] = useState(false);
   const seq = useRef(0);
 
-  useEffect(() => {
+  // po-change3: layout effect - open par pehle frame se shimmer
+  useLayoutEffect(() => {
     const run = ++seq.current;
     setFailed(false);
     if (!open) {
@@ -98,6 +99,7 @@ export const PoItemSearchField: React.FC<Props> = ({ itemNumber, selectedId, cur
           if (!o) setTerm("");
         }}
         onClear={onClear}
+        loading={loading} // po-change3: loading par shimmer rows
         emptyText={emptyText}
         itemHeight={46}
         minPanelWidth={470}
