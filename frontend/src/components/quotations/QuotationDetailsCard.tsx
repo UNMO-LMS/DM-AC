@@ -162,7 +162,7 @@ export const QuotationDetailsCard: React.FC<Props> = ({
 
   const hidePaymentTerms = useContext(QuotationDesignContext);
   const err = (key: string) => fieldErrors[key];
-  const salesOwnerLocked = isEdit;
+  const salesOwnerLocked = true; // Sales Owner login user se aata hai, kabhi editable nahi
   const pocField = pocList.length > 0 ? (
                   <QuotationFieldSelect
                     label="Point Of Contact"

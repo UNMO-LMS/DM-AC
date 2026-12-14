@@ -39,9 +39,12 @@
   border-radius: 5px;
 }
 
+/* change4: sticky left column (Details + Summary), right side scrolls */
 @media (min-width: 1024px) {
   #quotation-form#quotation-form .q-left-col {
-    align-self: stretch;
+    align-self: start;
+    position: sticky;
+    top: 92px;
   }
 }
 
@@ -152,4 +155,12 @@
 
 #quotation-form#quotation-form .q-quotation-card__collapse {
   color: #A00000;
+}
+
+/* change5: stable top bar (padding bar ke andar, taake sticky hone par jump na kare) */
+#quotation-form#quotation-form > div {
+  padding-top: 0;
+}
+#quotation-form#quotation-form .sticky.top-0:has(.q-page-title) {
+  padding-top: 1.5rem;
 }
