@@ -186,3 +186,9 @@
   font-size: 12px !important;
 }
 /* change10:end */
+
+/* change2-so-header: Sales Order header solid */
+#sales-order-form #quotation-form#quotation-form .sticky.top-0:has(.q-page-title) {
+  background-color: #F8FAFC;
+  backdrop-filter: none;
+}

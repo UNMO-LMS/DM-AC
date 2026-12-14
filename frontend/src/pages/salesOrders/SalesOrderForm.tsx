@@ -1856,12 +1856,31 @@ const SalesOrderFormScreen: React.FC = () => {
     if (!initialLoadingRef.current && repriced && !useMaterialFormulaPricing) markDirty();
   };
 
+  const customerPickRef = useRef(0);
+
+  const clearCustomerForNewSo = () => {
+    customerPickRef.current += 1;
+    setCustomer(null);
+    setCustomerName("");
+    setCustomerPhone("");
+    setCustomerEmail("");
+    setBillingAddress("");
+    setPaymentTerms("");
+    setCurrencyCode("GBP");
+    setCustomerTier("Bronze");
+    setPocList([]);
+    setSelectedPoc("");
+    markDirty();
+  };
+
   const selectCustomer = async (c: QuotationCustomerLite) => {
+    const pick = ++customerPickRef.current;
     setCustomer(c);
     setCustomerName(c.customerName);
     setErrors((e) => ({ ...e, customer: "" }));
     try {
       const full = await salesOrderService.getCustomer(c.id);
+      if (pick !== customerPickRef.current) return;
       setCustomerPhone(full.phoneNo || c.phoneNo || "");
       setCustomerEmail(full.emailAddress || c.emailAddress || "");
       setBillingAddress(full.billingAddress || full.address || c.billingAddress || c.address || "");
@@ -1876,6 +1895,7 @@ const SalesOrderFormScreen: React.FC = () => {
         if (pocs[0].email) setCustomerEmail(pocs[0].email);
       }
     } catch {
+      if (pick !== customerPickRef.current) return;
       setCustomerPhone(c.phoneNo || "");
       setCustomerEmail(c.emailAddress || "");
       setBillingAddress(c.billingAddress || c.address || "");
@@ -4356,11 +4376,9 @@ const SalesOrderFormScreen: React.FC = () => {
         onDragOver={preventFormFileDrop}
         onDrop={preventFormFileDrop}
       >
-        <div id="quotation-form" className="w-full px-3 sm:px-6 pt-3 pb-4 sm:pt-4 sm:pb-5 max-w-full overflow-x-clip">
+        <div id="quotation-form" className="w-full px-3 sm:px-6 pb-4 sm:pb-5 max-w-full overflow-x-clip">
           {/* Quotation-style SO: linkage activity bar hidden until we need it again (was Quotations | Jobs | PO). */}
           {/* {isEdit && id ? <div className="mb-4 min-w-0 max-w-full">{renderLinkageBar()}</div> : null} */}
-
-          <WorkflowPageTagsBanner entityType="sales_order" />
 
           <QuotationHeaderTabs
             formId="sales-order-form"
@@ -4392,6 +4410,8 @@ const SalesOrderFormScreen: React.FC = () => {
             saving={saving || soNumberAutosaveSaving}
             disabled={isOrderReadOnly}
           />
+
+          <WorkflowPageTagsBanner entityType="sales_order" />
 
           {activeTab === "email" && isEdit && id && !isBlankSo ? (
             <SalesOrderEmailScreen
@@ -4457,6 +4477,7 @@ const SalesOrderFormScreen: React.FC = () => {
                         statusOptions={quotationStatusOptions}
                         tierOptions={soTierOptions}
                         onCustomerSelect={(c) => void selectCustomer(c)}
+                        onCustomerClear={isEdit ? undefined : clearCustomerForNewSo}
                         onPhoneChange={(val) => {
                           setCustomerPhone(val);
                           markDirty();
