@@ -1621,3 +1621,63 @@ html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-ord
   margin-top: var(--po-card-gap) !important;
 }
 /* ===== po-uniform-fields:end ===== */
+
+/* ===== so-change2: Associated Jobs typography =====
+   Create Quotation Summary table jaisa scale (--c29-label / --c29-value). */
+#quotation-form#quotation-form#quotation-form .so-associated-jobs__header {
+  min-height: 24px;
+  padding-bottom: 8px;
+}
+
+#quotation-form#quotation-form#quotation-form .so-associated-jobs__columns,
+#quotation-form#quotation-form#quotation-form .so-associated-jobs__row {
+  grid-template-columns: 32px 88px minmax(0, 1.35fr) 62px 56px 64px 64px;
+  gap: 8px;
+}
+
+#quotation-form#quotation-form#quotation-form .so-associated-jobs__columns {
+  min-height: 28px;
+  padding: 6px 8px;
+  background: #f1f5f9;
+  border-radius: 5px;
+}
+
+#quotation-form#quotation-form#quotation-form .so-associated-jobs__col {
+  font-size: var(--c29-label);
+  font-weight: 600;
+  line-height: 14px;
+  letter-spacing: 0;
+  color: #64748b;
+}
+
+#quotation-form#quotation-form#quotation-form .so-associated-jobs__row {
+  min-height: 44px;
+  padding: 6px 8px;
+}
+
+#quotation-form#quotation-form#quotation-form .so-associated-jobs__job-no,
+#quotation-form#quotation-form#quotation-form .so-associated-jobs__item-title,
+#quotation-form#quotation-form#quotation-form .so-associated-jobs__due,
+#quotation-form#quotation-form#quotation-form .so-associated-jobs__qty {
+  font-size: var(--c29-value);
+  line-height: 20px;
+}
+
+#quotation-form#quotation-form#quotation-form .so-associated-jobs__job-sub,
+#quotation-form#quotation-form#quotation-form .so-associated-jobs__item-sub {
+  font-size: var(--c29-label);
+  line-height: 14px;
+}
+
+#quotation-form#quotation-form#quotation-form .so-associated-jobs__new-btn {
+  font-size: 12px;
+  font-weight: 600;
+  min-height: 30px;
+  padding: 6px 14px;
+  border-radius: 6px;
+}
+
+#quotation-form#quotation-form#quotation-form .so-associated-jobs__empty {
+  font-size: var(--c29-value);
+  line-height: 20px;
+}

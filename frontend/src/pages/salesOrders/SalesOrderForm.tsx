@@ -94,6 +94,7 @@ import type { SoPreviewDocKind } from "./SalesOrderPreviewScreen";
 import { SalesOrderJobsPanel } from "../../components/salesOrders/SalesOrderJobsPanel";
 import { SalesOrderSummaryCard } from "../../components/salesOrders/SalesOrderSummaryCard";
 import { QuotationDesignProvider } from "../../components/quotations/design/QuotationDesignProvider";
+import { QuotationFormSkeleton } from "../../components/quotations/design/QuotationFormSkeleton"; /* so-change1: skeleton loader */
 import { QuotationDetailsCard } from "../../components/quotations/QuotationDetailsCard";
 import { QuotationBillingInfoCard } from "../../components/quotations/QuotationBillingInfoCard";
 import { QuotationFileAttachmentsCard } from "../../components/quotations/QuotationFileAttachmentsCard";
@@ -4331,9 +4332,7 @@ const SalesOrderFormScreen: React.FC = () => {
   if (initialLoading) {
     return (
       <DashboardLayout hideHeader>
-        <div className="flex items-center justify-center min-h-[60vh]">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#A00000]" />
-        </div>
+        <QuotationFormSkeleton label="Loading sales order" />
       </DashboardLayout>
     );
   }

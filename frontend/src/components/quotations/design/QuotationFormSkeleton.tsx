@@ -10,8 +10,8 @@ const CardHead: React.FC = () => (
   </div>
 );
 
-export const QuotationFormSkeleton: React.FC = () => (
-  <div className="w-full px-3 py-5 sm:px-6" role="status" aria-label="Loading quotation">
+export const QuotationFormSkeleton: React.FC<{ label?: string }> = ({ label = "Loading quotation" }) => (
+  <div className="w-full px-3 py-5 sm:px-6" role="status" aria-label={label}>
     <div className="mb-5 flex items-center justify-between gap-3 border-b border-slate-200 pb-4">
       <Skeleton className="h-9 w-64" />
       <Skeleton className="h-11 w-44 rounded-lg" />
