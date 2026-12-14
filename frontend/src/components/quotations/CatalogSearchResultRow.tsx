@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import "../ui/v-skeleton-12-utils/skeleton.css"; /* change14: price shimmer */
 import { ImageOff } from "lucide-react";
 import type { CatalogItem } from "../../types/quotation.types";
 import { catalogItemDescriptionLine, getItemPreviewSource } from "../../lib/itemDetailUtils";
@@ -130,7 +131,7 @@ export function CatalogSearchResultContent({
         <div className="q-catalog-search-option__price">
           <span className="q-catalog-search-option__amount">
             {loadingCost && price == null ? (
-              "â€¦"
+              <span className="q-shimmer" aria-hidden="true" style={{ display: "inline-block", width: 46, height: 13, borderRadius: 4, verticalAlign: "middle" }} />
             ) : (
               <>
                 <span className="q-catalog-search-option__currency">{getCurrencySymbol(currencyCode)}</span>

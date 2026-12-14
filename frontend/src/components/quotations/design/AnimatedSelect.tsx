@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { AnimatedChevron } from "./AnimatedChevron";
 import { AnimatedSelectOpenContext } from "./selectOpenContext";
 import "./animated-select.css";
+import "../../ui/v-skeleton-12-utils/skeleton.css"; /* change13: select shimmer */
 
 export type AnimatedSelectOption = {
   value: string;
@@ -38,6 +39,10 @@ type Props = {
   onOpenChange?: (open: boolean) => void;
   /** Agar diya ho aur value selected ho, to chevron ki jagah X dikhta hai; click = unselect. */
   onClear?: () => void;
+  /** change13: jab true ho aur dropdown open ho to options ki jagah shimmer rows. */
+  loading?: boolean;
+  /** change13: open hone par itne ms shimmer dikhao (0 = band). */
+  shimmerOnOpenMs?: number;
 };
 
 type Geo = {
@@ -83,6 +88,8 @@ export function AnimatedSelect({
   minPanelWidth = 0,
   onOpenChange,
   onClear,
+  loading = false,
+  shimmerOnOpenMs = 0,
 }: Props) {
   const [open, setOpenState] = useState(false);
   const [innerQuery, setInnerQuery] = useState("");
@@ -97,9 +104,20 @@ export function AnimatedSelect({
     onSearchChange?.(v);
   };
 
+  const [warming, setWarming] = useState(false);
+  const warmTimer = useRef<number | undefined>(undefined);
+  const startShimmer = () => {
+    if (!shimmerOnOpenMs) return;
+    window.clearTimeout(warmTimer.current);
+    setWarming(true);
+    warmTimer.current = window.setTimeout(() => setWarming(false), shimmerOnOpenMs);
+  };
+  useEffect(() => () => window.clearTimeout(warmTimer.current), []);
+
   const setOpen = (next: boolean) => {
     if (disabled && next) return;
     if (next) setQuery("");
+    if (next) startShimmer();
     setOpenState(next);
     onOpenChange?.(next);
   };
@@ -166,7 +184,9 @@ export function AnimatedSelect({
     if (open && searchable) inputRef.current?.focus();
   }, [open, searchable]);
 
-  const n = visible.length;
+  const showShimmer = open && (loading || warming);
+  const shimmerRows = Math.min(Math.max(visible.length, 3), 5);
+  const n = showShimmer ? shimmerRows : visible.length;
   const total = n ? (itemHeight + itemGap) * n + itemGap : 36;
   const vh = geo?.vh ?? 800;
   const vw = geo?.vw ?? 1200;
@@ -206,7 +226,23 @@ export function AnimatedSelect({
     >
       <div className="q-as-scroll" style={{ maxHeight: panelH, overflowY: scrollable ? "auto" : "visible" }}>
         <div style={{ position: "relative", height: total }}>
-          {n === 0 ? (
+          {showShimmer ? (
+            Array.from({ length: n }, (_, i) => (
+              <div
+                key={"q-sh-" + i}
+                className="q-shimmer"
+                aria-hidden="true"
+                style={{
+                  position: "absolute",
+                  left: 4,
+                  right: 4,
+                  top: itemGap + i * (itemHeight + itemGap),
+                  height: itemHeight,
+                  borderRadius: 6,
+                }}
+              />
+            ))
+          ) : n === 0 ? (
             <div className="q-as-empty">{emptyText}</div>
           ) : (
             visible.map((opt, i) => {

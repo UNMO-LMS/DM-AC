@@ -420,7 +420,7 @@ const QuotationFormScreen: React.FC = () => {
   const [notes, setNotes] = useState("");
   const [pendingComments, setPendingComments] = useState<string[]>([]);
   const [paymentTerms, setPaymentTerms] = useState("");
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState(id ? "" : "Draft"); /* change12: default Draft status */
   const [rejectionModalOpen, setRejectionModalOpen] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
   const [partialWonLinePickerOpen, setPartialWonLinePickerOpen] = useState(false);
@@ -888,7 +888,7 @@ const QuotationFormScreen: React.FC = () => {
     setBillingAddress("");
     setNotes("");
     setPaymentTerms("");
-    setStatus("");
+    setStatus("Draft");
     setStatusAtLoad("Draft");
     setPriority("");
     setCustomerPo("");

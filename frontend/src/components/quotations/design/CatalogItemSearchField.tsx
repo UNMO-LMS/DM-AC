@@ -137,7 +137,7 @@ export const CatalogItemSearchField: React.FC<Props> = ({
         disabled={disabled}
         error={hasError}
         searchable
-        filterLocal={false}
+        filterLocal={false} loading={loading}
         searchValue={term}
         onSearchChange={setTerm}
         onOpenChange={(o) => {

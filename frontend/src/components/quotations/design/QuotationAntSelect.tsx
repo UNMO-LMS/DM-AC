@@ -20,6 +20,8 @@ type Props = {
   statusField?: boolean;
   /** Selected value par chevron ki jagah X dikhao (unselect karne ke liye). */
   clearable?: boolean;
+  /** change13: open par shimmer (ms). */
+  shimmerOnOpenMs?: number;
   error?: string;
 };
 
@@ -57,6 +59,7 @@ export const QuotationAntSelect: React.FC<Props> = ({
   placeholder = "Select",
   statusField = false,
   clearable = false,
+  shimmerOnOpenMs = 0,
   error,
 }) => {
   const items = options.filter((o) => o.value !== "" && !o.disabled);
@@ -85,6 +88,7 @@ export const QuotationAntSelect: React.FC<Props> = ({
         disabled={disabled}
         error={Boolean(error)}
         searchable={searchable}
+        shimmerOnOpenMs={shimmerOnOpenMs}
         onChange={(v) => onChange(v)}
         onClear={clearable && value ? () => onChange("") : undefined}
       />
