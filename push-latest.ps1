@@ -17,6 +17,7 @@ $rules = @(".env", ".env.*", "!.env.example", "backend/uploads/", "backend/tmp/"
 $missing = @($rules | Where-Object { $current -notcontains $_ })
 if ($missing.Count -gt 0) { Add-Content $exclude -Value (@("") + $missing) -Encoding ASCII }
 
+if (git diff --name-only --diff-filter=U) { git diff --name-only --diff-filter=U; Fail "Pehle ye conflicts resolve karo." }
 git add -A
 if ($LASTEXITCODE -ne 0) { Fail "git add failed." }
 
@@ -41,8 +42,13 @@ if ($branch -ne "main") {
     if ($LASTEXITCODE -ne 0) { Fail "main checkout nahi hua." }
 }
 
-git pull --no-rebase --no-edit origin main
-if ($LASTEXITCODE -ne 0) { Fail "Pull failed. Conflicts ho to fix karke commit karo, phir dobara chalao." }
+git fetch origin main
+if ($LASTEXITCODE -ne 0) { Fail "Fetch failed. Upar wala message dekho." }
+git merge --no-edit origin/main
+if ($LASTEXITCODE -ne 0) {
+    git diff --name-only --diff-filter=U | ForEach-Object { Write-Host "  CONFLICT: $_" -ForegroundColor Yellow }
+    Fail "Merge fail hua. Upar wala message dekho."
+}
 
 if ($branch -ne "main") {
     git merge --no-edit $branch
