@@ -1,0 +1,23 @@
+/* Internal Item Note: word counter inside the box, bottom right */
+.q-item-inspector .q-insp-note-wrap {
+  position: relative;
+}
+
+.q-item-inspector .q-insp-note-wrap--design {
+  margin-top: var(--c28-row-gap, 14px);
+}
+
+.q-item-inspector .q-insp-note-wrap textarea {
+  padding-bottom: 24px !important;
+}
+
+.q-item-inspector .q-insp-note-count {
+  position: absolute;
+  right: 14px;
+  bottom: 7px;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 500;
+  color: #64748b;
+  pointer-events: none;
+}

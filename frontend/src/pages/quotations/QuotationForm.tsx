@@ -3828,6 +3828,7 @@ const QuotationFormScreen: React.FC = () => {
                   <div id="q-missing-anchor-details" className="scroll-mt-24">
                     <QuotationDetailsCard
                       customer={customer}
+                      showRequired
                       customerName={customerName}
                       customerPhone={customerPhone}
                       customerEmail={customerEmail}
@@ -4214,6 +4215,7 @@ const QuotationFormScreen: React.FC = () => {
                       <div id="q-missing-anchor-billing" className="scroll-mt-24">
                         <QuotationBillingInfoCard
                           paymentTerms={paymentTerms}
+                          showRequired
                           billingAddress={billingAddress}
                           rfq={customerPo}
                           shippingMethod={shippingMethod}
@@ -4284,6 +4286,7 @@ const QuotationFormScreen: React.FC = () => {
                       <div id="q-missing-anchor-documents" className="scroll-mt-24">
                         <QuotationFileAttachmentsCard
                           files={files as any}
+                          required
                           readOnly={isRestricted}
                           fieldErrors={errors}
                           emphasizeMissing={missingFieldsModalOpen}
@@ -4297,6 +4300,7 @@ const QuotationFormScreen: React.FC = () => {
                       <div id="q-missing-anchor-notes" className="scroll-mt-24">
                         <QuotationInternalNoteCard
                           note={notes}
+                          required
                           readOnly={isRestricted} defaultCollapsed
                           fieldErrors={errors}
                           emphasizeMissing={missingFieldsModalOpen}

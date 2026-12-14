@@ -21,6 +21,7 @@ interface Props {
   onShippingMethodChange?: (val: string) => void;
   /** Hide RFQ row when captured elsewhere (e.g. sales order Details). */
   showRfq?: boolean;
+  showRequired?: boolean;
 }
 
 const COMMON_SHIPPING_METHODS = [
@@ -51,6 +52,7 @@ export const QuotationBillingInfoCard: React.FC<Props> = ({
   onRfqChange,
   onShippingMethodChange,
   showRfq = true,
+  showRequired = false,
 }) => {
   const design = useContext(QuotationDesignContext);
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
@@ -108,6 +110,7 @@ export const QuotationBillingInfoCard: React.FC<Props> = ({
               <QuotationTextField
                 id="q-billing-payment-terms"
                 label="Payment Terms"
+                required={showRequired}
                 value={paymentTerms}
                 disabled={readOnly}
                 error={err("paymentTerms")}
@@ -117,6 +120,7 @@ export const QuotationBillingInfoCard: React.FC<Props> = ({
               <QuotationTextField
                 id="q-billing-address"
                 label="Billing Address"
+                required={showRequired}
                 multiline
                 value={billingAddress}
                 disabled={readOnly}
@@ -128,6 +132,7 @@ export const QuotationBillingInfoCard: React.FC<Props> = ({
                 <QuotationTextField
                   id="q-billing-rfq"
                   label="RFQ"
+                  required={showRequired}
                   value={rfq}
                   disabled={readOnly}
                   error={err("customerPo")}
@@ -138,6 +143,7 @@ export const QuotationBillingInfoCard: React.FC<Props> = ({
               <div>
                 <QuotationFieldSelect
                   label="Shipping Method"
+                  required={showRequired}
                   clearable
                   value={shippingMethod}
                   options={shippingOptions}

@@ -10,6 +10,7 @@ type Props = {
   selectedId?: number;
   disabled?: boolean;
   hasError?: boolean;
+  required?: boolean;
   onSelect: (customer: QuotationCustomerLite) => void;
   /** X dabane par customer clear (sirf naye quotation mein). */
   onClear?: () => void;
@@ -29,6 +30,7 @@ export const CustomerSearchField: React.FC<Props> = ({
   selectedId,
   disabled = false,
   hasError = false,
+  required,
   onSelect,
   onClear,
 }) => {
@@ -95,6 +97,7 @@ export const CustomerSearchField: React.FC<Props> = ({
     <QFieldShell
       id="q-details-customer"
       label="Customer"
+      required={required}
       className="q-f--lg q-f--cust"
       error={hasError ? "Missing field" : undefined}
     >

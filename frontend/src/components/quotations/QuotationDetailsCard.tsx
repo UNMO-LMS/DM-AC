@@ -58,6 +58,8 @@ interface Props {
   customerPo?: string;
   onCustomerPoChange?: (val: string) => void;
   onShippedStatusChange?: (val: string) => void;
+  /** Show the red * on fields this form requires. */
+  showRequired?: boolean;
 }
 
 const CURRENCIES = ["GBP", "EUR", "USD", "CAD", "AUD"];
@@ -103,6 +105,7 @@ export const QuotationDetailsCard: React.FC<Props> = ({
   customerPo = "",
   onCustomerPoChange,
   onShippedStatusChange,
+  showRequired = false,
 }) => {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
 
@@ -167,6 +170,7 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                   <QuotationFieldSelect
                     label="Point Of Contact"
                     clearable
+                    required={showRequired}
                     value={pointOfContact}
                     options={pocOptions}
                     onChange={onPointOfContactChange}
@@ -178,6 +182,7 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                     id="q-details-poc"
                     label="Point Of Contact"
                     value={pointOfContact}
+                    required={showRequired && pocList.length > 0}
                     disabled={readOnly}
                     error={err("selectedPoc")}
                     onChange={onPointOfContactChange}
@@ -204,6 +209,7 @@ export const QuotationDetailsCard: React.FC<Props> = ({
               <div className="space-y-[9px]">
                 {hidePaymentTerms ? (
                   <CustomerSearchField
+                    required={showRequired}
                     customerName={displayCustomerName}
                     selectedId={customer?.id}
                     disabled={readOnly}
@@ -398,6 +404,7 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                 <div>
                   <QuotationFieldSelect
                     label="Customer Tier"
+                    required={showRequired}
                     value={customerTier}
                     options={tierOptions}
                     onChange={(v) => onCustomerTierChange?.(v)}

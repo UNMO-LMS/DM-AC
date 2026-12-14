@@ -22,6 +22,7 @@ interface Props {
   emphasizeMissing?: boolean;
   uploadEntityType?: string;
   onFilesChange: (files: QuotationFileItem[]) => void;
+  required?: boolean;
 }
 
 function toLineFiles(files: QuotationFileItem[]): LineDocumentFile[] {
@@ -41,6 +42,7 @@ export const QuotationFileAttachmentsCard: React.FC<Props> = ({
   emphasizeMissing = false,
   uploadEntityType = "Quotation",
   onFilesChange,
+  required = false,
 }) => {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [uploading, setUploading] = useState(false);
@@ -118,6 +120,7 @@ export const QuotationFileAttachmentsCard: React.FC<Props> = ({
       >
         <h2 className="q-card-title">
           File Attachments
+          {required ? <span className="text-red-500"> *</span> : null}
           {hasMissing ? (
             <span className="q-quotation-card__missing-pill">
               <AlertCircle className="w-3 h-3" aria-hidden />

@@ -23,6 +23,7 @@ type Props = {
   /** change13: open par shimmer (ms). */
   shimmerOnOpenMs?: number;
   error?: string;
+  required?: boolean;
 };
 
 /** Status dropdown: sirf yeh do rang mein (baqi simple). */
@@ -60,6 +61,7 @@ export const QuotationAntSelect: React.FC<Props> = ({
   statusField = false,
   clearable = false,
   shimmerOnOpenMs = 0,
+  required,
   error,
 }) => {
   const items = options.filter((o) => o.value !== "" && !o.disabled);
@@ -78,7 +80,7 @@ export const QuotationAntSelect: React.FC<Props> = ({
   }));
 
   return (
-    <QFieldShell label={label} error={error} className={statusField ? "q-f--lg" : undefined}>
+    <QFieldShell label={label} required={required} error={error} className={statusField ? "q-f--lg" : undefined}>
       <AnimatedSelect
         ariaLabel={labelText ?? "Select"}
         value={value || undefined}

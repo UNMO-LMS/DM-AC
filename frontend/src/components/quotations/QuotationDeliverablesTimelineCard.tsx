@@ -154,6 +154,7 @@ export const QuotationDeliverablesTimelineCard: React.FC<Props> = ({
               <div className="q-deliverables-row">
                 <DateField
                   label="Issue Date"
+                  required
                   value={formattedIssue}
                   readOnly={readOnly}
                   onChange={onIssueDateChange}
@@ -162,6 +163,7 @@ export const QuotationDeliverablesTimelineCard: React.FC<Props> = ({
                 />
                 <DateField
                   label="Expiry Date"
+                  required
                   value={formattedExpiry}
                   readOnly={readOnly}
                   onChange={onExpiryDateChange}
@@ -174,6 +176,7 @@ export const QuotationDeliverablesTimelineCard: React.FC<Props> = ({
               <div className="q-deliverables-row">
                 <DateField
                   label="Low Priority Date"
+                  required
                   value={formattedLow}
                   readOnly={readOnly}
                   onChange={onLowPriorityDateChange}
@@ -182,6 +185,7 @@ export const QuotationDeliverablesTimelineCard: React.FC<Props> = ({
                 />
                 <DateField
                   label="Moderate Priority Date"
+                  required
                   value={formattedMod}
                   readOnly={readOnly}
                   onChange={onModeratePriorityDateChange}
@@ -192,6 +196,7 @@ export const QuotationDeliverablesTimelineCard: React.FC<Props> = ({
 
               <DateField
                 label="High Priority Date"
+                required
                 value={formattedHigh}
                 readOnly={readOnly}
                 onChange={onHighPriorityDateChange}

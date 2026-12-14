@@ -14,6 +14,7 @@ type Props = {
   defaultCollapsed?: boolean;
   fieldErrors?: Record<string, string>;
   emphasizeMissing?: boolean;
+  required?: boolean;
   onNoteChange: (val: string) => void;
 };
 
@@ -25,6 +26,7 @@ export const QuotationInternalNoteCard: React.FC<Props> = ({
   fieldErrors = {},
   emphasizeMissing = false,
   onNoteChange,
+  required = false,
 }) => {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const hasMissing = Boolean(fieldErrors.notes);
@@ -43,6 +45,7 @@ export const QuotationInternalNoteCard: React.FC<Props> = ({
       >
         <h2 className="q-card-title">
           Internal Note
+          {required ? <span className="text-red-500"> *</span> : null}
           {hasMissing ? (
             <span className="q-quotation-card__missing-pill">
               <AlertCircle className="w-3 h-3" aria-hidden />

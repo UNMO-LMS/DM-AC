@@ -2,6 +2,12 @@ import React, { useContext, useEffect, useMemo, useState } from "react";
 import { QuotationDesignContext } from "./design/designContext";
 import { QuotationTextField } from "./design/QuotationTextField";
 import { QTextArea } from "./design/QField";
+import {
+  countInternalNoteWords,
+  INTERNAL_NOTE_MAX_WORDS,
+  restrictInternalNoteInput,
+} from "../../lib/internalNoteLimits";
+import "./inspectorNoteCount.css";
 import { AlertTriangle, ExternalLink } from "lucide-react";
 import type { QuotationLineItem } from "../../types/quotation.types";
 import { quotationService } from "../../api/quotationService";
@@ -548,13 +554,14 @@ export const QuotationCatalogItemInspector: React.FC<Props> = ({
             ) : null}
           </div>
           {design ? (
+            <div className="q-insp-note-wrap q-insp-note-wrap--design">
             <QTextArea
               id="q-insp-internal-note"
               label="Internal Item Note"
               readOnly={notesReadOnly}
               value={noteDraft}
               placeholder={"\u2014"}
-              onChange={(v) => setNoteDraft(v)}
+              onChange={(v) => setNoteDraft(restrictInternalNoteInput(noteDraft, v))}
               onBlur={() => {
                 if (notesReadOnly) return;
                 const trimmed = noteDraft.trim();
@@ -567,8 +574,14 @@ export const QuotationCatalogItemInspector: React.FC<Props> = ({
                 }
               }}
             />
+            {!notesReadOnly ? (
+              <span className="q-insp-note-count" aria-live="polite">
+                {countInternalNoteWords(noteDraft)}/{INTERNAL_NOTE_MAX_WORDS}
+              </span>
+            ) : null}
+            </div>
           ) : (
-          <div className="q-insp-internal-note">
+          <div className="q-insp-internal-note q-insp-note-wrap">
             <label className="q-insp-internal-note__label" htmlFor="q-insp-internal-note">
               Internal Item Note
             </label>
@@ -579,7 +592,7 @@ export const QuotationCatalogItemInspector: React.FC<Props> = ({
               readOnly={notesReadOnly}
               value={noteDraft}
               placeholder="—"
-              onChange={(e) => setNoteDraft(e.target.value)}
+              onChange={(e) => setNoteDraft(restrictInternalNoteInput(noteDraft, e.target.value))}
               onBlur={() => {
                 if (notesReadOnly) return;
                 const trimmed = noteDraft.trim();
@@ -592,6 +605,11 @@ export const QuotationCatalogItemInspector: React.FC<Props> = ({
                 }
               }}
             />
+            {!notesReadOnly ? (
+              <span className="q-insp-note-count" aria-live="polite">
+                {countInternalNoteWords(noteDraft)}/{INTERNAL_NOTE_MAX_WORDS}
+              </span>
+            ) : null}
           </div>
           )}
         </section>
