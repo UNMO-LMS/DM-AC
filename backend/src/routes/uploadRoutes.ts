@@ -73,6 +73,14 @@ const storage = multer.diskStorage({
       return cb(null, vendorUploadPath);
     }
 
+    if (String(req.body.entityType || "").toLowerCase() === "sales_order") {
+      const soUploadPath = path.join(getUploadsRoot(), "sales_orders");
+      if (!fs.existsSync(soUploadPath)) {
+        fs.mkdirSync(soUploadPath, { recursive: true });
+      }
+      return cb(null, soUploadPath);
+    }
+
     if (req.body.quotation_id) {
       const quotationUploadPath = path.join(getUploadsRoot(), "quotations", `${req.body.quotation_id}`);
       if (!fs.existsSync(quotationUploadPath)) {
@@ -173,6 +181,8 @@ router.post("/", upload.single("file"), async (req: Request, res: Response) => {
       filePath = `/uploads/customers/${req.file.filename}`;
     } else if (req.body.entityType === 'vendor') {
       filePath = `/uploads/vendors/${req.file.filename}`;
+    } else if (String(req.body.entityType || "").toLowerCase() === "sales_order") {
+      filePath = `/uploads/sales_orders/${req.file.filename}`;
     } else if (req.body.quotation_id) {
       filePath = `/uploads/quotations/${req.body.quotation_id}/${req.file.filename}`;
     } else {

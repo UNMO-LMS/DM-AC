@@ -59,6 +59,7 @@ interface Props {
 
   includeTax?: boolean;
   onIncludeTaxChange?: (include: boolean) => void;
+  documentMarkupPct?: number;
 
   // Actions
   onOpenCreateItem: () => void;
@@ -92,6 +93,7 @@ export const QuotationSummaryCard: React.FC<Props> = ({
   onShippingCostModeChange,
   includeTax = false,
   onIncludeTaxChange,
+  documentMarkupPct = 0,
   onOpenCreateItem,
   onOpenCreateManualItem,
   onOpenCreateSubcontract,
@@ -122,21 +124,28 @@ export const QuotationSummaryCard: React.FC<Props> = ({
 
   // Compute live financials matching system formulas
   const lineCount = items.length;
+  const fallbackMarkupPct = Number(documentMarkupPct) || 0;
+  const resolveSummaryLineMarkup = (it: QuotationLineItem) => {
+    const raw = (it as any).markup_pct ?? (it as any).markupPct;
+    if (raw !== undefined && raw !== null && raw !== "") {
+      const explicit = Number(raw);
+      if (Number.isFinite(explicit) && explicit >= 0) return explicit;
+    }
+    return fallbackMarkupPct;
+  };
   const itemsSubtotalBeforeMarkup = items.reduce(
     (acc, it) => acc + resolveLineRawTotal(it),
     0
   );
   const itemsSubtotalWithMarkup = items.reduce(
-    (acc, it) => acc + (Number(it.total) || resolveLineRawTotal(it)),
+    (acc, it) => acc + resolveLineRawTotal(it) * (1 + resolveSummaryLineMarkup(it) / 100),
     0
   );
   const totalMarkupAmount = itemsSubtotalWithMarkup - itemsSubtotalBeforeMarkup;
   const averageMarkupPct =
     itemsSubtotalBeforeMarkup > 0
       ? Math.round((totalMarkupAmount / itemsSubtotalBeforeMarkup) * 100)
-      : items.length > 0 && items[0]?.markup_pct != null
-        ? Number(items[0].markup_pct)
-        : 0;
+      : fallbackMarkupPct;
 
   // Adjustments totals
   const totalShipping = resolveShippingTotal(shippingCost, lineCount, shippingCostMode);
@@ -462,12 +471,12 @@ export const QuotationSummaryCard: React.FC<Props> = ({
               {items.map((it, idx) => {
                 const qty = Number(it.quantity) || 1;
                 const unitPrice = Number(it.price) || 0;
-                const lineMarkupPct = Number(it.markup_pct) || 0;
+                const lineMarkupPct = resolveSummaryLineMarkup(it);
                 const total =
                   unitPrice > 0
                     ? Math.round(unitPrice * qty * (1 + lineMarkupPct / 100) * 100) / 100
-                    : Number(it.total) || 0;
-                const markup = `${it.markup_pct ?? 0} %`;
+                    : Math.round(resolveLineRawTotal(it) * (1 + lineMarkupPct / 100) * 100) / 100;
+                const markup = `${lineMarkupPct} %`;
                 const isCatalog = isCatalogQuotationLine(it);
                 const isManual = isManualQuotationLine(it);
                 const isSubcon = isSubcontractQuotationLine(it);

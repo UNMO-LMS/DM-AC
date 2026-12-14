@@ -6,7 +6,7 @@ import {
   Index,
 } from "typeorm";
 
-export type EmailLogStatus = "sent" | "skipped" | "failed";
+export type EmailLogStatus = "sent" | "skipped" | "failed" | "already_sent";
 
 @Entity("email_log")
 @Index(["typeKey", "createdAt"])
@@ -21,7 +21,7 @@ export class EmailLog {
   @Column({ name: "recipients_json", type: "json" })
   recipientsJson!: { to: string[]; cc: string[]; bcc?: string[] };
 
-  @Column({ type: "enum", enum: ["sent", "skipped", "failed"] })
+  @Column({ type: "enum", enum: ["sent", "skipped", "failed", "already_sent"] })
   status!: EmailLogStatus;
 
   @Column({ name: "skip_reason", type: "varchar", length: 255, nullable: true })

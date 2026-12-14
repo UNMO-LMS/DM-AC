@@ -120,7 +120,7 @@ export const QuotationContractReviewPanel: React.FC<Props> = ({
         </div>
         <button
           type="button"
-          onClick={load}
+          onClick={() => load()}
           className="text-[11px] font-semibold text-[#A00000] hover:underline shrink-0"
         >
           Refresh

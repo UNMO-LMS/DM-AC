@@ -306,8 +306,11 @@ interface LineMarkupLike {
 }
 
 function resolveLineMarkup(item: LineMarkupLike, fallbackPct: number): number {
-  const explicit = Number((item as any).markup_pct ?? (item as any).markupPct ?? (item as any).markup_percent);
-  if (Number.isFinite(explicit) && explicit > 0) return explicit;
+  const raw = (item as any).markup_pct ?? (item as any).markupPct ?? (item as any).markup_percent;
+  if (raw !== undefined && raw !== null && raw !== "") {
+    const explicit = Number(raw);
+    if (Number.isFinite(explicit) && explicit >= 0) return explicit;
+  }
   return Number(fallbackPct) || 0;
 }
 

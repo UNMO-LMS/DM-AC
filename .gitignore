@@ -60,3 +60,27 @@ dist-ssr
 
 # TypeScript incremental build cache
 *.tsbuildinfo
+
+# added by to-main.ps1
+staging-backup-*/
+Code2-sync-logs/
+tmp/
+output/
+backend/output/
+frontend/test-results/
+Guide-DataBase-Backup/
+Guide-DataBase-Backup-old/
+eng.traineddata
+backend/eng.traineddata
+backend/scripts/*.pdf
+backend/scripts/live-insert-processes*.sql
+backend/public/dashboard/views/*.backup
+Black and White*.png
+red SI.png
+compare-report-*.txt
+Compare-Code2-vs-Staging.ps1
+staging-to-code2.ps1
+after-sync.ps1
+remove-change1.ps1
+move-to-mrp.ps1
+to-main.ps1

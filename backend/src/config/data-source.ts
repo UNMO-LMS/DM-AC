@@ -116,6 +116,7 @@ import { EmailPolicy } from "../entity/EmailPolicy";
 import { EmailTypeSetting } from "../entity/EmailTypeSetting";
 import { EmailTypeRecipient } from "../entity/EmailTypeRecipient";
 import { EmailLog } from "../entity/EmailLog";
+import { EmailSendDedupe } from "../entity/EmailSendDedupe";
 import { AppLicense } from "../entity/AppLicense";
 import { UserProfileHistory } from "../entity/UserProfileHistory";
 import { UserSignatureTemplate } from "../entity/UserSignatureTemplate";
@@ -277,6 +278,7 @@ export const AppDataSource = new DataSource({
     EmailTypeSetting,
     EmailTypeRecipient,
     EmailLog,
+    EmailSendDedupe,
     AppLicense,
     UserProfileHistory,
     UserSignatureTemplate,

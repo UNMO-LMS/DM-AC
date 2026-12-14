@@ -113,13 +113,16 @@ export async function transferQuotationItemsToSalesOrder(
       : null;
 
   const resolveTransferredMarkup = (qi: any): number | null => {
-    const line =
+    const raw =
       qi.markup_pct != null
-        ? Number(qi.markup_pct)
+        ? qi.markup_pct
         : qi.markup_percent != null
-          ? Number(qi.markup_percent)
+          ? qi.markup_percent
           : null;
-    if (line != null && Number.isFinite(line) && line > 0) return line;
+    if (raw !== null && raw !== undefined && raw !== "") {
+      const line = Number(raw);
+      if (Number.isFinite(line) && line >= 0) return line;
+    }
     return quoteDefaultMarkup;
   };
 

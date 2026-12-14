@@ -57,6 +57,7 @@ import {
 } from "../services/schedulingAssignmentMeta";
 import { TaskTimerService } from "../services/taskTimerService";
 import { ItemTag } from "../entity/ItemTag";
+import { foRunPieceRuleApiFields, isProcessWorkcenter } from "../services/operationTimePlan";
 import { resolveSubcontractVendor } from "../utils/resolveSubcontractVendor";
 import {
   healSubcontractJobIfNeeded,
@@ -1341,6 +1342,7 @@ export const jobController = {
       let hasRouting = false;
       let parentJobId: number | null = null;
       let machineCostByType: Record<string, number> = {};
+      const machineCategoryByType: Record<string, string> = {};
 
       // If this is an operation job, find its parent Production Job
       if (job.job_type === "Scheduling" && job.job_notes?.includes("Operation:") && job.item?.id) {
@@ -1402,6 +1404,7 @@ export const jobController = {
                     ? await machineRepo.findOne({ where: [{ name: mt }, { code: mt }] })
                     : null;
               if (machine) {
+                if (machine.category) machineCategoryByType[mt] = machine.category;
                 const machineVars = varsByMachineId.get(machine.id) || [];
                 machineCostByType[mt] =
                   Math.round(machineVars.reduce((s, v) => s + Number(v.price || 0), 0) * 100) / 100;
@@ -1651,8 +1654,37 @@ export const jobController = {
               categoryName: op.machine_work_category_name,
             });
 
+            const matchingRoutingOp = routingOperations.find(
+              (r) =>
+                (op.sequence != null && Number(r.operationSequence) === Number(op.sequence)) ||
+                (op.operation_name && r.operationName === op.operation_name)
+            );
+            const routingRuntimePerUnit =
+              matchingRoutingOp?.runtimePerUnitMinutes != null
+                ? Number(matchingRoutingOp.runtimePerUnitMinutes)
+                : null;
+            const inferredCategory =
+              op.machine_type && machineCategoryByType[op.machine_type]
+                ? machineCategoryByType[op.machine_type]
+                : null;
+            const foRuleFields = foRunPieceRuleApiFields(
+              assignment
+                ? {
+                    ...assignment,
+                    machine:
+                      assignment.machine ||
+                      (inferredCategory ? { category: inferredCategory } : null),
+                  }
+                : isProcessWorkcenter(inferredCategory)
+                  ? { machine: { category: "process" } }
+                  : null
+            );
+
             return {
               ...op,
+              ...foRuleFields,
+              estimated_runtime_minutes: op.runtime_minutes,
+              runtime_per_unit_minutes: routingRuntimePerUnit,
               shop_floor_started,
               display_resource,
               assignmentId: assignment?.id ?? null,

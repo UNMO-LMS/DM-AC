@@ -1153,7 +1153,7 @@ export const createSalesOrderFromQuotation = async (req: Request, res: Response)
                 ? Number(qi.markup_percent)
                 : null;
           const resolvedMarkupPct =
-            rawLineMarkup != null && Number.isFinite(rawLineMarkup) && rawLineMarkup > 0
+            rawLineMarkup != null && Number.isFinite(rawLineMarkup) && rawLineMarkup >= 0
               ? rawLineMarkup
               : quoteDefaultMarkup;
           soSubtotal +=

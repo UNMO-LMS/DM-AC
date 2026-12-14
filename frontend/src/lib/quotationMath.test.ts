@@ -345,4 +345,22 @@ describe("computeQuotationFinancials per-item shipping and certification (all sc
     expect(fin.tax).toBe(70);
     expect(fin.finalTotal).toBe(420);
   });
+
+  it("Bug #85: single-item markup stays isolated when header markupPct is 0", () => {
+    const tempWithMarkup = { ...createMockLine("1", 100), markup_pct: 25 };
+    const plainCatalog = createMockLine("2", 200);
+    const fin = computeQuotationFinancials([tempWithMarkup, plainCatalog], [], 0, false);
+
+    expect(fin.markupAmount).toBe(25);
+    expect(fin.subtotalWithMarkup).toBe(325);
+  });
+
+  it("Bug #85: explicit 0% line markup is respected even when header markupPct > 0", () => {
+    const exemptLine = { ...createMockLine("1", 100), markup_pct: 0 };
+    const inheritLine = { ...createMockLine("2", 100), markup_pct: null };
+    const fin = computeQuotationFinancials([exemptLine, inheritLine], [], 15, false);
+
+    expect(fin.markupAmount).toBe(15);
+    expect(fin.subtotalWithMarkup).toBe(215);
+  });
 });

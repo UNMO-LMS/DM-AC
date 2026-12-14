@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
-import { Search, Check, Loader2 } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { QuotationCollapsibleCardHeader } from "./QuotationCollapsibleCardHeader";
 import { QuotationDesignContext } from "./design/designContext";
 import { CustomerSearchField } from "./design/CustomerSearchField";
@@ -245,13 +245,7 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                         }
                       }}
                       placeholder=" "
-                      className="w-full q-field-input q-field-input--lg bg-transparent outline-none pr-6"
-                    />
-                    <Search
-                      data-q-field-affordance
-                      className="q-field-search cursor-pointer"
-                      strokeWidth={2}
-                      onClick={() => !readOnly && setCustomerSearchOpen(true)}
+                      className="w-full q-field-input q-field-input--lg bg-transparent outline-none"
                     />
                   </div>
 

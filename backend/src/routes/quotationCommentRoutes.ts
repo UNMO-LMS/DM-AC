@@ -4,7 +4,14 @@ import path from "path";
 import fs from "fs";
 import { AppDataSource } from "../config/data-source";
 import { Quotation } from "../entity/Quotation";
-import { addQuotationComment, getQuotationComments, markCommentAsRead, markMultipleCommentsAsRead, updateQuotationComment } from "../controllers/quotationCommentController";
+import {
+  addQuotationComment,
+  deleteQuotationComment,
+  getQuotationComments,
+  markCommentAsRead,
+  markMultipleCommentsAsRead,
+  updateQuotationComment,
+} from "../controllers/quotationCommentController";
 import { requireAuth } from "../middlewares/requireAuth";
 import { getUploadsRoot } from "../utils/uploadsPath";
 
@@ -65,6 +72,7 @@ router.post("/upload", upload.single("file"), async (req, res) => {
 });
 router.get("/:quotation_id", requireAuth, getQuotationComments);
 router.patch("/:comment_id", requireAuth, updateQuotationComment);
+router.delete("/:comment_id", requireAuth, deleteQuotationComment);
 router.post("/:comment_id/mark-read", requireAuth, markCommentAsRead);
 router.post("/mark-read-bulk", requireAuth, markMultipleCommentsAsRead);
 

@@ -76,13 +76,12 @@ export async function sendWeeklyTeamHoursReport(targetDate = new Date(), testToE
   const label = `${weekStart} to ${weekEnd}`;
 
   let toEmails: string[] = [];
-  let ccEmails: string[] = [];
   if (testToEmail) {
     toEmails = [testToEmail];
   } else {
     const resolved = await resolveListRecipients("weekly_team_hours");
     toEmails = resolved.to;
-    ccEmails = resolved.cc;
+    // Per-person digests: no CC (policy CC is not copied onto each To loop).
   }
 
   if (toEmails.length === 0) {
@@ -90,7 +89,6 @@ export async function sendWeeklyTeamHoursReport(targetDate = new Date(), testToE
     await writeEmailLog({
       typeKey: "weekly_team_hours",
       to: [],
-      cc: ccEmails,
       status: "skipped",
       skipReason: "no_recipients",
       subject: `Weekly Team Hours — ${label}`,
@@ -118,9 +116,6 @@ export async function sendWeeklyTeamHoursReport(targetDate = new Date(), testToE
       attachments: attachments.length > 0 ? attachments : undefined,
       text: `Weekly Team Hours (${label}). Total Employees: ${totalEmployees}. Employees with Overtime: ${employeesWithOvertime}. Employees with Absences: ${employeesWithAbsences}. Total Overtime Hours: ${totalOvertimeHours}.`,
     };
-    if (ccEmails.length > 0) {
-      mailOptions.cc = ccEmails.join(", ");
-    }
 
     const ok = await sendMailSafe(mailOptions, "weekly_team_hours");
     if (ok) {

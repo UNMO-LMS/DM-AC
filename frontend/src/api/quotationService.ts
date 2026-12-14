@@ -303,6 +303,11 @@ export const quotationService = {
     return res.data;
   },
 
+  deleteComment: async (commentId: number) => {
+    const res = await api.delete(`/api/quotation-comments/${commentId}`);
+    return res.data;
+  },
+
   getAssociatedRecords: async (id: number | string): Promise<any[]> => {
     const res = await api.get(`/api/quotations/${id}/associated-records`);
     return Array.isArray(res.data?.records) ? res.data.records : [];
