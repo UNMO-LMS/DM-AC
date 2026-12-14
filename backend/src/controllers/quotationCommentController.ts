@@ -319,3 +319,47 @@ export const updateQuotationComment = async (req: Request, res: Response) => {
     return res.status(500).json({ message: "Server error updating comment" });
   }
 };
+
+export const deleteQuotationComment = async (req: Request, res: Response) => {
+  try {
+    const commentId = Number(req.params.comment_id);
+    if (!commentId) {
+      return res.status(400).json({ message: "Valid comment ID is required" });
+    }
+
+    const commentRepo = AppDataSource.getRepository(QuotationComment);
+    const existing = await commentRepo.findOne({
+      where: { id: commentId },
+      relations: ["quotation"],
+    });
+    if (!existing) {
+      return res.status(404).json({ message: "Note not found" });
+    }
+
+    const statusLower = String(existing.quotation?.status || "").toLowerCase().trim();
+    if (["won", "completed", "lost", "rejected"].includes(statusLower)) {
+      return res.status(403).json({
+        message: `Cannot delete internal notes on a ${statusLower} quotation.`,
+      });
+    }
+
+    try {
+      await AppDataSource.query(
+        `DELETE FROM internal_note_reads WHERE note_id = ? AND note_type = 'quotation'`,
+        [commentId]
+      );
+      await AppDataSource.query(
+        `DELETE FROM internal_note_reactions WHERE note_id = ? AND note_type = 'quotation'`,
+        [commentId]
+      );
+    } catch {
+      /* optional cleanup */
+    }
+
+    await commentRepo.remove(existing);
+    return res.json({ ok: true, id: commentId });
+  } catch (err) {
+    console.error("❌ Error deleting comment:", err);
+    return res.status(500).json({ message: "Server error deleting comment" });
+  }
+};

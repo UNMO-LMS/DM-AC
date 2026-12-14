@@ -163,10 +163,11 @@ import { despatchNoteService } from "../../api/despatchNoteService";
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
-/** Treat missing/0 as "use default markup", keep positive overrides only. */
+/** Preserve explicit 0% line overrides; treat missing/negative as "inherit default markup". */
 const normalizeLineMarkupPct = (value: unknown): number | null => {
+  if (value === undefined || value === null || value === "") return null;
   const n = Number(value);
-  if (!Number.isFinite(n) || n <= 0) return null;
+  if (!Number.isFinite(n) || n < 0) return null;
   return n;
 };
 
@@ -1672,9 +1673,8 @@ const SalesOrderFormScreen: React.FC = () => {
           const linkedQuote = o.quotation || o.linked_quotations?.[0] || null;
           setMarkupPct(
             resolveDefaultMarkupPct(
-              (linkedQuote as any)?.markup_percent,
               (o as any).markup_percent,
-              ...(o.items || []).map((it: any) => it.markup_pct ?? it.markupPct)
+              (linkedQuote as any)?.markup_percent
             )
           );
 
@@ -3137,9 +3137,8 @@ const SalesOrderFormScreen: React.FC = () => {
     setLinkedPOs(o.linked_purchase_orders || []);
     setMarkupPct(
       resolveDefaultMarkupPct(
-        (linkedQuote as any)?.markup_percent,
         (o as any).markup_percent,
-        ...(o.items || []).map((it: any) => it.markup_pct ?? it.markupPct)
+        (linkedQuote as any)?.markup_percent
       )
     );
     if (o.items) {
@@ -4621,6 +4620,7 @@ const SalesOrderFormScreen: React.FC = () => {
                       items={items}
                       currencyCode={currencyCode}
                       quotationStatus={status}
+                      documentMarkupPct={markupPct}
                       readOnly={
                         isOrderReadOnly ||
                         status === "Completed" ||
@@ -4971,6 +4971,7 @@ const SalesOrderFormScreen: React.FC = () => {
                           files={files as any}
                           readOnly={isOrderReadOnly}
                           fieldErrors={errors}
+                          uploadEntityType="sales_order"
                           onFilesChange={(newFiles) => {
                             setFiles(newFiles as any);
                             markDirty();

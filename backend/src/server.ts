@@ -1044,6 +1044,8 @@ AppDataSource.initialize()
       startSupportImapPoller();
     }
     logEmailTransportSummary();
+    const { logEmailTestRedirectWarningIfActive } = await import("./config/mailer");
+    logEmailTestRedirectWarningIfActive();
     void import("./services/emailPolicy.service").then(async ({ logPolicyStartup, purgeOldEmailLogs }) => {
       await logPolicyStartup();
       await purgeOldEmailLogs();

@@ -361,6 +361,7 @@ const QuotationFormScreen: React.FC = () => {
   const allowDirtyRef = useRef(false);
   const [dirtyEpoch, setDirtyEpoch] = useState(0);
   const createdQuotationIdRef = useRef<number | null>(null);
+  const [createdQuotationId, setCreatedQuotationId] = useState<number | null>(null);
   const pendingRejectionCommentRef = useRef<string | null>(null);
   const commentPanelRef = useRef<CommentPanelHandle>(null);
   const userChangedStatusRef = useRef(false);
@@ -2324,6 +2325,7 @@ const QuotationFormScreen: React.FC = () => {
         const created = await quotationService.create(payload);
         savedId = created.quotation.id;
         createdQuotationIdRef.current = savedId;
+        setCreatedQuotationId(savedId);
         if (created.quotation?.quotation_number) {
           setQuotationNumber(created.quotation.quotation_number);
         }
@@ -4277,7 +4279,7 @@ const QuotationFormScreen: React.FC = () => {
                       </div>
 
                       <QuotationInternalNotesCard
-                        quotationId={id ? Number(id) : undefined}
+                        quotationId={id ? Number(id) : createdQuotationId ?? undefined}
                         readOnly={isRestricted}
                         pendingComments={pendingComments}
                         onPendingCommentsChange={setPendingComments}

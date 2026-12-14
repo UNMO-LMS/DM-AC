@@ -108,6 +108,38 @@ export function plannedEstimatedRuntimeMinutes(opts: {
   return Math.round(r.runMinutesTotal);
 }
 
+export function isRuntimePlanBackfillEligible(input: {
+  estimatedRuntimeMinutes?: number | null;
+  schedulingStatus?: string | null;
+  actualSetupStartTime?: Date | string | null;
+  actualStartTime?: Date | string | null;
+  actualOperationStartTime?: Date | string | null;
+  actualEndTime?: Date | string | null;
+  completedAt?: Date | string | null;
+}): boolean {
+  const status = String(input.schedulingStatus || "").toLowerCase();
+  return (
+    !(Number(input.estimatedRuntimeMinutes) > 0) &&
+    ["pending", "scheduled", "setup_pending", "setup_ready"].includes(status) &&
+    !input.actualSetupStartTime &&
+    !input.actualStartTime &&
+    !input.actualOperationStartTime &&
+    !input.actualEndTime &&
+    !input.completedAt
+  );
+}
+
+export function runtimePlanFromRouting(input: {
+  qty: number;
+  runPerPieceMinutes: number;
+  isSubcontracted?: boolean;
+  isProcess?: boolean;
+}): number | null {
+  if (!(Number(input.runPerPieceMinutes) > 0)) return null;
+  const runtime = plannedEstimatedRuntimeMinutes(input);
+  return runtime > 0 ? runtime : null;
+}
+
 /**
  * Recover run-per-piece from a stored total.
  * Without an explicit `runRulePlanned` marker, always divides by full qty (legacy-safe).

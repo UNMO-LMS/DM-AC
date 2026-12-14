@@ -381,9 +381,121 @@ function addressListFromOptions(value: unknown): string[] {
   return toAddressList(value).map((s) => s.trim().toLowerCase()).filter(Boolean);
 }
 
+const DEFAULT_EMAIL_TEST_RECIPIENT = "hamzaparvaiz200227@gmail.com";
+
+/** Digest/cron types that must not repeat to the same person on the same London day. */
+const SEND_ONCE_TYPE_KEYS = new Set([
+  "daily_admin_brief",
+  "weekly_team_hours",
+  "weekly_overview",
+  "daily_calendar_summary",
+]);
+
+export function isSendOnceEmailType(typeKey: string): boolean {
+  return SEND_ONCE_TYPE_KEYS.has(normalizeEmailTypeKey(typeKey));
+}
+
+/** Europe/London calendar date YYYY-MM-DD for send-once claims. */
+export function londonLocalDate(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/London",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+
+/**
+ * Redirect outbound mail only when EMAIL_TEST_RECIPIENT is explicitly set.
+ * Never redirects in production (ignores the variable there).
+ */
+export function shouldRedirectOutboundToTestRecipient(): boolean {
+  const raw = (process.env.EMAIL_TEST_RECIPIENT || "").trim();
+  if (!raw) return false;
+  if (String(process.env.NODE_ENV || "").toLowerCase() === "production") {
+    return false;
+  }
+  return true;
+}
+
+export function resolveEmailTestRecipient(): string {
+  return (process.env.EMAIL_TEST_RECIPIENT || "").trim().toLowerCase() || DEFAULT_EMAIL_TEST_RECIPIENT;
+}
+
+/** Loud console warning when test redirect is active — call once at startup. */
+export function logEmailTestRedirectWarningIfActive(): void {
+  const raw = (process.env.EMAIL_TEST_RECIPIENT || "").trim();
+  const nodeEnv = String(process.env.NODE_ENV || "").toLowerCase();
+  if (nodeEnv === "production" && raw) {
+    console.error(
+      "████████████████████████████████████████████████████████████████████████████████\n" +
+        "[Mail] EMAIL_TEST_RECIPIENT is set but NODE_ENV=production — redirect is DISABLED.\n" +
+        "       Remove EMAIL_TEST_RECIPIENT from production .env unless you intend live redirects.\n" +
+        "████████████████████████████████████████████████████████████████████████████████"
+    );
+    return;
+  }
+  if (!shouldRedirectOutboundToTestRecipient()) return;
+  console.error(
+    "████████████████████████████████████████████████████████████████████████████████\n" +
+      `[Mail] EMAIL TEST REDIRECT ACTIVE — all outbound To/CC/BCC → ${resolveEmailTestRecipient()}\n` +
+      "       Intended recipients appear in subject prefix and server logs only.\n" +
+      "       Unset EMAIL_TEST_RECIPIENT to deliver to real addresses.\n" +
+      "████████████████████████████████████████████████████████████████████████████████"
+  );
+}
+
+/**
+ * Claim send-once slots for each recipient. Returns emails that were newly claimed.
+ * Already-claimed recipients are omitted (duplicate for type_key + London date).
+ */
+export async function claimEmailSendOnce(
+  typeKey: string,
+  recipientEmails: string[],
+  localDate = londonLocalDate()
+): Promise<string[]> {
+  const claimed: string[] = [];
+  try {
+    const { AppDataSource } = await import("./data-source");
+    if (!AppDataSource.isInitialized) {
+      // Without DB, cannot enforce dedupe — allow send (dev/test without DS).
+      return recipientEmails.map((e) => e.trim().toLowerCase()).filter(Boolean);
+    }
+    const { EmailSendDedupe } = await import("../entity/EmailSendDedupe");
+    const repo = AppDataSource.getRepository(EmailSendDedupe);
+    for (const raw of recipientEmails) {
+      const email = String(raw || "").trim().toLowerCase();
+      if (!email) continue;
+      try {
+        await repo.insert({
+          typeKey,
+          localDate,
+          recipientEmail: email,
+        });
+        claimed.push(email);
+      } catch (err: any) {
+        const code = err?.code || err?.driverError?.code;
+        // MySQL duplicate / unique violation
+        if (code === "ER_DUP_ENTRY" || code === "23505") continue;
+        console.warn("[Mail] send-once claim failed:", err?.message || err);
+        // Fail open for that recipient so legitimate mail is not blocked by infra glitches
+        claimed.push(email);
+      }
+    }
+  } catch (err) {
+    console.warn("[Mail] send-once unavailable:", err);
+    return recipientEmails.map((e) => e.trim().toLowerCase()).filter(Boolean);
+  }
+  return claimed;
+}
+
 /**
  * Central outbound send. typeKey is required for gating + email_log attribution.
  * Unknown keys are logged as "unclassified".
+ *
+ * Policy To/CC are applied ONLY when the caller passed an empty `to`
+ * (single list email). Callers that already set `to` (per-recipient digests)
+ * keep that list and do not receive policy merges.
  */
 export async function sendMailSafe(
   options: nodemailer.SendMailOptions,
@@ -399,31 +511,29 @@ export async function sendMailSafe(
   const to = addressListFromOptions(options.to);
   const cc = addressListFromOptions(options.cc);
   const bcc = addressListFromOptions(options.bcc);
-  const subject = options.subject ? String(options.subject) : null;
+  let subject = options.subject ? String(options.subject) : null;
+  const callerProvidedTo = to.length > 0;
 
-  // Auto-merge configured policy recipients (To and CC) for list-backed and event types
-  try {
-    const { resolveListRecipients } = await import("../services/emailPolicy.service");
-    const policyRecips = await resolveListRecipients(typeKey);
-    if (policyRecips.cc && policyRecips.cc.length > 0) {
-      const mergedCc = Array.from(new Set([...cc, ...policyRecips.cc]));
-      options.cc = mergedCc.join(", ");
-      cc.length = 0;
-      cc.push(...mergedCc);
-    }
-    if (policyRecips.to && policyRecips.to.length > 0) {
-      if (!to.length) {
+  // Fill from policy only when caller left To empty (not a per-recipient digest).
+  if (!callerProvidedTo) {
+    try {
+      const { resolveListRecipients } = await import("../services/emailPolicy.service");
+      const policyRecips = await resolveListRecipients(typeKey);
+      if (policyRecips.to && policyRecips.to.length > 0) {
         options.to = policyRecips.to.join(", ");
-        to.push(...policyRecips.to);
-      } else {
-        const mergedTo = Array.from(new Set([...to, ...policyRecips.to]));
-        options.to = mergedTo.join(", ");
-        to.length = 0;
-        to.push(...mergedTo);
+        to.push(...policyRecips.to.map((e) => e.trim().toLowerCase()).filter(Boolean));
       }
+      if (policyRecips.cc && policyRecips.cc.length > 0) {
+        const mergedCc = Array.from(
+          new Set([...cc, ...policyRecips.cc.map((e) => e.trim().toLowerCase()).filter(Boolean)])
+        );
+        options.cc = mergedCc.join(", ");
+        cc.length = 0;
+        cc.push(...mergedCc);
+      }
+    } catch {
+      // Non-fatal if policy recipients cannot be resolved
     }
-  } catch {
-    // Non-fatal if policy recipients cannot be resolved
   }
 
   const gate = await isEmailTypeEnabled(typeKey);
@@ -455,6 +565,53 @@ export async function sendMailSafe(
       subject,
     });
     return false;
+  }
+
+  // Send-once on intended recipients (before test redirect) for digest types only.
+  const intendedTo = [...to];
+  if (isSendOnceEmailType(typeKey)) {
+    const claimed = await claimEmailSendOnce(typeKey, intendedTo);
+    if (claimed.length === 0) {
+      lastMailError = "Email skipped (already_sent)";
+      console.log(`ℹ Email skipped (already_sent) type=${typeKey} to=${intendedTo.join(", ")}`);
+      await writeEmailLog({
+        typeKey,
+        to: intendedTo,
+        cc,
+        bcc,
+        status: "already_sent",
+        skipReason: "already_sent",
+        subject,
+      });
+      return false;
+    }
+    if (claimed.length !== intendedTo.length) {
+      to.length = 0;
+      to.push(...claimed);
+      options.to = claimed.join(", ");
+    }
+  }
+
+  // Non-production / EMAIL_TEST_RECIPIENT: never deliver to real staff locally.
+  if (shouldRedirectOutboundToTestRecipient()) {
+    const testTo = resolveEmailTestRecipient();
+    const intendedLabel = intendedTo.join(", ");
+    console.log(
+      `[Mail] TEST REDIRECT type=${typeKey} intendedTo=[${intendedLabel}] → ${testTo}`
+    );
+    subject = `[TEST intended: ${intendedLabel}] ${subject || ""}`.trim().slice(0, 512);
+    options.subject = subject;
+    options.to = testTo;
+    options.cc = undefined;
+    options.bcc = undefined;
+    to.length = 0;
+    to.push(testTo);
+    cc.length = 0;
+    bcc.length = 0;
+  } else {
+    options.to = to.join(", ");
+    if (cc.length) options.cc = cc.join(", ");
+    if (bcc.length) options.bcc = bcc.join(", ");
   }
 
   if (!options.from) {

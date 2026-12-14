@@ -456,6 +456,10 @@ export const JobRoutingTab: React.FC<Props> = ({
                         op.runtime_minutes ??
                         routingMatch?.runtime_per_unit ??
                         0,
+                      runtimePerUnitMinutes:
+                        (op as any).runtime_per_unit_minutes ??
+                        routingMatch?.runtime_per_unit ??
+                        undefined,
                       foRunPieceRuleEnabled: (op as any).fo_run_piece_rule_enabled,
                       setupAttemptCount: (op as any).setup_attempt_count,
                       foAttemptCount: (op as any).fo_attempt_count,

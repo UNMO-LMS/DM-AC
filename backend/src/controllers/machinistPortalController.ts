@@ -59,6 +59,12 @@ import { JobMaterialAllocation } from "../entity/JobMaterialAllocation";
 import { getItemCategoryFromTags } from "../utils/itemCategoryUtils";
 import { User } from "../entity/User";
 import { ItemInventory } from "../entity/ItemInventory";
+import {
+  isFoRunPieceRuleEnabled,
+  isProcessWorkcenter,
+  isRuntimePlanBackfillEligible,
+  runtimePlanFromRouting,
+} from "../services/operationTimePlan";
 import { GoodsReceipt } from "../entity/GoodsReceipt";
 import { GoodsReceiptItem } from "../entity/GoodsReceiptItem";
 import { PurchaseOrder } from "../entity/PurchaseOrder";
@@ -500,7 +506,14 @@ export const machinistPortalController = {
       }
 
       // Pre-fetch tags for all items
-      let catalogItemIds = Array.from(new Set(allAssignments.map(a => a.job?.item?.itemId).filter(id => !!id))) as number[];
+      let catalogItemIds = Array.from(
+        new Set(
+          allAssignments
+            .flatMap((a) => [a.job?.item?.itemId, a.job?.catalogItemId])
+            .filter((id): id is number => Number.isFinite(Number(id)) && Number(id) > 0)
+            .map(Number)
+        )
+      );
       const missingTitles = Array.from(
         new Set(
           allAssignments
@@ -577,14 +590,16 @@ export const machinistPortalController = {
 
       // Pre-fetch all Routing operations in ONE batch query
       const routingOpsByItem = new Map<string, string>();
+      const routingOpsByItemSequence = new Map<string, Routing>();
       const catalogItemMap = new Map<number, { id: number; itemImage: string | null; itemCode: string | null; itemName: string | null; material: string | null; description: string | null }>();
       const catalogItemByNameMap = new Map<string, { id: number; itemImage: string | null; itemCode: string | null; itemName: string | null; material: string | null; description: string | null }>();
       if (catalogItemIds.length > 0) {
         const allRoutings = await routingRepo.find({
           where: { itemId: In(catalogItemIds) },
-          select: ["itemId", "operationName", "imageUrl"]
+          select: ["itemId", "operationName", "operationSequence", "runtimePerUnitMinutes", "isSubcontracted", "imageUrl"]
         });
         allRoutings.forEach(r => {
+          routingOpsByItemSequence.set(`${r.itemId}_${r.operationSequence}`, r);
           if (r.itemId && r.operationName && r.imageUrl) {
             routingOpsByItem.set(`${r.itemId}_${r.operationName.toLowerCase()}`, r.imageUrl);
           }
@@ -643,6 +658,92 @@ export const machinistPortalController = {
         select: ["id", "fullName", "profileImage", "avatarPresetId"],
       });
       const userMapById = new Map(allUsersForSetup.map((u) => [u.id, u]));
+
+      const runtimeRepairs: JobScheduleAssignment[] = [];
+      const repairedJobs = new Map<number, SalesOrderItemJob>();
+      for (const assignment of assignments) {
+        if (
+          !assignment.job ||
+          !isRuntimePlanBackfillEligible({
+            estimatedRuntimeMinutes: assignment.estimatedRuntimeMinutes,
+            schedulingStatus: assignment.schedulingStatus,
+            actualSetupStartTime: assignment.actualSetupStartTime,
+            actualStartTime: assignment.actualStartTime,
+            actualOperationStartTime: assignment.actualOperationStartTime,
+            actualEndTime: assignment.actualEndTime,
+            completedAt: assignment.completedAt,
+          })
+        ) {
+          continue;
+        }
+
+        const catalogItemId = Number(assignment.job.item?.itemId ?? assignment.job.catalogItemId);
+        const sequenceMatch = assignment.job.job_notes?.match(/Sequence:\s*(\d+)/i);
+        const sequence = sequenceMatch ? Number(sequenceMatch[1]) : 0;
+        if (!catalogItemId || !sequence) continue;
+        const routing = routingOpsByItemSequence.get(`${catalogItemId}_${sequence}`);
+        if (!routing) continue;
+
+        const isSubcontracted = Boolean(
+          routing.isSubcontracted ||
+          assignment.job.is_fully_subcontracted ||
+          assignment.job.sourceType === "subcontract_full" ||
+          assignment.job.item?.is_subcontracted ||
+          /subcontract/i.test(assignment.job.status || "")
+        );
+        const isProcess = isProcessWorkcenter(assignment.machine);
+        const hasProductionPart = Boolean(assignment.productionPartId);
+        const operationJobRuntime = Number(assignment.job.estimated_runtime_minutes);
+        const runtimeMinutes =
+          !hasProductionPart && operationJobRuntime > 0
+            ? operationJobRuntime
+            : runtimePlanFromRouting({
+                qty: Number(assignment.assignedQuantity ?? assignment.job.ordered_qty ?? 0),
+                runPerPieceMinutes: Number(routing.runtimePerUnitMinutes),
+                isSubcontracted,
+                isProcess,
+              });
+        if (runtimeMinutes == null) continue;
+
+        assignment.estimatedRuntimeMinutes = runtimeMinutes;
+        assignment.runRulePlanned =
+          !hasProductionPart && operationJobRuntime > 0
+            ? assignment.job.runRulePlanned ?? null
+            : isFoRunPieceRuleEnabled() && !isSubcontracted && !isProcess
+              ? true
+              : null;
+        runtimeRepairs.push(assignment);
+
+        if (
+          !hasProductionPart &&
+          !(operationJobRuntime > 0)
+        ) {
+          assignment.job.estimated_runtime_minutes = runtimePlanFromRouting({
+            qty: Number(assignment.job.ordered_qty ?? 0),
+            runPerPieceMinutes: Number(routing.runtimePerUnitMinutes),
+            isSubcontracted,
+            isProcess,
+          }) ?? assignment.job.estimated_runtime_minutes;
+          assignment.job.runRulePlanned = assignment.runRulePlanned;
+          if (Number(assignment.job.estimated_runtime_minutes) > 0) {
+            repairedJobs.set(assignment.job.id, assignment.job);
+          }
+        }
+      }
+      if (runtimeRepairs.length > 0) {
+        try {
+          await AppDataSource.transaction(async (manager) => {
+            if (repairedJobs.size > 0) {
+              await manager
+                .getRepository(SalesOrderItemJob)
+                .save(Array.from(repairedJobs.values()));
+            }
+            await manager.getRepository(JobScheduleAssignment).save(runtimeRepairs);
+          });
+        } catch (repairError) {
+          console.warn("[MachinistPortal] Runtime plan repair skipped:", repairError);
+        }
+      }
 
       const payload = await Promise.all(
         assignments.map(async (assignment) => {

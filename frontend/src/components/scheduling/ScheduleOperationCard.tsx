@@ -73,6 +73,7 @@ export interface ScheduleOperationCardViewModel {
   qty?: number;
   setupMinutes?: number;
   runtimeMinutes?: number;
+  runtimePerUnitMinutes?: number | null;
   setupElapsedSeconds?: number | null;
   runtimeElapsedSeconds?: number | null;
   setupCompleted?: boolean;
@@ -312,7 +313,11 @@ export const ScheduleOperationCard: React.FC<ScheduleOperationCardProps> = ({
   const setupPlanSec = Math.max(0, Math.round(setupPlanMin * 60));
   const runtimePlanSec = Math.max(0, Math.round(runtimePlanMin * 60));
   const runQty = Math.max(1, Number(data.qty ?? 1) || 1);
-  const runtimePerUnitMin = resolveRuntimePerUnitMinutes(runtimePlanMin, runQty);
+  const configuredPerUnit =
+    data.runtimePerUnitMinutes != null && Number(data.runtimePerUnitMinutes) > 0
+      ? Number(data.runtimePerUnitMinutes)
+      : null;
+  const runtimePerUnitMin = configuredPerUnit ?? resolveRuntimePerUnitMinutes(runtimePlanMin, runQty);
   const showTiming = !data.hideTiming;
 
   const hasTracked =
@@ -431,10 +436,21 @@ export const ScheduleOperationCard: React.FC<ScheduleOperationCardProps> = ({
                 <div className="w-[88px] rounded-[10px] bg-[#ecfdf5] border border-[#a7f3d0]/80 px-2.5 py-2">
                   <p className="text-[10px] font-bold uppercase tracking-wide text-[#059669] m-0">Run</p>
                   <p className="text-sm font-bold text-[#1c1c1e] m-0 mt-0.5 tabular-nums leading-tight">
-                    {displayRuntimeElapsed > 0 ? formatTimer(displayRuntimeElapsed) : runPlanLabel}
+                    {displayRuntimeElapsed > 0
+                      ? formatTimer(displayRuntimeElapsed)
+                      : zeroRunLabor && configuredPerUnit != null
+                        ? `${formatPlannedMinutes(configuredPerUnit)}/pc`
+                        : runPlanLabel}
                   </p>
-                  <p className="text-[10px] text-[#8a8a90] m-0 mt-0.5">
-                    {displayRuntimeElapsed > 0 ? `Plan ${runPlanLabel}` : "Planned"}
+                  <p
+                    className="text-[10px] text-[#8a8a90] m-0 mt-0.5 truncate"
+                    title={zeroRunLabor ? ZERO_RUN_LABOR_SUBLABEL : undefined}
+                  >
+                    {displayRuntimeElapsed > 0
+                      ? `Plan ${runPlanLabel}`
+                      : zeroRunLabor && configuredPerUnit != null
+                        ? "0m (qty 1)"
+                        : "Planned"}
                   </p>
                 </div>
               </div>
@@ -701,10 +717,21 @@ export const ScheduleOperationCard: React.FC<ScheduleOperationCardProps> = ({
             <div className="rounded-[10px] bg-[#ecfdf5] border border-[#a7f3d0]/80 px-2.5 py-2">
               <p className="text-[10px] font-bold uppercase tracking-wide text-[#059669] m-0">Run</p>
               <p className="text-sm font-bold text-[#1c1c1e] m-0 mt-0.5 tabular-nums">
-                {displayRuntimeElapsed > 0 ? formatTimer(displayRuntimeElapsed) : runPlanLabel}
+                {displayRuntimeElapsed > 0
+                  ? formatTimer(displayRuntimeElapsed)
+                  : zeroRunLabor && configuredPerUnit != null
+                    ? `${formatPlannedMinutes(configuredPerUnit)}/pc`
+                    : runPlanLabel}
               </p>
-              <p className="text-[10px] text-[#8a8a90] m-0 mt-0.5">
-                {displayRuntimeElapsed > 0 ? `Plan ${runPlanLabel}` : "Planned"}
+              <p
+                className="text-[10px] text-[#8a8a90] m-0 mt-0.5 truncate"
+                title={zeroRunLabor ? ZERO_RUN_LABOR_SUBLABEL : undefined}
+              >
+                {displayRuntimeElapsed > 0
+                  ? `Plan ${runPlanLabel}`
+                  : zeroRunLabor && configuredPerUnit != null
+                    ? "0m (qty 1)"
+                    : "Planned"}
               </p>
             </div>
           </div>
@@ -1147,8 +1174,10 @@ export const ScheduleOperationCard: React.FC<ScheduleOperationCardProps> = ({
                   </p>
                   <p className="text-[10px] text-gray-500 m-0 mt-0.5">
                     Plan{" "}
-                    {zeroRunLabor
-                      ? ZERO_RUN_LABOR_SUBLABEL
+                    {zeroRunLabor && configuredPerUnit != null
+                      ? `${configuredPerUnit} min/pc (${ZERO_RUN_LABOR_SUBLABEL})`
+                      : zeroRunLabor
+                        ? ZERO_RUN_LABOR_SUBLABEL
                       : runtimePerUnitMin > 0 && runQty > 1
                         ? `${runtimePerUnitMin} min/pc (${formatPlannedMinutes(runtimePlanMin)} for ${runQty} pcs)`
                         : runtimePerUnitMin > 0

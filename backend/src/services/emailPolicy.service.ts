@@ -593,7 +593,7 @@ export async function writeEmailLog(entry: {
   to: string[];
   cc?: string[];
   bcc?: string[];
-  status: "sent" | "skipped" | "failed";
+  status: "sent" | "skipped" | "failed" | "already_sent";
   skipReason?: string | null;
   subject?: string | null;
 }): Promise<void> {

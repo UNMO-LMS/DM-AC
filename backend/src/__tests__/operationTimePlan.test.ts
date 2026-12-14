@@ -1,10 +1,12 @@
 import {
   foPlanAssumesApproved,
   foRuleLaborRuntimePlan,
+  isRuntimePlanBackfillEligible,
   isZeroRunShopFloorAssignment,
   isRunRulePlanned,
   plannedEstimatedRuntimeMinutes,
   runPerPieceFromStoredTotal,
+  runtimePlanFromRouting,
 } from "../services/operationTimePlan";
 
 describe("operationTimePlan — FO_RUN_PIECE_RULE gate", () => {
@@ -96,6 +98,26 @@ describe("operationTimePlan — FO_RUN_PIECE_RULE gate", () => {
         foRequired: true,
       })
     ).toBe(0);
+  });
+
+  it("backfills a missing plan from routing using the active runtime rule", () => {
+    process.env.FO_RUN_PIECE_RULE = "true";
+    expect(
+      runtimePlanFromRouting({ qty: 10, runPerPieceMinutes: 2 })
+    ).toBe(18);
+    expect(
+      runtimePlanFromRouting({ qty: 10, runPerPieceMinutes: 2, isProcess: true })
+    ).toBe(20);
+    expect(runtimePlanFromRouting({ qty: 1, runPerPieceMinutes: 2 })).toBeNull();
+  });
+
+  it("only backfills zero-runtime assignments that have not started", () => {
+    const pending = { estimatedRuntimeMinutes: 0, schedulingStatus: "pending" };
+    expect(isRuntimePlanBackfillEligible(pending)).toBe(true);
+    expect(isRuntimePlanBackfillEligible({ ...pending, estimatedRuntimeMinutes: 5 })).toBe(false);
+    expect(isRuntimePlanBackfillEligible({ ...pending, schedulingStatus: "running" })).toBe(false);
+    expect(isRuntimePlanBackfillEligible({ ...pending, actualSetupStartTime: new Date() })).toBe(false);
+    expect(isRuntimePlanBackfillEligible({ ...pending, actualEndTime: new Date() })).toBe(false);
   });
 
   it("reverse per-piece: only with runRulePlanned marker (legacy boolean foRequired is ignored)", () => {

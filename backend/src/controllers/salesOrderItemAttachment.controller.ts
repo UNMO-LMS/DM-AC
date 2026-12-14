@@ -4,6 +4,7 @@ import { SalesOrderItemAttachment } from "../entity/SalesOrderItemAttachment";
 import { SalesOrderItem } from "../entity/SalesOrderItem";
 import path from "path";
 import fs from "fs";
+import { getUploadsRoot, resolveUploadOnDisk } from "../utils/uploadsPath";
 
 export const salesOrderItemAttachmentController = {
   async list(req: Request, res: Response) {
@@ -47,10 +48,13 @@ export const salesOrderItemAttachmentController = {
         return res.status(404).json({ ok: false, message: "Attachment not found" });
       }
       const relativePath = (attachment.filePath || "").replace(/^\/+/, "");
-      const fullPath = path.join(__dirname, "..", "..", relativePath);
-      if (!fs.existsSync(fullPath)) {
+      const resolvedPath =
+        resolveUploadOnDisk(attachment.filePath) ??
+        path.join(__dirname, "..", "..", relativePath);
+      if (!resolvedPath || !fs.existsSync(resolvedPath)) {
         return res.status(404).json({ ok: false, message: "File not found" });
       }
+      const fullPath = resolvedPath;
       const buffer = fs.readFileSync(fullPath);
       const ext = path.extname(fullPath).toLowerCase();
       const mime =
@@ -117,14 +121,18 @@ export const salesOrderItemAttachmentController = {
       const item = await AppDataSource.getRepository(SalesOrderItem).findOne({ where: { id: itemId } });
       if (!item) return res.status(404).json({ ok: false, message: "Item not found" });
 
-      const relativePath = path.relative(path.join(__dirname, "..", ".."), file.path).replace(/\\/g, "/");
+      const relFromUploads = path.relative(getUploadsRoot(), file.path).replace(/\\/g, "/");
+      const filePath =
+        relFromUploads && !relFromUploads.startsWith("..")
+          ? `/uploads/${relFromUploads.replace(/^\/+/, "")}`
+          : `/uploads/sales-orders/order-${orderId}/item-${itemId}/${file.filename}`;
 
       const repo = AppDataSource.getRepository(SalesOrderItemAttachment);
       const a = repo.create({
         salesOrder: { id: orderId } as any,
         item: { id: itemId } as any,
         fileName: file.originalname,
-        filePath: relativePath.startsWith("uploads") ? `/${relativePath}` : `/uploads/${relativePath}`,
+        filePath,
         fileType: file.mimetype,
         uploadedBy: (req as any).user?.fullName || "system",
       });

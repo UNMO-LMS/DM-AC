@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { Loader2, Pencil, User } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Loader2, Pencil, Trash2, User } from "lucide-react";
 import { QuotationCollapsibleCardHeader } from "./QuotationCollapsibleCardHeader";
 import toast from "react-hot-toast";
 import { quotationService } from "../../api/quotationService";
+import { showConfirmModal } from "../ui/ConfirmModal";
 import {
   clampInternalNoteToMaxWords,
   countInternalNoteWords,
@@ -45,10 +46,18 @@ export const QuotationInternalNotesCard: React.FC<Props> = ({
   const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
   const [editingCommentText, setEditingCommentText] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
+  const [deletingCommentId, setDeletingCommentId] = useState<number | null>(null);
+  const [editingPendingIdx, setEditingPendingIdx] = useState<number | null>(null);
+  const [editingPendingText, setEditingPendingText] = useState("");
+  const autoExpandedKeyRef = useRef<string | null>(null);
 
   const editWordCount = useMemo(
     () => countInternalNoteWords(editingCommentText),
     [editingCommentText]
+  );
+  const pendingEditWordCount = useMemo(
+    () => countInternalNoteWords(editingPendingText),
+    [editingPendingText]
   );
 
   const handleSaveCommentEdit = async (commentId: number) => {
@@ -78,6 +87,59 @@ export const QuotationInternalNotesCard: React.FC<Props> = ({
     }
   };
 
+  const handleDeleteComment = (commentId: number) => {
+    showConfirmModal({
+      title: "Delete Comment?",
+      type: "danger",
+      message: "This will permanently remove this comment from the quotation.",
+      confirmText: "Delete",
+      cancelText: "Cancel",
+      onConfirm: async () => {
+        setDeletingCommentId(commentId);
+        try {
+          await quotationService.deleteComment(commentId);
+          setComments((prev) => prev.filter((c) => c.id !== commentId));
+          if (editingCommentId === commentId) {
+            setEditingCommentId(null);
+            setEditingCommentText("");
+          }
+          toast.success("Comment deleted");
+        } catch (err: any) {
+          toast.error(err?.response?.data?.message || err?.message || "Failed to delete comment");
+        } finally {
+          setDeletingCommentId(null);
+        }
+      },
+    });
+  };
+
+  const handleSavePendingEdit = (idx: number) => {
+    const trimmed = editingPendingText.trim();
+    if (!trimmed) {
+      toast.error("Comment cannot be empty");
+      return;
+    }
+    const wordLimitErr = internalNoteWordLimitError(trimmed);
+    if (wordLimitErr) {
+      toast.error(wordLimitErr);
+      return;
+    }
+    const next = pendingComments.map((item, i) => (i === idx ? trimmed : item));
+    onPendingCommentsChange?.(next);
+    setEditingPendingIdx(null);
+    setEditingPendingText("");
+    toast.success("Draft comment updated");
+  };
+
+  const handleDeletePending = (idx: number) => {
+    onPendingCommentsChange?.(pendingComments.filter((_, i) => i !== idx));
+    if (editingPendingIdx === idx) {
+      setEditingPendingIdx(null);
+      setEditingPendingText("");
+    }
+    toast.success("Draft comment removed");
+  };
+
   const draftWordCount = useMemo(() => countInternalNoteWords(draftMessage), [draftMessage]);
 
   const fetchComments = async () => {
@@ -85,7 +147,13 @@ export const QuotationInternalNotesCard: React.FC<Props> = ({
     setLoadingComments(true);
     try {
       const data = await quotationService.getComments(quotationId);
-      setComments(Array.isArray(data) ? (data as any) : []);
+      const list = Array.isArray(data) ? (data as any) : [];
+      setComments(list);
+      const key = String(quotationId);
+      if (list.length > 0 && autoExpandedKeyRef.current !== key) {
+        autoExpandedKeyRef.current = key;
+        setCollapsed(false);
+      }
     } catch {
       setComments([]);
     } finally {
@@ -98,6 +166,13 @@ export const QuotationInternalNotesCard: React.FC<Props> = ({
       void fetchComments();
     }
   }, [quotationId]);
+
+  useEffect(() => {
+    if (!quotationId && pendingComments.length > 0 && autoExpandedKeyRef.current !== "draft") {
+      autoExpandedKeyRef.current = "draft";
+      setCollapsed(false);
+    }
+  }, [quotationId, pendingComments.length]);
 
   const handleSend = async () => {
     const text = draftMessage.trim();
@@ -188,20 +263,32 @@ export const QuotationInternalNotesCard: React.FC<Props> = ({
                         <div className="flex items-center gap-2">
                           <span>{dateStr}</span>
                           {!readOnly && !isEditingThis && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditingCommentId(c.id);
-                                setEditingCommentText(
-                                  clampInternalNoteToMaxWords(c.comment || "")
-                                );
-                              }}
-                              className="inline-flex items-center gap-1 text-[10px] font-semibold text-gray-500 hover:text-[#8B0000] transition-colors cursor-pointer"
-                              title="Edit comment"
-                            >
-                              <Pencil className="w-3 h-3" />
-                              <span>Edit</span>
-                            </button>
+                            <div className="inline-flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingCommentId(c.id);
+                                  setEditingCommentText(
+                                    clampInternalNoteToMaxWords(c.comment || "")
+                                  );
+                                }}
+                                className="inline-flex items-center gap-1 text-[10px] font-semibold text-gray-500 hover:text-[#8B0000] transition-colors cursor-pointer"
+                                title="Edit comment"
+                              >
+                                <Pencil className="w-3 h-3" />
+                                <span>Edit</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={deletingCommentId === c.id}
+                                onClick={() => handleDeleteComment(c.id)}
+                                className="inline-flex items-center gap-1 text-[10px] font-semibold text-gray-400 hover:text-red-600 transition-colors cursor-pointer disabled:opacity-40"
+                                title="Delete comment"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                                <span>Delete</span>
+                              </button>
+                            </div>
                           )}
                         </div>
                       </div>
@@ -268,11 +355,95 @@ export const QuotationInternalNotesCard: React.FC<Props> = ({
               </div>
             ) : (
               <div className="mb-3 max-h-48 overflow-y-auto space-y-2 p-2.5 bg-gray-50/70 rounded-lg border border-gray-100 divide-y divide-gray-100">
-                {pendingComments.map((text, idx) => (
-                  <div key={`${idx}-${text.slice(0, 12)}`} className="pt-2 first:pt-0">
-                    <p className="text-xs text-gray-700 whitespace-pre-wrap">{text}</p>
-                  </div>
-                ))}
+                {pendingComments.map((text, idx) => {
+                  const isEditingPending = !readOnly && editingPendingIdx === idx;
+                  return (
+                    <div key={`${idx}-${text.slice(0, 12)}`} className="pt-2 first:pt-0">
+                      <div className="flex items-center justify-between text-[11px] text-gray-500 mb-0.5">
+                        <span className="font-semibold text-gray-700">Draft comment</span>
+                        {!readOnly && !isEditingPending && (
+                          <div className="inline-flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingPendingIdx(idx);
+                                setEditingPendingText(clampInternalNoteToMaxWords(text));
+                              }}
+                              className="inline-flex items-center gap-1 text-[10px] font-semibold text-gray-500 hover:text-[#8B0000] transition-colors cursor-pointer"
+                              title="Edit draft comment"
+                            >
+                              <Pencil className="w-3 h-3" />
+                              <span>Edit</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeletePending(idx)}
+                              className="inline-flex items-center gap-1 text-[10px] font-semibold text-gray-400 hover:text-red-600 transition-colors cursor-pointer"
+                              title="Delete draft comment"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              <span>Delete</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                      {isEditingPending ? (
+                        <div className="mt-1 space-y-1.5">
+                          <textarea
+                            value={editingPendingText}
+                            onChange={(e) =>
+                              setEditingPendingText(
+                                restrictInternalNoteInput(editingPendingText, e.target.value)
+                              )
+                            }
+                            onBeforeInput={(e) => {
+                              const t = e.currentTarget;
+                              if (
+                                shouldBlockInternalNoteInsert(
+                                  editingPendingText,
+                                  t.selectionStart,
+                                  t.selectionEnd,
+                                  e.nativeEvent.inputType
+                                )
+                              ) {
+                                e.preventDefault();
+                              }
+                            }}
+                            rows={3}
+                            className="w-full text-xs text-gray-700 bg-white border border-gray-300 focus:border-[#8B0000] rounded-md p-2 outline-none resize-y"
+                          />
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] font-medium tabular-nums text-gray-400">
+                              {pendingEditWordCount}/{INTERNAL_NOTE_MAX_WORDS}
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingPendingIdx(null);
+                                  setEditingPendingText("");
+                                }}
+                                className="px-2.5 py-1 text-[11px] font-semibold text-gray-600 bg-white border border-gray-300 rounded-md hover:bg-gray-50 cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="button"
+                                disabled={!editingPendingText.trim()}
+                                onClick={() => handleSavePendingEdit(idx)}
+                                className="px-2.5 py-1 text-[11px] font-semibold text-white bg-[#8B0000] hover:bg-[#730000] rounded-md disabled:opacity-40 cursor-pointer"
+                              >
+                                Save
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-xs text-gray-700 whitespace-pre-wrap">{text}</p>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
 

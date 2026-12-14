@@ -1,0 +1,67 @@
+name: Build and Deploy to VPS
+
+# This project is an npm-workspaces monorepo (frontend + backend) served by a
+# single Node/Express process. The backend locates the built React app at
+# ../../frontend/dist relative to backend/dist/server.js, so the FULL repo
+# layout must exist on the server. We therefore deploy by pulling git on the
+# VPS (not by copying loose artifacts) and building there.
+
+on:
+  push:
+    branches:
+      - release/hostinger
+  workflow_dispatch: {}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy over SSH (git pull + build + migrate + reload)
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT }}
+          script: |
+            set -euo pipefail
+
+            cd ${{ secrets.DEPLOY_DIR }}
+
+            echo "==> Node / PM2 versions"
+            node -v
+            pm2 -v
+
+            echo "==> Pulling latest code"
+            git fetch --all --prune
+            git reset --hard origin/release/hostinger
+
+            echo "==> Installing dependencies (WITH devDependencies for TS migration CLI + build)"
+            # Do NOT use --production here: tsc, vite and the typeorm ts-node CLI
+            # live in devDependencies and are required to build and to migrate.
+            npm ci
+
+            echo "==> Building backend + frontend (outputs backend/dist and frontend/dist)"
+            npm run build
+
+            echo "==> Backing up database before migrating"
+            mkdir -p backups
+            # Reads DB creds from the repo-root .env
+            set -a; . ./.env; set +a
+            mysqldump -h "${DB_HOST:-127.0.0.1}" -P "${DB_PORT:-3306}" \
+              -u "$DB_USER" -p"$DB_PASS" "$DB_NAME" \
+              > "backups/pre_migrate_$(date +%Y%m%d_%H%M%S).sql"
+
+            echo "==> Running database migrations"
+            npm run db:migrate
+
+            echo "==> Reloading app via PM2"
+            if pm2 describe mrp-system >/dev/null 2>&1; then
+              pm2 reload ecosystem.config.js --env production
+            else
+              pm2 start ecosystem.config.js --env production
+            fi
+            pm2 save
+
+            echo "==> Deploy complete"

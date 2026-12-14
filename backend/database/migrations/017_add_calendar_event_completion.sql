@@ -1,0 +1,3 @@
+ALTER TABLE calendar_events
+  ADD COLUMN isCompleted TINYINT(1) NOT NULL DEFAULT 0,
+  ADD COLUMN completedAt DATETIME NULL;
