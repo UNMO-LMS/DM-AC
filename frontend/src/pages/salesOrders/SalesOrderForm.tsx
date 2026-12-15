@@ -288,6 +288,7 @@ const SalesOrderFormScreen: React.FC = () => {
   const [notes, setNotes] = useState("");
   const [pendingComments, setPendingComments] = useState<string[]>([]);
   const [pendingReactions, setPendingReactions] = useState<Record<number, string>>({}); // pendingReactions (change1)
+  const [pendingFiles, setPendingFiles] = useState<Record<number, File>>({}); // change6: draft comment files
   const [soCommentsCollapsed, setSoCommentsCollapsed] = useState(true);
   const [paymentTerms, setPaymentTerms] = useState("");
   const [status, setStatus] = useState("Draft");
@@ -1547,7 +1548,7 @@ const SalesOrderFormScreen: React.FC = () => {
     setCustomerEmail("");
     setBillingAddress("");
     setNotes("");
-    setPendingComments([]); setPendingReactions({});
+    setPendingComments([]); setPendingReactions({}); setPendingFiles({});
     setPaymentTerms(isBlank ? "Internal" : "");
     setStatus("Draft");
     setPriority("");
@@ -3696,16 +3697,42 @@ const SalesOrderFormScreen: React.FC = () => {
         showSuccessToast("Sales Order created");
         const newId = created?.id;
         if (newId && pendingComments.length > 0) {
+          // change6: reply (draft index -> asli comment id), @mention ids, file upload, thumbs
+          const draftIdToReal: Record<number, number> = {};
           for (let ci = 0; ci < pendingComments.length; ci++) {
-            const trimmed = pendingComments[ci].trim();
+            let trimmed = pendingComments[ci].trim();
             if (!trimmed) continue;
             try {
+              const mentionMatch = /<span data-mention-ids="([\d,]*)"><\/span>/.exec(trimmed);
+              const mentionIds = mentionMatch
+                ? mentionMatch[1].split(",").map(Number).filter((n) => n > 0)
+                : [];
+              trimmed = trimmed.replace(/<span data-mention-ids="[\d,]*"><\/span>/g, "");
+              trimmed = trimmed.replace(/data-reply-to="draft-(\d+)"/, (whole, n) =>
+                draftIdToReal[Number(n)] ? `data-reply-to="${draftIdToReal[Number(n)]}"` : whole
+              );
+              let attachmentPath: string | undefined;
+              const draftFile = pendingFiles[ci];
+              if (draftFile) {
+                try {
+                  const fd = new FormData();
+                  fd.append("sales_order_id", String(newId));
+                  fd.append("file", draftFile);
+                  const up = await api.post("/api/sales-order-comments/upload", fd);
+                  if (up?.data?.ok && up.data.filePath) attachmentPath = up.data.filePath;
+                } catch {
+                  toast.error("Comment file upload failed");
+                }
+              }
               const addRes = await api.post("/api/sales-order-comments/add", {
                 sales_order_id: Number(newId),
                 comment: trimmed,
+                ...(attachmentPath ? { attachment_path: attachmentPath } : {}),
+                ...(mentionIds.length ? { mentioned_user_ids: mentionIds } : {}),
               });
-              // pendingReactions (change1): draft ke thumbs ab asli comment par lagao
               const newCommentId = addRes?.data?.comment?.id;
+              if (newCommentId) draftIdToReal[ci] = Number(newCommentId);
+              // pendingReactions (change1): draft ke thumbs ab asli comment par lagao
               const draftEmoji = pendingReactions[ci];
               if (newCommentId && draftEmoji) {
                 await api.post("/api/internal-note-reactions/add", {
@@ -3718,7 +3745,7 @@ const SalesOrderFormScreen: React.FC = () => {
               /* non-blocking */
             }
           }
-          setPendingComments([]); setPendingReactions({});
+          setPendingComments([]); setPendingReactions({}); setPendingFiles({});
         }
         if (newId) {
           navigate(`/sales-orders/edit/${newId}`, { replace: true });
@@ -5088,6 +5115,9 @@ const SalesOrderFormScreen: React.FC = () => {
                                   onDraftCommentsChange={setPendingComments}
                                   draftReactions={pendingReactions}
                                   onDraftReactionsChange={setPendingReactions}
+                                  richSidebar
+                                  draftFiles={pendingFiles}
+                                  onDraftFilesChange={setPendingFiles}
                                 />
                               </div>
                             </div>

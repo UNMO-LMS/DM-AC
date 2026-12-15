@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ThumbsUp, ThumbsDown, ChevronDown, Reply as ReplyIcon, FileText } from "lucide-react";
+import { ThumbsUp, ThumbsDown, ChevronDown, Reply as ReplyIcon, FileText, Trash2, Loader2 } from "lucide-react";
 import type { CommentNode, Reaction } from "./types";
 import { EmployeeAvatar } from "../../shared/EmployeeAvatar";
 import { EmployeeHoverCard } from "../../employees/EmployeeHoverCard";
@@ -118,6 +118,8 @@ interface CommentThreadProps {
   /** Full names of mentionable users, used to highlight @mentions. */
   mentionNames?: string[];
   enableReplies?: boolean;
+  /** change5: apne comment ko delete karna (undefined ho to delete button nahi dikhega) */
+  onDelete?: (commentId: string | number) => void | Promise<void>;
 }
 
 function reactionFor(reactions: Reaction[], emoji: string): Reaction | undefined {
@@ -143,14 +145,30 @@ const CommentItem = ({
   onReply,
   mentionNames,
   enableReplies = true,
+  onDelete,
 }: {
   comment: CommentNode;
   onReact: (commentId: string | number, emoji: string) => void;
   onReply: (commentId: string | number) => void;
   mentionNames?: string[];
   enableReplies?: boolean;
+  onDelete?: (commentId: string | number) => void | Promise<void>;
 }) => {
   const [expanded, setExpanded] = useState(true);
+  // change5: delete ke liye inline confirm (window.confirm nahi)
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const canDelete = !!onDelete && comment.isMine;
+  const runDelete = async () => {
+    if (!onDelete || deleting) return;
+    setDeleting(true);
+    try {
+      await onDelete(comment.id);
+    } finally {
+      setDeleting(false);
+      setConfirmDelete(false);
+    }
+  };
 
   const hasReplies = comment.replies.length > 0;
   const up = reactionFor(comment.reactions, THUMB_UP);
@@ -249,6 +267,83 @@ const CommentItem = ({
             </button>
           )}
 
+          {/* change5: Delete (sirf apne comment par) - pehle inline confirm */}
+          {canDelete && !confirmDelete && (
+            <button
+              type="button"
+              title="Delete comment"
+              aria-label="Delete comment"
+              onClick={() => setConfirmDelete(true)}
+              className="text-gray-500 hover:text-[#A00000] hover:bg-red-50 transition-colors"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 4,
+                fontSize: 12,
+                fontWeight: 500,
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                padding: "2px 6px",
+                borderRadius: 6,
+              }}
+            >
+              <Trash2 size={14} /> Delete
+            </button>
+          )}
+          {canDelete && confirmDelete && (
+            <span
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                fontSize: 12,
+                background: "#FEF2F2",
+                border: "1px solid #FECACA",
+                borderRadius: 8,
+                padding: "2px 8px",
+                animation: "cmtMentionItemIn 160ms ease-out both",
+              }}
+            >
+              <span style={{ color: "#7F1D1D" }}>
+                {comment.replies.length > 0
+                  ? `Delete this comment? (${comment.replies.length} repl${comment.replies.length === 1 ? "y" : "ies"} will stay)`
+                  : "Delete this comment?"}
+              </span>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => void runDelete()}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 4,
+                  background: "#A00000",
+                  color: "white",
+                  border: "none",
+                  borderRadius: 6,
+                  padding: "2px 10px",
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: deleting ? "default" : "pointer",
+                  opacity: deleting ? 0.7 : 1,
+                }}
+              >
+                {deleting && <Loader2 size={12} className="animate-spin" />}
+                Yes, delete
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setConfirmDelete(false)}
+                className="text-gray-600 hover:text-gray-900"
+                style={{ background: "none", border: "none", cursor: "pointer", fontSize: 12, fontWeight: 500 }}
+              >
+                Cancel
+              </button>
+            </span>
+          )}
+
           {/* Collapse / expand replies */}
           {hasReplies && (
             <button
@@ -310,6 +405,7 @@ const CommentItem = ({
                     onReply={onReply}
                     mentionNames={mentionNames}
                     enableReplies={enableReplies}
+                    onDelete={onDelete}
                   />
                 ))}
               </div>
@@ -321,7 +417,7 @@ const CommentItem = ({
   );
 };
 
-export const CommentThread = ({ comments, onReact, onReply, mentionNames, enableReplies = true }: CommentThreadProps) => (
+export const CommentThread = ({ comments, onReact, onReply, mentionNames, enableReplies = true, onDelete }: CommentThreadProps) => (
   <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
     {comments.map((comment) => (
       <CommentItem
@@ -331,6 +427,7 @@ export const CommentThread = ({ comments, onReact, onReply, mentionNames, enable
         onReply={onReply}
         mentionNames={mentionNames}
         enableReplies={enableReplies}
+        onDelete={onDelete}
       />
     ))}
   </div>

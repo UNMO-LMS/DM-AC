@@ -1,4 +1,5 @@
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, useLayoutEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { EmployeeAvatar } from "../../shared/EmployeeAvatar";
 import {
   Bold,
@@ -100,6 +101,17 @@ export const CommentInput = ({
   const [uploading, setUploading] = useState(false);
   const [mention, setMention] = useState<{ query: string } | null>(null);
   const [internalMentions, setInternalMentions] = useState<MentionUser[]>([]);
+  // change5: @ list ka highlighted item (hover + keyboard dono isi ko chalate hain)
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [menuPos, setMenuPos] = useState<{
+    left: number;
+    width: number;
+    above: boolean;
+    edge: number;
+    maxHeight: number;
+  } | null>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const editorRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -304,8 +316,86 @@ export const CommentInput = ({
   };
 
   const filteredMentions = mention
-    ? activeMentions.filter((u) => u.name.toLowerCase().includes(mention.query.toLowerCase())).slice(0, 6)
+    ? activeMentions.filter((u) => u.name.toLowerCase().includes(mention.query.toLowerCase())).slice(0, 8)
     : [];
+  const mentionOpen = !!mention && (tools?.mention ?? true) && filteredMentions.length > 0;
+
+  // change5: query ya open/close badalte hi highlight pehle item par
+  useEffect(() => {
+    setActiveIdx(0);
+  }, [mention?.query, mentionOpen]);
+
+  // change5: keyboard se select karte waqt active item list ma visible rahe
+  useEffect(() => {
+    if (!mentionOpen) return;
+    menuRef.current
+      ?.querySelector<HTMLElement>(`[data-idx="${activeIdx}"]`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [activeIdx, mentionOpen]);
+
+  // change5: list ko document.body ma portal + position:fixed - card ke overflow:hidden se
+  // clip / peeche nahi jayegi. Upar jagah kam ho to neeche khulegi.
+  const updateMenuPos = useCallback(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const vh = window.innerHeight;
+    const gap = 6;
+    const spaceAbove = r.top - 16;
+    const spaceBelow = vh - r.bottom - 16;
+    const above = spaceAbove >= 200 || spaceAbove >= spaceBelow;
+    const maxHeight = Math.max(120, Math.min(280, (above ? spaceAbove : spaceBelow) - gap));
+    setMenuPos({
+      left: r.left,
+      width: r.width,
+      above,
+      edge: above ? vh - r.top + gap : r.bottom + gap,
+      maxHeight,
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!mentionOpen) return;
+    updateMenuPos();
+    window.addEventListener("resize", updateMenuPos);
+    window.addEventListener("scroll", updateMenuPos, true);
+    return () => {
+      window.removeEventListener("resize", updateMenuPos);
+      window.removeEventListener("scroll", updateMenuPos, true);
+    };
+  }, [mentionOpen, mention?.query, updateMenuPos]);
+
+  // change5: Down/Right = agla, Up/Left = pichla, Enter/Tab = select, Esc = band
+  const handleMentionKey = (e: React.KeyboardEvent): boolean => {
+    if (!mentionOpen) return false;
+    const n = filteredMentions.length;
+    switch (e.key) {
+      case "ArrowDown":
+      case "ArrowRight":
+        e.preventDefault();
+        setActiveIdx((i) => (i + 1) % n);
+        return true;
+      case "ArrowUp":
+      case "ArrowLeft":
+        e.preventDefault();
+        setActiveIdx((i) => (i - 1 + n) % n);
+        return true;
+      case "Tab":
+      case "Enter": {
+        if (e.key === "Enter" && e.shiftKey) return false;
+        e.preventDefault();
+        const pick = filteredMentions[Math.min(activeIdx, n - 1)];
+        if (pick) selectMention(pick);
+        return true;
+      }
+      case "Escape":
+        e.preventDefault();
+        setMention(null);
+        return true;
+      default:
+        return false;
+    }
+  };
 
   return (
     <div style={boxed ? undefined : { padding: "12px 16px", borderTop: "0.5px solid #F3F4F6" }}>
@@ -368,6 +458,7 @@ export const CommentInput = ({
       )}
 
       <div
+        ref={boxRef}
         style={{
           background: sidebar ? "#f8f7f6" : embedded ? "white" : "#F3F4F6",
           borderRadius: sidebar ? 12 : embedded ? 0 : 12,
@@ -411,9 +502,11 @@ export const CommentInput = ({
               if (sel && !sel.isCollapsed) return;
               e.preventDefault();
             }}
+            onBlur={() => setMention(null)}
             onKeyDown={(e) => {
+              if (handleMentionKey(e)) return;
               if (e.key === "Escape") setMention(null);
-              if (!hideSubmit && e.key === "Enter" && !e.shiftKey && !mention) {
+              if (!hideSubmit && e.key === "Enter" && !e.shiftKey && !mentionOpen) {
                 e.preventDefault();
                 submit();
               }
@@ -630,67 +723,103 @@ export const CommentInput = ({
           )}
         </div>
 
-        {/* Mention dropdown */}
-        {mention && (tools?.mention ?? true) && filteredMentions.length > 0 && (
-          <div
-            style={{
-              position: "absolute",
-              bottom: "100%",
-              left: 12,
-              right: 12,
-              marginBottom: 6,
-              zIndex: 110,
-              background: "white",
-              border: "1px solid #E5E7EB",
-              borderRadius: 10,
-              boxShadow: "0 8px 24px rgba(0,0,0,0.1)",
-              overflow: "hidden",
-              animation: "cmtMentionIn 160ms ease-out",
-              transformOrigin: "bottom center",
-              maxHeight: 220,
-              overflowY: "auto",
-            }}
-          >
-            <style>{`@keyframes cmtMentionIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}@keyframes cmtMentionItemIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}`}</style>
-            {filteredMentions.map((u, mi) => (
-              <button
-                key={u.id}
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => selectMention(u)}
+        {/* Mention dropdown (change5: portal + hover + keyboard) */}
+        {mentionOpen &&
+          menuPos &&
+          createPortal(
+            <div
+              ref={menuRef}
+              role="listbox"
+              aria-label="Mention a user"
+              style={{
+                position: "fixed",
+                left: menuPos.left,
+                width: menuPos.width,
+                ...(menuPos.above ? { bottom: menuPos.edge } : { top: menuPos.edge }),
+                zIndex: 99999,
+                background: "white",
+                border: "1px solid #E5E7EB",
+                borderRadius: 10,
+                boxShadow: "0 12px 32px rgba(0,0,0,0.16)",
+                overflow: "hidden",
+                display: "flex",
+                flexDirection: "column",
+                maxHeight: menuPos.maxHeight,
+                animation: "cmtMentionIn 160ms ease-out",
+                transformOrigin: menuPos.above ? "bottom center" : "top center",
+              }}
+            >
+              <style>{`@keyframes cmtMentionIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}@keyframes cmtMentionItemIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}`}</style>
+              <div style={{ overflowY: "auto", flex: 1, minHeight: 0 }}>
+                {filteredMentions.map((u, mi) => {
+                  const active = mi === activeIdx;
+                  return (
+                    <button
+                      key={u.id}
+                      type="button"
+                      role="option"
+                      aria-selected={active}
+                      data-idx={mi}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => selectMention(u)}
+                      onMouseEnter={() => setActiveIdx(mi)}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 8,
+                        width: "100%",
+                        textAlign: "left",
+                        border: "none",
+                        borderLeft: active ? "3px solid #A00000" : "3px solid transparent",
+                        background: active ? "#FDF2F2" : "white",
+                        cursor: "pointer",
+                        padding: "8px 12px 8px 9px",
+                        transition: "background 120ms ease, border-color 120ms ease",
+                        animation: "cmtMentionItemIn 180ms ease-out both",
+                        animationDelay: `${mi * 28}ms`,
+                      }}
+                    >
+                      <EmployeeAvatar
+                        name={u.name}
+                        avatarUrl={u.avatarUrl}
+                        avatarPresetId={u.avatarPresetId}
+                        size="sm"
+                        className="border border-gray-100 shrink-0"
+                      />
+                      <span style={{ minWidth: 0 }}>
+                        <span
+                          style={{
+                            display: "block",
+                            fontSize: 13,
+                            fontWeight: active ? 600 : 500,
+                            color: active ? "#A00000" : "#111827",
+                          }}
+                        >
+                          {u.name}
+                        </span>
+                        {u.designation && (
+                          <span style={{ display: "block", fontSize: 11, color: "#9CA3AF" }}>{u.designation}</span>
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div
                 style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  width: "100%",
-                  textAlign: "left",
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  padding: "8px 12px",
-                  animation: "cmtMentionItemIn 180ms ease-out both",
-                  animationDelay: `${mi * 28}ms`,
+                  flexShrink: 0,
+                  borderTop: "1px solid #F3F4F6",
+                  background: "#FAFAFA",
+                  padding: "4px 12px",
+                  fontSize: 10.5,
+                  color: "#9CA3AF",
                 }}
-                onMouseEnter={(el) => (el.currentTarget.style.background = "#F9FAFB")}
-                onMouseLeave={(el) => (el.currentTarget.style.background = "none")}
               >
-                <EmployeeAvatar
-                  name={u.name}
-                  avatarUrl={u.avatarUrl}
-                  avatarPresetId={u.avatarPresetId}
-                  size="sm"
-                  className="border border-gray-100 shrink-0"
-                />
-                <span style={{ minWidth: 0 }}>
-                  <span style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#111827" }}>{u.name}</span>
-                  {u.designation && (
-                    <span style={{ display: "block", fontSize: 11, color: "#9CA3AF" }}>{u.designation}</span>
-                  )}
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
+                Up/Down to move - Enter to select - Esc to close
+              </div>
+            </div>,
+            document.body
+          )}
       </div>
       {!hideHint && (
         <p style={{ fontSize: 11, color: sidebar ? "#c4c4c4" : "#D1D5DB", marginTop: 4, marginBottom: 0 }}>

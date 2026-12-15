@@ -479,9 +479,14 @@ const tree = useMemo(() => {
           ...(attachment ? { attachment_path: attachment.path } : {}),
         });
       } else if (isSalesOrder) {
+        // change6: reply marker + mention ids Sales Order ke liye bhi
         await api.post("/api/sales-order-comments/add", {
           sales_order_id: Number(entityId),
-          comment: commentText,
+          comment:
+            richSidebar && parentCommentId != null
+              ? `<span data-reply-to="${parentCommentId}"></span>${commentText}`
+              : commentText,
+          ...(mentionIds.length ? { mentioned_user_ids: mentionIds } : {}),
           ...(attachment ? { attachment_path: attachment.path } : {}),
         });
       } else if (isPurchaseOrder) {
@@ -537,6 +542,65 @@ const tree = useMemo(() => {
     const parent = replyingTo;
     setReplyingTo(null);
     await postComment(t, parent, attachment);
+  };
+
+  // change5: comment delete (quotation). Backend route pehle se hai: DELETE /api/quotation-comments/:id
+  const handleDeleteComment = async (commentId: string | number) => {
+    if (replyingTo != null && String(replyingTo) === String(commentId)) {
+      setReplyingTo(null);
+      setReplyText("");
+    }
+    if (isDraft) {
+      // draft: abhi DB ma nahi hai - local list se hatao aur index/reply markers dobara set karo
+      const dm = /^draft-(\d+)$/.exec(String(commentId));
+      if (!dm) return;
+      const di = Number(dm[1]);
+      const list = draftComments ?? EMPTY_DRAFTS;
+      const nextList = list
+        .filter((_, i) => i !== di)
+        .map((t) =>
+          t.replace(/<span data-reply-to="draft-(\d+)"><\/span>/, (whole, n) => {
+            const k = Number(n);
+            if (k === di) return ""; // parent delete hua - reply ab normal comment
+            return k > di ? `<span data-reply-to="draft-${k - 1}"></span>` : whole;
+          })
+        );
+      const shiftMap = <T,>(src: Record<number, T> | undefined): Record<number, T> => {
+        const out: Record<number, T> = {};
+        Object.keys(src ?? {}).forEach((key) => {
+          const k = Number(key);
+          if (k < di) out[k] = (src as Record<number, T>)[k];
+          else if (k > di) out[k - 1] = (src as Record<number, T>)[k];
+        });
+        return out;
+      };
+      const times: Record<number, number> = {};
+      Object.keys(draftTimesRef.current).forEach((key) => {
+        const k = Number(key);
+        if (k < di) times[k] = draftTimesRef.current[k];
+        else if (k > di) times[k - 1] = draftTimesRef.current[k];
+      });
+      draftTimesRef.current = times;
+      onDraftReactionsChange?.(shiftMap(draftReactions));
+      onDraftFilesChange?.(shiftMap(draftFiles));
+      onDraftCommentsChange?.(nextList);
+      toast.success("Comment deleted");
+      return;
+    }
+    try {
+      await api.delete(`/api/quotation-comments/${commentId}`);
+      setReactionsMap((prev) => {
+        const next = { ...prev };
+        delete next[String(commentId)];
+        return next;
+      });
+      await fetchComments();
+      toast.success("Comment deleted");
+    } catch (err: any) {
+      console.error("Failed to delete comment", err);
+      const msg = err?.response?.data?.message || err?.response?.data?.error;
+      toast.error(msg ? String(msg) : "Could not delete the comment");
+    }
   };
 
   const handleReact = async (commentId: string | number, emoji: string) => {
@@ -757,6 +821,7 @@ const tree = useMemo(() => {
               }}
               mentionNames={mentions.map((m) => m.name)}
               enableReplies={richSidebar || !isQuotation}
+              onDelete={richSidebar && !readOnly && (isDraft || isQuotation) ? handleDeleteComment : undefined}
             />
           </div>
         )}
