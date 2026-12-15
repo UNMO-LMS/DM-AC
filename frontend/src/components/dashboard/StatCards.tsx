@@ -183,7 +183,7 @@ export const StatCard: React.FC<StatCardData> = ({
           </p>
           {effectiveSparklineData?.length > 0 ? (
             <div className={`w-full ${compact ? "h-7" : "h-9 sm:h-10"}`}>
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height="100%" debounce={150}>
                 <LineChart data={effectiveSparklineData}>
                   <defs>
                     <marker

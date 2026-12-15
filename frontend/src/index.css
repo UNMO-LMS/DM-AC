@@ -12583,3 +12583,37 @@ body:has(.q-bom-routing-overlay) {
   .sb-fade, .sb-fade-inv { transition: none !important; }
 }
 /* sidebar-smooth:end */
+
+/* dash-overlay:begin (change2) - overlay sidebar: shadow only when open, no layout work */
+:root[data-sidebar="open"] .sb-aside {
+  box-shadow: 10px 0 30px rgba(0, 0, 0, 0.35);
+}
+/* dash-overlay:end */
+
+/* smooth2:begin (change3) - sidebar hover pure CSS */
+:root {
+  --sb-fly: 80px;
+}
+:root[data-sidebar="open"] {
+  --sb-fly: 260px;
+}
+/* items width snap karti hain (animate nahi), aside ki width hi smooth reveal karti hai */
+.sb-item {
+  transition: none;
+}
+/* blur shadow har frame repaint hoti thi; glow (transform) kaafi hai */
+:root[data-sidebar="open"] .sb-aside {
+  box-shadow: none;
+}
+/* scrollbar sirf open sidebar mein */
+:root:not([data-sidebar="open"]) .sb-scroll::-webkit-scrollbar {
+  display: none;
+}
+:root:not([data-sidebar="open"]) .sb-scroll {
+  scrollbar-width: none;
+}
+/* collapsed notification dot open sidebar mein hide */
+:root[data-sidebar="open"] .sb-dot {
+  display: none;
+}
+/* smooth2:end */

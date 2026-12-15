@@ -368,7 +368,7 @@ export const DashboardOverview: React.FC = () => {
   ];
 
   return (
-    <DashboardLayout>
+    <DashboardLayout overlaySidebar>
       <div className="p-4 sm:p-6 max-w-[1600px] mx-auto space-y-6">
         {/* Greeting */}
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -502,7 +502,7 @@ export const DashboardOverview: React.FC = () => {
             <div className="flex-1 flex flex-col justify-between pt-1">
               <Link to="/scheduling" className="block group">
                 <div className="h-[145px] relative my-1">
-                  <ResponsiveContainer width="100%" height="100%">
+                  <ResponsiveContainer width="100%" height="100%" debounce={150}>
                     <PieChart>
                       <Pie
                         data={data.machineStatus.rows.filter((r: any) => r.name !== "Total")}

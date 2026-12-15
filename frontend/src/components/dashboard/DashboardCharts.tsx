@@ -148,7 +148,7 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({
         </div>
 
         <div className="h-[300px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" debounce={150}>
             <LineChart
               data={filteredGrowthData}
               margin={{ top: 8, right: 16, left: 0, bottom: 8 }}
@@ -198,7 +198,7 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({
 
         <div className="flex flex-col items-center my-auto py-2">
           <div className="h-[180px] w-[180px] relative shrink-0">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height="100%" debounce={150}>
               <PieChart>
                 <Pie
                   data={pieSegments.length > 0 ? pieSegments : [{ name: "Active", value: 1 }]}

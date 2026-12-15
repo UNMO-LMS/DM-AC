@@ -97,7 +97,7 @@ export const RangeChart: React.FC<RangeChartProps> = ({
 
       <div className={`flex-1 min-h-0 flex flex-col ${hasChartData ? "" : "items-center justify-center"}`} style={{ minHeight: height }}>
         {hasChartData ? (
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" debounce={150}>
             {variant === "line" ? (
               <LineChart data={sliced} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#EEF2F6" />

@@ -337,7 +337,7 @@ const MenuItemNode = React.memo(function MenuItemNode({ item, isSidebarHovered, 
         <Icon className="w-5 h-5" />
         {showCollapsedDot ? (
           <span
-            className={`absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border shadow-md animate-pulse ${isChatTarget
+            className={`absolute -top-0.5 -right-0.5 sb-dot h-2.5 w-2.5 rounded-full border shadow-md animate-pulse ${isChatTarget
                 ? 'bg-[#10B981] border-black'
                 : 'bg-gradient-to-br from-[#ff7a7a] via-[#ff2a2a] to-[#a00000] border-white/70 shadow-[0_0_8px_rgba(255,42,42,0.75)]'
               }`}
@@ -395,7 +395,7 @@ const MenuItemNode = React.memo(function MenuItemNode({ item, isSidebarHovered, 
           <div
             className="fixed z-[500] bg-[#0a0000] border border-[#ff2a2a]/30 rounded-xl py-2 shadow-[0_0_12px_rgba(255,42,42,0.18)] flex flex-col gap-1 text-white before:content-[''] before:absolute before:-left-8 before:top-0 before:bottom-0 before:w-8"
             style={{
-              left: isSidebarHovered ? 260 : 80,
+              left: 'var(--sb-fly)',
               top: rect.top,
               minWidth: '220px'
             }}
@@ -744,12 +744,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ onHoverStateChange }) => {
   const [isSidebarHovered, setIsSidebarHovered] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const hoverTimerRef = useRef<number | null>(null);
+  // React state sirf tab update hota hai jab parent (push-layout pages) ko hover state chahiye.
+  const hoverCbRef = useRef(onHoverStateChange);
+  hoverCbRef.current = onHoverStateChange;
 
   // CSS (index.css) animates width/opacity from <html data-sidebar="open|closed">,
   // so the layout can follow the sidebar without any React re-render.
   const applySidebarOpen = useCallback((open: boolean) => {
     document.documentElement.dataset.sidebar = open ? 'open' : 'closed';
-    setIsSidebarHovered(open);
+    if (hoverCbRef.current) setIsSidebarHovered(open);
   }, []);
 
   // Hover-intent: open almost at once, close after a short delay (no edge flicker).
@@ -883,7 +886,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onHoverStateChange }) => {
         onMouseEnter={() => scheduleSidebarOpen(true)}
         onMouseLeave={() => scheduleSidebarOpen(false)}
       >
-        <div className={`sb-inner flex-1 flex flex-col h-full overflow-y-auto overflow-x-hidden relative ${isSidebarHovered ? 'custom-scrollbar' : '[&::-webkit-scrollbar]:hidden'}`}>
+        <div className={`sb-inner flex-1 flex flex-col h-full overflow-y-auto overflow-x-hidden relative sb-scroll custom-scrollbar`}>
 
           {/* Header Logo Area */}
           <div className="pt-4 pb-4 px-4 flex items-center justify-between relative">
@@ -904,7 +907,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onHoverStateChange }) => {
             {visibleMenu.map((item, idx) => {
               const isPendingTarget = item.title === 'Approvals' || item.url === '/team?tab=approvals' || item.submenu?.some((sub) => sub.title === 'Approvals' || sub.url === '/team?tab=approvals' || sub.subsubmenu?.some((subsub) => subsub.url === '/team?tab=approvals'));
               return (
-                <MenuItemNode key={idx} item={item} isSidebarHovered={isSidebarHovered} pendingCount={isPendingTarget ? pendingApprovalCount : 0} />
+                <MenuItemNode key={idx} item={item} isSidebarHovered={false} pendingCount={isPendingTarget ? pendingApprovalCount : 0} />
               );
             })}
           </nav>
