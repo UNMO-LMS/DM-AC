@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ThumbsUp, ThumbsDown, ChevronDown, ChevronUp, Reply as ReplyIcon, FileText } from "lucide-react";
+import { ThumbsUp, ThumbsDown, ChevronDown, Reply as ReplyIcon, FileText } from "lucide-react";
 import type { CommentNode, Reaction } from "./types";
 import { EmployeeAvatar } from "../../shared/EmployeeAvatar";
 import { EmployeeHoverCard } from "../../employees/EmployeeHoverCard";
@@ -39,6 +39,32 @@ const CommentBody = ({ content, mentionNames }: { content: string; mentionNames?
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|bmp|svg)$/i;
 
 const CommentAttachmentView = ({ path, name }: { path: string; name?: string | null }) => {
+  if (path.startsWith("draft-file:")) {
+    // change3: file abhi upload nahi hui (quotation save hone par upload hogi)
+    return (
+      <span
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 6,
+          marginTop: 8,
+          background: "#F9FAFB",
+          border: "1px dashed #D1D5DB",
+          borderRadius: 8,
+          padding: "6px 10px",
+          fontSize: 12,
+          color: "#374151",
+          maxWidth: "100%",
+        }}
+      >
+        <FileText size={14} style={{ color: "#A00000", flexShrink: 0 }} />
+        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          {name || path.slice("draft-file:".length)}
+        </span>
+        <span style={{ color: "#9CA3AF", flexShrink: 0 }}>(uploads on save)</span>
+      </span>
+    );
+  }
   const url = path.startsWith("http") ? path : `/${path.replace(/^\//, "")}`;
   const isImage = IMAGE_EXT.test(path);
   if (isImage) {
@@ -241,34 +267,53 @@ const CommentItem = ({
                 marginLeft: "auto",
               }}
             >
-              {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              <ChevronDown
+                size={14}
+                style={{
+                  transition: "transform 280ms ease",
+                  transform: expanded ? "rotate(180deg)" : "rotate(0deg)",
+                }}
+              />
               {expanded ? "Hide" : "View"} replies ({comment.replies.length})
             </button>
           )}
         </div>
 
         {/* Nested replies — collapsible, with a connecting line back to parent */}
-        {hasReplies && expanded && (
+        {hasReplies && (
           <div
+            aria-hidden={!expanded}
             style={{
-              marginTop: 12,
-              paddingLeft: 16,
-              borderLeft: "2px solid #F3F4F6",
-              display: "flex",
-              flexDirection: "column",
-              gap: 14,
+              display: "grid",
+              gridTemplateRows: expanded ? "1fr" : "0fr",
+              opacity: expanded ? 1 : 0,
+              visibility: expanded ? "visible" : "hidden",
+              transition: `grid-template-rows 280ms ease, opacity 220ms ease, visibility 0s linear ${expanded ? 0 : 280}ms`,
             }}
           >
-            {comment.replies.map((reply) => (
-              <CommentItem
-                key={reply.id}
-                comment={reply}
-                onReact={onReact}
-                onReply={onReply}
-                mentionNames={mentionNames}
-                enableReplies={enableReplies}
-              />
-            ))}
+            <div style={{ overflow: "hidden", minHeight: 0 }}>
+              <div
+                style={{
+                  marginTop: 12,
+                  paddingLeft: 16,
+                  borderLeft: "2px solid #F3F4F6",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 14,
+                }}
+              >
+                {comment.replies.map((reply) => (
+                  <CommentItem
+                    key={reply.id}
+                    comment={reply}
+                    onReact={onReact}
+                    onReply={onReply}
+                    mentionNames={mentionNames}
+                    enableReplies={enableReplies}
+                  />
+                ))}
+              </div>
+            </div>
           </div>
         )}
       </div>

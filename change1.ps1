@@ -1,21 +1,24 @@
-# change1.ps1 - Sales Order: (1) CREATE page ka Comments card bilkul EDIT page jaisa
-#                            (2) Like / Dislike (thumbs) EDIT aur CREATE dono ma
+# change4.ps1 - Quotation Comments: Reply UX improvements
+#
+#   1. "Replying to comment" ki jagah "Replying to <user ka naam>"
+#   2. Cancel (cross) icon ab "Replying to" se PEHLE
+#   3. "Submit" ki jagah "Send Comment" (reply par "Send Reply")
+#   4. Reply dabate hi cursor input ma (focus) + input screen ma scroll
+#   5. "Hide replies / View replies" par smooth dropdown animation (height + fade + arrow rotate)
+#   6. "You" ki jagah apna naam (Admin / username)
+#   7. @ list ma users ke avatars (baqi jagah jaise)
+#   8. @ list khulte waqt animation (list slide-up + items stagger)
 #
 # Module wise:
-#   MODULE 1  types.ts            : CommentPanel ko "draft mode" props (create page ke liye)
-#   MODULE 2  CommentPanel/index  : draft mode (record ke baghair local comments) + sidebar ma thumbs
-#   MODULE 3  SalesOrderForm.tsx  : Create page ma bhi CommentPanel; save hone par comments + reactions post
+#   MODULE 1  CommentPanel/CommentInput.tsx : replyToName, submitLabel, focusSignal (naye optional props)
+#   MODULE 2  CommentPanel/CommentThread.tsx: replies ka animated expand/collapse
+#   MODULE 3  CommentPanel/index.tsx        : reply target ka naam, labels, focus signal, apna naam, mention avatars
+#   MODULE 4  CommentPanel/types.ts         : MentionUser ma avatarUrl / avatarPresetId
 #
-# Kaise kaam karta hai:
-#   - Edit page: thumbs ab har comment ke neeche; click par backend ka maujooda
-#     /api/internal-note-reactions/add use hota hai (backend ma koi change nahi).
-#   - Create page: SO abhi save nahi hua, is liye comments + thumbs local (draft) rehte hain.
-#     "Save" par pehle SO ban-ta hai, phir comments post hote hain, phir un ki reactions.
-#   - Create page par file attach: order save hone ke baad (abhi toast aayega).
-#
+# Zaroori: change1, change2, change3 pehle apply ho chuki hon.
 # Sirf frontend. Backend untouched.
-# Run (Code2 folder se):  .\change1.ps1   (dobara run karna safe)
-# Backup: <file>.bak-change1   (na chahiye to:  .\change1.ps1 -NoBackup)
+# Run (Code2 / Staging folder se, jahan 'frontend' hai):  .\change4.ps1   (dobara run karna safe)
+# Backup: .change-backups\change4\<file>  (na chahiye to:  .\change4.ps1 -NoBackup)
 # Agar kisi file ka koi bhi step fail ho to us file ma KUCH nahi likha jata (half patch nahi).
 # Is script mein sirf ASCII hai.
 param([switch]$NoBackup)
@@ -31,15 +34,24 @@ $script:ok = $true
 
 function Norm([string]$s) { return $s.Replace("`r`n", "`n").TrimEnd("`n") }
 
-function Apply-Step {
-  param([string]$Name, [string]$Pattern, [scriptblock]$Eval, [int]$Expect = 1)
-  $ms = [regex]::Matches($script:t, $Pattern)
-  if ($ms.Count -lt 1 -or ($Expect -gt 0 -and $ms.Count -ne $Expect)) {
-    Write-Host "  [FAIL] $Name (matches: $($ms.Count))"
+# Exact (literal) replace: Old text file ma bilkul 1 baar milna chahiye
+function Apply-Literal {
+  param([string]$Name, [string]$Old, [string]$New)
+  $o = Norm $Old
+  $n = Norm $New
+  $i = $script:t.IndexOf($o, [System.StringComparison]::Ordinal)
+  if ($i -lt 0) {
+    Write-Host "  [FAIL] $Name (nahi mila)"
     $script:ok = $false
     return
   }
-  $script:t = [regex]::Replace($script:t, $Pattern, [System.Text.RegularExpressions.MatchEvaluator]$Eval)
+  $j = $script:t.IndexOf($o, $i + $o.Length, [System.StringComparison]::Ordinal)
+  if ($j -ge 0) {
+    Write-Host "  [FAIL] $Name (1 se zyada jagah mila)"
+    $script:ok = $false
+    return
+  }
+  $script:t = $script:t.Substring(0, $i) + $n + $script:t.Substring($i + $o.Length)
   Write-Host "  [ok]   $Name"
 }
 
@@ -59,260 +71,458 @@ function Patch-File {
   $out = $script:t
   if ($crlf) { $out = $out.Replace("`n", "`r`n") }
   if (-not $NoBackup) {
-    $bak = "$path.bak-change1"
+    $bakDir = Join-Path $root '.change-backups\change4'
+    if (-not (Test-Path $bakDir)) { New-Item -ItemType Directory -Path $bakDir -Force | Out-Null }
+    $bak = Join-Path $bakDir ([System.IO.Path]::GetFileName($path))
     if (-not (Test-Path $bak)) { Copy-Item -LiteralPath $path -Destination $bak }
   }
   [System.IO.File]::WriteAllText($path, $out, $utf8)
   Write-Host "  [saved] $Rel"
 }
 
-# =====================================================================
-# MODULE 1 - types.ts
-# =====================================================================
-$typesProps = Norm @'
-
-  /** draft-mode (change1): record abhi save nahi hua (Create page) - comments local rehte hain. */
-  draftMode?: boolean;
-  draftComments?: string[];
-  onDraftCommentsChange?: (comments: string[]) => void;
-  /** index -> emoji (thumbs up / down) */
-  draftReactions?: Record<number, string>;
-  onDraftReactionsChange?: (reactions: Record<number, string>) => void;
-'@
-
-Patch-File 'MODULE 1: CommentPanel/types.ts (draft mode props)' 'components\ui\CommentPanel\types.ts' 'draftMode?: boolean' {
-  Apply-Step 'CommentPanelProps ma draft props' '(/\*\* If true, user cannot add new comments \(view only\)\. \*/\s*readOnly\?: boolean;)' {
-    param($m) $m.Groups[1].Value + $typesProps
-  }
+# ---- Pehle check: change3 lag chuki hai? ----
+$cpIndex = Join-Path $src 'components\ui\CommentPanel\index.tsx'
+if (-not (Test-Path $cpIndex) -or -not ([System.IO.File]::ReadAllText($cpIndex, $utf8)).Contains('richSidebar')) {
+  throw "CommentPanel ma richSidebar nahi mila. Pehle change3.ps1 chalao."
 }
 
 # =====================================================================
-# MODULE 2 - CommentPanel/index.tsx
+# MODULE 1 - CommentInput.tsx
 # =====================================================================
-$hdrBlock = Norm @'
-
-import { ThumbsUp, ThumbsDown } from "lucide-react";
-
-// draft-mode (change1)
-const EMPTY_DRAFTS: string[] = [];
-const THUMB_UP = "\uD83D\uDC4D";
-const THUMB_DOWN = "\uD83D\uDC4E";
+$A1_old = @'
+  onCancelReply?: () => void;
+'@
+$A1_new = @'
+  onCancelReply?: () => void;
+  /** change4: "Replying to <naam>" banner (cross icon pehle) */
+  replyToName?: string;
+  /** change4: submit button ka text (default: Submit / Reply) */
+  submitLabel?: string;
+  /** change4: value badalte hi editor ma focus + cursor end ma */
+  focusSignal?: string | number | null;
 '@
 
-$guardFetch = Norm @'
-
-    if (isDraft) {
-      // draft-mode (change1): record abhi bana nahi, server se kuch fetch nahi hoga
-      setLoading(false);
-      return;
-    }
+$A2_old = @'
+  replyingTo = false,
+  onCancelReply,
+  placeholder = "Add comment...",
+'@
+$A2_new = @'
+  replyingTo = false,
+  onCancelReply,
+  replyToName,
+  submitLabel,
+  focusSignal,
+  placeholder = "Add comment...",
 '@
 
-$guardUpload = Norm @'
-
-    if (isDraft) {
-      toast.error("Save the order first to attach files");
-      return null;
-    }
+$A3_old = @'
+  const isEmpty = plainText(value).trim() === "";
 '@
-
-$draftPost = Norm @'
-
-    if (isDraft) {
-      const draftText = commentText.trim();
-      if (!draftText) return;
-      const draftErr = internalNoteWordLimitError(draftText);
-      if (draftErr) {
-        toast.error(draftErr);
-        return;
+$A3_new = @'
+  // change4: Reply dabane par cursor editor ma chala jaye
+  useEffect(() => {
+    if (focusSignal == null) return;
+    const timer = window.setTimeout(() => {
+      const el = editorRef.current;
+      if (!el) return;
+      el.focus();
+      const sel = window.getSelection();
+      if (sel) {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        range.collapse(false);
+        sel.removeAllRanges();
+        sel.addRange(range);
       }
-      onDraftCommentsChange?.([...(draftComments ?? EMPTY_DRAFTS), draftText]);
-      return;
-    }
+      el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }, 30);
+    return () => window.clearTimeout(timer);
+  }, [focusSignal]);
+
+  const isEmpty = plainText(value).trim() === "";
 '@
 
-$draftRawBlock = Norm @'
-  // draft-mode (change1): Create page ke local comments ko normal comment rows jaisa banao
-  const draftTimesRef = useRef<Record<number, number>>({});
-  const draftRaw = useMemo(() => {
-    const list = draftComments ?? EMPTY_DRAFTS;
-    if (list.length === 0) draftTimesRef.current = {};
-    return list.map((t, i) => {
-      if (draftTimesRef.current[i] === undefined) draftTimesRef.current[i] = Date.now();
-      const emoji = draftReactions ? draftReactions[i] : undefined;
-      return {
-        id: `draft-${i}`,
-        comment: t,
-        created_by: userName,
-        created_at: new Date(draftTimesRef.current[i]).toISOString(),
-        ...(emoji ? { reactions: [{ emoji, count: 1 }], myReactions: [emoji] } : {}),
-      };
-    });
-  }, [draftComments, draftReactions, userName]);
-  const effectiveRaw: any[] = isDraft ? draftRaw : rawComments;
-
-  
+$A4_old = @'
+      {replyingTo && (
+        <div
+          style={{
+            fontSize: 11,
+'@
+$A4_new = @'
+      {replyingTo && replyToName && (
+        <div
+          style={{
+            fontSize: 12,
+            color: "#A00000",
+            marginBottom: 6,
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+          }}
+        >
+          <button
+            type="button"
+            onClick={onCancelReply}
+            title="Cancel reply"
+            aria-label="Cancel reply"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: 18,
+              height: 18,
+              padding: 0,
+              borderRadius: 999,
+              background: "#F3F4F6",
+              border: "none",
+              cursor: "pointer",
+              color: "#6B7280",
+            }}
+          >
+            <X size={12} />
+          </button>
+          <span>
+            Replying to <strong style={{ fontWeight: 600 }}>{replyToName}</strong>
+          </span>
+        </div>
+      )}
+      {replyingTo && !replyToName && (
+        <div
+          style={{
+            fontSize: 11,
 '@
 
-$draftReact = Norm @'
-
-    if (isDraft) {
-      // draft-mode (change1): local toggle (ek comment par ek hi thumb)
-      const dm = /^draft-(\d+)$/.exec(String(commentId));
-      if (!dm) return;
-      const di = Number(dm[1]);
-      const nextDraft: Record<number, string> = { ...(draftReactions ?? {}) };
-      if (nextDraft[di] === emoji) delete nextDraft[di];
-      else nextDraft[di] = emoji;
-      onDraftReactionsChange?.(nextDraft);
-      return;
-    }
+$A5_old = @'
+            {replyingTo ? "Reply" : "Submit"}
+'@
+$A5_new = @'
+            {submitLabel ?? (replyingTo ? "Reply" : "Submit")}
 '@
 
-$thumbsBlock = Norm @'
-
-                    {(() => {
-                      const up = note.reactions.find((r) => r.emoji === THUMB_UP);
-                      const down = note.reactions.find((r) => r.emoji === THUMB_DOWN);
-                      return (
-                        <div className="mt-1.5 flex items-center gap-3">
-                          <button
-                            type="button"
-                            title="Like"
-                            disabled={readOnly}
-                            onClick={() => void handleReact(note.id, THUMB_UP)}
-                            className={`inline-flex items-center gap-1 text-[11px] font-semibold transition-colors cursor-pointer disabled:cursor-default disabled:opacity-50 ${
-                              up?.reactedByMe ? "text-[#A00000]" : "text-gray-400 hover:text-gray-600"
-                            }`}
-                          >
-                            <ThumbsUp size={13} fill={up?.reactedByMe ? "currentColor" : "none"} /> {up?.count ?? 0}
-                          </button>
-                          <button
-                            type="button"
-                            title="Dislike"
-                            disabled={readOnly}
-                            onClick={() => void handleReact(note.id, THUMB_DOWN)}
-                            className={`inline-flex items-center gap-1 text-[11px] font-semibold transition-colors cursor-pointer disabled:cursor-default disabled:opacity-50 ${
-                              down?.reactedByMe ? "text-[#A00000]" : "text-gray-400 hover:text-gray-600"
-                            }`}
-                          >
-                            <ThumbsDown size={13} fill={down?.reactedByMe ? "currentColor" : "none"} /> {down?.count ?? 0}
-                          </button>
-                        </div>
-                      );
-                    })()}
+$A6_old = @'
+import { useRef, useState, useEffect } from "react";
+'@
+$A6_new = @'
+import { useRef, useState, useEffect } from "react";
+import { EmployeeAvatar } from "../../shared/EmployeeAvatar";
 '@
 
-Patch-File 'MODULE 2: CommentPanel/index.tsx (draft mode + like/dislike)' 'components\ui\CommentPanel\index.tsx' 'draft-mode (change1)' {
-  Apply-Step 'react import ma useRef' 'import \{ useCallback, useEffect, useMemo, useState, forwardRef, useImperativeHandle \} from "react";' {
-    param($m) 'import { useCallback, useEffect, useMemo, useRef, useState, forwardRef, useImperativeHandle } from "react";'
-  }
-  Apply-Step 'lucide import + constants' 'import toast from "react-hot-toast";' {
-    param($m) $m.Value + $hdrBlock
-  }
-  Apply-Step 'component props (draft)' '\(\{ entityId, entityType, onCountChange, variant = "default", readOnly = false \}, ref\)' {
-    param($m) '({ entityId, entityType, onCountChange, variant = "default", readOnly = false, draftMode = false, draftComments, onDraftCommentsChange, draftReactions, onDraftReactionsChange }, ref)'
-  }
-  Apply-Step 'isDraft flag' 'const isSidebar = variant === "sidebar";' {
-    param($m) $m.Value + "`n  const isDraft = draftMode; // draft-mode (change1)"
-  }
-  Apply-Step 'fetchComments guard' 'const fetchComments = useCallback\(async \(\) => \{' {
-    param($m) $m.Value + $guardFetch
-  }
-  Apply-Step 'uploadFile guard' 'const uploadFile = useCallback\(async \(file: File\): Promise<CommentAttachment \| null> => \{' {
-    param($m) $m.Value + $guardUpload
-  }
-  Apply-Step 'postComment draft branch' 'if \(!commentText\.trim\(\) && !attachment\) return;' {
-    param($m) $m.Value + $draftPost
-  }
-  Apply-Step 'draftRaw + effectiveRaw' 'const tree = useMemo\(\(\) => \{' {
-    param($m) $draftRawBlock + "`n" + $m.Value
-  }
-  Apply-Step 'tree uses effectiveRaw' 'const nodes = rawComments\.map\(mapNode\);' {
-    param($m) 'const nodes = effectiveRaw.map(mapNode);'
-  }
-  Apply-Step 'tree deps' '\[rawComments, mapNode, sort\]' {
-    param($m) '[effectiveRaw, mapNode, sort]'
-  }
-  Apply-Step 'count effect uses effectiveRaw' 'onCountChange\?\.\(countAll\(rawComments\.map\(mapNode\)\)\);(\s*)\}, \[rawComments, mapNode, onCountChange\]\);' {
-    param($m) 'onCountChange?.(countAll(effectiveRaw.map(mapNode)));' + $m.Groups[1].Value + '}, [effectiveRaw, mapNode, onCountChange]);'
-  }
-  Apply-Step 'handleReact draft branch' 'const handleReact = async \(commentId: string \| number, emoji: string\) => \{' {
-    param($m) $m.Value + $draftReact
-  }
-  Apply-Step 'sidebar bubble ma thumbs' '\}\)\(\)\}(\s*)</div>(\s*</div>\s*\);\s*\}\)\}\s*</div>\s*\) : \(\s*<CommentThread)' {
-    param($m) '})()}' + $thumbsBlock + $m.Groups[1].Value + '</div>' + $m.Groups[2].Value
-  }
+$A7_old = @'
+                designation: u.designation || u.jobTitle || u.role,
+              }))
+'@
+$A7_new = @'
+                designation: u.designation || u.jobTitle || u.role,
+                avatarUrl: u.profileImage || u.avatarUrl || null,
+                avatarPresetId: u.avatarPresetId || null,
+              }))
+'@
+
+$A8_old = @'
+              boxShadow: "0 8px 24px rgba(0,0,0,0.1)",
+              overflow: "hidden",
+              maxHeight: 220,
+'@
+$A8_new = @'
+              boxShadow: "0 8px 24px rgba(0,0,0,0.1)",
+              overflow: "hidden",
+              animation: "cmtMentionIn 160ms ease-out",
+              transformOrigin: "bottom center",
+              maxHeight: 220,
+'@
+
+$A9_old = @'
+            {filteredMentions.map((u) => (
+'@
+$A9_new = @'
+            <style>{`@keyframes cmtMentionIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}@keyframes cmtMentionItemIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}`}</style>
+            {filteredMentions.map((u, mi) => (
+'@
+
+$A10_old = @'
+                  cursor: "pointer",
+                  padding: "8px 12px",
+'@
+$A10_new = @'
+                  cursor: "pointer",
+                  padding: "8px 12px",
+                  animation: "cmtMentionItemIn 180ms ease-out both",
+                  animationDelay: `${mi * 28}ms`,
+'@
+
+$A11_old = @'
+                <span
+                  style={{
+                    width: 26,
+                    height: 26,
+                    borderRadius: "50%",
+                    background: "#A00000",
+                    color: "white",
+                    fontSize: 11,
+                    fontWeight: 600,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flexShrink: 0,
+                  }}
+                >
+                  {u.name.slice(0, 2).toUpperCase()}
+                </span>
+'@
+$A11_new = @'
+                <EmployeeAvatar
+                  name={u.name}
+                  avatarUrl={u.avatarUrl}
+                  avatarPresetId={u.avatarPresetId}
+                  size="sm"
+                  className="border border-gray-100 shrink-0"
+                />
+'@
+
+Patch-File 'MODULE 1: CommentPanel/CommentInput.tsx (reply banner, label, focus)' 'components\ui\CommentPanel\CommentInput.tsx' 'focusSignal' {
+  Apply-Literal 'A1 props: replyToName, submitLabel, focusSignal' $A1_old $A1_new
+  Apply-Literal 'A2 destructure' $A2_old $A2_new
+  Apply-Literal 'A3 focus effect (cursor input ma)' $A3_old $A3_new
+  Apply-Literal 'A4 banner: cross icon pehle + user ka naam' $A4_old $A4_new
+  Apply-Literal 'A5 button label' $A5_old $A5_new
+  Apply-Literal 'A6 import EmployeeAvatar' $A6_old $A6_new
+  Apply-Literal 'A7 fallback users: avatar fields' $A7_old $A7_new
+  Apply-Literal 'A8 @ list: open animation' $A8_old $A8_new
+  Apply-Literal 'A9 @ list: items stagger + keyframes' $A9_old $A9_new
+  Apply-Literal 'A10 @ list item: animation' $A10_old $A10_new
+  Apply-Literal 'A11 @ list: avatar (baqi jagah jaisa)' $A11_old $A11_new
 }
 
 # =====================================================================
-# MODULE 3 - SalesOrderForm.tsx
+# MODULE 2 - CommentThread.tsx (animated Hide/View replies)
 # =====================================================================
-$flushBlock = Norm @'
-for (let ci = 0; ci < pendingComments.length; ci++) {
-            const trimmed = pendingComments[ci].trim();
-            if (!trimmed) continue;
-            try {
-              const addRes = await api.post("/api/sales-order-comments/add", {
-                sales_order_id: Number(newId),
-                comment: trimmed,
-              });
-              // pendingReactions (change1): draft ke thumbs ab asli comment par lagao
-              const newCommentId = addRes?.data?.comment?.id;
-              const draftEmoji = pendingReactions[ci];
-              if (newCommentId && draftEmoji) {
-                await api.post("/api/internal-note-reactions/add", {
-                  note_id: Number(newCommentId),
-                  note_type: "sales_order",
-                  emoji: draftEmoji,
-                });
-              }
-            } catch {
-              /* non-blocking */
-            }
-          }
+$B1_old = @'
+import { ThumbsUp, ThumbsDown, ChevronDown, ChevronUp, Reply as ReplyIcon, FileText } from "lucide-react";
+'@
+$B1_new = @'
+import { ThumbsUp, ThumbsDown, ChevronDown, Reply as ReplyIcon, FileText } from "lucide-react";
 '@
 
-$panelBlock = Norm @'
-<CommentPanel
-                                  entityId={Number(id) || 0}
-                                  entityType="sales_order"
-                                  variant="sidebar"
-                                  readOnly={isOrderReadOnly}
-                                  draftMode={!(isEdit && id)}
-                                  draftComments={pendingComments}
-                                  onDraftCommentsChange={setPendingComments}
-                                  draftReactions={pendingReactions}
-                                  onDraftReactionsChange={setPendingReactions}
-                                />
+$B2_old = @'
+              {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+'@
+$B2_new = @'
+              <ChevronDown
+                size={14}
+                style={{
+                  transition: "transform 280ms ease",
+                  transform: expanded ? "rotate(180deg)" : "rotate(0deg)",
+                }}
+              />
 '@
 
-Patch-File 'MODULE 3: SalesOrderForm.tsx (Create page ma bhi CommentPanel + reactions)' 'pages\salesOrders\SalesOrderForm.tsx' 'pendingReactions' {
-  Apply-Step 'pendingReactions state' 'const \[pendingComments, setPendingComments\] = useState<string\[\]>\(\[\]\);' {
-    param($m) $m.Value + "`n  const [pendingReactions, setPendingReactions] = useState<Record<number, string>>({}); // pendingReactions (change1)"
-  }
-  Apply-Step 'create ke baad comments + reactions post' 'for \(const commentText of pendingComments\) \{\s*const trimmed = commentText\.trim\(\);\s*if \(!trimmed\) continue;\s*try \{\s*await api\.post\("/api/sales-order-comments/add", \{\s*sales_order_id: Number\(newId\),\s*comment: trimmed,\s*\}\);\s*\} catch \{\s*/\* non-blocking \*/\s*\}\s*\}' {
-    param($m) $flushBlock
-  }
-  Apply-Step 'reset par reactions bhi clear' 'setPendingComments\(\[\]\);' {
-    param($m) 'setPendingComments([]); setPendingReactions({});'
-  } 0
-  Apply-Step 'Comments card ab create ma bhi (condition hata di)' '\{isEdit && id \? \((?=\s*<div className="q-quotation-card">\s*<QuotationCollapsibleCardHeader\s*collapsed=\{soCommentsCollapsed\})' {
-    param($m) '{('
-  }
-  Apply-Step 'purana create Comments card hata diya' '\) : \(\s*<QuotationInternalNotesCard\s*readOnly=\{isOrderReadOnly\}\s*pendingComments=\{pendingComments\}\s*onPendingCommentsChange=\{setPendingComments\}\s*/>\s*\)\}' {
-    param($m) ')}'
-  }
-  Apply-Step 'CommentPanel draft props' '<CommentPanel\s*entityId=\{Number\(id\)\}\s*entityType="sales_order"\s*variant="sidebar"\s*readOnly=\{isOrderReadOnly\}\s*/>' {
-    param($m) $panelBlock
-  }
-  Apply-Step 'unused import hata diya (noUnusedLocals)' 'import \{ QuotationInternalNotesCard \} from "../../components/quotations/QuotationInternalNotesCard";\n' {
-    param($m) ''
-  }
+$B3_old = @'
+        {hasReplies && expanded && (
+          <div
+            style={{
+              marginTop: 12,
+              paddingLeft: 16,
+              borderLeft: "2px solid #F3F4F6",
+              display: "flex",
+              flexDirection: "column",
+              gap: 14,
+            }}
+          >
+            {comment.replies.map((reply) => (
+              <CommentItem
+                key={reply.id}
+                comment={reply}
+                onReact={onReact}
+                onReply={onReply}
+                mentionNames={mentionNames}
+                enableReplies={enableReplies}
+              />
+            ))}
+          </div>
+        )}
+'@
+$B3_new = @'
+        {hasReplies && (
+          <div
+            aria-hidden={!expanded}
+            style={{
+              display: "grid",
+              gridTemplateRows: expanded ? "1fr" : "0fr",
+              opacity: expanded ? 1 : 0,
+              visibility: expanded ? "visible" : "hidden",
+              transition: `grid-template-rows 280ms ease, opacity 220ms ease, visibility 0s linear ${expanded ? 0 : 280}ms`,
+            }}
+          >
+            <div style={{ overflow: "hidden", minHeight: 0 }}>
+              <div
+                style={{
+                  marginTop: 12,
+                  paddingLeft: 16,
+                  borderLeft: "2px solid #F3F4F6",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 14,
+                }}
+              >
+                {comment.replies.map((reply) => (
+                  <CommentItem
+                    key={reply.id}
+                    comment={reply}
+                    onReact={onReact}
+                    onReply={onReply}
+                    mentionNames={mentionNames}
+                    enableReplies={enableReplies}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+'@
+
+Patch-File 'MODULE 2: CommentPanel/CommentThread.tsx (animated replies dropdown)' 'components\ui\CommentPanel\CommentThread.tsx' 'gridTemplateRows' {
+  Apply-Literal 'B1 import (ChevronUp hataya)' $B1_old $B1_new
+  Apply-Literal 'B2 arrow rotate animation' $B2_old $B2_new
+  Apply-Literal 'B3 replies expand/collapse animation' $B3_old $B3_new
+}
+
+# =====================================================================
+# MODULE 3 - CommentPanel/index.tsx
+# =====================================================================
+$P1_old = @'
+  const [replyingTo, setReplyingTo] = useState<string | number | null>(null);
+'@
+$P1_new = @'
+  const [replyingTo, setReplyingTo] = useState<string | number | null>(null);
+  const [replyFocusTick, setReplyFocusTick] = useState(0); // change4
+'@
+
+$P2_old = @'
+  useEffect(() => {
+    onCountChange?.(countAll(effectiveRaw.map(mapNode)));
+'@
+$P2_new = @'
+  // change4: "Replying to <naam>" ke liye jis comment par reply ho raha hai uska author
+  const replyTargetName = useMemo(() => {
+    if (replyingTo == null) return "";
+    const find = (list: CommentNode[]): CommentNode | undefined => {
+      for (const n of list) {
+        if (String(n.id) === String(replyingTo)) return n;
+        const r = find(n.replies);
+        if (r) return r;
+      }
+      return undefined;
+    };
+    const n = find(tree);
+    return n ? n.authorRealName || n.authorName : "";
+  }, [replyingTo, tree]);
+
+  useEffect(() => {
+    onCountChange?.(countAll(effectiveRaw.map(mapNode)));
+'@
+
+$P3_old = @'
+              onReply={setReplyingTo}
+              mentionNames={mentions.map((m) => m.name)}
+              enableReplies={richSidebar || !isQuotation}
+'@
+$P3_new = @'
+              onReply={(cid) => {
+                setReplyingTo(cid);
+                setReplyFocusTick((t) => t + 1);
+              }}
+              mentionNames={mentions.map((m) => m.name)}
+              enableReplies={richSidebar || !isQuotation}
+'@
+
+$P4_old = @'
+                placeholder="Write a reply..."
+                onUploadFile={uploadFile}
+                mentions={mentions}
+                variant={isSidebar ? "sidebar" : "default"}
+'@
+$P4_new = @'
+                placeholder="Write a reply..."
+                onUploadFile={uploadFile}
+                mentions={mentions}
+                variant={isSidebar ? "sidebar" : "default"}
+                replyToName={richSidebar ? replyTargetName : undefined}
+                submitLabel={richSidebar ? "Send Reply" : undefined}
+                focusSignal={richSidebar ? replyFocusTick : undefined}
+'@
+
+$P5_old = @'
+                placeholder={`Comment as ${userName}...`}
+                onUploadFile={uploadFile}
+                mentions={mentions}
+'@
+$P5_new = @'
+                placeholder={`Comment as ${userName}...`}
+                onUploadFile={uploadFile}
+                mentions={mentions}
+                submitLabel={richSidebar ? "Send Comment" : undefined}
+'@
+
+$P6_old = @'
+      const name = isMine ? "You" : cleanAuthorLabel;
+'@
+$P6_new = @'
+      const name = isMine
+        ? richSidebar && userName !== "You"
+          ? userName
+          : "You"
+        : cleanAuthorLabel;
+'@
+
+$P7_old = @'
+                designation: u.designation || u.jobTitle || u.role,
+'@
+$P7_new = @'
+                designation: u.designation || u.jobTitle || u.role,
+                avatarUrl: u.profileImage || u.avatarUrl || null,
+                avatarPresetId: u.avatarPresetId || null,
+'@
+
+Patch-File 'MODULE 3: CommentPanel/index.tsx (reply naam, Send Comment, focus)' 'components\ui\CommentPanel\index.tsx' 'replyFocusTick' {
+  Apply-Literal 'P1 state: replyFocusTick' $P1_old $P1_new
+  Apply-Literal 'P2 replyTargetName' $P2_old $P2_new
+  Apply-Literal 'P3 Reply click: focus tick' $P3_old $P3_new
+  Apply-Literal 'P4 reply input props' $P4_old $P4_new
+  Apply-Literal 'P5 main input: Send Comment' $P5_old $P5_new
+  Apply-Literal 'P6 apna naam ("You" ki jagah)' $P6_old $P6_new
+  Apply-Literal 'P7 @ list users: avatar fields' $P7_old $P7_new
+}
+
+# =====================================================================
+# MODULE 4 - types.ts (MentionUser avatar)
+# =====================================================================
+$M1_old = @'
+export interface MentionUser {
+  id: number | string;
+  name: string;
+  designation?: string;
+}
+'@
+$M1_new = @'
+export interface MentionUser {
+  id: number | string;
+  name: string;
+  designation?: string;
+  /** change4: @ list ma avatar dikhane ke liye */
+  avatarUrl?: string | null;
+  avatarPresetId?: string | null;
+}
+'@
+
+Patch-File 'MODULE 4: CommentPanel/types.ts (MentionUser avatar)' 'components\ui\CommentPanel\types.ts' 'change4: @ list' {
+  Apply-Literal 'M1 MentionUser: avatarUrl, avatarPresetId' $M1_old $M1_new
 }
 
 Write-Host ""
-Write-Host "Done. Dev server ma Ctrl+F5 karo:"
-Write-Host "  - Sales Order EDIT: Comments ma har comment ke neeche like / dislike."
-Write-Host "  - Sales Order CREATE: Comments card edit jaisa; comment likho, thumbs lagao, Save karo -> sab save."
-Write-Host "Rollback: <file>.bak-change1 wapas copy karo, ya:  git restore <file>"
+Write-Host "Done. Ab frontend refresh karo:"
+Write-Host "  - Reply dabao -> cursor input ma, 'x  Replying to <naam>' (cross pehle)"
+Write-Host "  - Button: Send Comment / Send Reply"
+Write-Host "  - Hide/View replies: smooth dropdown animation"
+Write-Host "  - Apna naam (Admin/username) 'You' ki jagah; @ list ma avatars + animation"
+Write-Host "Type check (optional):  cd frontend ; npx tsc -b --noEmit"

@@ -130,7 +130,8 @@ import { CreateManualItemCard, type DrawerItemMode } from "../../components/quot
 import { QuotationBillingInfoCard } from "../../components/quotations/QuotationBillingInfoCard";
 import { QuotationDeliverablesTimelineCard } from "../../components/quotations/QuotationDeliverablesTimelineCard";
 import { QuotationFileAttachmentsCard } from "../../components/quotations/QuotationFileAttachmentsCard";
-import { QuotationInternalNotesCard } from "../../components/quotations/QuotationInternalNotesCard";
+import { CommentPanel } from "../../components/ui/CommentPanel";
+import { QuotationCollapsibleCardHeader } from "../../components/quotations/QuotationCollapsibleCardHeader";
 import { QuotationInternalNoteCard } from "../../components/quotations/QuotationInternalNoteCard";
 import { QuotationAssociatedRecordsCard } from "../../components/quotations/QuotationAssociatedRecordsCard";
 import { QuotationDesignProvider } from "../../components/quotations/design/QuotationDesignProvider";
@@ -419,6 +420,9 @@ const QuotationFormScreen: React.FC = () => {
   const [billingAddress, setBillingAddress] = useState("");
   const [notes, setNotes] = useState("");
   const [pendingComments, setPendingComments] = useState<string[]>([]);
+  const [pendingReactions, setPendingReactions] = useState<Record<number, string>>({}); // pendingReactions (change2)
+  const [quoCommentsCollapsed, setQuoCommentsCollapsed] = useState(true);
+  const [pendingFiles, setPendingFiles] = useState<Record<number, File>>({}); // pendingFiles (change3)
   const [paymentTerms, setPaymentTerms] = useState("");
   const [status, setStatus] = useState(id ? "" : "Draft"); /* change12: default Draft status */
   const [rejectionModalOpen, setRejectionModalOpen] = useState(false);
@@ -2361,17 +2365,58 @@ const QuotationFormScreen: React.FC = () => {
         setStatusAtLoad(next);
         await persistLineItems(savedId);
         if (pendingComments.length > 0) {
-          for (const commentText of pendingComments) {
-            const trimmed = commentText.trim();
+          const draftIdToReal: Record<number, number> = {};
+          for (let ci = 0; ci < pendingComments.length; ci++) {
+            let trimmed = pendingComments[ci].trim();
             if (!trimmed) continue;
             try {
-              await quotationService.addComment(savedId, trimmed);
+              // change3: mention ids, reply (draft index -> asli comment id), file upload
+              const mentionMatch = /<span data-mention-ids="([\d,]*)"><\/span>/.exec(trimmed);
+              const mentionIds = mentionMatch
+                ? mentionMatch[1].split(",").map(Number).filter((n) => n > 0)
+                : [];
+              trimmed = trimmed.replace(/<span data-mention-ids="[\d,]*"><\/span>/g, "");
+              trimmed = trimmed.replace(/data-reply-to="draft-(\d+)"/, (whole, n) =>
+                draftIdToReal[Number(n)] ? `data-reply-to="${draftIdToReal[Number(n)]}"` : whole
+              );
+              let attachmentPath: string | undefined;
+              const draftFile = pendingFiles[ci];
+              if (draftFile) {
+                try {
+                  const fd = new FormData();
+                  fd.append("quotation_id", String(savedId));
+                  fd.append("file", draftFile);
+                  const up = await api.post("/api/quotation-comments/upload", fd);
+                  if (up?.data?.ok && up.data.filePath) attachmentPath = up.data.filePath;
+                } catch {
+                  toast.error("Comment file upload failed");
+                }
+              }
+              const addRes: any = (
+                await api.post("/api/quotation-comments/add", {
+                  quotation_id: Number(savedId),
+                  comment: trimmed,
+                  ...(attachmentPath ? { attachment_path: attachmentPath } : {}),
+                  ...(mentionIds.length ? { mentioned_user_ids: mentionIds } : {}),
+                })
+              ).data;
+              if (addRes?.comment?.id) draftIdToReal[ci] = Number(addRes.comment.id);
               setCommentCount((c) => c + 1);
+              // pendingReactions (change2): draft ke thumbs ab asli comment par lagao
+              const newCommentId = addRes?.comment?.id;
+              const draftEmoji = pendingReactions[ci];
+              if (newCommentId && draftEmoji) {
+                await api.post("/api/internal-note-reactions/add", {
+                  note_id: Number(newCommentId),
+                  note_type: "quotation",
+                  emoji: draftEmoji,
+                });
+              }
             } catch {
               /* non-blocking — Internal Note is already on customer_notes */
             }
           }
-          setPendingComments([]);
+          setPendingComments([]); setPendingReactions({}); setPendingFiles({});
         }
       }
 
@@ -4301,12 +4346,43 @@ const QuotationFormScreen: React.FC = () => {
                         />
                       </div>
 
-                      <QuotationInternalNotesCard
-                        quotationId={id ? Number(id) : createdQuotationId ?? undefined}
-                        readOnly={isRestricted}
-                        pendingComments={pendingComments}
-                        onPendingCommentsChange={setPendingComments}
-                      />
+                      {(
+                        <div className="q-quotation-card">
+                          <QuotationCollapsibleCardHeader
+                            collapsed={quoCommentsCollapsed}
+                            onToggle={() => setQuoCommentsCollapsed((v) => !v)}
+                            ariaLabel={
+                              quoCommentsCollapsed ? "Expand Comments" : "Collapse Comments"
+                            }
+                          >
+                            <h2 className="q-card-title">Comments</h2>
+                          </QuotationCollapsibleCardHeader>
+                          <div
+                            className={`q-quotation-card__body-wrap ${
+                              quoCommentsCollapsed ? "q-quotation-card__body-wrap--collapsed" : ""
+                            }`}
+                          >
+                            <div className="q-quotation-card__body-inner">
+                              <div className="q-quotation-card__body">
+                                <CommentPanel
+                                  entityId={id ? Number(id) : createdQuotationId ?? 0}
+                                  entityType="quotation"
+                                  variant="sidebar"
+                                  readOnly={isRestricted}
+                                  draftMode={!id}
+                                  draftComments={pendingComments}
+                                  onDraftCommentsChange={setPendingComments}
+                                  draftReactions={pendingReactions}
+                                  onDraftReactionsChange={setPendingReactions}
+                                  richSidebar
+                                  draftFiles={pendingFiles}
+                                  onDraftFilesChange={setPendingFiles}
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
 
                       <QuotationAssociatedRecordsCard
                         quotationId={id ? Number(id) : undefined}

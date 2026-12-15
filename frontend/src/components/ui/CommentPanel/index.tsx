@@ -43,6 +43,44 @@ function countAll(nodes: CommentNode[]): number {
   return nodes.reduce((sum, n) => sum + 1 + countAll(n.replies), 0);
 }
 
+/** change3: full date + time (richSidebar) */
+function formatDateTime(iso: string): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
+
+/** change3: reply / mention markers comment text ke saath store hote hain (backend change ke baghair). */
+function parseThreadMarkers(raw: string): { content: string; parentId: string | null } {
+  const m = /<span data-reply-to="([^"]*)"><\/span>/.exec(raw);
+  const content = raw
+    .replace(/<span data-reply-to="[^"]*"><\/span>/g, "")
+    .replace(/<span data-mention-ids="[\d,]*"><\/span>/g, "");
+  return { content, parentId: m ? m[1] : null };
+}
+
+/** change3: editor ke "@Name" text se mentioned user ids nikalo */
+function mentionIdsFromHtml(html: string, users: MentionUser[]): number[] {
+  const text = html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/Â /g, " ");
+  const ids = new Set<number>();
+  users.forEach((u) => {
+    if (!u.name) return;
+    if (text.includes("@" + u.name)) {
+      const n = Number(u.id);
+      if (n > 0) ids.add(n);
+    }
+  });
+  return Array.from(ids);
+}
+
 function normalizeQuotationComment(c: any) {
   return {
     id: c.id,
@@ -72,7 +110,7 @@ function reactionsFromQuotationRow(c: any): Reaction[] {
 
 import type { CommentPanelHandle } from "./types";
 
-export const CommentPanel = forwardRef<CommentPanelHandle, CommentPanelProps>(({ entityId, entityType, onCountChange, variant = "default", readOnly = false, draftMode = false, draftComments, onDraftCommentsChange, draftReactions, onDraftReactionsChange }, ref) => {
+export const CommentPanel = forwardRef<CommentPanelHandle, CommentPanelProps>(({ entityId, entityType, onCountChange, variant = "default", readOnly = false, draftMode = false, draftComments, onDraftCommentsChange, draftReactions, onDraftReactionsChange, richSidebar = false, draftFiles, onDraftFilesChange }, ref) => {
   const isSidebar = variant === "sidebar";
   const isDraft = draftMode; // draft-mode (change1)
   const entityKind = entityType.toLowerCase();
@@ -92,6 +130,7 @@ export const CommentPanel = forwardRef<CommentPanelHandle, CommentPanelProps>(({
   const [replyText, setReplyText] = useState("");
   const [sort, setSort] = useState<"newest" | "oldest">("newest");
   const [replyingTo, setReplyingTo] = useState<string | number | null>(null);
+  const [replyFocusTick, setReplyFocusTick] = useState(0); // change4
   const [reactionsMap, setReactionsMap] = useState<Record<string, Reaction[]>>({});
   const [mentions, setMentions] = useState<MentionUser[]>([]);
   const [employeeMap, setEmployeeMap] = useState<Record<string, { id: number; name: string; avatarUrl?: string | null; avatarPresetId?: string | null }>>({});
@@ -205,6 +244,8 @@ export const CommentPanel = forwardRef<CommentPanelHandle, CommentPanelProps>(({
                   .replace(/^(director|admin|machinist|manager|user|staff|operator):\s*/i, "")
                   .trim(),
                 designation: u.designation || u.jobTitle || u.role,
+                avatarUrl: u.profileImage || u.avatarUrl || null,
+                avatarPresetId: u.avatarPresetId || null,
               }))
           );
         }
@@ -228,7 +269,11 @@ export const CommentPanel = forwardRef<CommentPanelHandle, CommentPanelProps>(({
           ? userName !== "You" && (cleanAuthorLabel.toLowerCase() === userName.toLowerCase() || rawAuthorLabel.toLowerCase() === userName.toLowerCase())
           : ((c.user?.id ?? c.userId ?? c.authorId) === userId && userId != null) || (userName !== "You" && cleanAuthorLabel.toLowerCase() === userName.toLowerCase());
 
-      const name = isMine ? "You" : cleanAuthorLabel;
+      const name = isMine
+        ? richSidebar && userName !== "You"
+          ? userName
+          : "You"
+        : cleanAuthorLabel;
       const realName = isMine ? (userName !== "You" ? userName : cleanAuthorLabel) : cleanAuthorLabel;
 
       const matchedEmployee = !isMine
@@ -260,6 +305,7 @@ export const CommentPanel = forwardRef<CommentPanelHandle, CommentPanelProps>(({
           null;
 
       const createdAt = c.createdAt ?? c.created_at ?? "";
+      const parsed = parseThreadMarkers(String(c.commentText || c.content || c.comment || c.message || ""));
       return {
         id: c.id,
         authorId,
@@ -268,17 +314,18 @@ export const CommentPanel = forwardRef<CommentPanelHandle, CommentPanelProps>(({
         authorInitials: initialsOf(realName),
         authorAvatarUrl,
         authorAvatarPresetId,
-        content: c.commentText || c.content || c.comment || c.message || "",
+        content: parsed.content,
         createdAt,
-        createdAtLabel: formatLabel(createdAt),
+        createdAtLabel: richSidebar ? formatDateTime(createdAt) : formatLabel(createdAt),
         isMine,
         reactions: reactionsMap[c.id] ?? reactionsFromQuotationRow(c),
         replies: Array.isArray(c.replies) ? c.replies.map(mapNode) : [],
+        parentId: parsed.parentId,
         attachmentPath: c.attachmentPath ?? c.attachment_path ?? null,
         attachmentName: c.attachmentName ?? null,
       };
     },
-    [isLegacyNotes, reactionsMap, userId, userName, userAvatarUrl, userAvatarPresetId, employeeMap]
+    [isLegacyNotes, reactionsMap, userId, userName, userAvatarUrl, userAvatarPresetId, employeeMap, richSidebar]
   );
 
     // draft-mode (change1): Create page ke local comments ko normal comment rows jaisa banao
@@ -294,28 +341,68 @@ export const CommentPanel = forwardRef<CommentPanelHandle, CommentPanelProps>(({
         comment: t,
         created_by: userName,
         created_at: new Date(draftTimesRef.current[i]).toISOString(),
+        ...(draftFiles && draftFiles[i]
+          ? { attachment_path: `draft-file:${draftFiles[i].name}`, attachmentName: draftFiles[i].name }
+          : {}),
         ...(emoji ? { reactions: [{ emoji, count: 1 }], myReactions: [emoji] } : {}),
       };
     });
-  }, [draftComments, draftReactions, userName]);
+  }, [draftComments, draftReactions, draftFiles, userName]);
   const effectiveRaw: any[] = isDraft ? draftRaw : rawComments;
 
   
 const tree = useMemo(() => {
     const nodes = effectiveRaw.map(mapNode);
-    return [...nodes].sort((a, b) =>
+    let tops: CommentNode[] = nodes;
+    if (richSidebar) {
+      // change3: replies ko parent ke neeche thread karo
+      const byId = new Map<string, CommentNode>();
+      nodes.forEach((n) => byId.set(String(n.id), n));
+      tops = [];
+      nodes.forEach((n) => {
+        const p = n.parentId != null ? byId.get(String(n.parentId)) : undefined;
+        if (p && p !== n) p.replies.push(n);
+        else tops.push(n);
+      });
+      nodes.forEach((n) =>
+        n.replies.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+      );
+    }
+    return [...tops].sort((a, b) =>
       sort === "newest"
         ? new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
         : new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
     );
-  }, [effectiveRaw, mapNode, sort]);
+  }, [effectiveRaw, mapNode, sort, richSidebar]);
+
+  // change4: "Replying to <naam>" ke liye jis comment par reply ho raha hai uska author
+  const replyTargetName = useMemo(() => {
+    if (replyingTo == null) return "";
+    const find = (list: CommentNode[]): CommentNode | undefined => {
+      for (const n of list) {
+        if (String(n.id) === String(replyingTo)) return n;
+        const r = find(n.replies);
+        if (r) return r;
+      }
+      return undefined;
+    };
+    const n = find(tree);
+    return n ? n.authorRealName || n.authorName : "";
+  }, [replyingTo, tree]);
 
   useEffect(() => {
     onCountChange?.(countAll(effectiveRaw.map(mapNode)));
   }, [effectiveRaw, mapNode, onCountChange]);
 
+  const draftFileStoreRef = useRef<Record<string, File>>({}); // change3
   const uploadFile = useCallback(async (file: File): Promise<CommentAttachment | null> => {
     if (isDraft) {
+      if (richSidebar && onDraftFilesChange) {
+        // change3: quotation abhi save nahi hui - file local rakho, save ke baad upload hogi
+        const key = `draft-file:${Date.now()}-${file.name}`;
+        draftFileStoreRef.current[key] = file;
+        return { path: key, name: file.name };
+      }
       toast.error("Save the order first to attach files");
       return null;
     }
@@ -350,13 +437,26 @@ const tree = useMemo(() => {
     attachment?: CommentAttachment | null
   ) => {
     if (!commentText.trim() && !attachment) return;
+    // change3: sirf file ho to filename ko comment text bana do
+    if (richSidebar && !commentText.trim() && attachment) commentText = attachment.name;
+    const mentionIds = richSidebar ? mentionIdsFromHtml(commentText, mentions) : [];
     if (isDraft) {
-      const draftText = commentText.trim();
+      let draftText = commentText.trim();
       if (!draftText) return;
       const draftErr = internalNoteWordLimitError(draftText);
       if (draftErr) {
         toast.error(draftErr);
         return;
+      }
+      if (richSidebar) {
+        // change3: mention ids + reply marker draft text ke saath, QuotationForm save par use karta hai
+        if (mentionIds.length) draftText = `<span data-mention-ids="${mentionIds.join(",")}"></span>` + draftText;
+        if (parentCommentId != null) draftText = `<span data-reply-to="${parentCommentId}"></span>` + draftText;
+        const draftFile = attachment ? draftFileStoreRef.current[attachment.path] : undefined;
+        if (draftFile) {
+          const fileIdx = (draftComments ?? EMPTY_DRAFTS).length;
+          onDraftFilesChange?.({ ...(draftFiles ?? {}), [fileIdx]: draftFile });
+        }
       }
       onDraftCommentsChange?.([...(draftComments ?? EMPTY_DRAFTS), draftText]);
       return;
@@ -371,7 +471,11 @@ const tree = useMemo(() => {
       if (isQuotation) {
         await api.post("/api/quotation-comments/add", {
           quotation_id: Number(entityId),
-          comment: commentText,
+          comment:
+            richSidebar && parentCommentId != null
+              ? `<span data-reply-to="${parentCommentId}"></span>${commentText}`
+              : commentText,
+          ...(mentionIds.length ? { mentioned_user_ids: mentionIds } : {}),
           ...(attachment ? { attachment_path: attachment.path } : {}),
         });
       } else if (isSalesOrder) {
@@ -555,7 +659,7 @@ const tree = useMemo(() => {
           >
             No comments yet
           </p>
-        ) : isSidebar ? (
+        ) : isSidebar && !richSidebar ? (
           <div className="max-h-48 overflow-y-auto space-y-2.5">
             {tree.map((note) => {
               const authorId = note.authorId;
@@ -643,19 +747,24 @@ const tree = useMemo(() => {
             })}
           </div>
         ) : (
-          <CommentThread
-            comments={tree}
-            onReact={handleReact}
-            onReply={setReplyingTo}
-            mentionNames={mentions.map((m) => m.name)}
-            enableReplies={!isQuotation}
-          />
+          <div className={richSidebar ? "max-h-96 overflow-y-auto pr-1" : undefined}>
+            <CommentThread
+              comments={tree}
+              onReact={handleReact}
+              onReply={(cid) => {
+                setReplyingTo(cid);
+                setReplyFocusTick((t) => t + 1);
+              }}
+              mentionNames={mentions.map((m) => m.name)}
+              enableReplies={richSidebar || !isQuotation}
+            />
+          </div>
         )}
       </div>
 
       {/* Single compose box — hidden if readOnly */}
       {!readOnly && (() => {
-        const isReplying = !isQuotation && !isSidebar && replyingTo != null;
+        const isReplying = (richSidebar || (!isQuotation && !isSidebar)) && replyingTo != null;
         const activeDraft = isReplying ? replyText : text;
         const wordCount = countInternalNoteWords(activeDraft);
         return (
@@ -673,6 +782,10 @@ const tree = useMemo(() => {
                 placeholder="Write a reply..."
                 onUploadFile={uploadFile}
                 mentions={mentions}
+                variant={isSidebar ? "sidebar" : "default"}
+                replyToName={richSidebar ? replyTargetName : undefined}
+                submitLabel={richSidebar ? "Send Reply" : undefined}
+                focusSignal={richSidebar ? replyFocusTick : undefined}
               />
             ) : (
               <CommentInput
@@ -682,6 +795,7 @@ const tree = useMemo(() => {
                 placeholder={`Comment as ${userName}...`}
                 onUploadFile={uploadFile}
                 mentions={mentions}
+                submitLabel={richSidebar ? "Send Comment" : undefined}
                 variant={isSidebar ? "sidebar" : "default"}
               />
             )}

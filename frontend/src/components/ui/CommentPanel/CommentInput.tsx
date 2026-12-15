@@ -1,4 +1,5 @@
 import { useRef, useState, useEffect } from "react";
+import { EmployeeAvatar } from "../../shared/EmployeeAvatar";
 import {
   Bold,
   Italic,
@@ -26,6 +27,12 @@ interface CommentInputProps {
   onPost: (attachment?: CommentAttachment | null) => void;
   replyingTo?: boolean;
   onCancelReply?: () => void;
+  /** change4: "Replying to <naam>" banner (cross icon pehle) */
+  replyToName?: string;
+  /** change4: submit button ka text (default: Submit / Reply) */
+  submitLabel?: string;
+  /** change4: value badalte hi editor ma focus + cursor end ma */
+  focusSignal?: string | number | null;
   placeholder?: string;
   onUploadFile?: (file: File) => Promise<CommentAttachment | null>;
   mentions?: MentionUser[];
@@ -74,6 +81,9 @@ export const CommentInput = ({
   onPost,
   replyingTo = false,
   onCancelReply,
+  replyToName,
+  submitLabel,
+  focusSignal,
   placeholder = "Add comment...",
   onUploadFile,
   mentions = [],
@@ -96,6 +106,26 @@ export const CommentInput = ({
   const imageInputRef = useRef<HTMLInputElement>(null);
   // Remembers where the "@query" lives so we can replace it on selection.
   const mentionRange = useRef<{ node: Node; start: number; end: number } | null>(null);
+
+  // change4: Reply dabane par cursor editor ma chala jaye
+  useEffect(() => {
+    if (focusSignal == null) return;
+    const timer = window.setTimeout(() => {
+      const el = editorRef.current;
+      if (!el) return;
+      el.focus();
+      const sel = window.getSelection();
+      if (sel) {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        range.collapse(false);
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+      el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }, 30);
+    return () => window.clearTimeout(timer);
+  }, [focusSignal]);
 
   const isEmpty = plainText(value).trim() === "";
   const canPost = (!isEmpty || !!attachment) && !uploading;
@@ -139,6 +169,8 @@ export const CommentInput = ({
                   .replace(/^(director|admin|machinist|manager|user|staff|operator):\s*/i, "")
                   .trim(),
                 designation: u.designation || u.jobTitle || u.role,
+                avatarUrl: u.profileImage || u.avatarUrl || null,
+                avatarPresetId: u.avatarPresetId || null,
               }))
           );
         }
@@ -277,7 +309,44 @@ export const CommentInput = ({
 
   return (
     <div style={boxed ? undefined : { padding: "12px 16px", borderTop: "0.5px solid #F3F4F6" }}>
-      {replyingTo && (
+      {replyingTo && replyToName && (
+        <div
+          style={{
+            fontSize: 12,
+            color: "#A00000",
+            marginBottom: 6,
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+          }}
+        >
+          <button
+            type="button"
+            onClick={onCancelReply}
+            title="Cancel reply"
+            aria-label="Cancel reply"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: 18,
+              height: 18,
+              padding: 0,
+              borderRadius: 999,
+              background: "#F3F4F6",
+              border: "none",
+              cursor: "pointer",
+              color: "#6B7280",
+            }}
+          >
+            <X size={12} />
+          </button>
+          <span>
+            Replying to <strong style={{ fontWeight: 600 }}>{replyToName}</strong>
+          </span>
+        </div>
+      )}
+      {replyingTo && !replyToName && (
         <div
           style={{
             fontSize: 11,
@@ -556,7 +625,7 @@ export const CommentInput = ({
             }}
           >
             {uploading && <Loader2 size={14} className="animate-spin" />}
-            {replyingTo ? "Reply" : "Submit"}
+            {submitLabel ?? (replyingTo ? "Reply" : "Submit")}
           </button>
           )}
         </div>
@@ -576,11 +645,14 @@ export const CommentInput = ({
               borderRadius: 10,
               boxShadow: "0 8px 24px rgba(0,0,0,0.1)",
               overflow: "hidden",
+              animation: "cmtMentionIn 160ms ease-out",
+              transformOrigin: "bottom center",
               maxHeight: 220,
               overflowY: "auto",
             }}
           >
-            {filteredMentions.map((u) => (
+            <style>{`@keyframes cmtMentionIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}@keyframes cmtMentionItemIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}`}</style>
+            {filteredMentions.map((u, mi) => (
               <button
                 key={u.id}
                 type="button"
@@ -596,27 +668,19 @@ export const CommentInput = ({
                   border: "none",
                   cursor: "pointer",
                   padding: "8px 12px",
+                  animation: "cmtMentionItemIn 180ms ease-out both",
+                  animationDelay: `${mi * 28}ms`,
                 }}
                 onMouseEnter={(el) => (el.currentTarget.style.background = "#F9FAFB")}
                 onMouseLeave={(el) => (el.currentTarget.style.background = "none")}
               >
-                <span
-                  style={{
-                    width: 26,
-                    height: 26,
-                    borderRadius: "50%",
-                    background: "#A00000",
-                    color: "white",
-                    fontSize: 11,
-                    fontWeight: 600,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    flexShrink: 0,
-                  }}
-                >
-                  {u.name.slice(0, 2).toUpperCase()}
-                </span>
+                <EmployeeAvatar
+                  name={u.name}
+                  avatarUrl={u.avatarUrl}
+                  avatarPresetId={u.avatarPresetId}
+                  size="sm"
+                  className="border border-gray-100 shrink-0"
+                />
                 <span style={{ minWidth: 0 }}>
                   <span style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#111827" }}>{u.name}</span>
                   {u.designation && (

@@ -84,3 +84,5 @@ after-sync.ps1
 remove-change1.ps1
 move-to-mrp.ps1
 to-main.ps1
+.change-backups/
+*.bak-change*

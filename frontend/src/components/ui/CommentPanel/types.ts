@@ -23,6 +23,9 @@ export interface MentionUser {
   id: number | string;
   name: string;
   designation?: string;
+  /** change4: @ list ma avatar dikhane ke liye */
+  avatarUrl?: string | null;
+  avatarPresetId?: string | null;
 }
 
 /** A comment shaped for display (already mapped from the API response). */
@@ -44,6 +47,8 @@ export interface CommentNode {
   replies: CommentNode[];
   attachmentPath?: string | null;
   attachmentName?: string | null;
+  /** change3: reply kis comment ka hai (richSidebar threading) */
+  parentId?: string | number | null;
 }
 
 export interface CommentPanelProps {
@@ -63,6 +68,11 @@ export interface CommentPanelProps {
   /** index -> emoji (thumbs up / down) */
   draftReactions?: Record<number, string>;
   onDraftReactionsChange?: (reactions: Record<number, string>) => void;
+  /** change3: Quotation Comments card - replies, @tags, date+time, file attach (draft ma bhi). */
+  richSidebar?: boolean;
+  /** index -> File (draft comment ke saath attach ki hui file; quotation banne ke baad upload hoti hai) */
+  draftFiles?: Record<number, File>;
+  onDraftFilesChange?: (files: Record<number, File>) => void;
 }
 
 export interface CommentPanelHandle {
