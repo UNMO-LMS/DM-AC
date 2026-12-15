@@ -12617,3 +12617,29 @@ body:has(.q-bom-routing-overlay) {
   display: none;
 }
 /* smooth2:end */
+
+/* smooth4:begin (change4) - push-resize: content follows --sidebar-w, charts frozen during animation */
+@media (min-width: 1024px) {
+  .dash-content {
+    padding-left: var(--sidebar-w);
+    transition: padding-left var(--sb-duration) var(--sb-ease);
+    will-change: padding-left;
+  }
+  .dash-content.dash-content--fs {
+    padding-left: 0;
+    transition: none;
+    will-change: auto;
+  }
+}
+/* animation ke dauran chart internals content ke layout se alag rehte hain (debounced resize baad mein) */
+:root[data-sb-anim] .recharts-responsive-container {
+  contain: layout paint style;
+  overflow: hidden;
+}
+:root[data-sb-anim] .recharts-wrapper {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dash-content { transition: none !important; }
+}
+/* smooth4:end */

@@ -1,3 +1,5 @@
+// dash-motion (change4): sidebar hover yahan koi state nahi chalata.
+// Width/padding animation pure CSS hai (<html data-sidebar>), isliye Header/children re-render nahi hote.
 import React, { useEffect, useState } from "react";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
@@ -8,18 +10,19 @@ import {
   preloadDashboardBg,
 } from "../../lib/dashboardBg";
 
+const MemoHeader = React.memo(Header);
+
 interface DashboardLayoutProps {
   children: React.ReactNode;
   hideHeader?: boolean;
   disableScroll?: boolean;
-  /** true: sidebar content ke upar overlay hota hai (content hover par move/resize nahi hota) */
+  /** @deprecated ignored: sidebar ab hamesha content ko push/resize karta hai */
   overlaySidebar?: boolean;
 }
 
-export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, hideHeader, disableScroll, overlaySidebar }) => {
+export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, hideHeader, disableScroll }) => {
   useActivityHeartbeat();
   const showBg = !hideHeader;
-  const [isSidebarHovered, setIsSidebarHovered] = useState(false);
   const [isSupportOpen, setIsSupportOpen] = useState(false);
 
   const [isFullScreen, setIsFullScreen] = useState(() => typeof document !== "undefined" && !!document.fullscreenElement);
@@ -52,13 +55,13 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, hide
           : undefined
       }
     >
-      <Sidebar onHoverStateChange={overlaySidebar ? undefined : setIsSidebarHovered} />
+      {!isFullScreen && <Sidebar />}
       <div
-        className={`flex-1 flex flex-col min-w-0 w-full ${disableScroll ? "overflow-hidden" : "overflow-y-auto"} overflow-x-hidden h-screen relative z-0 ${overlaySidebar ? "" : "transition-[padding-left] duration-300"} ${
+        className={`dash-content flex-1 flex flex-col min-w-0 w-full ${disableScroll ? "overflow-hidden" : "overflow-y-auto"} overflow-x-hidden h-screen relative z-0 ${
           showBg ? "bg-transparent" : ""
-        } ${isFullScreen ? "lg:pl-0 p-0" : overlaySidebar ? "lg:pl-[80px]" : isSidebarHovered ? "lg:pl-[280px]" : "lg:pl-[80px]"}`}
+        } ${isFullScreen ? "dash-content--fs" : ""}`}
       >
-        {!hideHeader && <Header />}
+        {!hideHeader && <MemoHeader />}
         <main className={`flex-1 w-full relative ${showBg ? "bg-transparent" : "bg-[#F8FAFC]"}`}>
           {children}
         </main>

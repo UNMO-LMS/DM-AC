@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState, useRef, useEffect } from 'react';
+import { setSidebarOpen, resetSidebarMotion } from './sidebarMotion';
 import { Link } from 'react-router-dom';
 import { teamOpsService } from '../../api/teamOpsService';
 import { employeeService } from '../../api/employeeService';
@@ -740,19 +741,15 @@ interface SidebarProps {
   onHoverStateChange?: (isHovered: boolean) => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ onHoverStateChange }) => {
-  const [isSidebarHovered, setIsSidebarHovered] = useState(false);
+const SidebarBase: React.FC<SidebarProps> = () => {
+  // Hover ab React state nahi hai: sirf <html data-sidebar> badalta hai (sidebarMotion.ts).
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const hoverTimerRef = useRef<number | null>(null);
-  // React state sirf tab update hota hai jab parent (push-layout pages) ko hover state chahiye.
-  const hoverCbRef = useRef(onHoverStateChange);
-  hoverCbRef.current = onHoverStateChange;
 
   // CSS (index.css) animates width/opacity from <html data-sidebar="open|closed">,
   // so the layout can follow the sidebar without any React re-render.
   const applySidebarOpen = useCallback((open: boolean) => {
-    document.documentElement.dataset.sidebar = open ? 'open' : 'closed';
-    if (hoverCbRef.current) setIsSidebarHovered(open);
+    setSidebarOpen(open);
   }, []);
 
   // Hover-intent: open almost at once, close after a short delay (no edge flicker).
@@ -768,7 +765,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onHoverStateChange }) => {
     document.documentElement.dataset.sidebar = 'closed';
     return () => {
       if (hoverTimerRef.current !== null) window.clearTimeout(hoverTimerRef.current);
-      delete document.documentElement.dataset.sidebar;
+      resetSidebarMotion();
     };
   }, []);
 
@@ -857,9 +854,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ onHoverStateChange }) => {
     };
   }, [user?.id]);
 
-  useEffect(() => {
-    onHoverStateChange?.(isSidebarHovered);
-  }, [isSidebarHovered, onHoverStateChange]);
 
   useEffect(() => {
     const handleOpenMobile = () => setIsMobileOpen(true);
@@ -937,3 +931,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ onHoverStateChange }) => {
     </>
   );
 };
+
+// React.memo: parent re-render se Sidebar dobara render nahi hota (props hain hi nahi).
+export const Sidebar = React.memo(SidebarBase);

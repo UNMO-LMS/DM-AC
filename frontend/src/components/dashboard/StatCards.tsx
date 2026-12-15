@@ -66,7 +66,7 @@ const parseValue = (val: string | number | undefined | null) => {
   return { num: 0, prefix: '', suffix: str, decimals: 0 };
 };
 
-export const StatCard: React.FC<StatCardData> = ({
+const StatCardBase: React.FC<StatCardData> = ({
   title,
   value,
   subtitle,
@@ -229,6 +229,8 @@ export const StatCard: React.FC<StatCardData> = ({
   }
   return body;
 };
+
+export const StatCard = React.memo(StatCardBase);
 
 export const StatCardGrid: React.FC<{ cards: StatCardData[] }> = ({ cards }) => {
   return (

@@ -368,7 +368,7 @@ export const DashboardOverview: React.FC = () => {
   ];
 
   return (
-    <DashboardLayout overlaySidebar>
+    <DashboardLayout>
       <div className="p-4 sm:p-6 max-w-[1600px] mx-auto space-y-6">
         {/* Greeting */}
         <div className="flex flex-wrap items-start justify-between gap-3">

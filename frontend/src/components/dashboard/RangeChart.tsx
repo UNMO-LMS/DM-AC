@@ -40,7 +40,7 @@ const RANGES: { id: RangeId; label: string; months: number | null }[] = [
 
 const AXIS_TICK = { fill: "#94A3B8", fontSize: 11 };
 
-export const RangeChart: React.FC<RangeChartProps> = ({
+const RangeChartBase: React.FC<RangeChartProps> = ({
   title,
   subtitle,
   data,
@@ -131,3 +131,5 @@ export const RangeChart: React.FC<RangeChartProps> = ({
     </div>
   );
 };
+
+export const RangeChart = React.memo(RangeChartBase);
