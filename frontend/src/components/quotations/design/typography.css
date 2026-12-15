@@ -1,0 +1,40 @@
+/* Ant Design type scale for the Quotation form cards (Details, Billing, Attachments, Notes ...).
+   Ant Design: body 14px / 1.5714, heading-5 16px / 600 / 1.5, secondary text 12px, weight 400 for fields.
+   Five #ids on purpose: beats the older 3-id rules in design.css / layout.css (catalog card keeps its own CSS). */
+
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-quotation-card .q-card-title {
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: #0f172a;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-quotation-card .q-field-input,
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-quotation-card .q-app-select {
+  font-size: 14px;
+  line-height: 1.5714;
+  font-weight: 400;
+  color: #0f172a;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-quotation-card .q-field-box:not(.q-field-box--multiline):not(.q-field-box--row):not(.q-field-box--checkbox) .q-field-label {
+  font-size: 12px !important;
+  line-height: 1.5;
+  font-weight: 400;
+  color: #475569;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-quotation-card .q-field-helper {
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 400;
+}
+
+/* Ant Select / Input values inside the cards follow the same scale */
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-quotation-card .ant-select,
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-quotation-card .ant-input {
+  font-size: 14px;
+  line-height: 1.5714;
+  font-weight: 400;
+}
