@@ -141,7 +141,7 @@ export const QuotationBillingInfoCard: React.FC<Props> = ({
                 />
               ) : null}
 
-              <div>
+              <div className="sm:col-span-2 w-full" data-change1="shipping-full">
                 <QuotationFieldSelect
                   label="Shipping Method"
                   required={showRequired}

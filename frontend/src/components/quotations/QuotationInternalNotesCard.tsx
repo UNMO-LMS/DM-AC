@@ -1,8 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, Pencil, Trash2, User } from "lucide-react";
+import { AlertTriangle, Loader2, Pencil, Trash2, User } from "lucide-react";
+import { createPortal } from "react-dom";
+import "../ui/unsaved-changes-modal.css";
 import { QuotationCollapsibleCardHeader } from "./QuotationCollapsibleCardHeader";
 import toast from "react-hot-toast";
 import { quotationService } from "../../api/quotationService";
+import { useCurrentUser } from "../../hooks/useCurrentUser";
 import { showConfirmModal } from "../ui/ConfirmModal";
 import {
   clampInternalNoteToMaxWords,
@@ -39,6 +42,9 @@ export const QuotationInternalNotesCard: React.FC<Props> = ({
   onPendingCommentsChange,
 }) => {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
+  const [deleteDraftIdx, setDeleteDraftIdx] = useState<number | null>(null); // change3-uc-modal
+  const { user: currentUser } = useCurrentUser(); // change2-draft-author
+  const draftAuthorName = currentUser?.fullName?.trim() || "Draft comment";
   const [draftMessage, setDraftMessage] = useState("");
   const [comments, setComments] = useState<CommentRecord[]>([]);
   const [loadingComments, setLoadingComments] = useState(false);
@@ -132,6 +138,13 @@ export const QuotationInternalNotesCard: React.FC<Props> = ({
   };
 
   const handleDeletePending = (idx: number) => {
+    setDeleteDraftIdx(idx);
+  };
+
+  const confirmDeletePending = () => {
+    const idx = deleteDraftIdx;
+    setDeleteDraftIdx(null);
+    if (idx === null) return;
     onPendingCommentsChange?.(pendingComments.filter((_, i) => i !== idx));
     if (editingPendingIdx === idx) {
       setEditingPendingIdx(null);
@@ -139,7 +152,6 @@ export const QuotationInternalNotesCard: React.FC<Props> = ({
     }
     toast.success("Draft comment removed");
   };
-
   const draftWordCount = useMemo(() => countInternalNoteWords(draftMessage), [draftMessage]);
 
   const fetchComments = async () => {
@@ -214,6 +226,44 @@ export const QuotationInternalNotesCard: React.FC<Props> = ({
 
   return (
     <div className="q-quotation-card">
+      {deleteDraftIdx !== null && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              className="uc-overlay"
+              role="presentation"
+              onMouseDown={(e) => {
+                if (e.target === e.currentTarget) setDeleteDraftIdx(null);
+              }}
+            >
+              <div
+                className="uc-dialog"
+                role="alertdialog"
+                aria-modal="true"
+                aria-labelledby="uc-del-title"
+                aria-describedby="uc-del-desc"
+              >
+                <div className="uc-head">
+                  <div className="uc-icon" aria-hidden="true">
+                    <AlertTriangle size={18} strokeWidth={2} />
+                  </div>
+                  <h3 id="uc-del-title" className="uc-title">Delete this comment?</h3>
+                  <p id="uc-del-desc" className="uc-desc">
+                    This comment will be removed from the quotation. This cannot be undone.
+                  </p>
+                </div>
+                <div className="uc-actions">
+                  <button type="button" className="uc-btn uc-btn--outline" onClick={() => setDeleteDraftIdx(null)}>
+                    Cancel
+                  </button>
+                  <button type="button" className="uc-btn uc-btn--primary" autoFocus onClick={confirmDeletePending}>
+                    <Trash2 size={15} aria-hidden="true" /> Delete
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body
+          )
+        : null}
       <QuotationCollapsibleCardHeader
         collapsed={collapsed}
         onToggle={() => setCollapsed(!collapsed)}
@@ -360,7 +410,7 @@ export const QuotationInternalNotesCard: React.FC<Props> = ({
                   return (
                     <div key={`${idx}-${text.slice(0, 12)}`} className="pt-2 first:pt-0">
                       <div className="flex items-center justify-between text-[11px] text-gray-500 mb-0.5">
-                        <span className="font-semibold text-gray-700">Draft comment</span>
+                        <span className="font-semibold text-gray-700">{draftAuthorName}</span>
                         {!readOnly && !isEditingPending && (
                           <div className="inline-flex items-center gap-2">
                             <button

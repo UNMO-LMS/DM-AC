@@ -102,7 +102,7 @@ export function SegmentedControl<T extends string>({
             onClick={() => onValueChange(option.value)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
-              "relative h-8 shrink-0 select-none whitespace-nowrap rounded-full px-4 !text-xs !font-semibold leading-none transition-colors",
+              "relative inline-flex h-8 shrink-0 select-none items-center justify-center whitespace-nowrap rounded-full px-4 text-center !text-xs !font-normal leading-none transition-colors", // change4-thin-center
               disabled ? "cursor-default" : "cursor-pointer",
               selected
                 ? "text-white"
@@ -120,7 +120,7 @@ export function SegmentedControl<T extends string>({
                 className={cn("absolute inset-0 rounded-full", PILL_TONE[tone])}
               />
             )}
-            <span className="relative flex items-center gap-1.5 whitespace-nowrap">
+            <span className="relative flex items-center justify-center gap-1.5 whitespace-nowrap">
               {option.label}
               {option.badge && (
                 <span
