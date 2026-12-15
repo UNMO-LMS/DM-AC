@@ -12517,3 +12517,69 @@ body:has(.q-bom-routing-overlay) {
   flex-shrink: 0;
   white-space: nowrap;
 }
+
+/* sidebar-smooth:begin (change1) - sidebar width/labels driven by <html data-sidebar> */
+:root {
+  --sidebar-w: 80px;
+  --sb-duration: 250ms;
+  --sb-ease: cubic-bezier(0.4, 0, 0.2, 1);
+}
+:root[data-sidebar="open"] {
+  --sidebar-w: 280px;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --sb-duration: 0ms;
+  }
+}
+.sb-aside {
+  width: var(--sidebar-w);
+  transition: width var(--sb-duration) var(--sb-ease);
+  will-change: width;
+}
+/* inner content is always 280px wide: the aside only reveals it, so text never reflows */
+.sb-inner {
+  width: 280px;
+  flex-shrink: 0;
+}
+.sb-item {
+  width: var(--sidebar-w);
+  transition: width var(--sb-duration) var(--sb-ease);
+}
+.sb-fade {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease-out;
+}
+:root[data-sidebar="open"] .sb-fade {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 200ms ease-out 60ms;
+}
+.sb-fade-inv {
+  opacity: 1;
+  transition: opacity 200ms ease-out 40ms;
+}
+:root[data-sidebar="open"] .sb-fade-inv {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease-out;
+}
+/* static red glow next to the sidebar edge; moves with transform (no blur repaint) */
+.sb-glow {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 30px;
+  height: 100vh;
+  z-index: 399;
+  pointer-events: none;
+  background: linear-gradient(to right, rgba(255, 0, 0, 0.15), rgba(255, 0, 0, 0));
+  transform: translateX(var(--sidebar-w));
+  transition: transform var(--sb-duration) var(--sb-ease);
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sb-fade, .sb-fade-inv { transition: none !important; }
+}
+/* sidebar-smooth:end */

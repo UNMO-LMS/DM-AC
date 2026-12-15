@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useRef, useEffect } from 'react';
+import React, { useCallback, useMemo, useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { teamOpsService } from '../../api/teamOpsService';
 import { employeeService } from '../../api/employeeService';
@@ -297,7 +297,7 @@ function filterMenuForRole(items: MenuItem[], role: CurrentUserRole | undefined)
     .filter((item) => !item.hasDropdown || (item.submenu && item.submenu.length > 0));
 }
 
-const MenuItemNode = ({ item, isSidebarHovered, pendingCount = 0 }: { item: MenuItem; isSidebarHovered: boolean; pendingCount?: number }) => {
+const MenuItemNode = React.memo(function MenuItemNode({ item, isSidebarHovered, pendingCount = 0 }: { item: MenuItem; isSidebarHovered: boolean; pendingCount?: number }) {
   const [isItemHovered, setIsItemHovered] = useState(false);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [clickExpandedSubs, setClickExpandedSubs] = useState<Record<string, boolean>>({});
@@ -309,7 +309,7 @@ const MenuItemNode = ({ item, isSidebarHovered, pendingCount = 0 }: { item: Menu
 
   const handleMouseEnter = () => {
     setIsItemHovered(true);
-    if (itemRef.current) {
+    if (item.submenu && itemRef.current) {
       setRect(itemRef.current.getBoundingClientRect());
     }
   };
@@ -327,7 +327,7 @@ const MenuItemNode = ({ item, isSidebarHovered, pendingCount = 0 }: { item: Menu
 
   const content = (
     <div
-      className={`flex items-center w-full px-4 py-2 text-[15px] font-medium text-white transition-all duration-200 cursor-pointer border border-transparent
+      className={`flex items-center w-full px-4 py-2 text-[15px] font-medium text-white overflow-hidden transition-[background-color,box-shadow] duration-200 cursor-pointer border border-transparent
         ${isItemHovered
           ? 'bg-[#A0000080] shadow-[inset_2px_8px_18px_0px_#FF1111] rounded-l-[7px] rounded-r-[32px]'
           : 'rounded-l-[7px] rounded-r-[32px] hover:bg-white/5'}
@@ -345,8 +345,7 @@ const MenuItemNode = ({ item, isSidebarHovered, pendingCount = 0 }: { item: Menu
         ) : null}
       </div>
 
-      {isSidebarHovered && (
-        <>
+      <div className="sb-fade flex items-center flex-1 min-w-0">
           <span className="ml-4 whitespace-nowrap flex-1 text-left tracking-wide">{item.title}</span>
           {isChatTarget && chatUnreadCount > 0 && (
             <span className="ml-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#10B981] px-1.5 text-[10px] font-bold text-white shadow-sm shrink-0">
@@ -361,15 +360,14 @@ const MenuItemNode = ({ item, isSidebarHovered, pendingCount = 0 }: { item: Menu
           {item.hasDropdown && (
             <ChevronRight className="w-4 h-4 text-white/70" />
           )}
-        </>
-      )}
+      </div>
     </div>
   );
 
   return (
     <>
       <div
-        className="relative w-full px-4"
+        className="sb-item relative px-4"
         ref={itemRef}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
@@ -395,7 +393,7 @@ const MenuItemNode = ({ item, isSidebarHovered, pendingCount = 0 }: { item: Menu
         {/* Flyout Submenu Dropdown */}
         {item.submenu && isItemHovered && rect && (
           <div
-            className="fixed z-[500] bg-[#0a0000] border border-[#ff2a2a]/30 rounded-xl py-2 shadow-[0_0_20px_rgba(255,42,42,0.2)] flex flex-col gap-1 text-white before:content-[''] before:absolute before:-left-8 before:top-0 before:bottom-0 before:w-8"
+            className="fixed z-[500] bg-[#0a0000] border border-[#ff2a2a]/30 rounded-xl py-2 shadow-[0_0_12px_rgba(255,42,42,0.18)] flex flex-col gap-1 text-white before:content-[''] before:absolute before:-left-8 before:top-0 before:bottom-0 before:w-8"
             style={{
               left: isSidebarHovered ? 260 : 80,
               top: rect.top,
@@ -487,7 +485,7 @@ const MenuItemNode = ({ item, isSidebarHovered, pendingCount = 0 }: { item: Menu
       </div>
     </>
   );
-};
+});
 
 function MobileSidebarDrawer({
   isOpen,
@@ -745,6 +743,40 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({ onHoverStateChange }) => {
   const [isSidebarHovered, setIsSidebarHovered] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const hoverTimerRef = useRef<number | null>(null);
+
+  // CSS (index.css) animates width/opacity from <html data-sidebar="open|closed">,
+  // so the layout can follow the sidebar without any React re-render.
+  const applySidebarOpen = useCallback((open: boolean) => {
+    document.documentElement.dataset.sidebar = open ? 'open' : 'closed';
+    setIsSidebarHovered(open);
+  }, []);
+
+  // Hover-intent: open almost at once, close after a short delay (no edge flicker).
+  const scheduleSidebarOpen = useCallback((open: boolean) => {
+    if (hoverTimerRef.current !== null) window.clearTimeout(hoverTimerRef.current);
+    hoverTimerRef.current = window.setTimeout(() => {
+      hoverTimerRef.current = null;
+      applySidebarOpen(open);
+    }, open ? 30 : 80);
+  }, [applySidebarOpen]);
+
+  useEffect(() => {
+    document.documentElement.dataset.sidebar = 'closed';
+    return () => {
+      if (hoverTimerRef.current !== null) window.clearTimeout(hoverTimerRef.current);
+      delete document.documentElement.dataset.sidebar;
+    };
+  }, []);
+
+  // Decode images once up front so the first hover does not decode mid-animation.
+  useEffect(() => {
+    [siLogo, siLogoCollapsed, sidebarElement].forEach((src) => {
+      const img = new Image();
+      img.src = src;
+      void img.decode?.().catch(() => undefined);
+    });
+  }, []);
   const [pendingApprovalCount, setPendingApprovalCount] = useState(0);
   const { user } = useCurrentUser();
   const visibleMenu = useMemo(() => {
@@ -845,25 +877,25 @@ export const Sidebar: React.FC<SidebarProps> = ({ onHoverStateChange }) => {
         pendingCount={pendingApprovalCount}
       />
 
+      <div className="sb-glow hidden lg:block" aria-hidden="true" />
       <aside
-        className={`hidden lg:flex fixed left-0 top-0 h-screen bg-black text-white transition-all duration-300 ease-in-out z-[400] flex-col border-r border-[#ff2a2a]/20 shadow-[5px_0_30px_rgba(255,0,0,0.15)] ${isSidebarHovered ? 'w-[280px]' : 'w-[80px]'}`}
-        onMouseEnter={() => setIsSidebarHovered(true)}
-        onMouseLeave={() => setIsSidebarHovered(false)}
+        className="sb-aside hidden lg:flex fixed left-0 top-0 h-screen bg-black text-white z-[400] flex-col border-r border-[#ff2a2a]/20 overflow-hidden"
+        onMouseEnter={() => scheduleSidebarOpen(true)}
+        onMouseLeave={() => scheduleSidebarOpen(false)}
       >
-        <div className={`flex-1 flex flex-col h-full overflow-y-auto overflow-x-hidden relative ${isSidebarHovered ? 'custom-scrollbar' : '[&::-webkit-scrollbar]:hidden'}`}>
+        <div className={`sb-inner flex-1 flex flex-col h-full overflow-y-auto overflow-x-hidden relative ${isSidebarHovered ? 'custom-scrollbar' : '[&::-webkit-scrollbar]:hidden'}`}>
 
           {/* Header Logo Area */}
           <div className="pt-4 pb-4 px-4 flex items-center justify-between relative">
-            <div className="flex items-center justify-center flex-1">
-              {!isSidebarHovered ? (
+            <div className="relative flex items-center justify-center flex-1 h-10">
+              <div className="sb-fade-inv absolute inset-y-0 -left-4 w-[80px] flex items-center justify-center">
                 <img src={siLogoCollapsed} alt="SI" className="h-10 w-auto object-contain" />
-              ) : (
-                <img src={siLogo} alt="Strategic Innovations" className="h-10 w-auto object-contain" />
-              )}
+              </div>
+              <img src={siLogo} alt="Strategic Innovations" className="sb-fade h-10 w-auto object-contain" />
             </div>
           </div>
 
-          <div className="w-full px-8 mb-2">
+          <div className="sb-item px-8 mb-2">
             <div className="h-px bg-white/10 w-full" />
           </div>
 
@@ -878,9 +910,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ onHoverStateChange }) => {
           </nav>
 
           {/* Footer */}
-          {isSidebarHovered && (
-            <div
-              className="mt-auto shrink-0 relative flex items-end justify-center pb-6 pt-12"
+          <div
+              className="sb-fade mt-auto shrink-0 relative flex items-end justify-center pb-6 pt-12"
               style={{
                 backgroundImage: `url(${sidebarElement})`,
                 backgroundSize: 'cover',
@@ -891,14 +922,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ onHoverStateChange }) => {
               {/* Gradient overlay to blend the background nicely into black at the top */}
               <div className="absolute inset-0 bg-gradient-to-b from-black via-black/40 to-transparent pointer-events-none" />
 
-              <div className="relative z-10 bg-white/5 backdrop-blur-md border border-white/20 rounded-full px-4 py-2.5 flex items-center shadow-lg w-[85%] max-w-[240px]">
+              <div className="relative z-10 bg-white/10 border border-white/20 rounded-full px-4 py-2.5 flex items-center shadow-lg w-[85%] max-w-[240px]">
                 <div className="flex flex-col justify-center">
                   <span className="text-[12px] text-gray-300 font-medium leading-none mb-1 tracking-wide">Powered by</span>
                   <img src={ampracoreLogo} alt="Ampracore" className="h-[26px] w-auto object-contain object-left" />
                 </div>
               </div>
             </div>
-          )}
         </div>
       </aside>
     </>
