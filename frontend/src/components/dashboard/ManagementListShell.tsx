@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 import {
   ChevronDown,
   ChevronLeft,
@@ -18,6 +19,8 @@ import {
   type ManagementKpiCardItem,
 } from "./ManagementKpiCards";
 import { DashboardReportDownloadButton } from "../reports/DashboardReportDownloadButton";
+import { SalesOrderReportDownloadModal } from "../salesOrders/SalesOrderReportDownloadModal";
+import { filterRowsByDateRange } from "../../lib/csvDateRangeFilter";
 
 export interface ManagementTableColumn<T> {
   header: string;
@@ -41,7 +44,11 @@ interface ManagementListShellProps<T> {
   /** Primary red CTA click handler. */
   onPrimaryAction?: () => void;
   /** Export button handler receiving the currently filtered rows. */
-  onExport?: (filteredRows: T[]) => void;
+  onExport?: (filteredRows: T[]) => void | Promise<void>;
+  /** Optional date field extractor used when filtering rows by the CSV date-range prompt. */
+  getExportDate?: (item: T) => string | Date | null | undefined;
+  /** Skip the CSV date-range modal and invoke `onExport(filteredRows)` immediately. */
+  disableCsvDatePrompt?: boolean;
   /** Optional extra controls rendered in the top-right action bar before Export. */
   headerExtra?: React.ReactNode;
 
@@ -96,6 +103,8 @@ export function ManagementListShell<T>({
   primaryActionLabel,
   onPrimaryAction,
   onExport,
+  getExportDate,
+  disableCsvDatePrompt = false,
   headerExtra,
   kpiCards,
   activeKpiId,
@@ -121,6 +130,8 @@ export function ManagementListShell<T>({
   const [page, setPage] = useState(1);
   const [statusMenuOpen, setStatusMenuOpen] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [csvModalOpen, setCsvModalOpen] = useState(false);
+  const [csvBusy, setCsvBusy] = useState(false);
   const statusMenuRef = useRef<HTMLDivElement>(null);
   const exportMenuRef = useRef<HTMLDivElement>(null);
 
@@ -221,7 +232,11 @@ export function ManagementListShell<T>({
                         type="button"
                         onClick={() => {
                           setExportMenuOpen(false);
-                          onExport(filteredData);
+                          if (disableCsvDatePrompt) {
+                            void onExport(filteredData);
+                          } else {
+                            setCsvModalOpen(true);
+                          }
                         }}
                         className="w-full text-left px-3.5 py-2.5 text-[13px] text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer flex items-center gap-2.5"
                       >
@@ -454,6 +469,41 @@ export function ManagementListShell<T>({
           </div>
         </div>
       </div>
+
+      {onExport && !disableCsvDatePrompt && (
+        <SalesOrderReportDownloadModal
+          open={csvModalOpen}
+          onClose={() => !csvBusy && setCsvModalOpen(false)}
+          busy={csvBusy}
+          title={`Export ${title} CSV`}
+          description="Choose a date range for the CSV export (Europe/London)."
+          confirmLabel="Download CSV"
+          busyLabel="Exporting…"
+          allowAllDates
+          getMatchCount={(s, e) =>
+            filterRowsByDateRange(filteredData, s, e, getExportDate).length
+          }
+          onDownload={async (startDate, endDate) => {
+            const rowsInRange = filterRowsByDateRange(
+              filteredData,
+              startDate,
+              endDate,
+              getExportDate
+            );
+            if (!rowsInRange.length) {
+              toast.error("No records found in the selected date range");
+              return;
+            }
+            setCsvBusy(true);
+            try {
+              await Promise.resolve(onExport(rowsInRange));
+              setCsvModalOpen(false);
+            } finally {
+              setCsvBusy(false);
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

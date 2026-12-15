@@ -997,6 +997,7 @@ AppDataSource.initialize()
       await safeAddColumn("customers", "`phone_numbers` TEXT NULL");
       await safeAddColumn("vendors", "`saved_addresses` TEXT NULL");
       await safeAddColumn("vendors", "`phone_numbers` TEXT NULL");
+      await safeAddColumn("purchase_orders", "`vendor_phone` VARCHAR(50) NULL");
       console.log("✅ Verified first-off schema columns exist");
 
       // Ensure invoices table allows multiple invoices per sales order (one per despatch note)

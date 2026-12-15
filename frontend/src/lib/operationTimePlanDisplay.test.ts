@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   foPlanAssumesApprovedLabel,
+  formatMachinistRuntimeDisplay,
   foReworkBannerTitle,
   isFoRejectedListEntry,
   isFoReworkAwaitingSetup,
@@ -102,5 +103,39 @@ describe("plan labels and zero-run", () => {
         estimated_runtime_minutes: 30,
       })
     ).toBe(40);
+  });
+
+  it("formatMachinistRuntimeDisplay handles total, qty=1 zero-run, routing fallback, and 0m", () => {
+    expect(
+      formatMachinistRuntimeDisplay({
+        estimated_runtime_minutes: 18,
+        runtime_per_unit_minutes: 2,
+      })
+    ).toEqual({ primary: "18m", title: "2m/pc · 18m total" });
+
+    expect(
+      formatMachinistRuntimeDisplay({
+        fo_run_piece_rule_enabled: true,
+        assigned_quantity: 1,
+        estimated_runtime_minutes: 0,
+        runtime_per_unit_minutes: 5,
+        job: { is_fully_subcontracted: false },
+      })
+    ).toEqual({
+      primary: "5m/pc",
+      secondary: "0m (qty 1)",
+      title: "5m/pc · No run time (setup-only qty)",
+    });
+
+    expect(
+      formatMachinistRuntimeDisplay({
+        estimated_runtime_minutes: 0,
+        runtime_per_unit_minutes: 4,
+      })
+    ).toEqual({ primary: "4m/pc", title: "4m/pc (from routing)" });
+
+    expect(formatMachinistRuntimeDisplay({ estimated_runtime_minutes: 0 })).toEqual({
+      primary: "0m",
+    });
   });
 });

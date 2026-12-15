@@ -60,9 +60,11 @@ import { getItemCategoryFromTags } from "../utils/itemCategoryUtils";
 import { User } from "../entity/User";
 import { ItemInventory } from "../entity/ItemInventory";
 import {
+  extractRoutingLookupFromJobNotes,
   isFoRunPieceRuleEnabled,
   isProcessWorkcenter,
   isRuntimePlanBackfillEligible,
+  resolveAssignmentPlanningQty,
   runtimePlanFromRouting,
 } from "../services/operationTimePlan";
 import { GoodsReceipt } from "../entity/GoodsReceipt";
@@ -529,7 +531,15 @@ export const machinistPortalController = {
             .where("LOWER(TRIM(item.itemName)) IN (:...titles)", {
               titles: missingTitles.map((t) => t.toLowerCase()),
             })
-            .select(["id", "itemId", "itemName", "itemImage", "material", "description", "attachments"])
+            .select([
+              "item.id",
+              "item.itemId",
+              "item.itemName",
+              "item.itemImage",
+              "item.material",
+              "item.description",
+              "item.attachments",
+            ])
             .getMany();
           matchedByTitle.forEach((it) => {
             if (!catalogItemIds.includes(it.id)) {
@@ -591,6 +601,7 @@ export const machinistPortalController = {
       // Pre-fetch all Routing operations in ONE batch query
       const routingOpsByItem = new Map<string, string>();
       const routingOpsByItemSequence = new Map<string, Routing>();
+      const routingOpsByItemName = new Map<string, Routing>();
       const catalogItemMap = new Map<number, { id: number; itemImage: string | null; itemCode: string | null; itemName: string | null; material: string | null; description: string | null }>();
       const catalogItemByNameMap = new Map<string, { id: number; itemImage: string | null; itemCode: string | null; itemName: string | null; material: string | null; description: string | null }>();
       if (catalogItemIds.length > 0) {
@@ -600,6 +611,9 @@ export const machinistPortalController = {
         });
         allRoutings.forEach(r => {
           routingOpsByItemSequence.set(`${r.itemId}_${r.operationSequence}`, r);
+          if (r.itemId && r.operationName) {
+            routingOpsByItemName.set(`${r.itemId}_${r.operationName.trim().toLowerCase()}`, r);
+          }
           if (r.itemId && r.operationName && r.imageUrl) {
             routingOpsByItem.set(`${r.itemId}_${r.operationName.toLowerCase()}`, r.imageUrl);
           }
@@ -659,6 +673,30 @@ export const machinistPortalController = {
       });
       const userMapById = new Map(allUsersForSetup.map((u) => [u.id, u]));
 
+      const routingByAssignmentId = new Map<number, Routing>();
+      for (const assignment of assignments) {
+        if (!assignment.job) continue;
+        const titleKey = assignment.job.item?.itemTitle?.trim().toLowerCase();
+        const catalogItemId = Number(
+          assignment.job.item?.itemId ??
+            assignment.job.catalogItemId ??
+            (titleKey ? catalogItemByNameMap.get(titleKey)?.id : 0) ??
+            0
+        );
+        if (!catalogItemId) continue;
+        const { sequence, operationName } = extractRoutingLookupFromJobNotes(
+          assignment.job.job_notes
+        );
+        const routing =
+          (sequence ? routingOpsByItemSequence.get(`${catalogItemId}_${sequence}`) : undefined) ||
+          (operationName
+            ? routingOpsByItemName.get(`${catalogItemId}_${operationName.toLowerCase()}`)
+            : undefined);
+        if (routing) {
+          routingByAssignmentId.set(assignment.id, routing);
+        }
+      }
+
       const runtimeRepairs: JobScheduleAssignment[] = [];
       const repairedJobs = new Map<number, SalesOrderItemJob>();
       for (const assignment of assignments) {
@@ -677,11 +715,7 @@ export const machinistPortalController = {
           continue;
         }
 
-        const catalogItemId = Number(assignment.job.item?.itemId ?? assignment.job.catalogItemId);
-        const sequenceMatch = assignment.job.job_notes?.match(/Sequence:\s*(\d+)/i);
-        const sequence = sequenceMatch ? Number(sequenceMatch[1]) : 0;
-        if (!catalogItemId || !sequence) continue;
-        const routing = routingOpsByItemSequence.get(`${catalogItemId}_${sequence}`);
+        const routing = routingByAssignmentId.get(assignment.id);
         if (!routing) continue;
 
         const isSubcontracted = Boolean(
@@ -698,7 +732,10 @@ export const machinistPortalController = {
           !hasProductionPart && operationJobRuntime > 0
             ? operationJobRuntime
             : runtimePlanFromRouting({
-                qty: Number(assignment.assignedQuantity ?? assignment.job.ordered_qty ?? 0),
+                qty: resolveAssignmentPlanningQty(
+                  assignment.assignedQuantity,
+                  assignment.job.ordered_qty
+                ),
                 runPerPieceMinutes: Number(routing.runtimePerUnitMinutes),
                 isSubcontracted,
                 isProcess,
@@ -974,6 +1011,11 @@ export const machinistPortalController = {
             assigned_quantity: assignment.assignedQuantity,
             setup_time_minutes: assignment.setupTimeMinutes,
             estimated_runtime_minutes: assignment.estimatedRuntimeMinutes,
+            runtime_per_unit_minutes: (() => {
+              const r = routingByAssignmentId.get(assignment.id);
+              const n = r?.runtimePerUnitMinutes != null ? Number(r.runtimePerUnitMinutes) : NaN;
+              return Number.isFinite(n) && n > 0 ? n : null;
+            })(),
             fo_plan_assumes_approved: (
               await import("../services/operationTimePlan")
             ).foPlanAssumesApproved({
@@ -982,6 +1024,7 @@ export const machinistPortalController = {
               firstOffDurationMinutes: assignment.firstOffDurationMinutes,
               firstOffCost: assignment.firstOffCost,
               schedulingStatus: assignment.schedulingStatus,
+              machine: assignment.machine,
               job: assignment.job,
             }),
             ...(await import("../services/operationTimePlan")).foRunPieceRuleApiFields(assignment),
@@ -1354,25 +1397,121 @@ export const machinistPortalController = {
         }
       }
 
+      let resolvedCatalogItemId: number | null =
+        assignment.job?.item?.itemId ?? assignment.job?.catalogItemId ?? null;
+      if (!resolvedCatalogItemId && assignment.job?.item?.itemTitle) {
+        try {
+          const cleanTitle = String(assignment.job.item.itemTitle).trim();
+          const match = await AppDataSource.getRepository(Item)
+            .createQueryBuilder("item")
+            .where("LOWER(TRIM(item.itemName)) = LOWER(TRIM(:title))", { title: cleanTitle })
+            .getOne();
+          if (match) resolvedCatalogItemId = match.id;
+        } catch {
+          /* ignore */
+        }
+      }
+
       let routingImageUrl: string | null = null;
       let operationName: string | null = null;
       let operationDescription: string | null = null;
+      let routingOp: Routing | null = null;
       try {
-        if (assignment.job?.job_notes?.includes("Operation:") && assignment.job?.item?.itemId) {
-          const operationMatch = assignment.job.job_notes.match(/Operation:\s*(.+?)\s*\(/);
-          operationName = operationMatch ? operationMatch[1].trim() : null;
-          if (operationName) {
-            const routingOp = await AppDataSource.getRepository(Routing).findOne({
-              where: { itemId: assignment.job.item.itemId, operationName },
-            });
-            if (routingOp) {
-              if (routingOp.imageUrl) routingImageUrl = routingOp.imageUrl;
-              if (routingOp.notes) operationDescription = routingOp.notes;
-            }
+        const parsedLookup = extractRoutingLookupFromJobNotes(assignment.job?.job_notes);
+        operationName = parsedLookup.operationName;
+        if (resolvedCatalogItemId && (parsedLookup.sequence > 0 || operationName)) {
+          const itemRoutings = await AppDataSource.getRepository(Routing).find({
+            where: { itemId: resolvedCatalogItemId },
+          });
+          routingOp =
+            (parsedLookup.sequence > 0
+              ? itemRoutings.find((r) => Number(r.operationSequence) === parsedLookup.sequence)
+              : undefined) ||
+            (operationName
+              ? itemRoutings.find(
+                  (r) =>
+                    String(r.operationName || "").trim().toLowerCase() ===
+                    operationName!.toLowerCase()
+                )
+              : undefined) ||
+            null;
+          if (routingOp) {
+            if (routingOp.imageUrl) routingImageUrl = routingOp.imageUrl;
+            if (routingOp.notes) operationDescription = routingOp.notes;
           }
         }
       } catch {
         /* ignore */
+      }
+
+      if (
+        assignment.job &&
+        routingOp &&
+        isRuntimePlanBackfillEligible({
+          estimatedRuntimeMinutes: assignment.estimatedRuntimeMinutes,
+          schedulingStatus: assignment.schedulingStatus,
+          actualSetupStartTime: assignment.actualSetupStartTime,
+          actualStartTime: assignment.actualStartTime,
+          actualOperationStartTime: assignment.actualOperationStartTime,
+          actualEndTime: assignment.actualEndTime,
+          completedAt: assignment.completedAt,
+        })
+      ) {
+        const isSubcontracted = Boolean(
+          routingOp.isSubcontracted ||
+            assignment.job.is_fully_subcontracted ||
+            assignment.job.sourceType === "subcontract_full" ||
+            assignment.job.item?.is_subcontracted ||
+            /subcontract/i.test(assignment.job.status || "")
+        );
+        const isProcess = isProcessWorkcenter(assignment.machine);
+        const hasProductionPart = Boolean(assignment.productionPartId);
+        const operationJobRuntime = Number(assignment.job.estimated_runtime_minutes);
+        const repairedRuntime =
+          !hasProductionPart && operationJobRuntime > 0
+            ? operationJobRuntime
+            : runtimePlanFromRouting({
+                qty: resolveAssignmentPlanningQty(
+                  assignment.assignedQuantity,
+                  assignment.job.ordered_qty
+                ),
+                runPerPieceMinutes: Number(routingOp.runtimePerUnitMinutes),
+                isSubcontracted,
+                isProcess,
+              });
+        if (repairedRuntime != null) {
+          assignment.estimatedRuntimeMinutes = repairedRuntime;
+          assignment.runRulePlanned =
+            !hasProductionPart && operationJobRuntime > 0
+              ? assignment.job.runRulePlanned ?? null
+              : isFoRunPieceRuleEnabled() && !isSubcontracted && !isProcess
+                ? true
+                : null;
+          let repairedJobToSave: SalesOrderItemJob | null = null;
+          if (!hasProductionPart && !(operationJobRuntime > 0)) {
+            assignment.job.estimated_runtime_minutes =
+              runtimePlanFromRouting({
+                qty: Number(assignment.job.ordered_qty ?? 0),
+                runPerPieceMinutes: Number(routingOp.runtimePerUnitMinutes),
+                isSubcontracted,
+                isProcess,
+              }) ?? assignment.job.estimated_runtime_minutes;
+            assignment.job.runRulePlanned = assignment.runRulePlanned;
+            if (Number(assignment.job.estimated_runtime_minutes) > 0) {
+              repairedJobToSave = assignment.job;
+            }
+          }
+          try {
+            await AppDataSource.transaction(async (manager) => {
+              if (repairedJobToSave) {
+                await manager.getRepository(SalesOrderItemJob).save(repairedJobToSave);
+              }
+              await manager.getRepository(JobScheduleAssignment).save(assignment);
+            });
+          } catch (repairErr) {
+            console.warn("[MachinistPortal] Detail runtime plan repair skipped:", repairErr);
+          }
+        }
       }
 
       const status = assignment.schedulingStatus;
@@ -1463,20 +1602,7 @@ export const machinistPortalController = {
         productionJobStatus = assignment.job.status || null;
       }
 
-      // Unified attachments: SO-line + catalog docs + STEP/CAD
-      let resolvedCatalogItemId = assignment.job?.item?.itemId || null;
-      if (!resolvedCatalogItemId && assignment.job?.item?.itemTitle) {
-        try {
-          const cleanTitle = String(assignment.job.item.itemTitle).trim();
-          const match = await AppDataSource.getRepository(Item)
-            .createQueryBuilder("item")
-            .where("LOWER(TRIM(item.itemName)) = LOWER(TRIM(:title))", { title: cleanTitle })
-            .getOne();
-          if (match) resolvedCatalogItemId = match.id;
-        } catch {
-          /* ignore */
-        }
-      }
+      // Unified attachments: SO-line + catalog docs + STEP/CAD (reusing resolvedCatalogItemId resolved above)
 
       let mainJobAttachments: Array<{
         id: number | string;
@@ -1639,6 +1765,10 @@ export const machinistPortalController = {
         ),
         setup_time_minutes: assignment.setupTimeMinutes,
         estimated_runtime_minutes: assignment.estimatedRuntimeMinutes,
+        runtime_per_unit_minutes:
+          routingOp?.runtimePerUnitMinutes != null && Number(routingOp.runtimePerUnitMinutes) > 0
+            ? Number(routingOp.runtimePerUnitMinutes)
+            : null,
         assigned_quantity: assignment.assignedQuantity,
         actual_setup_start_time: assignment.actualSetupStartTime,
         actual_operation_start_time: assignment.actualOperationStartTime,

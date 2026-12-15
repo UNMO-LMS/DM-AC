@@ -135,7 +135,7 @@ export const PurchaseOrderDetailsCard: React.FC<Props> = ({
                   value={vendorPhone}
                   disabled={readOnly}
                   error={err("vendorPhone")}
-                  onChange={onPhoneChange}
+                  onChange={(v) => onPhoneChange(v.replace(/[^0-9+\s\-()]/g, ""))}
                 />
 
                 <QuotationTextField

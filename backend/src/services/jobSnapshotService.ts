@@ -91,7 +91,7 @@ export class JobSnapshotService {
     isFreeIssue = false,
     isReservedStock = false,
     manager?: EntityManager
-  ): Promise<{ ok: boolean; message?: string }> {
+  ): Promise<{ ok: boolean; message?: string; missingStep?: "bom" | "routing" }> {
     // 100% finished goods stock reservation doesn't require manufacturing BOM/Routing
     if (isReservedStock) {
       return { ok: true };
@@ -113,6 +113,7 @@ export class JobSnapshotService {
       if (bomCount === 0) {
         return {
           ok: false,
+          missingStep: "bom",
           message: "Cannot create job: BOM components must be defined for this item before a job can be created.",
         };
       }
@@ -127,6 +128,7 @@ export class JobSnapshotService {
       if (routingRows.length === 0) {
         return {
           ok: false,
+          missingStep: "routing",
           message: "Cannot create job: Routing operations must be defined for this item before a job can be created.",
         };
       }
@@ -135,6 +137,7 @@ export class JobSnapshotService {
       if (!routingComplete.valid) {
         return {
           ok: false,
+          missingStep: "routing",
           message:
             routingComplete.errors[0] ||
             "Cannot create job: Each routing step needs a machine/process, setup time, and runtime.",

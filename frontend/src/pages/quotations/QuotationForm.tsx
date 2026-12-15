@@ -1583,7 +1583,6 @@ const QuotationFormScreen: React.FC = () => {
     "customer",
     "customerEmail",
     "customerPhone",
-    "customerTier",
     "paymentTerms",
     "selectedPoc",
     "billingAddress",
@@ -1620,9 +1619,6 @@ const QuotationFormScreen: React.FC = () => {
     }
     if (!customerPhone.trim()) {
       missing.push({ key: "customerPhone", label: "Phone Number" });
-    }
-    if (!customerTier.trim()) {
-      missing.push({ key: "customerTier", label: "Customer Tier" });
     }
     if (!paymentTerms.trim()) {
       missing.push({ key: "paymentTerms", label: "Payment Terms" });
@@ -1697,7 +1693,6 @@ const QuotationFormScreen: React.FC = () => {
     customerName,
     customerEmail,
     customerPhone,
-    customerTier,
     paymentTerms,
     pocList,
     selectedPoc,
@@ -1784,12 +1779,11 @@ const QuotationFormScreen: React.FC = () => {
     const anchorByKey: Record<string, string> = {
       notes: "q-missing-anchor-notes",
       expirationDate: "q-missing-anchor-timeline",
-      customerPo: "q-missing-anchor-billing",
+      customerPo: "q-missing-anchor-details",
       documents: "q-missing-anchor-documents",
       customer: "q-missing-anchor-details",
       customerEmail: "q-missing-anchor-details",
       customerPhone: "q-missing-anchor-details",
-      customerTier: "q-missing-anchor-details",
       paymentTerms: "q-missing-anchor-billing",
       selectedPoc: "q-missing-anchor-details",
       billingAddress: "q-missing-anchor-billing",
@@ -3837,7 +3831,7 @@ const QuotationFormScreen: React.FC = () => {
                       status={status}
                       salesOwner={salesPerson}
                       priority={priority}
-                      customerTier={customerTier}
+                      rfq={customerPo}
                       pointOfContact={selectedPoc}
                       pocList={pocList}
                       isEdit={Boolean(isEdit)}
@@ -3870,8 +3864,9 @@ const QuotationFormScreen: React.FC = () => {
                         setPriority(val);
                         markDirty();
                       }}
-                      onCustomerTierChange={(val) => {
-                        setCustomerTier(val);
+                      onRfqChange={(val) => {
+                        setCustomerPo(val);
+                        if (val.trim()) clearFieldError("customerPo");
                         markDirty();
                       }}
                       onPointOfContactChange={(val) => {
@@ -4217,8 +4212,8 @@ const QuotationFormScreen: React.FC = () => {
                           paymentTerms={paymentTerms}
                           showRequired
                           billingAddress={billingAddress}
-                          rfq={customerPo}
                           shippingMethod={shippingMethod}
+                          showRfq={false}
                           readOnly={isRestricted}
                           fieldErrors={errors}
                           emphasizeMissing={missingFieldsModalOpen}
@@ -4230,11 +4225,6 @@ const QuotationFormScreen: React.FC = () => {
                           onBillingAddressChange={(val) => {
                             setBillingAddress(val);
                             if (val.trim()) clearFieldError("billingAddress");
-                            markDirty();
-                          }}
-                          onRfqChange={(val) => {
-                            setCustomerPo(val);
-                            if (val.trim()) clearFieldError("customerPo");
                             markDirty();
                           }}
                           onShippingMethodChange={(val) => {

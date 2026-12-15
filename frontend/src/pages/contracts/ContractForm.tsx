@@ -948,7 +948,7 @@ export const ContractForm: React.FC = () => {
                     onPartNoChange={setPartNo}
                   />
                 )}
-                <TextField label="Date" type="date" value={date} onChange={setDate} />
+                <TextField label="Promise Delivery Date" type="date" value={date} onChange={setDate} />
               </ReviewGrid>
               <div className="mt-4">
                 <TextAreaField label="Supplementary Information" value={supplementaryInfo} onChange={setSupplementaryInfo} />

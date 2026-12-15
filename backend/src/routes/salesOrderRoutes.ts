@@ -37,6 +37,7 @@ import {
   getDespatchNoteHistory,
   downloadDespatchNotePdf,
 } from "../controllers/despatchNoteController";
+import { exportSalesOrderJobMonitoringCsvHandler } from "../controllers/salesOrderJobMonitoringExport.controller";
 import {
   listCertificates,
   createCertificate,
@@ -47,6 +48,7 @@ const router = Router();
 const emailUpload = multer({ storage: multer.memoryStorage() });
 
 router.get("/all", getAllSalesOrders);
+router.post("/export/job-monitoring.csv", exportSalesOrderJobMonitoringCsvHandler);
 router.get("/items/:salesOrderItemId/finished-goods-reservations", getFinishedGoodsReservationsForSalesOrderItem);
 router.get("/report.pdf", getSalesOrderReportPdf);
 router.get("/next-number", getNextSalesOrderNumberHandler);

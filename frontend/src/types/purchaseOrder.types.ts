@@ -66,6 +66,7 @@ export interface PurchaseOrder {
   shippingMethod?: string | null;
   paymentTerms?: string | null;
   vendorAddress?: string | null;
+  vendorPhone?: string | null;
   vendorSpecialty?: string | null;
   pointOfContact?: string | null;
   requiredDocumentation?: string | null;
@@ -122,6 +123,7 @@ export interface PurchaseOrderHeaderPayload {
   shipping_method?: string;
   payment_terms?: string;
   vendor_address?: string;
+  vendor_phone?: string | null;
   vendor_specialty?: string;
   point_of_contact?: string;
   required_documentation?: string[];

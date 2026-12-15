@@ -316,7 +316,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
         const phone = (c as any).phoneNo || (c as any).phone || "";
         const address = (c as any).billingAddress || (c as any).address || "";
         if (email) setVendorEmail(email);
-        if (phone) setVendorPhone(phone);
+        if (phone) setVendorPhone((prev) => prev || phone);
         if (address) setVendorAddress(address);
         const poc = (c as any).pointsOfContact;
         if (poc && !pointOfContact) {
@@ -601,7 +601,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
         setVendor(po.vendor || null);
         setVendorName(po.vendor?.vendorName || "");
         setVendorEmail(po.vendor?.emailAddress || "");
-        setVendorPhone(po.vendor?.phoneNo || "");
+        setVendorPhone(po.vendorPhone || po.vendor?.phoneNo || "");
         const loadedStatus = normalizePoStatusLabel(po.status || "Draft");
         setStatus(loadedStatus);
         statusAtLoadRef.current = loadedStatus;
@@ -1543,6 +1543,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
       shipping_method: shippingMethod,
       payment_terms: paymentTerms,
       vendor_address: vendorAddress,
+      vendor_phone: vendorPhone.trim() || null,
       vendor_specialty: vendorSpecialty,
       attachments: files,
       discount: discountAmount,
@@ -1611,6 +1612,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
     shippingMethod,
     paymentTerms,
     vendorAddress,
+    vendorPhone,
     vendorSpecialty,
     files,
     discountAmount,
@@ -1666,7 +1668,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
       return;
     }
     if (vendorPhone.trim() && !isValidPhoneNumber(vendorPhone)) {
-      if (!quiet) toast.error("Enter a valid vendor phone number with country code and 7-15 digits.");
+      if (!quiet) toast.error("Enter a valid vendor phone number using digits only (7-15 digits).");
       return;
     }
     setSaving(true);
@@ -2239,6 +2241,11 @@ const PurchaseOrderFormScreen: React.FC = () => {
                     pocList={pocList}
                     vendorSpecialty={vendorSpecialty}
                     readOnly={isPoLocked}
+                    fieldErrors={
+                      vendorPhone.trim() && !isValidPhoneNumber(vendorPhone)
+                        ? { vendorPhone: "Enter a valid phone number using digits only (7-15 digits)." }
+                        : undefined
+                    }
                     onPhoneChange={(val) => { setVendorPhone(val); markDirty(); }}
                     onEmailChange={(val) => { setVendorEmail(val); markDirty(); }}
                     onQuoteRefChange={(val) => { setQuoteRef(val); markDirty(); }}

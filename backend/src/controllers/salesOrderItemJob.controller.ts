@@ -402,11 +402,26 @@ export const salesOrderItemJobController = {
       }
 
       if (line.itemId) {
-        if (catalogItem && catalogItem.status === "Draft") {
-          catalogItem.status = "Active";
-          catalogItem.description = stripTemporaryCatalogBoilerplate(catalogItem.description);
-          catalogItem.itemSubtitle = stripTemporaryCatalogBoilerplate(catalogItem.itemSubtitle);
-          await itemRepo.save(catalogItem);
+        if (catalogItem) {
+          let catalogChanged = false;
+          if (catalogItem.status === "Draft") {
+            catalogItem.status = "Active";
+            catalogItem.description = stripTemporaryCatalogBoilerplate(catalogItem.description);
+            catalogItem.itemSubtitle = stripTemporaryCatalogBoilerplate(catalogItem.itemSubtitle);
+            catalogChanged = true;
+          }
+          if (
+            !line.is_subcontracted &&
+            !catalogItem.inventory_category &&
+            catalogItem.item_type !== "Make Sell" &&
+            catalogItem.item_type !== "Make Only"
+          ) {
+            catalogItem.item_type = "Make Sell";
+            catalogChanged = true;
+          }
+          if (catalogChanged) {
+            await itemRepo.save(catalogItem);
+          }
         }
         line.pricing_mode = "manual";
         await AppDataSource.getRepository(SalesOrderItem).save(line);
@@ -921,6 +936,9 @@ export const salesOrderItemJobController = {
           ok: false,
           code: "NEEDS_BOM_ROUTING",
           message: validation.message,
+          catalogItemId: catalogItemId ?? null,
+          itemType: catalogItem?.item_type ?? null,
+          missingStep: validation.missingStep ?? null,
         });
       }
 

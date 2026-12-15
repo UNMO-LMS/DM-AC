@@ -33,6 +33,7 @@ import {
   resolveSalesOrderContractReviewPolicy,
 } from "../services/contractSalesOrderGateService";
 import { applyContractRejectionToLinkedSalesOrderItem } from "../services/contractSalesOrderItemRejectionService";
+import { buildContractSectionProgress } from "../services/contractSectionProgress";
 import { SalesOrderItem } from "../entity/SalesOrderItem";
 import { SalesOrder } from "../entity/SalesOrder";
 
@@ -387,28 +388,63 @@ export const getAllContracts = async (req: Request, res: Response) => {
       });
     }
 
-    // Attach productionReview fields (coatingType, subConDetails, testingDetails, rawMaterialSize) manually since no relation exists
+    // Attach review records (and productionReview for backwards compatibility) in parallel batches
     const contractIds = contracts.map(c => c.id);
     if (contractIds.length > 0) {
-      const productionReviews = await AppDataSource.getRepository(ContractProductionReview)
-        .createQueryBuilder("pr")
-        .where("pr.contractId IN (:...ids)", { ids: contractIds })
-        .getMany();
+      const [commercialReviews, productionReviews, qualityReviews, supplyChainReviews] =
+        await Promise.all([
+          AppDataSource.getRepository(ContractCommercialReview)
+            .createQueryBuilder("cr")
+            .where("cr.contractId IN (:...ids)", { ids: contractIds })
+            .getMany(),
+          AppDataSource.getRepository(ContractProductionReview)
+            .createQueryBuilder("pr")
+            .where("pr.contractId IN (:...ids)", { ids: contractIds })
+            .getMany(),
+          AppDataSource.getRepository(ContractQualityReview)
+            .createQueryBuilder("qr")
+            .where("qr.contractId IN (:...ids)", { ids: contractIds })
+            .getMany(),
+          AppDataSource.getRepository(ContractSupplyChainReview)
+            .createQueryBuilder("sr")
+            .where("sr.contractId IN (:...ids)", { ids: contractIds })
+            .getMany(),
+        ]);
 
-      const prMap = new Map();
-      for (const pr of productionReviews) {
-        prMap.set(pr.contractId, pr);
-      }
+      const crMap = new Map<number, ContractCommercialReview>();
+      for (const cr of commercialReviews) crMap.set(cr.contractId, cr);
+
+      const prMap = new Map<number, ContractProductionReview>();
+      for (const pr of productionReviews) prMap.set(pr.contractId, pr);
+
+      const qrMap = new Map<number, ContractQualityReview>();
+      for (const qr of qualityReviews) qrMap.set(qr.contractId, qr);
+
+      const srMap = new Map<number, ContractSupplyChainReview>();
+      for (const sr of supplyChainReviews) srMap.set(sr.contractId, sr);
 
       const resultContracts = await Promise.all(
         contracts.map(async (c) => {
           const plan: any = { ...c };
-          const reviewForContract = prMap.get(c.id);
-          if (reviewForContract) {
-            plan.productionReview = reviewForContract;
+          const commercialReview = crMap.get(c.id);
+          const productionReview = prMap.get(c.id);
+          const qualityReview = qrMap.get(c.id);
+          const supplyChainReview = srMap.get(c.id);
+          if (productionReview) {
+            plan.productionReview = productionReview;
           }
-          plan.status = await resolveContractDisplayStatus(c);
+          const displayStatus = await resolveContractDisplayStatus(c);
+          plan.status = displayStatus;
           plan.quotationContext = await resolveContractQuotationContext(c);
+          plan.sectionProgress = buildContractSectionProgress(
+            { ...c, status: displayStatus },
+            {
+              commercial: commercialReview,
+              production: productionReview,
+              quality: qualityReview,
+              supplyChain: supplyChainReview,
+            }
+          );
           return plan;
         })
       );

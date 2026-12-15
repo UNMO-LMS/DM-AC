@@ -1,5 +1,10 @@
 import React from "react";
 import { ExternalLink, X } from "lucide-react";
+import {
+  buildBomRoutingItemHref,
+  isNonMakeCatalogItemType,
+  resolveBomRoutingTargetTab,
+} from "../../lib/salesOrderBomRoutingLink";
 
 function plainMessage(raw: string): string {
   const text = String(raw || "").trim();
@@ -11,6 +16,8 @@ type Props = {
   itemTitle: string;
   apiMessage: string;
   catalogItemId: number;
+  itemType?: string | null;
+  missingStep?: "bom" | "routing" | null;
   onClose: () => void;
   embedded?: boolean;
 };
@@ -19,14 +26,20 @@ export const SalesOrderBomRoutingMissingPanel: React.FC<Props> = ({
   itemTitle,
   apiMessage,
   catalogItemId,
+  itemType,
+  missingStep,
   onClose,
   embedded = false,
 }) => {
   const label = itemTitle.trim() || "this item";
   const detail = plainMessage(apiMessage);
+  const targetTab = resolveBomRoutingTargetTab(apiMessage, missingStep);
+  const targetHref = buildBomRoutingItemHref(catalogItemId, apiMessage, missingStep);
+  const actionLabel = targetTab === "routing" ? "Open Routing" : "Open BOM & routing";
+  const nonMakeType = isNonMakeCatalogItemType(itemType);
 
   const openBom = () => {
-    window.open(`/app/items/view/${catalogItemId}?tab=bom`, "_blank", "noopener,noreferrer");
+    window.open(targetHref, "_blank", "noopener,noreferrer");
   };
 
   if (embedded) {
@@ -42,6 +55,12 @@ export const SalesOrderBomRoutingMissingPanel: React.FC<Props> = ({
             <p className="so-add-line-jobs__fulfill-meta m-0">
               <span className="font-semibold text-gray-800">{label}</span> — {detail} Open the item
               master to add BOM and routing, then try <strong>Set up job</strong> again.
+              {nonMakeType ? (
+                <>
+                  {" "}
+                  This item is currently set to <strong>{itemType}</strong>; opening the link lets you switch it to <strong>Make Sell</strong> and configure BOM &amp; routing directly.
+                </>
+              ) : null}
             </p>
           </div>
           <button type="button" onClick={onClose} className="so-add-line-jobs__fulfill-close" aria-label="Dismiss">
@@ -62,7 +81,7 @@ export const SalesOrderBomRoutingMissingPanel: React.FC<Props> = ({
             className="so-add-line-jobs__fulfill-btn so-add-line-jobs__action-btn inline-flex items-center gap-1"
           >
             <ExternalLink className="w-3 h-3" aria-hidden />
-            Open BOM &amp; routing
+            {actionLabel}
           </button>
         </div>
       </div>
@@ -80,6 +99,12 @@ export const SalesOrderBomRoutingMissingPanel: React.FC<Props> = ({
       <div className="so-inline-production-panel__body">
         <p className="text-sm text-gray-700 m-0 leading-relaxed">
           <span className="font-semibold text-gray-900">{label}</span> — {detail}
+          {nonMakeType ? (
+            <>
+              {" "}
+              This item is currently set to <span className="font-semibold text-gray-900">{itemType}</span>; opening the link lets you switch it to <span className="font-semibold text-gray-900">Make Sell</span> and configure BOM &amp; routing directly.
+            </>
+          ) : null}
         </p>
       </div>
       <div className="so-inline-production-panel__footer">
@@ -96,7 +121,7 @@ export const SalesOrderBomRoutingMissingPanel: React.FC<Props> = ({
           className="px-5 py-2 rounded-xl bg-[#9e0b14] text-white text-xs font-bold hover:bg-[#8a0000] inline-flex items-center gap-1.5"
         >
           <ExternalLink className="w-3.5 h-3.5" />
-          Open BOM &amp; routing
+          {actionLabel}
         </button>
       </div>
     </div>

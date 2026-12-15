@@ -1174,15 +1174,6 @@ const SalesOrderFormScreen: React.FC = () => {
     [shippingStatusOptions]
   );
 
-  const soTierOptions = useMemo(
-    () =>
-      ["Bronze", "Silver", "Gold", "Platinum", "VIP"].map((t) => ({
-        value: t,
-        label: t,
-      })),
-    []
-  );
-
   const formatShippedLabel = (apiStatus: string) =>
     capitalize(String(apiStatus || "").replace(/_/g, " "));
 
@@ -4520,14 +4511,12 @@ const SalesOrderFormScreen: React.FC = () => {
                         status={status}
                         salesOwner={salesPerson}
                         priority={priority}
-                        customerTier={customerTier}
                         pointOfContact={selectedPoc}
                         pocList={pocList}
                         isEdit={Boolean(isEdit)}
                         readOnly={isOrderReadOnly}
                         fieldErrors={errors}
                         statusOptions={quotationStatusOptions}
-                        tierOptions={soTierOptions}
                         onCustomerSelect={(c) => void selectCustomer(c)}
                         onCustomerClear={isEdit ? undefined : clearCustomerForNewSo}
                         onPhoneChange={(val) => {
@@ -4553,10 +4542,6 @@ const SalesOrderFormScreen: React.FC = () => {
                         }}
                         onPriorityChange={(val) => {
                           setPriority(val);
-                          markDirty();
-                        }}
-                        onCustomerTierChange={(val) => {
-                          setCustomerTier(val);
                           markDirty();
                         }}
                         onPointOfContactChange={(val) => {
@@ -5021,7 +5006,6 @@ const SalesOrderFormScreen: React.FC = () => {
                         <QuotationBillingInfoCard
                           paymentTerms={paymentTerms}
                           billingAddress={billingAddress}
-                          rfq={customerPo}
                           shippingMethod={shippingMethod}
                           showRfq={false}
                           readOnly={isOrderReadOnly}

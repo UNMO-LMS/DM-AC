@@ -198,6 +198,7 @@ export const QualityReportsPage: React.FC = () => {
           searchPlaceholder="Search inspection / job…"
           description="Quality inspection report rollup"
           onExport={() => handleExport()}
+          disableCsvDatePrompt
           searchPredicate={(row, term) => {
             const q = term.toLowerCase();
             return (

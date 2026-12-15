@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Loader2, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { salesOrderService } from "../../api/salesOrderService";
+import { itemDetailHref } from "../../lib/itemDetailUtils";
 import { appendSalesOrderLineNote } from "../../lib/manualCatalogItemFlow";
 
 export const PERMANENT_MATERIALIZE_NOTE =
@@ -40,7 +41,7 @@ export const SalesOrderMaterializeLinePanel: React.FC<Props> = ({
       toast.success("Line promoted to a manual item.");
       if (targetId) {
         window.open(
-          res.itemPath || `/app/items/view/${targetId}?tab=bom`,
+          res.itemPath || itemDetailHref(targetId, { tab: "bom" }),
           "_blank",
           "noopener,noreferrer"
         );

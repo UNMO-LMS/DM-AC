@@ -26,7 +26,7 @@ interface Props {
   status: string;
   salesOwner: string;
   priority: string;
-  customerTier: string;
+  rfq?: string;
   pointOfContact: string;
   pocList?: { fullName: string; phoneNumber?: string; email?: string }[];
   isEdit?: boolean;
@@ -42,12 +42,10 @@ interface Props {
   onStatusChange: (val: string) => void;
   onSalesOwnerChange: (val: string) => void;
   onPriorityChange: (val: string) => void;
-  onCustomerTierChange?: (val: string) => void;
+  onRfqChange?: (val: string) => void;
   onPointOfContactChange: (val: string) => void;
   /** Override status options (e.g. sales order statuses). */
   statusOptions?: { value: string; label: string }[];
-  /** Override customer tier options (e.g. includes VIP on SO). */
-  tierOptions?: { value: string; label: string }[];
   /** Sales order: swap payment terms for PO + payment/shipping status. */
   detailsVariant?: "quotation" | "sales_order";
   paymentStatus?: string;
@@ -64,7 +62,6 @@ interface Props {
 
 const CURRENCIES = ["GBP", "EUR", "USD", "CAD", "AUD"];
 const PRIORITIES = ["Low", "Medium", "High", "Urgent"];
-const TIERS = ["Bronze", "Silver", "Gold", "Platinum"];
 
 export const QuotationDetailsCard: React.FC<Props> = ({
   customer,
@@ -76,7 +73,7 @@ export const QuotationDetailsCard: React.FC<Props> = ({
   status,
   salesOwner,
   priority,
-  customerTier,
+  rfq = "",
   pointOfContact,
   pocList = [],
   isEdit = false,
@@ -92,10 +89,9 @@ export const QuotationDetailsCard: React.FC<Props> = ({
   onStatusChange,
   onSalesOwnerChange,
   onPriorityChange,
-  onCustomerTierChange,
+  onRfqChange,
   onPointOfContactChange,
   statusOptions,
-  tierOptions: tierOptionsProp,
   detailsVariant = "quotation",
   paymentStatus = "",
   paymentStatusOptions = [],
@@ -154,7 +150,6 @@ export const QuotationDetailsCard: React.FC<Props> = ({
     closeCustomerMenu();
   };
 
-  const tierOptions = tierOptionsProp ?? TIERS.map((t) => ({ value: t, label: t }));
   const resolvedStatusOptions =
     statusOptions ??
     QUOTATION_STATUSES.map((st) => ({ value: st, label: st }));
@@ -401,22 +396,6 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                   disabled={readOnly}
                 />
 
-                <div>
-                  <QuotationFieldSelect
-                    label="Customer Tier"
-                    required={showRequired}
-                    value={customerTier}
-                    options={tierOptions}
-                    onChange={(v) => onCustomerTierChange?.(v)}
-                    disabled={readOnly}
-                    tierField
-                    clearable
-                    placeholder="Select tier"
-                    fieldBoxClassName={err("customerTier") ? "q-field-box--error" : ""}
-                    error={hidePaymentTerms ? err("customerTier") : undefined}
-                  />
-                </div>
-
                 {hidePaymentTerms && detailsVariant !== "sales_order" ? null : pocField}
 
                 {detailsVariant === "sales_order" ? (
@@ -426,6 +405,15 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                     value={customerPo}
                     disabled={readOnly}
                     onChange={(v) => onCustomerPoChange?.(v)}
+                  />
+                ) : onRfqChange ? (
+                  <QuotationTextField
+                    id="q-details-rfq"
+                    label="RFQ"
+                    value={rfq}
+                    disabled={readOnly}
+                    error={err("customerPo")}
+                    onChange={onRfqChange}
                   />
                 ) : null}
               </div>

@@ -1,10 +1,12 @@
 import {
+  extractRoutingLookupFromJobNotes,
   foPlanAssumesApproved,
   foRuleLaborRuntimePlan,
   isRuntimePlanBackfillEligible,
   isZeroRunShopFloorAssignment,
   isRunRulePlanned,
   plannedEstimatedRuntimeMinutes,
+  resolveAssignmentPlanningQty,
   runPerPieceFromStoredTotal,
   runtimePlanFromRouting,
 } from "../services/operationTimePlan";
@@ -240,5 +242,32 @@ describe("operationTimePlan — FO_RUN_PIECE_RULE gate", () => {
         job: { first_off_required: true },
       })
     ).toBe(false);
+  });
+
+  it("resolveAssignmentPlanningQty falls back to orderedQty when assignedQuantity is 0 or null", () => {
+    expect(resolveAssignmentPlanningQty(5, 10)).toBe(5);
+    expect(resolveAssignmentPlanningQty(0, 10)).toBe(10);
+    expect(resolveAssignmentPlanningQty(null, 10)).toBe(10);
+    expect(resolveAssignmentPlanningQty(undefined, -3)).toBe(0);
+    expect(resolveAssignmentPlanningQty(null, null)).toBe(0);
+  });
+
+  it("extractRoutingLookupFromJobNotes parses sequence and operation name across formats", () => {
+    expect(extractRoutingLookupFromJobNotes("Operation: Mill (Sequence: 2)")).toEqual({
+      sequence: 2,
+      operationName: "Mill",
+    });
+    expect(extractRoutingLookupFromJobNotes("Operation: Weld (B)\nSequence: 3")).toEqual({
+      sequence: 3,
+      operationName: "Weld",
+    });
+    expect(extractRoutingLookupFromJobNotes("Operation: Laser Cut")).toEqual({
+      sequence: 0,
+      operationName: "Laser Cut",
+    });
+    expect(extractRoutingLookupFromJobNotes(null)).toEqual({
+      sequence: 0,
+      operationName: null,
+    });
   });
 });

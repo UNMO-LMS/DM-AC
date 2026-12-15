@@ -33,6 +33,7 @@ export const PHONE_NUMBER_REGEX = /^\+(\d{1,4})\s+(\d{7,15})$/;
 export const isValidPhoneNumber = (value: string): boolean => {
   const trimmed = (value || "").trim();
   if (!trimmed) return true;
+  if (!/^\+?[\d\s\-()]+$/.test(trimmed)) return false;
   const match = trimmed.match(/^(\+\d{1,4})\s+(.*)$/);
   const digits = match ? match[2].replace(/\D/g, "") : trimmed.replace(/\D/g, "");
   return digits.length >= 7 && digits.length <= 15;
@@ -77,7 +78,11 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
   }, [value]);
 
   const validatePhone = (numStr: string, isBlurEvent: boolean) => {
-    const digits = (numStr || "").replace(/\D/g, "");
+    const raw = (numStr || "").trim();
+    if (raw && /\D/.test(raw)) {
+      return "Invalid phone number. Only numeric digits are allowed.";
+    }
+    const digits = raw.replace(/\D/g, "");
     if (!digits) {
       if (required && (isBlurEvent || touched)) return "Phone number is required.";
       return null;
@@ -178,6 +183,8 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
         <input
           id={inputId}
           name={name}
+          inputMode="numeric"
+          maxLength={15}
           aria-invalid={!!activeError}
           value={number}
           placeholder={placeholder}

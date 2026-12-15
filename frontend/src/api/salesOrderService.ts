@@ -1,5 +1,5 @@
 import { api } from "../lib/api";
-import { downloadBlobFromApi } from "../lib/downloadBlob";
+import { downloadBlobFromApi, downloadBlobFromApiPost } from "../lib/downloadBlob";
 import { quotationService } from "./quotationService";
 import type {
   SalesOrder,
@@ -24,6 +24,10 @@ export const salesOrderService = {
   getAll: async (): Promise<SalesOrder[]> => {
     const res = await api.get("/api/sales-orders/all");
     return res.data?.orders ?? [];
+  },
+
+  downloadJobMonitoringExport: async (orderIds: number[]): Promise<void> => {
+    await downloadBlobFromApiPost("/api/sales-orders/export/job-monitoring.csv", { orderIds });
   },
 
   create: async (payload: SalesOrderHeaderPayload): Promise<SalesOrder> => {

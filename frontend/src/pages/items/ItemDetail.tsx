@@ -100,17 +100,18 @@ const ItemDetailPage: React.FC = () => {
       catalogItemsDetail ? tabs.filter((t) => t.id !== "purchasing" && t.id !== "vendors") : tabs;
 
     if (!item) return filterBuyTabsForCatalog(ALL_TABS.filter((t) => !t.makeOnly && !t.buyOnly));
+    const includeMakeTabsForDeepLink = tabParam === "bom" || tabParam === "routing";
     const isAssembly =
       String(item.inventory_category || "").trim() === ASSEMBLIES_COMPONENT_CATEGORY;
     return filterBuyTabsForCatalog(
       ALL_TABS.filter((t) => {
-        if (t.makeOnly && !isMakeItem(item)) return false;
+        if (t.makeOnly && !isMakeItem(item) && !includeMakeTabsForDeepLink) return false;
         if (t.buyOnly && !isBuyItem(item)) return false;
         if (t.assemblyOrMake && !isMakeItem(item) && !isAssembly) return false;
         return true;
       })
     );
-  }, [item, catalogItemsDetail]);
+  }, [item, catalogItemsDetail, tabParam]);
 
   const activeTab = visibleTabs.some((t) => t.id === tabParam) ? tabParam : "details";
   const routingUnsavedDraftsRef = useRef(false);
@@ -316,7 +317,12 @@ const ItemDetailPage: React.FC = () => {
               />
             )}
             {activeTab === "bom" && (
-              <ItemDetailBomTab item={item} rawMaterialPickerV2={bomV2Picker} />
+              <ItemDetailBomTab
+                item={item}
+                rawMaterialPickerV2={bomV2Picker}
+                onItemUpdated={() => setRefreshTrigger((t) => t + 1)}
+                onGoToDetails={() => setTab("details")}
+              />
             )}
             {activeTab === "routing" && (
               <ItemDetailRoutingTab
@@ -324,6 +330,8 @@ const ItemDetailPage: React.FC = () => {
                 onUnsavedLocalDraftsChange={(has) => {
                   routingUnsavedDraftsRef.current = has;
                 }}
+                onItemUpdated={() => setRefreshTrigger((t) => t + 1)}
+                onGoToDetails={() => setTab("details")}
               />
             )}
             {activeTab === "sales" && <ItemDetailSalesTab item={item} />}

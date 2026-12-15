@@ -81,6 +81,9 @@ type MaterializePromptState = {
 type BomRoutingPromptState = {
   item: SalesOrderItemDto;
   message: string;
+  catalogItemId: number;
+  itemType?: string | null;
+  missingStep?: "bom" | "routing" | null;
 };
 
 export const SalesOrderJobsPanel: React.FC<Props> = ({
@@ -328,8 +331,27 @@ export const SalesOrderJobsPanel: React.FC<Props> = ({
           return;
         }
 
-        if (item.itemId) {
-          setBomRoutingPrompt({ item, message: errMsg });
+        const resolvedCatalogItemId = Number(
+          err?.response?.data?.catalogItemId ||
+            item.itemId ||
+            (item as any).catalog_item_id ||
+            (item as any).item?.id ||
+            0
+        );
+        const resolvedItemType =
+          err?.response?.data?.itemType ?? (item as any).item?.item_type ?? null;
+        const missingStepRaw = err?.response?.data?.missingStep;
+        const missingStep: "bom" | "routing" | null =
+          missingStepRaw === "bom" || missingStepRaw === "routing" ? missingStepRaw : null;
+
+        if (resolvedCatalogItemId > 0) {
+          setBomRoutingPrompt({
+            item,
+            message: errMsg,
+            catalogItemId: resolvedCatalogItemId,
+            itemType: resolvedItemType,
+            missingStep,
+          });
           return;
         }
       }
@@ -818,6 +840,7 @@ export const SalesOrderJobsPanel: React.FC<Props> = ({
                       };
                       setBomRoutingPrompt({
                         item: promoted,
+                        catalogItemId: result.itemId,
                         message:
                           "Routing operations must be defined for this item before a job can be created.",
                       });
@@ -846,12 +869,14 @@ export const SalesOrderJobsPanel: React.FC<Props> = ({
                     }}
                   />
                 ) : null}
-                {bomRoutingOpen && bomRoutingPrompt?.item?.id && bomRoutingPrompt.item.itemId ? (
+                {bomRoutingOpen && bomRoutingPrompt?.item?.id && bomRoutingPrompt.catalogItemId > 0 ? (
                   <SalesOrderBomRoutingMissingPanel
                     embedded
                     itemTitle={bomRoutingPrompt.item.itemTitle}
                     apiMessage={bomRoutingPrompt.message}
-                    catalogItemId={Number(bomRoutingPrompt.item.itemId)}
+                    catalogItemId={bomRoutingPrompt.catalogItemId}
+                    itemType={bomRoutingPrompt.itemType}
+                    missingStep={bomRoutingPrompt.missingStep}
                     onClose={() => setBomRoutingPrompt(null)}
                   />
                 ) : null}
@@ -936,12 +961,14 @@ export const SalesOrderJobsPanel: React.FC<Props> = ({
         />
       ) : null}
       {bomRoutingPrompt?.item?.id &&
-      bomRoutingPrompt.item.itemId &&
+      bomRoutingPrompt.catalogItemId > 0 &&
       !availableLineItems.some((li) => li.id === bomRoutingPrompt.item.id) ? (
         <SalesOrderBomRoutingMissingPanel
           itemTitle={bomRoutingPrompt.item.itemTitle}
           apiMessage={bomRoutingPrompt.message}
-          catalogItemId={Number(bomRoutingPrompt.item.itemId)}
+          catalogItemId={bomRoutingPrompt.catalogItemId}
+          itemType={bomRoutingPrompt.itemType}
+          missingStep={bomRoutingPrompt.missingStep}
           onClose={() => setBomRoutingPrompt(null)}
         />
       ) : null}

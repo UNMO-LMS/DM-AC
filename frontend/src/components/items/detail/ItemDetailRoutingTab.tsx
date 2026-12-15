@@ -311,10 +311,18 @@ export function getOperationColorTheme(idx: number, isSubcontracted?: boolean): 
 interface Props {
   item: CatalogItem;
   onUnsavedLocalDraftsChange?: (hasUnsaved: boolean) => void;
+  onItemUpdated?: () => void;
+  onGoToDetails?: () => void;
 }
 
-export const ItemDetailRoutingTab: React.FC<Props> = ({ item, onUnsavedLocalDraftsChange }) => {
+export const ItemDetailRoutingTab: React.FC<Props> = ({
+  item,
+  onUnsavedLocalDraftsChange,
+  onItemUpdated,
+  onGoToDetails,
+}) => {
   const { user } = useCurrentUser();
+  const [enablingMakeType, setEnablingMakeType] = useState(false);
   const [ops, setOps] = useState<any[]>([]);
   const [machines, setMachines] = useState<any[]>([]);
   const [workCategories, setWorkCategories] = useState<
@@ -641,11 +649,53 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({ item, onUnsavedLocalDraf
     });
   }, [orderedOps]);
 
+  const handleEnableMakeForRouting = async () => {
+    setEnablingMakeType(true);
+    try {
+      await itemService.update(item.id, { item_type: "Make Sell" });
+      toast.success("Item type updated to Make Sell. You can now add BOM and routing.");
+      onItemUpdated?.();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Failed to update item type.");
+    } finally {
+      setEnablingMakeType(false);
+    }
+  };
+
   if (!isMakeItem(item)) {
+    const currentTypeLabel = (item.item_type || "").trim() || "Buy";
     return (
-      <div className="flex flex-col items-center justify-center p-12 text-center border-2 border-dashed border-gray-200 rounded-xl bg-gray-50">
-        <h3 className="text-lg font-semibold text-gray-900 mb-1">Routing is only available for Make items</h3>
-        <p className="text-sm text-gray-500">Only Make Sell, Make Only, or Assemblies Component items have production routing.</p>
+      <div className="flex flex-col items-center justify-center p-10 text-center border-2 border-dashed border-gray-200 rounded-xl bg-gray-50 max-w-2xl mx-auto my-4">
+        <h3 className="text-lg font-semibold text-gray-900 mb-1.5">
+          BOM &amp; Routing not enabled for this item
+        </h3>
+        <p className="text-sm text-gray-600 mb-1">
+          This item is currently set to <span className="font-semibold text-gray-900">&ldquo;{currentTypeLabel}&rdquo;</span>.
+        </p>
+        <p className="text-sm text-gray-500 mb-5">
+          Switching this item to <span className="font-semibold text-gray-700">Make Sell</span> unlocks BOM and Routing configuration so you can define production steps for jobs.
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            disabled={enablingMakeType}
+            onClick={() => void handleEnableMakeForRouting()}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#A00000] text-white text-sm font-semibold hover:bg-[#8A0000] disabled:opacity-60 transition-colors cursor-pointer"
+          >
+            {enablingMakeType && <Loader2 className="w-4 h-4 animate-spin" />}
+            Enable BOM &amp; Routing (Set as Make Sell)
+          </button>
+          {onGoToDetails && (
+            <button
+              type="button"
+              disabled={enablingMakeType}
+              onClick={onGoToDetails}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
+            >
+              Open Details tab
+            </button>
+          )}
+        </div>
       </div>
     );
   }

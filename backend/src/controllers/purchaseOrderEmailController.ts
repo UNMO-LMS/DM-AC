@@ -147,7 +147,7 @@ export async function buildPurchaseOrderPdfData(order: PurchaseOrder) {
     vendor: order.vendor?.vendorName || "-",
     contactName: contactName || "-",
     vendorEmail: order.vendor?.emailAddress || "-",
-    vendorPhone: order.vendor?.phoneNo || "-",
+    vendorPhone: order.vendorPhone || order.vendor?.phoneNo || "-",
     poType: order.poType || "-",
     raisedBy: raisedBy || "-",
     quoteRef: sanitizeUserFacingRef(order.quoteRef),

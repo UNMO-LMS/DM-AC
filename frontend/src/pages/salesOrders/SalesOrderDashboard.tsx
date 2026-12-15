@@ -15,7 +15,7 @@ import {
 import { calculateTrendData } from "../../lib/trendUtils";
 import { useSalesOrders, bucketOf } from "../../hooks/useSalesOrders";
 import { salesOrderService } from "../../api/salesOrderService";
-import { exportToCsv } from "../../lib/exportCsv";
+// Revert Export to order-level CSV: use exportSalesOrdersOrderLevelCsv from "./salesOrderLegacyOrderLevelExport"
 import { getAvatarColor, initialsOf } from "../../lib/tableConfig";
 import { showConfirmModal } from "../../components/ui/ConfirmModal";
 import { showSuccessToast } from "../../components/ui/CustomToast";
@@ -519,22 +519,19 @@ export const SalesOrderDashboard: React.FC = () => {
         subtitle="Manage customer sales orders"
         primaryActionLabel="+ Sales Order"
         onPrimaryAction={() => navigate("/sales-orders/add")}
-        onExport={(rows) =>
-          exportToCsv(`sales-orders-${new Date().toISOString().slice(0, 10)}`, rows, [
-            { header: "SO Number", value: (o) => o.sales_order_number || `SO-${o.id}` },
-            {
-              header: "Customer",
-              value: (o) => o.customer?.customerName || o.customer_name || "",
-            },
-            { header: "Email", value: (o) => o.customer_email || "" },
-            { header: "Owner", value: (o) => o.sales_person || "" },
-            { header: "Payment", value: (o) => o.payment_status || "" },
-            { header: "Shipped", value: (o) => o.shipped_status || "" },
-            { header: "Status", value: (o) => o.status || "" },
-            { header: "Created", value: (o) => fmtDate(o.created_at) },
-            { header: "Total", value: (o) => String(o.total_amount ?? "") },
-          ])
-        }
+        onExport={async (rows) => {
+          if (!rows.length) {
+            toast.error("No sales orders to export");
+            return;
+          }
+          try {
+            const orderIds = rows.map((o) => o.id);
+            await salesOrderService.downloadJobMonitoringExport(orderIds);
+            showSuccessToast("Export downloaded");
+          } catch (err) {
+            toast.error(err instanceof Error ? err.message : "Export failed");
+          }
+        }}
         customTopSection={
           <OrderAnalyticsOverview
             activeFilter={activeFilter}

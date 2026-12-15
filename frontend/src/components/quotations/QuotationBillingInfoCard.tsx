@@ -8,7 +8,7 @@ import { QuotationDesignContext } from "./design/designContext";
 interface Props {
   paymentTerms: string;
   billingAddress: string;
-  rfq: string;
+  rfq?: string;
   shippingMethod: string;
   readOnly?: boolean;
   fieldErrors?: Record<string, string>;
@@ -41,7 +41,7 @@ const COMMON_SHIPPING_METHODS = [
 export const QuotationBillingInfoCard: React.FC<Props> = ({
   paymentTerms,
   billingAddress,
-  rfq,
+  rfq = "",
   shippingMethod,
   readOnly = false,
   fieldErrors = {},
@@ -65,9 +65,10 @@ export const QuotationBillingInfoCard: React.FC<Props> = ({
   };
   const err = (key: string) =>
     isFilled(key) && fieldErrors[key] === "Missing field" ? undefined : fieldErrors[key];
-  const missingCount = ["paymentTerms", "billingAddress", "customerPo", "shippingMethod"].filter(
-    (k) => Boolean(err(k))
-  ).length;
+  const trackedKeys = showRfq
+    ? ["paymentTerms", "billingAddress", "customerPo", "shippingMethod"]
+    : ["paymentTerms", "billingAddress", "shippingMethod"];
+  const missingCount = trackedKeys.filter((k) => Boolean(err(k))).length;
   const hasMissing = missingCount > 0;
 
   const shippingOptions = useMemo(() => {

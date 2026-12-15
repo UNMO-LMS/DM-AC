@@ -5,6 +5,8 @@ import { Card } from "./Card";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { calculateItemRelevance } from "../../utils/searchRelevance";
+import { SalesOrderReportDownloadModal } from "../salesOrders/SalesOrderReportDownloadModal";
+import { filterRowsByDateRange } from "../../lib/csvDateRangeFilter";
 import {
   catalogV2Poppins,
   catalogV2SearchInputClass,
@@ -29,7 +31,11 @@ export interface DataTableProps<T> {
   columns: ColumnDef<T>[];
   searchPlaceholder?: string;
   exportFileName?: string;
-  onExport?: (data: T[]) => void;
+  onExport?: (data: T[]) => void | Promise<void>;
+  /** Optional date field extractor used when filtering rows by the CSV date-range prompt. */
+  getExportDate?: (item: T) => string | Date | null | undefined;
+  /** Skip the CSV date-range modal and invoke `onExport(filteredRows)` immediately. */
+  disableCsvDatePrompt?: boolean;
   searchPredicate?: (item: T, searchTerm: string) => boolean;
 
   // Custom filtering
@@ -95,6 +101,8 @@ export function DataTable<T>({
   columns,
   searchPlaceholder = "Search...",
   onExport,
+  getExportDate,
+  disableCsvDatePrompt = false,
   searchPredicate,
   filterOptions,
   activeFilter,
@@ -138,6 +146,8 @@ export function DataTable<T>({
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isStatusOpen, setIsStatusOpen] = useState(false);
   const [isActionOpen, setIsActionOpen] = useState(false);
+  const [csvModalOpen, setCsvModalOpen] = useState(false);
+  const [csvBusy, setCsvBusy] = useState(false);
   const [expandedRows, setExpandedRows] = useState<Set<string | number>>(new Set());
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = isCatalogV2 ? 12 : 7;
@@ -637,8 +647,12 @@ export function DataTable<T>({
                     {onExport && (
                       <button
                         onClick={() => {
-                          onExport(filteredData);
                           setIsActionOpen(false);
+                          if (disableCsvDatePrompt) {
+                            void onExport(filteredData);
+                          } else {
+                            setCsvModalOpen(true);
+                          }
                         }}
                         className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 text-gray-700 flex items-center gap-2 transition-colors border-b border-gray-50"
                       >
@@ -716,7 +730,13 @@ export function DataTable<T>({
           {extraToolbarActions && extraToolbarActions(filteredData)}
           {onExport && (
             <button
-              onClick={() => onExport(filteredData)}
+              onClick={() => {
+                if (disableCsvDatePrompt) {
+                  void onExport(filteredData);
+                } else {
+                  setCsvModalOpen(true);
+                }
+              }}
               className={
                 isCatalogV2
                   ? catalogToolbarBtnClass
@@ -1043,6 +1063,41 @@ export function DataTable<T>({
           </button>
         </div>
       </div>
+
+      {onExport && !disableCsvDatePrompt && (
+        <SalesOrderReportDownloadModal
+          open={csvModalOpen}
+          onClose={() => !csvBusy && setCsvModalOpen(false)}
+          busy={csvBusy}
+          title={title ? `Export ${title} CSV` : "Export CSV"}
+          description="Choose a date range for the CSV export (Europe/London)."
+          confirmLabel="Download CSV"
+          busyLabel="Exporting…"
+          allowAllDates
+          getMatchCount={(s, e) =>
+            filterRowsByDateRange(filteredData, s, e, getExportDate).length
+          }
+          onDownload={async (startDate, endDate) => {
+            const rowsInRange = filterRowsByDateRange(
+              filteredData,
+              startDate,
+              endDate,
+              getExportDate
+            );
+            if (!rowsInRange.length) {
+              toast.error("No records found in the selected date range");
+              return;
+            }
+            setCsvBusy(true);
+            try {
+              await Promise.resolve(onExport(rowsInRange));
+              setCsvModalOpen(false);
+            } finally {
+              setCsvBusy(false);
+            }
+          }}
+        />
+      )}
     </Card>
   );
 }

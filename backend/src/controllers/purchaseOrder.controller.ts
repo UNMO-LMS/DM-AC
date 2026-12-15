@@ -31,6 +31,7 @@ import { NewTaskNotificationService } from "../services/newTaskNotificationServi
 import { JobStatusSyncService } from "../services/jobStatusSyncService";
 import { ensureFullySubcontractAssignmentFromPo } from "../services/fullySubcontractSchedulingService";
 import { catalogPreviewForItemId, loadCatalogPreviewMap } from "../utils/catalogCoverPreview";
+import { INVALID_PHONE_MESSAGE, isValidPhoneNumber } from "../utils/phoneValidation";
 
 /** Truncate string to max length to satisfy DB column constraints */
 function truncate(str: string | null | undefined, maxLen: number): string {
@@ -315,6 +316,11 @@ export const purchaseOrderController = {
       if (!body.vendor_id && !body.customer_id) {
         return res.status(400).json({ success: false, message: "Either vendor_id or customer_id is required." });
       }
+
+      const rawVendorPhone = body.vendor_phone !== undefined ? body.vendor_phone : body.vendorPhone;
+      if (rawVendorPhone != null && String(rawVendorPhone).trim() !== "" && !isValidPhoneNumber(rawVendorPhone)) {
+        return res.status(400).json({ success: false, message: INVALID_PHONE_MESSAGE });
+      }
       
       const linkValidation = await validateJobAndSalesOrderLink(
         body.sales_order_item_job_id != null ? Number(body.sales_order_item_job_id) : null,
@@ -367,6 +373,7 @@ export const purchaseOrderController = {
           shippingMethod: body.shipping_method != null ? String(body.shipping_method).trim() || null : null,
           paymentTerms: body.payment_terms != null ? String(body.payment_terms).trim() || null : null,
           vendorAddress: body.vendor_address != null ? String(body.vendor_address).trim() || null : null,
+          vendorPhone: rawVendorPhone != null ? String(rawVendorPhone).trim() || null : null,
           vendorSpecialty: body.vendor_specialty != null ? String(body.vendor_specialty).trim() || null : null,
           pointOfContact: body.point_of_contact != null ? String(body.point_of_contact).trim() || null : null,
           shippingCost: Number(body.shipping_cost ?? body.shippingCost ?? 0),
@@ -858,6 +865,11 @@ export const purchaseOrderController = {
       if (Array.isArray(body.items) && body.items.length === 0) {
         return res.status(400).json({ ok: false, message: "At least one item is required in a purchase order." });
       }
+      const hasVendorPhone = body.vendor_phone !== undefined || body.vendorPhone !== undefined;
+      const rawVendorPhone = body.vendor_phone !== undefined ? body.vendor_phone : body.vendorPhone;
+      if (hasVendorPhone && rawVendorPhone != null && String(rawVendorPhone).trim() !== "" && !isValidPhoneNumber(rawVendorPhone)) {
+        return res.status(400).json({ ok: false, message: INVALID_PHONE_MESSAGE });
+      }
       let linkUpdate: { salesOrderId: number | null; salesOrderItemJobId: number | null } | null = null;
       if (body.sales_order_item_job_id !== undefined || body.sales_order_id !== undefined) {
         linkUpdate = await validateJobAndSalesOrderLink(
@@ -969,6 +981,7 @@ export const purchaseOrderController = {
           shippingMethod: body.shipping_method !== undefined ? (body.shipping_method != null ? String(body.shipping_method).trim() || null : null) : po.shippingMethod,
           paymentTerms: body.payment_terms !== undefined ? (body.payment_terms != null ? String(body.payment_terms).trim() || null : null) : po.paymentTerms,
           vendorAddress: body.vendor_address !== undefined ? (body.vendor_address != null ? String(body.vendor_address).trim() || null : null) : po.vendorAddress,
+          vendorPhone: hasVendorPhone ? (rawVendorPhone != null ? String(rawVendorPhone).trim() || null : null) : po.vendorPhone,
           vendorSpecialty: body.vendor_specialty !== undefined ? (body.vendor_specialty != null ? String(body.vendor_specialty).trim() || null : null) : po.vendorSpecialty,
           pointOfContact: body.point_of_contact !== undefined ? (body.point_of_contact != null ? String(body.point_of_contact).trim() || null : null) : po.pointOfContact,
           shippingCost: body.shipping_cost !== undefined ? Number(body.shipping_cost) : body.shippingCost !== undefined ? Number(body.shippingCost) : po.shippingCost,

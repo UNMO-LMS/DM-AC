@@ -19,6 +19,11 @@ import { VendorTagAssignment } from "../entity/VendorTagAssignment";
 import csv from "csv-parser";
 import { Readable } from "stream";
 import { sortBySearchRelevance } from "../utils/searchRelevance";
+import {
+    INVALID_PHONE_MESSAGE,
+    findInvalidPocPhone,
+    isValidPhoneNumber,
+} from "../utils/phoneValidation";
 
 async function xeroLinkedVendorIdSet(vendorIds: number[]): Promise<Set<number>> {
     const linked = new Set<number>();
@@ -291,6 +296,16 @@ export const addVendor = async (req: Request, res: Response) => {
             attachments,
             ...rest
         } = otherFields as Record<string, unknown>;
+        if (rest.phoneNo !== undefined && String(rest.phoneNo ?? "").trim() !== "" && !isValidPhoneNumber(rest.phoneNo)) {
+            return res.status(400).json({ ok: false, message: INVALID_PHONE_MESSAGE });
+        }
+        const invalidPocPhone = findInvalidPocPhone(pocs);
+        if (invalidPocPhone) {
+            return res.status(400).json({
+                ok: false,
+                message: `Point of contact phone number is invalid. ${INVALID_PHONE_MESSAGE}`,
+            });
+        }
         const pointsOfContactStr =
             Array.isArray(pocs) && pocs.length > 0 ? JSON.stringify(pocs) : undefined;
         const attachmentsStr = serializeAttachments(attachments);
@@ -388,6 +403,18 @@ export const updateVendor = async (req: Request, res: Response) => {
         const previousName = String(vendor.vendorName || "").trim();
 
         const body = { ...req.body };
+        if (body.phoneNo !== undefined && String(body.phoneNo ?? "").trim() !== "" && !isValidPhoneNumber(body.phoneNo)) {
+            return res.status(400).json({ ok: false, message: INVALID_PHONE_MESSAGE });
+        }
+        if (body.pointsOfContact !== undefined) {
+            const invalidPocPhone = findInvalidPocPhone(body.pointsOfContact);
+            if (invalidPocPhone) {
+                return res.status(400).json({
+                    ok: false,
+                    message: `Point of contact phone number is invalid. ${INVALID_PHONE_MESSAGE}`,
+                });
+            }
+        }
         if (body.vendorName !== undefined) {
             const trimmedUpdatedName = String(body.vendorName || "").trim();
             if (!trimmedUpdatedName) {
@@ -555,11 +582,17 @@ export const importVendors = async (req: Request, res: Response) => {
                         }
 
                         try {
+                            const rawPhone = pick(row, ["Phone", "Phone Number", "Contact Number", "phoneNo", "phone"]);
+                            if (rawPhone && !isValidPhoneNumber(rawPhone)) {
+                                errors.push(`Row ${rowNum} (${name}): Invalid phone number "${rawPhone}". ${INVALID_PHONE_MESSAGE}`);
+                                continue;
+                            }
+
                             const newVendor = new Vendor();
                             newVendor.vendorName = name;
                             newVendor.vendorCode = `VEND-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
                             newVendor.speciality = pick(row, ["Speciality", "Specialty", "speciality", "Industry"]) || null;
-                            newVendor.phoneNo = pick(row, ["Phone", "Phone Number", "Contact Number", "phoneNo", "phone"]) || "";
+                            newVendor.phoneNo = rawPhone || "";
                             newVendor.emailAddress = pick(row, ["Email", "emailAddress", "email"]) || null;
                             newVendor.paymentTerms = pick(row, ["Payment Terms", "paymentTerms", "Payment Details"]) || null;
                             newVendor.shippingMethod = pick(row, ["Shipping Method", "shippingMethod", "Shipping Details"]) || null;

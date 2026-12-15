@@ -571,6 +571,7 @@ export const GoodsReceivedList: React.FC = () => {
                     { header: "Date", value: (g) => fmtDate(g.receivedDate) },
                   ])
                 }
+                getExportDate={(g) => g.receivedDate || g.createdAt}
                 selectable
                 selectedIds={selectedIds}
                 onSelectionChange={setSelectedIds}

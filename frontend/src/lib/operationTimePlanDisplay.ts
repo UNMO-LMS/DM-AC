@@ -12,6 +12,7 @@ export type OperationPlanFields = {
   setupAttemptCount?: number | null;
   estimated_runtime_minutes?: number | null;
   estimatedRuntimeMinutes?: number | null;
+  runtime_per_unit_minutes?: number | null;
   assigned_quantity?: number | null;
   assignedQuantity?: number | null;
   fo_plan_assumes_approved?: boolean | null;
@@ -142,3 +143,37 @@ export function foReworkBannerTitle(setupAttemptCount: number): string {
 }
 
 export const ZERO_RUN_LABOR_SUBLABEL = "No run time (setup-only qty)";
+
+/**
+ * Formats planned runtime for Machinist Portal tables/cards:
+ * shows stored total when > 0, or per-unit routing rate when qty=1 under FO_RUN_PIECE_RULE or total is 0.
+ */
+export function formatMachinistRuntimeDisplay(
+  a: OperationPlanFields | null | undefined
+): { primary: string; secondary?: string; title?: string } {
+  const totalMin = plannedRuntimeMinutesTotal(a);
+  const perUnitRaw = Number(a?.runtime_per_unit_minutes ?? 0);
+  const perUnit = Number.isFinite(perUnitRaw) && perUnitRaw > 0 ? perUnitRaw : null;
+  const zeroRun = isZeroRunLaborPlan(a);
+
+  if (totalMin > 0) {
+    return {
+      primary: `${totalMin}m`,
+      title: perUnit != null ? `${perUnit}m/pc · ${totalMin}m total` : undefined,
+    };
+  }
+  if (zeroRun && perUnit != null) {
+    return {
+      primary: `${perUnit}m/pc`,
+      secondary: "0m (qty 1)",
+      title: `${perUnit}m/pc · ${ZERO_RUN_LABOR_SUBLABEL}`,
+    };
+  }
+  if (perUnit != null) {
+    return {
+      primary: `${perUnit}m/pc`,
+      title: `${perUnit}m/pc (from routing)`,
+    };
+  }
+  return { primary: "0m" };
+}

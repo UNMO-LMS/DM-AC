@@ -140,6 +140,34 @@ export function runtimePlanFromRouting(input: {
   return runtime > 0 ? runtime : null;
 }
 
+/** Resolve planning quantity for an assignment, falling back to job.ordered_qty when assignedQuantity is null or 0. */
+export function resolveAssignmentPlanningQty(
+  assignedQuantity?: number | null,
+  orderedQty?: number | null
+): number {
+  const assigned = Number(assignedQuantity);
+  if (Number.isFinite(assigned) && assigned > 0) return assigned;
+  const ordered = Number(orderedQty);
+  if (Number.isFinite(ordered) && ordered > 0) return ordered;
+  return 0;
+}
+
+/** Extract operation sequence and operation name from job_notes (e.g. "Operation: Mill (Sequence: 2)"). */
+export function extractRoutingLookupFromJobNotes(jobNotes?: string | null): {
+  sequence: number;
+  operationName: string | null;
+} {
+  if (!jobNotes) return { sequence: 0, operationName: null };
+  const seqMatch = jobNotes.match(/Sequence:\s*(\d+)/i);
+  const sequence = seqMatch ? Number(seqMatch[1]) : 0;
+  const opMatch = jobNotes.match(/Operation:\s*([^\n(]+)/i);
+  const operationName = opMatch ? opMatch[1].trim() || null : null;
+  return {
+    sequence: Number.isFinite(sequence) && sequence > 0 ? sequence : 0,
+    operationName,
+  };
+}
+
 /**
  * Recover run-per-piece from a stored total.
  * Without an explicit `runRulePlanned` marker, always divides by full qty (legacy-safe).

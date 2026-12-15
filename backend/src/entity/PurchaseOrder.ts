@@ -113,6 +113,9 @@ export class PurchaseOrder {
   @Column({ name: "vendor_address", type: "text", nullable: true })
   vendorAddress!: string | null;
 
+  @Column({ name: "vendor_phone", type: "varchar", length: 50, nullable: true })
+  vendorPhone!: string | null;
+
   @Column({ name: "vendor_specialty", type: "varchar", length: 255, nullable: true })
   vendorSpecialty!: string | null;
 

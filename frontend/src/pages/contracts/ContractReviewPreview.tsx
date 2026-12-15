@@ -93,7 +93,7 @@ export const ContractReviewPreview: React.FC = () => {
             <div className="flex items-center gap-4 mt-2 text-sm text-gray-500 flex-wrap">
               <span>Part: {c.partNo || "—"}</span>
               <span>Order: {c.orderNo || "—"}</span>
-              <span>Date: {fmtDate(c.date)}</span>
+              <span>Promise Delivery Date: {fmtDate(c.date)}</span>
               <ContractStatusPill status={c.status} />
             </div>
           </div>
@@ -112,7 +112,7 @@ export const ContractReviewPreview: React.FC = () => {
             <PreviewRow label="Customer" value={c.customerName} />
             <PreviewRow label="Part No" value={c.partNo} />
             <PreviewRow label="Order No" value={c.orderNo} />
-            <PreviewRow label="Date" value={fmtDate(c.date)} />
+            <PreviewRow label="Promise Delivery Date" value={fmtDate(c.date)} />
             <PreviewRow label="Approved By" value={c.approvedBy} />
             <PreviewRow label="Final Approval" value={fmtDate(c.finalApprovalDate)} />
             <PreviewRow label="Cancellation" value={c.cancellation} />

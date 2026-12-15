@@ -493,6 +493,7 @@ export const QualityControlDashboard: React.FC = () => {
                     { header: "Created At", value: (q) => fmtDate(q.createdAt) },
                   ])
                 }
+                getExportDate={(q) => q.inspectionDate || q.createdAt}
                 selectable
                 selectedIds={selectedIds}
                 onSelectionChange={setSelectedIds}

@@ -509,7 +509,12 @@ export const MachinistJobOperation: React.FC = () => {
   const remainingRunQty = Math.max(0, runQty - producedSoFar);
   const fullRuntimePlanMin =
     Number(assignment?.estimated_runtime_minutes ?? 0) || Math.max(0, Math.round(runtimePlanSec / 60));
-  const runtimePerUnitMin = resolveRuntimePerUnitMinutes(fullRuntimePlanMin, runQty);
+  const configuredRuntimePerUnit =
+    Number(assignment?.runtime_per_unit_minutes ?? 0) > 0
+      ? Number(assignment!.runtime_per_unit_minutes)
+      : null;
+  const runtimePerUnitMin =
+    configuredRuntimePerUnit ?? resolveRuntimePerUnitMinutes(fullRuntimePlanMin, runQty);
   const effectiveRuntimePlanSec =
     producedSoFar > 0 && remainingRunQty > 0 && status !== "completed"
       ? Math.round(runtimePerUnitMin * 60 * remainingRunQty)
@@ -1847,17 +1852,21 @@ export const MachinistJobOperation: React.FC = () => {
             priorLabel={priorRuntimeSec > 0 ? formatTimer(priorRuntimeSec) : undefined}
             priorCaption={priorRuntimeSec > 0 ? priorCaptionLabel : undefined}
             sub={
-              zeroRunLabor
+              zeroRunLabor && configuredRuntimePerUnit != null
                 ? zeroRunReadyToComplete
-                  ? `${ZERO_RUN_LABOR_SUBLABEL} · ready to complete`
-                  : ZERO_RUN_LABOR_SUBLABEL
-                : formatRuntimePlanSub(
-                    runtimeElapsedCombined,
-                    effectiveRuntimePlanSec,
-                    runtimePerUnitMin,
-                    runtimePlanQtyLabel,
-                    { completed: operationFullyComplete || zeroRunLabor }
-                  )
+                  ? `${configuredRuntimePerUnit} min/pc (${ZERO_RUN_LABOR_SUBLABEL}) · ready to complete`
+                  : `${configuredRuntimePerUnit} min/pc (${ZERO_RUN_LABOR_SUBLABEL})`
+                : zeroRunLabor
+                  ? zeroRunReadyToComplete
+                    ? `${ZERO_RUN_LABOR_SUBLABEL} · ready to complete`
+                    : ZERO_RUN_LABOR_SUBLABEL
+                  : formatRuntimePlanSub(
+                      runtimeElapsedCombined,
+                      effectiveRuntimePlanSec,
+                      runtimePerUnitMin,
+                      runtimePlanQtyLabel,
+                      { completed: operationFullyComplete || zeroRunLabor }
+                    )
             }
           />
           <TopMetricCard

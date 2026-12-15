@@ -93,6 +93,19 @@ export interface ContractSupplyChainReview {
 
 export type ContractSectionWorkflowStatus = "pending" | "approved" | "rejected" | "on_hold";
 
+export interface ContractSectionProgressItem {
+  key: "commercial" | "production" | "quality" | "supply_chain" | "final_approval";
+  label: string;
+  status: ContractSectionWorkflowStatus;
+  reviewedBy?: string | null;
+}
+
+export interface ContractSectionProgress {
+  completed: number;
+  total: number;
+  sections: ContractSectionProgressItem[];
+}
+
 export type ContractQuotationContext = {
   quotationId: number | null;
   quotationNumber: string | null;
@@ -134,6 +147,7 @@ export interface Contract {
   supply_chain_dynamic_responses?: Record<string, any>;
   cr_custom_schema?: any;
   is_completed?: boolean;
+  sectionProgress?: ContractSectionProgress;
 }
 
 export interface ContractDetailResponse {
@@ -175,6 +189,7 @@ export interface ContractPayload {
   supply_chain_dynamic_responses?: Record<string, any>;
   cr_custom_schema?: any;
   is_completed?: boolean;
+  sectionProgress?: ContractSectionProgress;
 }
 
 export const emptyCommercialReview = (): ContractCommercialReview => ({

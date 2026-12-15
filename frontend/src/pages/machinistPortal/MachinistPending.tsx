@@ -5,6 +5,7 @@ import { MachinistLayout } from "../../components/machinist/MachinistLayout";
 import { useMachinistPortal } from "../../hooks/useMachinistPortal";
 import type { MachinistAssignment } from "../../types/machinist.types";
 import { formatOperationCode, formatProductionJobId } from "../../lib/jobUtils";
+import { formatMachinistRuntimeDisplay } from "../../lib/operationTimePlanDisplay";
 
 function groupLabel(a: MachinistAssignment): string {
   const raw = a.production_due_date || a.earliest_start_date;
@@ -188,7 +189,13 @@ export const MachinistPending: React.FC = () => {
                     </div>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                       <Field label="Setup Item" value={`${a.setup_time_minutes ?? 0} min`} />
-                      <Field label="Runtime" value={`${a.estimated_runtime_minutes ?? 0} min`} />
+                      <Field
+                        label="Runtime"
+                        value={(() => {
+                          const rt = formatMachinistRuntimeDisplay(a);
+                          return rt.secondary ? `${rt.primary} (${rt.secondary})` : rt.primary;
+                        })()}
+                      />
                       <Field label="Earliest Start (Planned)" value={fmtDate(a.earliest_start_date)} />
                       <Field label="Latest Completion (Planned)" value={fmtDate(a.latest_completion_date)} />
                     </div>

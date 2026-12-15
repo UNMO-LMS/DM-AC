@@ -17,7 +17,7 @@ import { exportToCsv } from "../../lib/exportCsv";
 import { showConfirmModal } from "../../components/ui/ConfirmModal";
 import { showSuccessToast } from "../../components/ui/CustomToast";
 import type { Contract } from "../../types/contract.types";
-import { ContractStatusPill } from "../../components/contracts/ContractStatusPill";
+import { ContractStatusProgressDropdown } from "../../components/contracts/ContractStatusProgressDropdown";
 
 const fmtDate = (d?: string | null) =>
   d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—";
@@ -193,14 +193,15 @@ export const ContractList: React.FC = () => {
       cell: (row) => <span className="text-gray-600 whitespace-nowrap">{row.orderNo || "—"}</span>,
     },
     {
-      header: "Date",
-      className: "whitespace-nowrap min-w-[120px] px-6",
+      header: "Promise Delivery Date",
+      className: "whitespace-nowrap min-w-[180px] px-6",
       cell: (row) => <span className="text-gray-600 whitespace-nowrap">{fmtDate(row.date)}</span>,
     },
     {
       header: "Status",
-      className: "whitespace-nowrap min-w-[110px] px-6",
-      cell: (row) => <ContractStatusPill status={row.status} />,
+      className: "whitespace-nowrap min-w-[175px] px-6",
+      linkable: false,
+      cell: (row) => <ContractStatusProgressDropdown contract={row} />,
     },
     {
       header: "Action",
@@ -409,7 +410,7 @@ export const ContractList: React.FC = () => {
                   { header: "Part No", value: (c) => c.partNo || "" },
                   { header: "Order No", value: (c) => c.orderNo || "" },
                   { header: "Status", value: (c) => c.status || "" },
-                  { header: "Date", value: (c) => fmtDate(c.date) },
+                  { header: "Promise Delivery Date", value: (c) => fmtDate(c.date) },
                 ])
               }
             />

@@ -59,6 +59,7 @@ export interface MachinistAssignment {
   assigned_quantity?: number;
   setup_time_minutes?: number;
   estimated_runtime_minutes?: number;
+  runtime_per_unit_minutes?: number | null;
   queue_position?: number | null;
   setup_progress?: number;
   operation_progress?: number;

@@ -1,6 +1,7 @@
 import { showConfirmModal } from "../components/ui/ConfirmModal";
 import { salesOrderService } from "../api/salesOrderService";
 import { quotationService } from "../api/quotationService";
+import { itemDetailHref } from "./itemDetailUtils";
 import { getPersistedQuotationItemId } from "./quotationLineItems";
 import toast from "react-hot-toast";
 
@@ -340,7 +341,7 @@ export async function promptMaterializeQuotationTemporaryItems(
           );
           if (res?.materializedItems && res.materializedItems.length > 0) {
             for (const it of res.materializedItems) {
-              const path = it.itemPath || `/app/items/view/${it.id}?tab=bom`;
+              const path = it.itemPath || itemDetailHref(it.id, { tab: "bom" });
               window.open(path, "_blank", "noopener,noreferrer");
             }
             toast.success(
@@ -446,7 +447,13 @@ function promptMissingBomRoutingWarning(
       cancelText: "Continue to sales order",
       onConfirm: () => {
         for (const row of rows) {
-          window.open(`/app/items/view/${row.itemId}?tab=bom`, "_blank", "noopener,noreferrer");
+          window.open(
+            itemDetailHref(row.itemId, {
+              tab: !row.missingBom && row.missingRouting ? "routing" : "bom",
+            }),
+            "_blank",
+            "noopener,noreferrer"
+          );
         }
         toast("Add BOM and routing in the opened tab(s), then continue when ready.");
         resolve("opened");
@@ -480,8 +487,11 @@ export function promptMaterializeManualCatalogItem(
         try {
           const res = await salesOrderService.materializeManualItem(orderId, line.id!);
           const targetId = res.itemId || line.itemId;
-          const path = res.itemPath || `/app/items/view/${targetId}?tab=bom`;
-          window.open(path, "_blank", "noopener,noreferrer");
+          const path =
+            res.itemPath || (targetId ? itemDetailHref(targetId, { tab: "bom" }) : "");
+          if (path) {
+            window.open(path, "_blank", "noopener,noreferrer");
+          }
           toast.success("Item added. Set BOM and routing, then create the job again.");
           resolve("created");
         } catch (err: any) {

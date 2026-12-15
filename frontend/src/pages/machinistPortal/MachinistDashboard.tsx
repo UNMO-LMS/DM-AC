@@ -31,7 +31,7 @@ import { formatOperationCode, formatProductionJobId } from "../../lib/jobUtils";
 import { readTerminalSession } from "./shopFloor/terminalSession";
 import type { MachinistAssignment } from "../../types/machinist.types";
 import {
-  plannedRuntimeMinutesTotal,
+  formatMachinistRuntimeDisplay,
   plannedSetupMinutesTotal,
 } from "../../lib/operationTimePlanDisplay";
 
@@ -761,6 +761,7 @@ export const MachinistDashboard: React.FC = () => {
                             : "—";
                     const isExpanded = expandedIds.has(a.id);
                     const itemImgUrl = a.item_image || a.item?.item_image || a.routing_image_url;
+                    const runtimeDisp = formatMachinistRuntimeDisplay(a);
 
                     return (
                       <React.Fragment key={a.id}>
@@ -920,8 +921,13 @@ export const MachinistDashboard: React.FC = () => {
                           <td className="px-3 py-3 text-gray-500 font-medium">
                             {plannedSetupMinutesTotal(a)}m
                           </td>
-                          <td className="px-3 py-3 text-gray-500 font-medium">
-                            {plannedRuntimeMinutesTotal(a)}m
+                          <td className="px-3 py-3 text-gray-500 font-medium" title={runtimeDisp.title}>
+                            <span>{runtimeDisp.primary}</span>
+                            {runtimeDisp.secondary ? (
+                              <span className="block text-[10px] text-gray-400 font-normal leading-tight">
+                                {runtimeDisp.secondary}
+                              </span>
+                            ) : null}
                           </td>
                           <td className="px-3 py-3">
                             <div className="flex items-center gap-2 min-w-[110px]">
@@ -1040,7 +1046,10 @@ export const MachinistDashboard: React.FC = () => {
                                         Machine: <span className="font-bold text-gray-900">{a.machine_name || "—"}</span>
                                       </p>
                                       <p className="text-[11px] text-gray-500 mt-1">
-                                        Setup: {a.setup_time_minutes ?? 0}m · Runtime: {a.estimated_runtime_minutes ?? 0}m
+                                        Setup: {a.setup_time_minutes ?? 0}m · Runtime:{" "}
+                                        {runtimeDisp.secondary
+                                          ? `${runtimeDisp.primary} (${runtimeDisp.secondary})`
+                                          : runtimeDisp.primary}
                                       </p>
                                     </div>
 

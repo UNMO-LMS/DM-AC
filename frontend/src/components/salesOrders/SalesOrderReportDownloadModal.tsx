@@ -14,7 +14,13 @@ interface Props {
   busy?: boolean;
   title?: string;
   description?: string;
+  confirmLabel?: string;
+  busyLabel?: string;
+  allowAllDates?: boolean;
+  getMatchCount?: (startDate: string, endDate: string) => number;
 }
+
+type ModalPreset = ReportPeriodPreset | "all";
 
 const PRESETS: { id: ReportPeriodPreset; label: string }[] = [
   { id: "last3", label: "Last 3 days" },
@@ -31,8 +37,12 @@ export const SalesOrderReportDownloadModal: React.FC<Props> = ({
   busy,
   title = "Download sales order report",
   description = "Choose a reporting period (Europe/London).",
+  confirmLabel = "Download PDF",
+  busyLabel = "Generating…",
+  allowAllDates = false,
+  getMatchCount,
 }) => {
-  const [preset, setPreset] = useState<ReportPeriodPreset>("last7");
+  const [preset, setPreset] = useState<ModalPreset>("last7");
   const [customStart, setCustomStart] = useState("");
   const [customEnd, setCustomEnd] = useState("");
 
@@ -47,20 +57,40 @@ export const SalesOrderReportDownloadModal: React.FC<Props> = ({
   if (!open) return null;
 
   const today = todayLondon();
-  const { startDate, endDate } = resolvePresetRange(
-    preset,
-    customStart || shiftLondonDays(today, -6),
-    customEnd || today
-  );
+  const presetList: { id: ModalPreset; label: string }[] = allowAllDates
+    ? [...PRESETS, { id: "all", label: "All dates" }]
+    : PRESETS;
+
+  const isAllDates = preset === "all";
+  const range = isAllDates
+    ? { startDate: "", endDate: "" }
+    : resolvePresetRange(
+        preset,
+        customStart || shiftLondonDays(today, -6),
+        customEnd || today
+      );
+  const resolvedStart = range.startDate;
+  const resolvedEnd = !isAllDates && range.endDate > today ? today : range.endDate;
+  const invalidRange =
+    preset === "custom" && Boolean(customStart && customEnd && customStart > customEnd);
+  const matchCount =
+    getMatchCount != null
+      ? invalidRange
+        ? 0
+        : getMatchCount(resolvedStart, resolvedEnd)
+      : null;
 
   const handleDownload = () => {
-    let end = endDate;
-    if (end > today) end = today;
-    onDownload(startDate, end);
+    if (invalidRange) return;
+    if (matchCount === 0) return;
+    onDownload(resolvedStart, resolvedEnd);
   };
 
   return (
-    <div className="fixed inset-0 z-[600] flex items-center justify-center p-4">
+    <div
+      className="fixed inset-0 z-[600] flex items-center justify-center p-4"
+      onClick={(e) => e.stopPropagation()}
+    >
       <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close" onClick={onClose} />
       <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6 border border-gray-100">
         <div className="flex items-start justify-between mb-4">
@@ -74,7 +104,7 @@ export const SalesOrderReportDownloadModal: React.FC<Props> = ({
         </div>
 
         <div className="space-y-2 mb-4">
-          {PRESETS.map((p) => (
+          {presetList.map((p) => (
             <label
               key={p.id}
               className={`flex items-center gap-3 px-3 py-2.5 rounded-xl border cursor-pointer transition-colors ${
@@ -94,34 +124,55 @@ export const SalesOrderReportDownloadModal: React.FC<Props> = ({
         </div>
 
         {preset === "custom" && (
-          <div className="grid grid-cols-2 gap-3 mb-4">
-            <div>
-              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Start</label>
-              <input
-                type="date"
-                max={today}
-                value={customStart}
-                onChange={(e) => setCustomStart(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm"
-              />
+          <div className="mb-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Start</label>
+                <input
+                  type="date"
+                  max={today}
+                  value={customStart}
+                  onChange={(e) => setCustomStart(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">End</label>
+                <input
+                  type="date"
+                  max={today}
+                  value={customEnd}
+                  onChange={(e) => setCustomEnd(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm"
+                />
+              </div>
             </div>
-            <div>
-              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">End</label>
-              <input
-                type="date"
-                max={today}
-                value={customEnd}
-                onChange={(e) => setCustomEnd(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm"
-              />
-            </div>
+            {invalidRange && (
+              <p className="mt-1.5 text-xs font-medium text-red-600">
+                Start date must be on or before end date.
+              </p>
+            )}
           </div>
         )}
 
-        <p className="text-xs text-gray-500 mb-4">
-          Period: <span className="font-medium text-gray-700">{startDate}</span> to{" "}
-          <span className="font-medium text-gray-700">{endDate > today ? today : endDate}</span>
-        </p>
+        <div className="flex items-center justify-between gap-2 text-xs text-gray-500 mb-4">
+          <p className="m-0">
+            Period:{" "}
+            {isAllDates ? (
+              <span className="font-medium text-gray-700">All dates</span>
+            ) : (
+              <>
+                <span className="font-medium text-gray-700">{resolvedStart}</span> to{" "}
+                <span className="font-medium text-gray-700">{resolvedEnd}</span>
+              </>
+            )}
+          </p>
+          {matchCount !== null && (
+            <span className={`font-semibold tabular-nums ${matchCount === 0 ? "text-red-600" : "text-gray-700"}`}>
+              Matching records: {matchCount}
+            </span>
+          )}
+        </div>
 
         <div className="flex justify-end gap-2">
           <button
@@ -134,11 +185,11 @@ export const SalesOrderReportDownloadModal: React.FC<Props> = ({
           </button>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || invalidRange || matchCount === 0}
             onClick={handleDownload}
             className="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#A00000] hover:bg-[#8A0E1A] disabled:opacity-60"
           >
-            {busy ? "Generating…" : "Download PDF"}
+            {busy ? busyLabel : confirmLabel}
           </button>
         </div>
       </div>
