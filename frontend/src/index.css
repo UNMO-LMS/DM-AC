@@ -12776,3 +12776,28 @@ body:has(.q-bom-routing-overlay) {
   color: #a00000;
 }
 /* op-chip-simple:end */
+
+/* shipping-toggle-small:begin (change1) - Shipping Cost ke "Per Shipment / Overall" toggle ka text chhota */
+.q-adjustment-card--shipping-mode [role="radiogroup"] [role="radio"],
+.q-adjustment-card--shipping-mode [role="radiogroup"] [role="radio"] > span {
+  font-size: 10px !important;
+  line-height: 1 !important;
+}
+/* shipping-toggle-small:end */
+
+/* autosave-top:begin (change1) - Auto-saved toast ab top-center: animation upar se aaye */
+.q-quotation-autosave-toast {
+  animation: q-quotation-toast-in-top 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.q-quotation-autosave-toast--exit {
+  animation: q-quotation-toast-out-top 0.25s ease forwards;
+}
+@keyframes q-quotation-toast-in-top {
+  from { opacity: 0; transform: translateY(-14px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes q-quotation-toast-out-top {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-8px); }
+}
+/* autosave-top:end */

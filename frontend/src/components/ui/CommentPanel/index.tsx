@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, forwardRef, useImperativeHandle } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, forwardRef, useImperativeHandle } from "react";
 import { api } from "../../../lib/api";
 import { CommentThread } from "./CommentThread";
 import { CommentInput } from "./CommentInput";
@@ -13,6 +13,12 @@ import {
   restrictInternalNoteInput,
 } from "../../../lib/internalNoteLimits";
 import toast from "react-hot-toast";
+import { ThumbsUp, ThumbsDown } from "lucide-react";
+
+// draft-mode (change1)
+const EMPTY_DRAFTS: string[] = [];
+const THUMB_UP = "\uD83D\uDC4D";
+const THUMB_DOWN = "\uD83D\uDC4E";
 
 function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -66,8 +72,9 @@ function reactionsFromQuotationRow(c: any): Reaction[] {
 
 import type { CommentPanelHandle } from "./types";
 
-export const CommentPanel = forwardRef<CommentPanelHandle, CommentPanelProps>(({ entityId, entityType, onCountChange, variant = "default", readOnly = false }, ref) => {
+export const CommentPanel = forwardRef<CommentPanelHandle, CommentPanelProps>(({ entityId, entityType, onCountChange, variant = "default", readOnly = false, draftMode = false, draftComments, onDraftCommentsChange, draftReactions, onDraftReactionsChange }, ref) => {
   const isSidebar = variant === "sidebar";
+  const isDraft = draftMode; // draft-mode (change1)
   const entityKind = entityType.toLowerCase();
   const isQuotation = entityKind === "quotation";
   const isSalesOrder = entityKind === "sales_order";
@@ -90,6 +97,11 @@ export const CommentPanel = forwardRef<CommentPanelHandle, CommentPanelProps>(({
   const [employeeMap, setEmployeeMap] = useState<Record<string, { id: number; name: string; avatarUrl?: string | null; avatarPresetId?: string | null }>>({});
 
   const fetchComments = useCallback(async () => {
+    if (isDraft) {
+      // draft-mode (change1): record abhi bana nahi, server se kuch fetch nahi hoga
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       if (isQuotation) {
@@ -269,20 +281,44 @@ export const CommentPanel = forwardRef<CommentPanelHandle, CommentPanelProps>(({
     [isLegacyNotes, reactionsMap, userId, userName, userAvatarUrl, userAvatarPresetId, employeeMap]
   );
 
-  const tree = useMemo(() => {
-    const nodes = rawComments.map(mapNode);
+    // draft-mode (change1): Create page ke local comments ko normal comment rows jaisa banao
+  const draftTimesRef = useRef<Record<number, number>>({});
+  const draftRaw = useMemo(() => {
+    const list = draftComments ?? EMPTY_DRAFTS;
+    if (list.length === 0) draftTimesRef.current = {};
+    return list.map((t, i) => {
+      if (draftTimesRef.current[i] === undefined) draftTimesRef.current[i] = Date.now();
+      const emoji = draftReactions ? draftReactions[i] : undefined;
+      return {
+        id: `draft-${i}`,
+        comment: t,
+        created_by: userName,
+        created_at: new Date(draftTimesRef.current[i]).toISOString(),
+        ...(emoji ? { reactions: [{ emoji, count: 1 }], myReactions: [emoji] } : {}),
+      };
+    });
+  }, [draftComments, draftReactions, userName]);
+  const effectiveRaw: any[] = isDraft ? draftRaw : rawComments;
+
+  
+const tree = useMemo(() => {
+    const nodes = effectiveRaw.map(mapNode);
     return [...nodes].sort((a, b) =>
       sort === "newest"
         ? new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
         : new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
     );
-  }, [rawComments, mapNode, sort]);
+  }, [effectiveRaw, mapNode, sort]);
 
   useEffect(() => {
-    onCountChange?.(countAll(rawComments.map(mapNode)));
-  }, [rawComments, mapNode, onCountChange]);
+    onCountChange?.(countAll(effectiveRaw.map(mapNode)));
+  }, [effectiveRaw, mapNode, onCountChange]);
 
   const uploadFile = useCallback(async (file: File): Promise<CommentAttachment | null> => {
+    if (isDraft) {
+      toast.error("Save the order first to attach files");
+      return null;
+    }
     try {
       const fd = new FormData();
       fd.append("file", file);
@@ -314,6 +350,17 @@ export const CommentPanel = forwardRef<CommentPanelHandle, CommentPanelProps>(({
     attachment?: CommentAttachment | null
   ) => {
     if (!commentText.trim() && !attachment) return;
+    if (isDraft) {
+      const draftText = commentText.trim();
+      if (!draftText) return;
+      const draftErr = internalNoteWordLimitError(draftText);
+      if (draftErr) {
+        toast.error(draftErr);
+        return;
+      }
+      onDraftCommentsChange?.([...(draftComments ?? EMPTY_DRAFTS), draftText]);
+      return;
+    }
     if (!isLegacyNotes && userId == null) return;
     const wordLimitErr = internalNoteWordLimitError(commentText);
     if (wordLimitErr) {
@@ -389,6 +436,17 @@ export const CommentPanel = forwardRef<CommentPanelHandle, CommentPanelProps>(({
   };
 
   const handleReact = async (commentId: string | number, emoji: string) => {
+    if (isDraft) {
+      // draft-mode (change1): local toggle (ek comment par ek hi thumb)
+      const dm = /^draft-(\d+)$/.exec(String(commentId));
+      if (!dm) return;
+      const di = Number(dm[1]);
+      const nextDraft: Record<number, string> = { ...(draftReactions ?? {}) };
+      if (nextDraft[di] === emoji) delete nextDraft[di];
+      else nextDraft[di] = emoji;
+      onDraftReactionsChange?.(nextDraft);
+      return;
+    }
     // Optimistic, local-only toggle
     setReactionsMap((prev) => {
       let cur = prev[commentId] ? prev[commentId].map((r) => ({ ...r })) : [];
@@ -549,6 +607,36 @@ export const CommentPanel = forwardRef<CommentPanelHandle, CommentPanelProps>(({
                           </div>
                         );
                       })()}
+                    {(() => {
+                      const up = note.reactions.find((r) => r.emoji === THUMB_UP);
+                      const down = note.reactions.find((r) => r.emoji === THUMB_DOWN);
+                      return (
+                        <div className="mt-1.5 flex items-center gap-3">
+                          <button
+                            type="button"
+                            title="Like"
+                            disabled={readOnly}
+                            onClick={() => void handleReact(note.id, THUMB_UP)}
+                            className={`inline-flex items-center gap-1 text-[11px] font-semibold transition-colors cursor-pointer disabled:cursor-default disabled:opacity-50 ${
+                              up?.reactedByMe ? "text-[#A00000]" : "text-gray-400 hover:text-gray-600"
+                            }`}
+                          >
+                            <ThumbsUp size={13} fill={up?.reactedByMe ? "currentColor" : "none"} /> {up?.count ?? 0}
+                          </button>
+                          <button
+                            type="button"
+                            title="Dislike"
+                            disabled={readOnly}
+                            onClick={() => void handleReact(note.id, THUMB_DOWN)}
+                            className={`inline-flex items-center gap-1 text-[11px] font-semibold transition-colors cursor-pointer disabled:cursor-default disabled:opacity-50 ${
+                              down?.reactedByMe ? "text-[#A00000]" : "text-gray-400 hover:text-gray-600"
+                            }`}
+                          >
+                            <ThumbsDown size={13} fill={down?.reactedByMe ? "currentColor" : "none"} /> {down?.count ?? 0}
+                          </button>
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               );

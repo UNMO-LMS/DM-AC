@@ -29,6 +29,17 @@ export const QuotationInternalNoteCard: React.FC<Props> = ({
   required = false,
 }) => {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
+
+  // auto-open-filled:begin (change1) - reload par note filled ho to card khud open
+  const autoOpenedRef = React.useRef(false);
+  const hasAnyValue = Boolean(String(note ?? "").trim());
+  React.useEffect(() => {
+    if (hasAnyValue && !autoOpenedRef.current) {
+      autoOpenedRef.current = true;
+      setCollapsed(false);
+    }
+  }, [hasAnyValue]);
+  // auto-open-filled:end
   const hasMissing = Boolean(fieldErrors.notes);
   const wordCount = useMemo(() => countInternalNoteWords(note), [note]);
 

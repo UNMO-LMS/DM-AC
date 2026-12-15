@@ -56,6 +56,19 @@ export const QuotationBillingInfoCard: React.FC<Props> = ({
 }) => {
   const design = useContext(QuotationDesignContext);
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
+
+  // auto-open-filled:begin (change1) - reload par filled fields hon to card khud open
+  const autoOpenedRef = React.useRef(false);
+  const hasAnyValue = [paymentTerms, billingAddress, shippingMethod, showRfq ? rfq : ""].some(
+    (v) => Boolean(String(v ?? "").trim())
+  );
+  React.useEffect(() => {
+    if (hasAnyValue && !autoOpenedRef.current) {
+      autoOpenedRef.current = true;
+      setCollapsed(false);
+    }
+  }, [hasAnyValue]);
+  // auto-open-filled:end
   const isFilled = (key: string) => {
     if (key === "paymentTerms") return Boolean(paymentTerms?.trim());
     if (key === "billingAddress") return Boolean(billingAddress?.trim());

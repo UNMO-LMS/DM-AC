@@ -4318,11 +4318,11 @@ const QuotationFormScreen: React.FC = () => {
 
                 {/* Bottom Actions Row: Save Quotation (only when editing) */}
                 {isEdit ? (
-                  <div className="lg:col-span-2 flex items-center justify-end pt-6 border-t border-gray-200/80 mt-6">
+                  <div className="lg:col-span-2 flex items-center justify-end pt-6 border-t border-gray-200/80 mt-6 relative z-[70] pointer-events-none">
                     <button
                       type="submit"
                       disabled={saving || isRestricted}
-                      className="w-full sm:w-auto px-6 py-2.5 text-xs font-bold text-white bg-[#8B0000] hover:bg-[#730000] rounded-lg transition-colors cursor-pointer shadow-2xs flex items-center justify-center gap-2 disabled:opacity-50"
+                      className="pointer-events-auto w-full sm:w-auto px-6 py-2.5 text-xs font-bold text-white bg-[#8B0000] hover:bg-[#730000] rounded-lg transition-colors cursor-pointer shadow-2xs flex items-center justify-center gap-2 disabled:opacity-50"
                     >
                       {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
                       <span>Save Quotation</span>

@@ -56,6 +56,13 @@ export interface CommentPanelProps {
   variant?: "default" | "sidebar";
   /** If true, user cannot add new comments (view only). */
   readOnly?: boolean;
+  /** draft-mode (change1): record abhi save nahi hua (Create page) - comments local rehte hain. */
+  draftMode?: boolean;
+  draftComments?: string[];
+  onDraftCommentsChange?: (comments: string[]) => void;
+  /** index -> emoji (thumbs up / down) */
+  draftReactions?: Record<number, string>;
+  onDraftReactionsChange?: (reactions: Record<number, string>) => void;
 }
 
 export interface CommentPanelHandle {

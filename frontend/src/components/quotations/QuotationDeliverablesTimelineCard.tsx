@@ -98,6 +98,19 @@ export const QuotationDeliverablesTimelineCard: React.FC<Props> = ({
   onHighPriorityDateChange,
 }) => {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
+
+  // auto-open-filled:begin (change1) - reload par dates filled hon to card khud open
+  const autoOpenedRef = React.useRef(false);
+  const hasAnyValue = [issueDate, expiryDate, lowPriorityDate, moderatePriorityDate, highPriorityDate].some(
+    (v) => Boolean(String(v ?? "").trim())
+  );
+  React.useEffect(() => {
+    if (hasAnyValue && !autoOpenedRef.current) {
+      autoOpenedRef.current = true;
+      setCollapsed(false);
+    }
+  }, [hasAnyValue]);
+  // auto-open-filled:end
   const formattedIssue = toDateInputValue(issueDate);
   const formattedExpiry = toDateInputValue(expiryDate);
   const formattedLow = toDateInputValue(lowPriorityDate);

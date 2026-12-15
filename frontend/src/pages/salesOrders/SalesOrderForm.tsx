@@ -99,7 +99,6 @@ import { QuotationFormSkeleton } from "../../components/quotations/design/Quotat
 import { QuotationDetailsCard } from "../../components/quotations/QuotationDetailsCard";
 import { QuotationBillingInfoCard } from "../../components/quotations/QuotationBillingInfoCard";
 import { QuotationFileAttachmentsCard } from "../../components/quotations/QuotationFileAttachmentsCard";
-import { QuotationInternalNotesCard } from "../../components/quotations/QuotationInternalNotesCard";
 import { QuotationInternalNoteCard } from "../../components/quotations/QuotationInternalNoteCard";
 import { QuotationCollapsibleCardHeader } from "../../components/quotations/QuotationCollapsibleCardHeader";
 import { CommentPanel } from "../../components/ui/CommentPanel";
@@ -288,6 +287,7 @@ const SalesOrderFormScreen: React.FC = () => {
   const [billingAddress, setBillingAddress] = useState("");
   const [notes, setNotes] = useState("");
   const [pendingComments, setPendingComments] = useState<string[]>([]);
+  const [pendingReactions, setPendingReactions] = useState<Record<number, string>>({}); // pendingReactions (change1)
   const [soCommentsCollapsed, setSoCommentsCollapsed] = useState(true);
   const [paymentTerms, setPaymentTerms] = useState("");
   const [status, setStatus] = useState("Draft");
@@ -1547,7 +1547,7 @@ const SalesOrderFormScreen: React.FC = () => {
     setCustomerEmail("");
     setBillingAddress("");
     setNotes("");
-    setPendingComments([]);
+    setPendingComments([]); setPendingReactions({});
     setPaymentTerms(isBlank ? "Internal" : "");
     setStatus("Draft");
     setPriority("");
@@ -3696,19 +3696,29 @@ const SalesOrderFormScreen: React.FC = () => {
         showSuccessToast("Sales Order created");
         const newId = created?.id;
         if (newId && pendingComments.length > 0) {
-          for (const commentText of pendingComments) {
-            const trimmed = commentText.trim();
+          for (let ci = 0; ci < pendingComments.length; ci++) {
+            const trimmed = pendingComments[ci].trim();
             if (!trimmed) continue;
             try {
-              await api.post("/api/sales-order-comments/add", {
+              const addRes = await api.post("/api/sales-order-comments/add", {
                 sales_order_id: Number(newId),
                 comment: trimmed,
               });
+              // pendingReactions (change1): draft ke thumbs ab asli comment par lagao
+              const newCommentId = addRes?.data?.comment?.id;
+              const draftEmoji = pendingReactions[ci];
+              if (newCommentId && draftEmoji) {
+                await api.post("/api/internal-note-reactions/add", {
+                  note_id: Number(newCommentId),
+                  note_type: "sales_order",
+                  emoji: draftEmoji,
+                });
+              }
             } catch {
               /* non-blocking */
             }
           }
-          setPendingComments([]);
+          setPendingComments([]); setPendingReactions({});
         }
         if (newId) {
           navigate(`/sales-orders/edit/${newId}`, { replace: true });
@@ -5050,7 +5060,7 @@ const SalesOrderFormScreen: React.FC = () => {
                         />
                       </div>
 
-                      {isEdit && id ? (
+                      {(
                         <div className="q-quotation-card">
                           <QuotationCollapsibleCardHeader
                             collapsed={soCommentsCollapsed}
@@ -5069,21 +5079,20 @@ const SalesOrderFormScreen: React.FC = () => {
                             <div className="q-quotation-card__body-inner">
                               <div className="q-quotation-card__body">
                                 <CommentPanel
-                                  entityId={Number(id)}
+                                  entityId={Number(id) || 0}
                                   entityType="sales_order"
                                   variant="sidebar"
                                   readOnly={isOrderReadOnly}
+                                  draftMode={!(isEdit && id)}
+                                  draftComments={pendingComments}
+                                  onDraftCommentsChange={setPendingComments}
+                                  draftReactions={pendingReactions}
+                                  onDraftReactionsChange={setPendingReactions}
                                 />
                               </div>
                             </div>
                           </div>
                         </div>
-                      ) : (
-                        <QuotationInternalNotesCard
-                          readOnly={isOrderReadOnly}
-                          pendingComments={pendingComments}
-                          onPendingCommentsChange={setPendingComments}
-                        />
                       )}
 
                       {isEdit && id ? (

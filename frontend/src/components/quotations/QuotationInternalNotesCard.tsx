@@ -186,6 +186,17 @@ export const QuotationInternalNotesCard: React.FC<Props> = ({
     }
   }, [quotationId, pendingComments.length]);
 
+  // auto-open-filled:begin (change1) - reload par comments hon to card khud open
+  const autoOpenedFilledRef = React.useRef(false);
+  const hasAnyComments = comments.length > 0 || pendingComments.length > 0;
+  React.useEffect(() => {
+    if (hasAnyComments && !autoOpenedFilledRef.current) {
+      autoOpenedFilledRef.current = true;
+      setCollapsed(false);
+    }
+  }, [hasAnyComments]);
+  // auto-open-filled:end
+
   const handleSend = async () => {
     const text = draftMessage.trim();
     if (!text) return;

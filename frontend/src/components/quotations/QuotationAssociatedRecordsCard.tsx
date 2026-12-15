@@ -85,6 +85,17 @@ export const QuotationAssociatedRecordsCard: React.FC<Props> = ({
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(false);
   const [liveRecords, setLiveRecords] = useState<AssociatedRecordItem[]>([]);
+  // auto-open-filled:begin (change1) - reload par records hon to card khud open
+  const autoOpenedFilledRef = React.useRef(false);
+  const hasAnyRecords = liveRecords.length > 0;
+  React.useEffect(() => {
+    if (hasAnyRecords && !autoOpenedFilledRef.current) {
+      autoOpenedFilledRef.current = true;
+      setCollapsed(false);
+    }
+  }, [hasAnyRecords]);
+  // auto-open-filled:end
+
   const navigate = useNavigate();
 
   useEffect(() => {

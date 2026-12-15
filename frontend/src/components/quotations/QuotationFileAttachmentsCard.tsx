@@ -45,6 +45,17 @@ export const QuotationFileAttachmentsCard: React.FC<Props> = ({
   required = false,
 }) => {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
+
+  // auto-open-filled:begin (change1) - reload par files hon to card khud open
+  const autoOpenedRef = React.useRef(false);
+  const hasAnyValue = Array.isArray(files) && files.length > 0;
+  React.useEffect(() => {
+    if (hasAnyValue && !autoOpenedRef.current) {
+      autoOpenedRef.current = true;
+      setCollapsed(false);
+    }
+  }, [hasAnyValue]);
+  // auto-open-filled:end
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<UploadProgressInfo | null>(null);
   const hasMissing = Boolean(fieldErrors.documents);

@@ -20,9 +20,8 @@ export function notifyQuotationAutosaved(
     ),
     {
       id: toastId,
-      position: "bottom-right",
+      position: "top-center", // autosave-top (change1): global top Toaster use hota hai
       duration: 3800,
-      toasterId: "quotation-autosave",
     }
   );
 }
