@@ -207,7 +207,7 @@ const StatCardBase: React.FC<StatCardData> = ({
                     strokeLinejoin="round"
                     dot={false}
                     activeDot={false}
-                    isAnimationActive={true}
+                    isAnimationActive={false} /* change5: resize par sparkline dobara animate na ho */
                     animationDuration={1500}
                     markerEnd={`url(#${markerId})`}
                   />

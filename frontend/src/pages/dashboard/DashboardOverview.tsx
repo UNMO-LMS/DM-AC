@@ -38,6 +38,7 @@ import { EntityPreviewModal } from "../../components/modals/EntityPreviewModal";
 import { CustomerFeedbackOverview } from "../../components/dashboard/CustomerFeedbackOverview";
 import { api } from "../../lib/api";
 import { getTopVisitedPages } from "../../lib/pageVisitTracker";
+import { setDashboardMode } from "../../components/layout/sidebarMotion";
 
 const BRAND = "#A00000";
 const MACHINE_COLORS = ["#A00000", "#2563EB", "#F59E0B", "#94A3B8", "#7C3AED", "#059669"];
@@ -113,6 +114,12 @@ export const DashboardOverview: React.FC = () => {
   const [showLowStockModal, setShowLowStockModal] = useState(false);
   const [poRange, setPoRange] = useState<"week" | "month" | "year">("month");
   const [feedbackPeriod, setFeedbackPeriod] = useState<string>("all");
+
+  // change5: Dashboard par hi sidebar ke extra CSS fast-paths on hotay hain (index.css smooth5)
+  useEffect(() => {
+    setDashboardMode(true);
+    return () => setDashboardMode(false);
+  }, []);
 
   const topVisitedPages = useMemo(() => getTopVisitedPages(4), []);
 
@@ -369,7 +376,7 @@ export const DashboardOverview: React.FC = () => {
 
   return (
     <DashboardLayout>
-      <div className="p-4 sm:p-6 max-w-[1600px] mx-auto space-y-6">
+      <div className="dash-page-root p-4 sm:p-6 max-w-[1600px] mx-auto space-y-6">
         {/* Greeting */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -506,6 +513,7 @@ export const DashboardOverview: React.FC = () => {
                     <PieChart>
                       <Pie
                         data={data.machineStatus.rows.filter((r: any) => r.name !== "Total")}
+                        isAnimationActive={false}
                         innerRadius={46}
                         outerRadius={66}
                         paddingAngle={3}

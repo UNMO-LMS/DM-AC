@@ -26,6 +26,14 @@ export function setSidebarOpen(open: boolean): void {
   });
 }
 
+// change5: sirf Dashboard page par extra CSS fast-paths on karta hai (React state nahi, sirf <html data-page>).
+export function setDashboardMode(on: boolean): void {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  if (on) root.dataset.page = 'dashboard';
+  else if (root.dataset.page === 'dashboard') delete root.dataset.page;
+}
+
 export function resetSidebarMotion(): void {
   if (typeof document === 'undefined') return;
   if (rafId !== null) cancelAnimationFrame(rafId);

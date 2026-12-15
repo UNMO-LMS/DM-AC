@@ -12643,3 +12643,23 @@ body:has(.q-bom-routing-overlay) {
   .dash-content { transition: none !important; }
 }
 /* smooth4:end */
+
+/* smooth5:begin (change5) - Dashboard-only: sidebar open/close halka karne ke fast-paths */
+/* charts ka layout permanent isolate (animation start par containment toggle ka spike nahi). Animation ke dauran smooth4 wali paint containment lagti hai. */
+:root[data-page="dashboard"]:not([data-sb-anim]) .recharts-responsive-container {
+  contain: layout style;
+}
+/* neeche ke sections (4th grid onwards): offscreen hon to layout/paint skip, sidebar animation har frame unka layout nahi nikaalti */
+:root[data-page="dashboard"] .dash-page-root > .grid ~ .grid ~ .grid ~ .grid {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+  overflow-clip-margin: 16px;
+}
+/* animation ke dauran content pe hit-testing / hover recalculation band */
+:root[data-page="dashboard"][data-sb-anim] .dash-content > main {
+  pointer-events: none;
+}
+:root[data-page="dashboard"][data-sb-anim] .animate-pulse {
+  animation-play-state: paused;
+}
+/* smooth5:end */

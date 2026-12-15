@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ResponsiveContainer,
   LineChart,
@@ -50,6 +50,13 @@ const RangeChartBase: React.FC<RangeChartProps> = ({
   footer,
 }) => {
   const [range, setRange] = useState<RangeId>("6m");
+
+  // change5: chart sirf pehli baar animate hota hai; sidebar resize par dobara animate nahi (stutter khatam)
+  const [animate, setAnimate] = useState(true);
+  useEffect(() => {
+    const t = window.setTimeout(() => setAnimate(false), 1500);
+    return () => window.clearTimeout(t);
+  }, []);
 
   const sliced = useMemo(() => {
     const arr = Array.isArray(data) ? data : [];
@@ -106,7 +113,7 @@ const RangeChartBase: React.FC<RangeChartProps> = ({
                 <Tooltip />
                 <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />
                 {series.map((s) => (
-                  <Line key={s.key} type="monotone" dataKey={s.key} name={s.name} stroke={s.color} strokeWidth={2.5} dot={false} />
+                  <Line key={s.key} isAnimationActive={animate} type="monotone" dataKey={s.key} name={s.name} stroke={s.color} strokeWidth={2.5} dot={false} />
                 ))}
               </LineChart>
             ) : (
@@ -117,7 +124,7 @@ const RangeChartBase: React.FC<RangeChartProps> = ({
                 <Tooltip />
                 <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />
                 {series.map((s) => (
-                  <Bar key={s.key} dataKey={s.key} name={s.name} fill={s.color} radius={[4, 4, 0, 0]} />
+                  <Bar key={s.key} isAnimationActive={animate} dataKey={s.key} name={s.name} fill={s.color} radius={[4, 4, 0, 0]} />
                 ))}
               </BarChart>
             )}
