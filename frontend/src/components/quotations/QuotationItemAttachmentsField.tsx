@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ExternalLink, FileText, Loader2, Paperclip, Plus } from "lucide-react";
+import { Tooltip, Typography } from "antd";
 import { AnimatedTrash } from "../ui/animated-icons/AnimatedTrash";
 import type { LineDocumentFile } from "../../lib/lineDocuments";
 import { isImagePathNormalized, isPdfPathNormalized, normalizeUploadPath } from "../../lib/itemDetailUtils";
@@ -244,12 +245,11 @@ export const QuotationItemAttachmentsField: React.FC<Props> = ({
                   {selected.name}
                 </span>
                 {selectedIsPdf ? (
-                  <span
-                    className="q-item-attachments__preview-zoom"
-                    title="PDF preview zoom — scroll over the preview to zoom in or out"
-                  >
-                    Zoom {Math.round(previewZoom * 100)}%
-                  </span>
+                  <Tooltip title="PDF preview zoom - scroll over the preview to zoom in or out">
+                    <Typography.Text type="secondary" className="q-item-attachments__preview-zoom">
+                      Zoom {Math.round(previewZoom * 100)}%
+                    </Typography.Text>
+                  </Tooltip>
                 ) : null}
                 <a
                   href={selectedPath}

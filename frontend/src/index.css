@@ -12663,3 +12663,116 @@ body:has(.q-bom-routing-overlay) {
   animation-play-state: paused;
 }
 /* smooth5:end */
+
+/* zoom-label:begin (change7) - "Zoom 100%" = "Open in new tab" jaisa chhota label (12px, Inter 500) */
+:is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-order-form) .q-item-attachments .q-item-attachments__preview-zoom {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 14px;
+  font-weight: 500;
+  color: #64748b;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+/* zoom-label:end */
+
+/* op-chip-simple:begin (change8) - operation pills = "No Operations" jaisa simple look (no gradient / gloss / shadow) */
+/* normal */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty) {
+  height: 30px;
+  min-height: 30px;
+  padding: 2px 14px 2px 8px;
+  overflow: visible;
+  border: 1px solid rgba(160, 0, 0, 0.25);
+  border-radius: 9999px;
+  background: #fff1f1;
+  background-color: #fff1f1;
+  box-shadow: none;
+  transform: none;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+/* gloss layers band */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty)::before,
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty)::after {
+  content: none;
+  display: none;
+}
+
+/* text: simple red, koi fade/mask nahi */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty) .q-bom-routing-overlay__routing-op-chip-label {
+  color: #a00000;
+  opacity: 1;
+  transform: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+  transition: color 0.2s ease;
+}
+
+/* badge (number / "!"): simple red dot, no shadow */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty) .q-bom-routing-overlay__routing-op-chip-badge {
+  background: #a00000;
+  color: #ffffff;
+  box-shadow: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* hover: brand red */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty):hover {
+  transform: none;
+  background: #a00000;
+  background-color: #a00000;
+  border-color: #a00000;
+  box-shadow: none;
+}
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty):hover .q-bom-routing-overlay__routing-op-chip-label {
+  color: #ffffff;
+  opacity: 1;
+  transform: none;
+}
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty):hover .q-bom-routing-overlay__routing-op-chip-badge {
+  background: #ffffff;
+  color: #a00000;
+}
+
+/* click: thora gehra red */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty):active {
+  transform: none;
+  background: #8b0000;
+  background-color: #8b0000;
+  border-color: #8b0000;
+  box-shadow: none;
+}
+
+/* selected: white bg, saaf red border, red text */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty).is-selected {
+  border: 1px solid #a00000;
+  box-shadow: inset 0 0 0 1px #a00000;
+  background: #ffffff;
+  background-color: #ffffff;
+  transform: none;
+}
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty).is-selected .q-bom-routing-overlay__routing-op-chip-label {
+  color: #a00000;
+}
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty).is-selected .q-bom-routing-overlay__routing-op-chip-badge {
+  background: #a00000;
+  color: #ffffff;
+}
+
+/* selected + hover: red bg, white text */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty).is-selected:hover {
+  border: 1px solid #a00000;
+  box-shadow: none;
+  background: #a00000;
+  background-color: #a00000;
+}
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty).is-selected:hover .q-bom-routing-overlay__routing-op-chip-label {
+  color: #ffffff;
+}
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty).is-selected:hover .q-bom-routing-overlay__routing-op-chip-badge {
+  background: #ffffff;
+  color: #a00000;
+}
+/* op-chip-simple:end */

@@ -1,179 +1,137 @@
-# change5.ps1 - Dashboard-only sidebar smoothness (frontend only, backend/DB ko haath nahi lagata)
+# change8.ps1 - Bill of Materials and Routing: Operations pills ko simple (no gradient/gloss) karna,
+#               bilkul "No Operations" chip jaisa look. (frontend only, sirf CSS)
 #
-# Masla: Dashboard par sidebar open/close karte waqt stuck lagta tha, kyun ke
-#   (a) padding-left animation har frame poore dashboard ka layout dobara nikaalti hai (bohat saare cards/grids)
-#   (b) animation shuru hote hi charts par containment lagti thi -> pehle frame mein spike
-#   (c) animation khatam hote hi 9 charts (6 sparkline + line/bar + pie) resize ho kar dobara animate hote the -> stutter
+# Masla: "Subcontract - aalco" jaisi operation pills dark pearl gradient + gloss + shadow ma thin.
+# Fix:   Flat light-red pill, red text, hover par brand red, selected par white + red border.
+#        Number / "!" badge bhi simple red dot.
 #
-# Fix (chhote chhote modules, sirf Dashboard page par):
-#   MODULE 1  sidebarMotion.ts       -> setDashboardMode(): <html data-page="dashboard"> (React state nahi)
-#   MODULE 2  DashboardOverview.tsx  -> mode on/off effect + root class "dash-page-root" + Pie re-animate band
-#   MODULE 3  RangeChart.tsx         -> chart sirf pehli baar animate, resize par dobara nahi
-#   MODULE 4  StatCards.tsx          -> sparkline resize par dobara animate nahi
-#   MODULE 5  index.css              -> sirf [data-page="dashboard"] ke CSS fast-paths:
-#                                       - charts par permanent layout containment (animation start par spike nahi)
-#                                       - neeche ke sections content-visibility:auto (offscreen layout skip)
-#                                       - animation ke dauran main pe pointer-events none, pulse pause
-#
-# Zaroori: change4 (push-resize sidebar) pehle apply ho chuki ho.
-# Run from Code2 folder:   .\change5.ps1       (dobara run karna safe: "already applied")
-# Rollback: har file ka backup  <file>.bak-change5  ban jata hai.
-
+# File changed: frontend/src/index.css  (CSS block append)
+# Run from Code2 folder:  .\change8.ps1   (dobara run karna safe)   Rollback: index.css.bak-change8
+# Is script ma sirf ASCII hai.
 $ErrorActionPreference = 'Stop'
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $root = (Get-Location).Path
+$cssPath = Join-Path $root 'frontend\src\index.css'
+if (-not (Test-Path $cssPath)) { throw "Yeh script Code2 folder (jahan 'frontend' hai) se chalao. Abhi: $root" }
 
-if (-not (Test-Path (Join-Path $root 'frontend\src\components\layout\sidebarMotion.ts'))) {
-  throw "Yeh script Code2 folder (jahan 'frontend' hai) se chalao. Abhi: $root"
-}
+Write-Host "`nMODULE 1: index.css (operation pills simple)"
+$raw  = [System.IO.File]::ReadAllText($cssPath, $utf8)
+$crlf = $raw.Contains("`r`n")
+$txt  = $raw.Replace("`r`n", "`n")
 
-$pending = @()   # @{ Path; Text; Eol }
-
-function Plan-Edits {
-  param([string]$Rel, [object[]]$Edits)
-  $path = Join-Path $root $Rel
-  if (-not (Test-Path $path)) { throw "File nahi mili: $Rel" }
-  $raw  = [System.IO.File]::ReadAllText($path, $utf8)
-  $crlf = $raw.Contains("`r`n")
-  $txt  = $raw.Replace("`r`n", "`n")
-  $changed = $false
-  foreach ($e in $Edits) {
-    $old = ([string]$e.Old).Replace("`r`n", "`n")
-    $new = ([string]$e.New).Replace("`r`n", "`n")
-    if ($e.Mode -eq 'append') {
-      if ($txt.Contains($e.Marker)) { Write-Host "  [skip] $Rel ($($e.Name)) already applied"; continue }
-      $txt = $txt.TrimEnd() + "`n`n" + $new + "`n"
-      $changed = $true
-      Write-Host "  [ok]   $Rel ($($e.Name))"
-      continue
-    }
-    if ($txt.Contains($new)) { Write-Host "  [skip] $Rel ($($e.Name)) already applied"; continue }
-    $idx = $txt.IndexOf($old, [System.StringComparison]::Ordinal)
-    if ($idx -lt 0) { throw "Anchor nahi mila in $Rel ($($e.Name)). File change5 ke liye match nahi karti." }
-    $txt = $txt.Substring(0, $idx) + $new + $txt.Substring($idx + $old.Length)
-    $changed = $true
-    Write-Host "  [ok]   $Rel ($($e.Name))"
-  }
-  if ($changed) {
-    $script:pending += @{ Path = $path; Text = $txt; Crlf = $crlf }
-  }
-}
-
-# ---------------------------------------------------------------- MODULE 1
-Write-Host "`nMODULE 1: sidebarMotion.ts"
-Plan-Edits 'frontend\src\components\layout\sidebarMotion.ts' @(
-  @{ Name = 'setDashboardMode'
-     Old  = "export function resetSidebarMotion(): void {"
-     New  = @"
-// change5: sirf Dashboard page par extra CSS fast-paths on karta hai (React state nahi, sirf <html data-page>).
-export function setDashboardMode(on: boolean): void {
-  if (typeof document === 'undefined') return;
-  const root = document.documentElement;
-  if (on) root.dataset.page = 'dashboard';
-  else if (root.dataset.page === 'dashboard') delete root.dataset.page;
-}
-
-export function resetSidebarMotion(): void {
-"@ }
-)
-
-# ---------------------------------------------------------------- MODULE 2
-Write-Host "`nMODULE 2: DashboardOverview.tsx"
-Plan-Edits 'frontend\src\pages\dashboard\DashboardOverview.tsx' @(
-  @{ Name = 'import'
-     Old  = 'import { getTopVisitedPages } from "../../lib/pageVisitTracker";'
-     New  = "import { getTopVisitedPages } from `"../../lib/pageVisitTracker`";`nimport { setDashboardMode } from `"../../components/layout/sidebarMotion`";" },
-  @{ Name = 'mode effect'
-     Old  = 'const [feedbackPeriod, setFeedbackPeriod] = useState<string>("all");'
-     New  = @"
-const [feedbackPeriod, setFeedbackPeriod] = useState<string>("all");
-
-  // change5: Dashboard par hi sidebar ke extra CSS fast-paths on hotay hain (index.css smooth5)
-  useEffect(() => {
-    setDashboardMode(true);
-    return () => setDashboardMode(false);
-  }, []);
-"@ },
-  @{ Name = 'root class'
-     Old  = 'className="p-4 sm:p-6 max-w-[1600px] mx-auto space-y-6"'
-     New  = 'className="dash-page-root p-4 sm:p-6 max-w-[1600px] mx-auto space-y-6"' },
-  @{ Name = 'pie no re-animate'
-     Old  = 'innerRadius={46}'
-     New  = "isAnimationActive={false}`n                        innerRadius={46}" }
-)
-
-# ---------------------------------------------------------------- MODULE 3
-Write-Host "`nMODULE 3: RangeChart.tsx"
-Plan-Edits 'frontend\src\components\dashboard\RangeChart.tsx' @(
-  @{ Name = 'import useEffect'
-     Old  = 'import React, { useMemo, useState } from "react";'
-     New  = 'import React, { useEffect, useMemo, useState } from "react";' },
-  @{ Name = 'animate-once state'
-     Old  = 'const [range, setRange] = useState<RangeId>("6m");'
-     New  = @"
-const [range, setRange] = useState<RangeId>("6m");
-
-  // change5: chart sirf pehli baar animate hota hai; sidebar resize par dobara animate nahi (stutter khatam)
-  const [animate, setAnimate] = useState(true);
-  useEffect(() => {
-    const t = window.setTimeout(() => setAnimate(false), 1500);
-    return () => window.clearTimeout(t);
-  }, []);
-"@ },
-  @{ Name = 'Line'
-     Old  = '<Line key={s.key} type="monotone"'
-     New  = '<Line key={s.key} isAnimationActive={animate} type="monotone"' },
-  @{ Name = 'Bar'
-     Old  = '<Bar key={s.key} dataKey={s.key}'
-     New  = '<Bar key={s.key} isAnimationActive={animate} dataKey={s.key}' }
-)
-
-# ---------------------------------------------------------------- MODULE 4
-Write-Host "`nMODULE 4: StatCards.tsx"
-Plan-Edits 'frontend\src\components\dashboard\StatCards.tsx' @(
-  @{ Name = 'sparkline no re-animate'
-     Old  = 'isAnimationActive={true}'
-     New  = 'isAnimationActive={false} /* change5: resize par sparkline dobara animate na ho */' }
-)
-
-# ---------------------------------------------------------------- MODULE 5
-Write-Host "`nMODULE 5: index.css"
-$css = @'
-/* smooth5:begin (change5) - Dashboard-only: sidebar open/close halka karne ke fast-paths */
-/* charts ka layout permanent isolate (animation start par containment toggle ka spike nahi). Animation ke dauran smooth4 wali paint containment lagti hai. */
-:root[data-page="dashboard"]:not([data-sb-anim]) .recharts-responsive-container {
-  contain: layout style;
-}
-/* neeche ke sections (4th grid onwards): offscreen hon to layout/paint skip, sidebar animation har frame unka layout nahi nikaalti */
-:root[data-page="dashboard"] .dash-page-root > .grid ~ .grid ~ .grid ~ .grid {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 420px;
-  overflow-clip-margin: 16px;
-}
-/* animation ke dauran content pe hit-testing / hover recalculation band */
-:root[data-page="dashboard"][data-sb-anim] .dash-content > main {
-  pointer-events: none;
-}
-:root[data-page="dashboard"][data-sb-anim] .animate-pulse {
-  animation-play-state: paused;
-}
-/* smooth5:end */
-'@
-Plan-Edits 'frontend\src\index.css' @(
-  @{ Name = 'dashboard css'; Mode = 'append'; Marker = 'smooth5:begin'; Old = ''; New = $css }
-)
-
-# ---------------------------------------------------------------- WRITE
-if ($pending.Count -eq 0) {
-  Write-Host "`nSab kuch pehle se applied hai. Kuch change nahi hua."
+if ($txt.Contains('op-chip-simple:begin')) {
+  Write-Host "  [skip] already applied"
   exit 0
 }
-foreach ($p in $pending) {
-  $bak = $p.Path + '.bak-change5'
-  if (-not (Test-Path $bak)) { Copy-Item $p.Path $bak }
-  $out = $p.Text
-  if ($p.Crlf) { $out = $out.Replace("`n", "`r`n") }
-  [System.IO.File]::WriteAllText($p.Path, $out, $utf8)
+if (-not $txt.Contains('routing-op-chip')) { throw "routing-op-chip CSS nahi mili - galat project?" }
+
+$css = @'
+/* op-chip-simple:begin (change8) - operation pills = "No Operations" jaisa simple look (no gradient / gloss / shadow) */
+/* normal */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty) {
+  height: 30px;
+  min-height: 30px;
+  padding: 2px 14px 2px 8px;
+  overflow: visible;
+  border: 1px solid rgba(160, 0, 0, 0.25);
+  border-radius: 9999px;
+  background: #fff1f1;
+  background-color: #fff1f1;
+  box-shadow: none;
+  transform: none;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
-Write-Host "`nDONE: $($pending.Count) file(s) update hui. Ab 'npm run dev' (ya apna dev server) restart/refresh karo."
-Write-Host "Check: Dashboard par sidebar hover karo -> smooth; baqi pages pehle jaisay."
+
+/* gloss layers band */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty)::before,
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty)::after {
+  content: none;
+  display: none;
+}
+
+/* text: simple red, koi fade/mask nahi */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty) .q-bom-routing-overlay__routing-op-chip-label {
+  color: #a00000;
+  opacity: 1;
+  transform: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+  transition: color 0.2s ease;
+}
+
+/* badge (number / "!"): simple red dot, no shadow */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty) .q-bom-routing-overlay__routing-op-chip-badge {
+  background: #a00000;
+  color: #ffffff;
+  box-shadow: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* hover: brand red */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty):hover {
+  transform: none;
+  background: #a00000;
+  background-color: #a00000;
+  border-color: #a00000;
+  box-shadow: none;
+}
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty):hover .q-bom-routing-overlay__routing-op-chip-label {
+  color: #ffffff;
+  opacity: 1;
+  transform: none;
+}
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty):hover .q-bom-routing-overlay__routing-op-chip-badge {
+  background: #ffffff;
+  color: #a00000;
+}
+
+/* click: thora gehra red */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty):active {
+  transform: none;
+  background: #8b0000;
+  background-color: #8b0000;
+  border-color: #8b0000;
+  box-shadow: none;
+}
+
+/* selected: white bg, saaf red border, red text */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty).is-selected {
+  border: 1px solid #a00000;
+  box-shadow: inset 0 0 0 1px #a00000;
+  background: #ffffff;
+  background-color: #ffffff;
+  transform: none;
+}
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty).is-selected .q-bom-routing-overlay__routing-op-chip-label {
+  color: #a00000;
+}
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty).is-selected .q-bom-routing-overlay__routing-op-chip-badge {
+  background: #a00000;
+  color: #ffffff;
+}
+
+/* selected + hover: red bg, white text */
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty).is-selected:hover {
+  border: 1px solid #a00000;
+  box-shadow: none;
+  background: #a00000;
+  background-color: #a00000;
+}
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty).is-selected:hover .q-bom-routing-overlay__routing-op-chip-label {
+  color: #ffffff;
+}
+.q-bom-routing-overlay .q-bom-routing-overlay__routing-op-chip:not(.q-bom-routing-overlay__routing-op-chip--empty).is-selected:hover .q-bom-routing-overlay__routing-op-chip-badge {
+  background: #ffffff;
+  color: #a00000;
+}
+/* op-chip-simple:end */
+'@
+$txt = $txt.TrimEnd() + "`n`n" + $css.Replace("`r`n", "`n") + "`n"
+$bak = $cssPath + '.bak-change8'
+if (-not (Test-Path $bak)) { Copy-Item $cssPath $bak }
+$out = $txt
+if ($crlf) { $out = $out.Replace("`n", "`r`n") }
+[System.IO.File]::WriteAllText($cssPath, $out, $utf8)
+Write-Host "  [ok]   index.css"
+Write-Host "`nDONE. Dev server refresh karo (Ctrl+F5)."
+Write-Host "Check: Quotation > item > Bill of Materials and Routing -> operation pills ab flat light-red, hover par red."
