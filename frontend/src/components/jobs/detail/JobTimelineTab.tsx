@@ -250,7 +250,7 @@ export const JobTimelineTab: React.FC<Props & { variant?: "strip" }> = ({ job, v
         <ol>
           {steps.map((step, i) => (
             <li key={`${step.label}-${i}`} data-state={step.state}>
-              <span className="job-progress-strip__dot">{step.state === "done" ? "âœ“" : ""}</span>
+              <span className="job-progress-strip__dot">{step.state === "done" ? <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2l2.3 2.3 4.7-4.9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg> : ""}{/* change60 */}</span>
               <span className="job-progress-strip__label">{step.label}</span>
               <span className="job-progress-strip__date">{step.date}</span>
             </li>

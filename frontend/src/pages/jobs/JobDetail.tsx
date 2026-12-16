@@ -1524,7 +1524,8 @@ export const JobDetail: React.FC = () => {
 
   return (
     <DashboardLayout>
-      <div className="p-4 sm:p-6 md:p-8 w-full min-w-0 max-w-[1600px] mx-auto space-y-6 pb-10">
+      <div className="job-detail-page p-4 sm:p-6 md:p-8 w-full min-w-0 max-w-[1600px] mx-auto space-y-6 pb-10">
+        {/* change60 */}
         {/* Top card: back link, customer/SO, actions, KPI metrics */}
         <div className="job-detail-top-card space-y-4">
           <div className="flex flex-col gap-2.5">
@@ -2086,14 +2087,14 @@ export const JobDetail: React.FC = () => {
             />
           </div>
 
-          <div className="flex-1 min-w-0 max-w-full bg-white rounded-[24px] border border-gray-100 shadow-sm p-4 sm:p-5 sticky top-6 self-start">
-            <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm -mt-4 sm:-mt-5 -mx-4 sm:-mx-5 px-4 sm:px-5 pt-4 pb-3.5 mb-6 border-b border-gray-100 rounded-t-[24px] flex max-w-full overflow-x-auto custom-scrollbar gap-2 shrink-0 shadow-2xs">
+          <div className="job-right-card flex-1 min-w-0 max-w-full bg-white rounded-[24px] border border-gray-100 shadow-sm p-4 sm:p-5 sticky top-6 self-start">
+            <div className="job-tabs-bar sticky top-0 z-30 bg-white/95 backdrop-blur-sm -mt-4 sm:-mt-5 -mx-4 sm:-mx-5 px-4 sm:px-5 pt-4 pb-3.5 mb-6 border-b border-gray-100 rounded-t-[24px] flex max-w-full overflow-x-auto custom-scrollbar gap-2 shrink-0 shadow-2xs">
               {visibleTabs.map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
                   onClick={() => setTab(tab.id)}
-                  className={`px-4 py-2 rounded-full text-sm font-semibold transition-colors shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 ${activeTab === tab.id
+                  className={`job-tab ${activeTab === tab.id ? "job-tab--active" : ""} px-4 py-2 rounded-full text-sm font-semibold transition-colors shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 ${activeTab === tab.id
                     ? "bg-[#A00000] text-white shadow-sm"
                     : tab.id === "bom" && showBomMaterialAlert
                       ? "text-gray-700 hover:bg-gray-100"

@@ -183,12 +183,12 @@ export const JobAttachmentsTab: React.FC<Props> = ({
     return (
       <div className="space-y-4">
         <div>
-          <h3 className="text-[17px] font-bold text-[#1c1c1e]">Attachments</h3>
-          <p className="text-[13px] text-[#8a8a90] mt-0.5">
+          <h3 className="job-att-title text-[17px] font-bold text-[#1c1c1e]">Attachments</h3>
+          <p className="job-att-desc text-[13px] text-[#8a8a90] mt-0.5">
             Documents, drawings, and 3D models for this make line
           </p>
         </div>
-        <div className="rounded-[16px] border-2 border-dashed border-[#e8e8ea] bg-[#fafafa] px-6 py-16 text-center">
+        <div className="job-att-empty rounded-[16px] border-2 border-dashed border-[#e8e8ea] bg-[#fafafa] px-6 py-16 text-center">
           <div className="mx-auto w-14 h-14 rounded-[14px] bg-white border border-[#e8e8ea] flex items-center justify-center mb-4">
             <FileText className="w-7 h-7 text-[#d1d1d6]" />
           </div>
@@ -205,8 +205,8 @@ export const JobAttachmentsTab: React.FC<Props> = ({
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0">
-          <h3 className="text-[17px] font-bold text-[#1c1c1e]">Attachments</h3>
-          <p className="text-[13px] text-[#8a8a90] mt-0.5">
+          <h3 className="job-att-title text-[17px] font-bold text-[#1c1c1e]">Attachments</h3>
+          <p className="job-att-desc text-[13px] text-[#8a8a90] mt-0.5">
             Documents, drawings, and 3D models for this make line
           </p>
         </div>
@@ -260,10 +260,10 @@ export const JobAttachmentsTab: React.FC<Props> = ({
         ) : null}
       </div>
 
-      <div className="bg-white border border-[#e8e8ea] rounded-[16px] overflow-hidden">
-        <div className="flex flex-col sm:flex-row gap-3 p-3 sm:p-4 min-h-[420px]">
+      <div className="job-att-box bg-white border border-[#e8e8ea] rounded-[16px] overflow-hidden">
+        <div className="job-att-row flex flex-col sm:flex-row gap-3 p-3 sm:p-4 min-h-[420px]">
           {/* Main preview */}
-          <div className="flex-1 min-w-0 rounded-[12px] border border-[#ebebeb] bg-[#f5f5f5] overflow-hidden min-h-[360px] h-[420px] sm:h-[520px] relative">
+          <div className="job-att-preview flex-1 min-w-0 rounded-[12px] border border-[#ebebeb] bg-[#f5f5f5] overflow-hidden min-h-[360px] h-[420px] sm:h-[520px] relative">
             {!active ? (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-[#8a8a90]">
                 <FileText className="w-10 h-10 text-[#d1d1d6]" />
@@ -307,54 +307,8 @@ export const JobAttachmentsTab: React.FC<Props> = ({
                 </a>
               </div>
             )}
-          </div>
-
-          {/* Thumbnail rail — only real files */}
-          <div className="sm:w-[112px] shrink-0 flex sm:flex-col gap-2.5 overflow-x-auto sm:overflow-y-auto sm:overflow-x-hidden custom-scrollbar max-h-[420px] sm:max-h-[520px]">
-            {thumbSlots.map((att) => {
-              const selected = att.key === active?.key;
-              const isPrimary = att.key === primaryKey;
-              return (
-                <button
-                  key={att.key}
-                  type="button"
-                  onClick={() => {
-                    setPreviewKey(att.key);
-                    setZoom(1);
-                  }}
-                  className={`relative w-[96px] sm:w-full aspect-[4/3] rounded-[10px] border overflow-hidden shrink-0 transition-all bg-white ${
-                    selected
-                      ? "border-[#A00000] ring-2 ring-[#A00000]/20"
-                      : "border-[#e8e8ea] hover:border-[#cfcfd4]"
-                  }`}
-                  title={att.label}
-                >
-                  {att.previewKind === "pdf" ? (
-                    <PdfThumbnail url={att.url} height={90} className="w-full h-full object-cover" />
-                  ) : att.thumbUrl || att.previewKind === "image" ? (
-                    <AuthenticatedThumb
-                      url={att.thumbUrl || att.url}
-                      alt={att.label}
-                      className="w-full h-full object-contain bg-white"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-[#f5f5f5]">
-                      <FileText className="w-6 h-6 text-[#a1a1aa]" />
-                    </div>
-                  )}
-                  {isPrimary ? (
-                    <span className="absolute top-1 right-1 bg-[#A00000] text-white rounded p-0.5 shadow-xs">
-                      <Star className="w-2.5 h-2.5 fill-current" />
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Footer controls */}
-        <div className="px-3 sm:px-4 pb-3 sm:pb-4 flex items-center justify-end gap-2">
+        <div className="job-att-bar flex items-center justify-end gap-2">
+<span className="job-att-file">{active?.label}</span>
           <div className="inline-flex items-center gap-1 rounded-[10px] border border-[#e8e8ea] bg-[#fafafa] px-1.5 py-1">
             <button
               type="button"
@@ -389,10 +343,57 @@ export const JobAttachmentsTab: React.FC<Props> = ({
             <Download className="w-4 h-4" />
           </button>
         </div>
+          </div>
+
+          {/* Thumbnail rail — only real files */}
+          <div className="job-att-rail sm:w-[112px] shrink-0 flex sm:flex-col gap-2.5 overflow-x-auto sm:overflow-y-auto sm:overflow-x-hidden custom-scrollbar max-h-[420px] sm:max-h-[520px]">
+            {thumbSlots.map((att) => {
+              const selected = att.key === active?.key;
+              const isPrimary = att.key === primaryKey;
+              return (
+                <button
+                  key={att.key}
+                  type="button"
+                  onClick={() => {
+                    setPreviewKey(att.key);
+                    setZoom(1);
+                  }}
+                  className={`job-att-thumb ${selected ? "is-selected" : ""} relative w-[96px] sm:w-full aspect-[4/3] rounded-[10px] border overflow-hidden shrink-0 transition-all bg-white ${
+                    selected
+                      ? "border-[#A00000] ring-2 ring-[#A00000]/20"
+                      : "border-[#e8e8ea] hover:border-[#cfcfd4]"
+                  }`}
+                  title={att.label}
+                >
+                  {att.previewKind === "pdf" ? (
+                    <PdfThumbnail url={att.url} height={90} className="w-full h-full object-cover" />
+                  ) : att.thumbUrl || att.previewKind === "image" ? (
+                    <AuthenticatedThumb
+                      url={att.thumbUrl || att.url}
+                      alt={att.label}
+                      className="w-full h-full object-contain bg-white"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center bg-[#f5f5f5]">
+                      <FileText className="w-6 h-6 text-[#a1a1aa]" />
+                    </div>
+                  )}
+                  {isPrimary ? (
+                    <span className="absolute top-1 right-1 bg-[#A00000] text-white rounded p-0.5 shadow-xs">
+                      <Star className="w-2.5 h-2.5 fill-current" />
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+
       </div>
 
       {active ? (
-        <p className="text-[12px] text-[#8a8a90] truncate px-0.5">
+        <p className="job-att-meta text-[12px] text-[#8a8a90] truncate px-0.5">
           <span className="font-semibold text-[#1c1c1e]">{active.label}</span>
           <span className="uppercase tracking-wide"> · {active.previewKind}</span>
           {active.key === primaryKey ? " · Primary" : ""}

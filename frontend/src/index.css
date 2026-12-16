@@ -13122,3 +13122,76 @@ body:has(.q-bom-routing-overlay) {
 .job-kpi-card-label { text-transform: none !important; letter-spacing: 0 !important; font-weight: 500 !important; font-size: 12px !important; }
 .job-kpi-card-value { font-size: 22px !important; font-weight: 800 !important; }
 .job-kpi-card-estimate { font-size: 11px !important; }
+
+/* change60: Job Details STEP 1 - top section (Figma look). Sab .job-detail-page ke andar scoped. */
+.job-detail-page .job-detail-top-card { background: transparent; box-shadow: none; border-radius: 0; padding: 0; }
+.job-detail-page .job-progress-strip { margin: 8px 0 18px; padding: 0 4px; }
+.job-detail-page .job-progress-strip__dot { width: 20px; height: 20px; color: #a00000; }
+.job-detail-page .job-progress-strip__dot svg { width: 11px; height: 11px; display: block; }
+.job-detail-page .job-progress-strip__label { margin-top: 8px; font-size: 12px; font-weight: 500; color: #4b5563; }
+.job-detail-page .job-progress-strip li[data-state="current"] .job-progress-strip__label { font-size: 13px; font-weight: 700; color: #111827; }
+.job-detail-page .job-progress-strip__date { margin-top: 2px; font-size: 11px; color: #6b7280; }
+.job-detail-page .job-detail-top-card > .grid { gap: 16px; }
+.job-detail-page .job-kpi-card { display: flex; flex-direction: column; justify-content: space-between; min-height: 96px; border-radius: 10px !important; border: 1px solid #ececee !important; box-shadow: 0 1px 2px rgba(17, 24, 39, 0.05) !important; padding: 14px 16px !important; }
+.job-detail-page .job-kpi-card-label { font-size: 13px !important; font-weight: 500 !important; color: #4b5563 !important; }
+.job-detail-page .job-kpi-card-value { font-size: 26px !important; font-weight: 700 !important; line-height: 1.15 !important; color: #111827 !important; }
+.job-detail-page .job-kpi-card-estimate { font-size: 12px !important; font-weight: 400 !important; line-height: 1.3 !important; color: #6b7280 !important; }
+@media (max-width: 640px) {
+  .job-detail-page .job-kpi-card-value { font-size: 22px !important; }
+}
+
+/* change61: Job Details STEP 2 - Ant Design typography (14px base / 12px secondary, rgba(0,0,0,.88/.65/.45)), right card, underline tabs */
+.job-detail-page { font-size: 14px; line-height: 1.5714; color: rgba(0, 0, 0, 0.88); }
+/* top section: Ant type scale */
+.job-detail-page .job-detail-back-link { font-size: 14px; }
+.job-detail-page .job-detail-meta-row { font-size: 14px; line-height: 1.5714; }
+.job-detail-page .job-detail-meta-label { font-weight: 400; color: rgba(0, 0, 0, 0.45); }
+.job-detail-page .job-detail-meta-value { font-weight: 500; color: rgba(0, 0, 0, 0.88); }
+.job-detail-page .job-detail-btn-grn,
+.job-detail-page .job-detail-btn-more { height: 36px; padding: 0 16px; font-size: 14px; font-weight: 500; }
+.job-detail-page .job-detail-btn-chat { width: 36px; height: 36px; border-radius: 10px; }
+.job-detail-page .job-progress-strip__label { font-size: 14px; font-weight: 400; color: rgba(0, 0, 0, 0.45); }
+.job-detail-page .job-progress-strip li[data-state="done"] .job-progress-strip__label { color: rgba(0, 0, 0, 0.65); }
+.job-detail-page .job-progress-strip li[data-state="current"] .job-progress-strip__label { font-size: 14px; font-weight: 600; color: rgba(0, 0, 0, 0.88); }
+.job-detail-page .job-progress-strip__date { font-size: 12px; color: rgba(0, 0, 0, 0.45); }
+.job-detail-page .job-kpi-card-label { font-size: 14px !important; color: rgba(0, 0, 0, 0.65) !important; }
+.job-detail-page .job-kpi-card-value { font-size: 24px !important; font-weight: 600 !important; color: rgba(0, 0, 0, 0.88) !important; }
+.job-detail-page .job-kpi-card-estimate { font-size: 12px !important; color: rgba(0, 0, 0, 0.45) !important; }
+/* right card */
+.job-detail-page .job-right-card { border-radius: 12px; border: 1px solid #f0f0f0; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.03), 0 1px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px 0 rgba(0, 0, 0, 0.02); }
+/* tabs: Ant Design underline style */
+.job-detail-page .job-tabs-bar { gap: 32px; padding-bottom: 0; margin-bottom: 16px; border-radius: 12px 12px 0 0; background: #fff; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: 1px solid rgba(5, 5, 5, 0.06); }
+.job-detail-page .job-tab { position: relative; padding: 12px 0; border-radius: 0; background: transparent; box-shadow: none; font-size: 14px; font-weight: 400; line-height: 1.5714; color: rgba(0, 0, 0, 0.65); }
+.job-detail-page .job-tab:hover { background: transparent; color: #a00000; }
+.job-detail-page .job-tab--active { background: transparent; box-shadow: none; font-weight: 600; color: rgba(0, 0, 0, 0.88); }
+.job-detail-page .job-tab--active:hover { color: rgba(0, 0, 0, 0.88); }
+.job-detail-page .job-tab--active::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 2px 2px 0 0; background: #a00000; }
+.job-detail-page .job-tab--active svg { color: #a00000 !important; }
+
+/* change62: Job Details STEP 3 - Attachments tab (Figma look, Ant Design typography) */
+.job-detail-page .job-att-title { font-size: 16px; line-height: 24px; font-weight: 600; color: rgba(0, 0, 0, 0.88); }
+.job-detail-page .job-att-desc { font-size: 14px; line-height: 1.5714; color: rgba(0, 0, 0, 0.45); }
+/* empty state */
+.job-detail-page .job-att-empty { padding: 72px 24px; border: 2px dashed #d9d9d9; border-radius: 12px; background: #fafafa; }
+.job-detail-page .job-att-empty > div:first-child { width: 56px; height: 56px; border-radius: 9999px; border-color: #f0f0f0; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); }
+.job-detail-page .job-att-empty p:first-of-type { font-size: 16px; line-height: 24px; font-weight: 600; color: rgba(0, 0, 0, 0.88); }
+.job-detail-page .job-att-empty p:last-of-type { font-size: 14px; line-height: 1.5714; color: rgba(0, 0, 0, 0.45); }
+/* files: grey preview + black file bar + thumbnail rail */
+.job-detail-page .job-att-box { border: 0; border-radius: 0; background: transparent; overflow: visible; }
+.job-detail-page .job-att-row { padding: 0; gap: 16px; min-height: 0; }
+.job-detail-page .job-att-preview { display: flex; flex-direction: column; height: 480px; border: 0; border-radius: 12px; background: #f0f0f0; }
+.job-detail-page .job-att-preview > .h-full { flex: 1 1 0; min-height: 0; height: auto; }
+.job-detail-page .job-att-bar { flex: none; gap: 8px; padding: 8px 12px; background: #000; color: #fff; }
+.job-detail-page .job-att-file { margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; color: #fff; }
+.job-detail-page .job-att-bar > div { background: transparent; border-color: transparent; }
+.job-detail-page .job-att-bar > div button { color: #fff; }
+.job-detail-page .job-att-bar > div button:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+.job-detail-page .job-att-bar > div span { color: #fff; }
+.job-detail-page .job-att-bar > button { height: 28px; width: 32px; border-radius: 6px; background: rgba(255, 255, 255, 0.16); }
+.job-detail-page .job-att-bar > button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.26); }
+.job-detail-page .job-att-rail { gap: 12px; }
+@media (min-width: 640px) { .job-detail-page .job-att-rail { width: 128px; max-height: 480px; } }
+.job-detail-page .job-att-thumb { border: 1px solid #f0f0f0; border-radius: 8px; background: #fff; }
+.job-detail-page .job-att-thumb:hover { border-color: #d9d9d9; }
+.job-detail-page .job-att-thumb.is-selected { border-color: #a00000; background: #fff1f0; box-shadow: none; }
+.job-detail-page .job-att-meta { display: none; }
