@@ -667,7 +667,7 @@ export const JobBomTab: React.FC<Props> = ({
                     <small className="text-amber-700">Over-received</small>
                   ) : null}
                 </div>
-                <div className="job-bom-col">Â£{(Number(comp.componentPrice || 0) * requiredQty).toFixed(2)}</div>
+                <div className="job-bom-col">£{(Number(comp.componentPrice || 0) * requiredQty).toFixed(2)}</div>
                 <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"

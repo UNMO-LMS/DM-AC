@@ -13248,3 +13248,22 @@ body:has(.q-bom-routing-overlay) {
 .job-detail-page .job-chats-ops span { font-size: 12px; color: rgba(0,0,0,.45); }
 .job-detail-page .job-chats-thread > div { box-shadow: none; }
 @media (max-width: 700px) { .job-detail-page .job-chats { grid-template-columns: minmax(0, 1fr); } .job-detail-page .job-chats-ops { display: none; } }
+
+/* change67: KPI cards + info panel */
+.job-detail-page .job-kpi-card { border-radius: 8px; }
+.job-detail-page .job-kpi-delta { font-size: 12px; white-space: nowrap; }
+.job-detail-page .job-info-card { border-radius: 12px; border-color: #f0f0f0; padding: 16px; }
+.job-detail-page .job-info-card input, .job-detail-page .job-info-card select, .job-detail-page .job-info-card textarea { border-radius: 8px; font-size: 14px; }
+@media (min-width: 1280px) { .job-detail-page div:has(> .job-info-card) { max-width: 340px; } }
+
+/* change68: compact KPI cards, action buttons, tabs, timeline without scroll */
+.job-detail-page .job-kpi-card.ant-card { min-height: 0 !important; padding: 0 !important; }
+.job-detail-page .job-kpi-card .ant-card-body { padding: 12px 14px !important; }
+.job-detail-page .job-kpi-card-value { margin: 4px 0 !important; }
+.job-detail-page .job-actions-row button { height: 32px !important; min-height: 0 !important; padding: 0 16px !important; border-radius: 999px !important; font-size: 13px !important; font-weight: 500 !important; }
+.job-detail-page .job-action-btn:hover { color: #a00000 !important; border-color: #a00000 !important; }
+.job-detail-page .job-ant-tabs .ant-tabs-nav-list { margin-left: auto; }
+.job-detail-page .job-ant-tabs .ant-tabs-ink-bar { background: #a00000; }
+.job-detail-page .job-ant-tabs .ant-tabs-tab:hover, .job-detail-page .job-ant-tabs .ant-tabs-tab-active .ant-tabs-tab-btn { color: #a00000 !important; }
+.job-detail-page .job-right-card .overflow-x-auto > .min-w-\[720px\] { min-width: 0; }
+.job-detail-page .job-right-card .overflow-x-auto > .min-w-\[720px\] > .flex-1 { min-width: 0; }

@@ -326,8 +326,8 @@ export const JobRoutingTab: React.FC<Props> = ({
                 onClick={() => setSelectedOpId(o.id)}
               >
                 <i aria-hidden />
-                <strong>{o.operation_name || "Operation"} â€º</strong>
-                <span>{who || "â€”"}</span>
+                <strong>{o.operation_name || "Operation"} ›</strong>
+                <span>{who || "—"}</span>
                 <em>{status}</em>
               </button>
             );
@@ -336,7 +336,7 @@ export const JobRoutingTab: React.FC<Props> = ({
         {operationJobs.some((o) => o.id === selectedOpId) && (
         <div className="bg-white border border-[#e8e8ea] rounded-[16px] overflow-hidden">
           <div className="px-4 py-3 border-b border-[#ececee]">
-            <button type="button" className="job-ops-close" onClick={() => setSelectedOpId(null)} aria-label="Close">Ã—</button>
+            <button type="button" className="job-ops-close" onClick={() => setSelectedOpId(null)} aria-label="Close">×</button>
             <p className="text-[13px] font-semibold text-[#1c1c1e]">Operation Jobs</p>
             <p className="text-[12px] text-[#8a8a90] mt-0.5">
               Live status — subcontracted ops wait on Purchase Order receipt

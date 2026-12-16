@@ -1,3 +1,4 @@
+import { Button as AntButton, Tabs as AntTabs } from "antd";
 import React, { useEffect, useMemo, useState, useRef } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -57,7 +58,6 @@ import { SubcontractIssueMaterialsModal } from "../../components/jobs/Subcontrac
 import { api } from "../../lib/api";
 import { vendorService } from "../../api/vendorService";
 import jobChatIcon from "../../assets/jobs/chat.svg";
-import jobGrnDetailsIcon from "../../assets/jobs/grnDetails.svg";
 import { ViewGrnModal } from "../../components/jobs/detail/ViewGrnModal";
 import { SearchableVendorSelect } from "../../components/shared/SearchableVendorSelect";
 import { machinistPortalService } from "../../api/machinistPortalService";
@@ -2083,53 +2083,33 @@ export const JobDetail: React.FC = () => {
           <div className="job-right-card flex-1 min-w-0 max-w-full bg-white rounded-[24px] border border-gray-100 shadow-sm p-4 sm:p-5 sticky top-6 self-start">
             <div className="job-actions-row flex items-center justify-end gap-2.5 flex-wrap">
               {!isStockReservedJob && (
-                <button
-                  type="button"
+                <AntButton
+                  htmlType="button" shape="round"
                   onClick={() => openGrnDetails()}
-                  className="job-detail-btn-grn"
+                  className="job-action-btn"
                 >
-                  <img src={jobGrnDetailsIcon} alt="" className="w-4 h-4 shrink-0" aria-hidden />
                   <span>GRN Details</span>
-                </button>
+                </AntButton>
               )}
 
               {/* Dynamic primary status / PO badge */}
               {renderPrimaryActionButton()}
               {!hideComponentCondition && (
-                <button
-                  type="button"
+                <AntButton
+                  htmlType="button" shape="round"
                   onClick={() => setComponentConditionOpen(true)}
-                  className="job-detail-btn-grn"
+                  className="job-action-btn"
                 >
                   <span>Component Condition</span>
-                </button>
+                </AntButton>
               )}
             </div>
-            <div className="job-tabs-bar sticky top-0 z-30 bg-white/95 backdrop-blur-sm -mt-4 sm:-mt-5 -mx-4 sm:-mx-5 px-4 sm:px-5 pt-4 pb-3.5 mb-6 border-b border-gray-100 rounded-t-[24px] flex max-w-full overflow-x-auto custom-scrollbar gap-2 shrink-0 shadow-2xs">
-              {visibleTabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setTab(tab.id)}
-                  className={`job-tab ${activeTab === tab.id ? "job-tab--active" : ""} px-4 py-2 rounded-full text-sm font-semibold transition-colors shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 ${activeTab === tab.id
-                    ? "bg-[#A00000] text-white shadow-sm"
-                    : tab.id === "bom" && showBomMaterialAlert
-                      ? "text-gray-700 hover:bg-gray-100"
-                      : "text-gray-600 hover:bg-gray-100"
-                    }`}
-                >
-                  <span>{tab.label}</span>
-                  {tab.id === "bom" && showBomMaterialAlert ? (
-                    <AlertTriangle
-                      className={`w-3.5 h-3.5 shrink-0 animate-warning-blink ${
-                        activeTab === tab.id ? "text-white" : "text-[#A00000]"
-                      }`}
-                      aria-hidden
-                    />
-                  ) : null}
-                </button>
-              ))}
-            </div>
+            <AntTabs
+              className="job-ant-tabs"
+              activeKey={activeTab}
+              onChange={(key) => setTab(key as JobTab)}
+              items={visibleTabs.map((tab) => ({ key: tab.id, label: tab.label }))}
+            />
 
             <div key={activeTab} className="animate-[tabFade_150ms_ease]">
               {activeTab === "timeline" && <JobTimelineTab job={job} />}

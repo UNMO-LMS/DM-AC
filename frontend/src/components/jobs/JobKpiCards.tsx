@@ -1,3 +1,4 @@
+import { Card, Flex, Input, Typography } from "antd";
 import React from "react";
 import { fmtJobCurrency } from "../../lib/jobUtils";
 import type { JobDetail } from "../../types/job.types";
@@ -31,29 +32,27 @@ const KpiCard: React.FC<{
   editValue?: string;
   onEdit?: (v: string) => void;
   animatedValue?: number;
-}> = ({ label, value, estimate, iconSrc, iconBg, editable, editValue, onEdit, animatedValue }) => (
-  <div className="job-kpi-card min-w-0">
-    <div className="flex items-start justify-between gap-2">
-      <p className="job-kpi-card-label">{label}</p>
-      <div className={`job-kpi-card-icon-wrap shrink-0 ${iconBg}`}>
-        <img src={iconSrc} alt="" className="w-5 h-5" aria-hidden />
-      </div>
-    </div>
+  delta?: unknown;
+}> = ({ label, value, estimate, editable, editValue, onEdit, animatedValue, delta }) => (
+  <Card size="small" className="job-kpi-card min-w-0">
+    <Flex justify="space-between" align="center" gap={8}>
+      <Typography.Text type="secondary">{label}</Typography.Text>
+      {Number(delta) ? (
+        <Typography.Text strong className="job-kpi-delta" type={Number(delta) < 0 ? "danger" : "success"} title="Estimated">
+          {Number(delta) < 0 ? "\u25BC " : "\u25B2 "}
+          {fmtJobCurrency(Math.abs(Number(delta)))}
+        </Typography.Text>
+      ) : null}
+    </Flex>
     {editable && onEdit ? (
-      <input
-        type="number"
-        step="0.01"
-        value={editValue ?? ""}
-        onChange={(e) => onEdit(e.target.value)}
-        className="job-kpi-card-value bg-transparent border-b border-gray-200 focus:border-[#A00000] outline-none w-full mt-1"
-      />
+      <Input type="number" step="0.01" value={editValue ?? ""} onChange={(e) => onEdit(e.target.value)} />
     ) : (
       <p className="job-kpi-card-value truncate mt-1">
         {animatedValue != null ? <CountUpValue target={animatedValue} /> : value}
       </p>
     )}
-    <p className="job-kpi-card-estimate mt-1">{estimate}</p>
-  </div>
+    <Typography.Text type="secondary" className="job-kpi-card-estimate">{estimate}</Typography.Text>
+  </Card>
 );
 
 export const JobKpiCards: React.FC<Props> = ({ job }) => {
@@ -80,6 +79,7 @@ export const JobKpiCards: React.FC<Props> = ({ job }) => {
         />
         <KpiCard
           label="Margin"
+          delta={job.marginEstimated}
           value={fmtJobCurrency(summary.margin)}
           estimate="Revenue − subcon cost"
           iconSrc={marginIcon}
@@ -127,6 +127,7 @@ export const JobKpiCards: React.FC<Props> = ({ job }) => {
       {summary.showMaterialCostCard && (
         <KpiCard
           label="Material Cost"
+          delta={job.materialCostEstimated}
           value={fmtJobCurrency(summary.materialCost)}
           estimate="From BOM"
           iconSrc={materialCostIcon}
@@ -137,6 +138,7 @@ export const JobKpiCards: React.FC<Props> = ({ job }) => {
       {summary.showLaborCostCard && (
         <KpiCard
           label="Labor Cost"
+          delta={job.laborCostEstimated}
           value={fmtJobCurrency(summary.laborCost)}
           estimate={summary.laborCostEstimateLabel}
           iconSrc={laborCostIcon}
@@ -147,6 +149,7 @@ export const JobKpiCards: React.FC<Props> = ({ job }) => {
       {summary.showTotalCostCard && (
         <KpiCard
           label="Total Cost"
+          delta={job.totalCostEstimated}
           value={fmtJobCurrency(summary.totalCost)}
           estimate={totalCostEstimate}
           iconSrc={totalCostIcon}
@@ -157,6 +160,7 @@ export const JobKpiCards: React.FC<Props> = ({ job }) => {
       {summary.showMarginCard && (
         <KpiCard
           label="Margin"
+          delta={job.marginEstimated}
           value={fmtJobCurrency(summary.margin)}
           estimate="Revenue − Total cost"
           iconSrc={marginIcon}
@@ -166,7 +170,7 @@ export const JobKpiCards: React.FC<Props> = ({ job }) => {
       )}
       {summary.showRevenueCard && (
         <KpiCard
-          label="Revenue (Item Price)"
+          label="Revenue"
           value={fmtJobCurrency(summary.revenue)}
           estimate={`Qty: ${job.item_quantity ?? job.total_order ?? 0}`}
           iconSrc={revenueIcon}

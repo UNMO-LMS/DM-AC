@@ -478,7 +478,7 @@ export const JobInfoPanel: React.FC<Props> = ({
           : "Produce";
 
   return (
-    <div className="bg-white rounded-[20px] border border-[#e8e8ea] shadow-sm p-5 space-y-4">
+    <div className="job-info-card bg-white rounded-[20px] border border-[#e8e8ea] shadow-sm p-5 space-y-4">
       {/* —— Figma block 1: image + title / Job ID / Status —— */}
       <div className="flex gap-4 items-start">
         <div
