@@ -18,6 +18,7 @@ import {
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { JobChatPanel } from "../../components/chat/JobChatPanel";
+import { JobChatsTab } from "../../components/jobs/detail/JobChatsTab";
 import { jobService } from "../../api/jobService";
 import { JobKpiCards } from "../../components/jobs/JobKpiCards";
 import { JobInfoPanel, jobToFormState, type JobFormState } from "../../components/jobs/JobInfoPanel";
@@ -68,6 +69,7 @@ import { useCurrentUser } from "../../hooks/useCurrentUser";
 const PENDING_SUBCONTRACT_PO_KEY = "pendingSubcontractPoJob";
 
 type JobTab =
+  | "chats"
   | "timeline"
   | "bom"
   | "routing"
@@ -77,13 +79,12 @@ type JobTab =
   | "dimensional";
 
 const BASE_TABS: { id: JobTab; label: string }[] = [
-  { id: "timeline", label: "Timeline" },
-  { id: "bom", label: "BOM Components" },
-  { id: "routing", label: "Routing" },
-  { id: "cad", label: "3D Models" },
   { id: "attachments", label: "Attachments" },
-  { id: "certificates", label: "Certificates" },
+  { id: "chats", label: "Chats" },
+  { id: "certificates", label: "Certs" },
+  { id: "cad", label: "3D" },
   { id: "dimensional", label: "Ballooning" },
+  { id: "timeline", label: "Timeline" },
 ];
 
 export const JobDetail: React.FC = () => {
@@ -453,6 +454,11 @@ export const JobDetail: React.FC = () => {
       return true;
     });
   }, [lifecycle, showDimensionalTab]);
+
+  useEffect(() => {
+    if (tabParam === "bom" && !loading) document.getElementById("job-bom-section")?.scrollIntoView({ behavior: "smooth" });
+    if (tabParam === "routing" && !loading) document.getElementById("job-ops-section")?.scrollIntoView({ behavior: "smooth" });
+  }, [tabParam, loading]);
 
   const freeIssuePendingBlankPoLines = useMemo(() => {
     if (!job) return [];
@@ -1405,7 +1411,7 @@ export const JobDetail: React.FC = () => {
           <button
             type="button"
             onClick={() => setReceiveModalOpen(true)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-[#7B136E] text-white hover:bg-[#68105D] shadow-xs transition-colors"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-[#A00000] text-white hover:bg-[#8A0000] shadow-xs transition-colors"
             title={
               lifecycle.freeIssueExpectedDate
                 ? `Receive customer free-issue material (ETA ${lifecycle.freeIssueExpectedDate})`
@@ -1508,7 +1514,7 @@ export const JobDetail: React.FC = () => {
         type="button"
         onClick={handleCreatePurchaseOrder}
         disabled={creatingSubcontractPo}
-        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-[#7B136E] text-white hover:bg-[#68105D] shadow-xs transition-colors disabled:opacity-60"
+        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-[#A00000] text-white hover:bg-[#8A0000] shadow-xs transition-colors disabled:opacity-60"
       >
         {creatingSubcontractPo ? (
           <>
@@ -1516,7 +1522,7 @@ export const JobDetail: React.FC = () => {
             <span>Creating PO…</span>
           </>
         ) : (
-          <span>Create Purchase Order</span>
+          <span>Create PO</span>
         )}
       </button>
     );
@@ -1601,19 +1607,6 @@ export const JobDetail: React.FC = () => {
                 <img src={jobChatIcon} alt="" className="w-6 h-6" aria-hidden />
               </button>
 
-              {!isStockReservedJob && (
-                <button
-                  type="button"
-                  onClick={() => openGrnDetails()}
-                  className="job-detail-btn-grn"
-                >
-                  <img src={jobGrnDetailsIcon} alt="" className="w-4 h-4 shrink-0" aria-hidden />
-                  <span>GRN Details</span>
-                </button>
-              )}
-
-              {/* Dynamic primary status / PO badge */}
-              {renderPrimaryActionButton()}
 
               <div className="relative" ref={moreActionRef}>
                 <button
@@ -2088,6 +2081,30 @@ export const JobDetail: React.FC = () => {
           </div>
 
           <div className="job-right-card flex-1 min-w-0 max-w-full bg-white rounded-[24px] border border-gray-100 shadow-sm p-4 sm:p-5 sticky top-6 self-start">
+            <div className="job-actions-row flex items-center justify-end gap-2.5 flex-wrap">
+              {!isStockReservedJob && (
+                <button
+                  type="button"
+                  onClick={() => openGrnDetails()}
+                  className="job-detail-btn-grn"
+                >
+                  <img src={jobGrnDetailsIcon} alt="" className="w-4 h-4 shrink-0" aria-hidden />
+                  <span>GRN Details</span>
+                </button>
+              )}
+
+              {/* Dynamic primary status / PO badge */}
+              {renderPrimaryActionButton()}
+              {!hideComponentCondition && (
+                <button
+                  type="button"
+                  onClick={() => setComponentConditionOpen(true)}
+                  className="job-detail-btn-grn"
+                >
+                  <span>Component Condition</span>
+                </button>
+              )}
+            </div>
             <div className="job-tabs-bar sticky top-0 z-30 bg-white/95 backdrop-blur-sm -mt-4 sm:-mt-5 -mx-4 sm:-mx-5 px-4 sm:px-5 pt-4 pb-3.5 mb-6 border-b border-gray-100 rounded-t-[24px] flex max-w-full overflow-x-auto custom-scrollbar gap-2 shrink-0 shadow-2xs">
               {visibleTabs.map((tab) => (
                 <button
@@ -2116,49 +2133,8 @@ export const JobDetail: React.FC = () => {
 
             <div key={activeTab} className="animate-[tabFade_150ms_ease]">
               {activeTab === "timeline" && <JobTimelineTab job={job} />}
-              {activeTab === "bom" && !hideBomTab && (
-                <JobBomTab
-                  jobId={job.id}
-                  jobNumber={job.job_number}
-                  components={job.component_breakdown || []}
-                  catalogItemId={job.catalog_item_id}
-                  salesOrderId={job.sales_order_id}
-                  salesOrderItemId={job.item_id}
-                  jobStatus={job.status}
-                  itemTitle={job.item_title}
-                  onAllocated={() => load()}
-                  isFreeIssueJob={isFreeIssueJob}
-                  customerName={job.customer_name}
-                  customerId={job.customer_id}
-                  freeIssueGrns={freeIssueGrnLinks}
-                  freeIssueEta={job.item?.free_issue_eta ?? null}
-                  conditionSummary={job.component_condition_summary || []}
-                  linkedBlankPos={linkedBlankPos}
-                  onAllocateReplacement={(componentItemId) =>
-                    handleAllocateFreeIssueReplacement(componentItemId)
-                  }
-                  allocatingReplacement={allocatingReplacement}
-                  onOpenGrnDetails={(componentItemId) => openGrnDetails(componentItemId)}
-                  allocations={job.allocations || []}
-                />
-              )}
-              {activeTab === "routing" && (
-                <JobRoutingTab
-                  jobId={job.id}
-                  parentJobNumber={job.job_number}
-                  salesOrderId={job.sales_order_id}
-                  routingOperations={job.routing_operations || []}
-                  operationJobs={job.operation_jobs || []}
-                  hasRouting={job.has_routing}
-
-                  jobStatus={job.status}
-                  freeIssue={!!(job.job_notes?.includes("Free Issue") || job.status === "Waiting for Free Issue Material")}
-                  orderedQty={Number(job.item_quantity ?? job.ordered_qty ?? 1) || 1}
-                  itemTitle={job.item_title}
-                  vendorId={job.vendor_id}
-                  onJobsRefresh={load}
-                  onOpenGrnDetails={() => openGrnDetails()}
-                />
+              {activeTab === "chats" && (
+                <JobChatsTab jobId={job.id} operations={job.operation_jobs || []} paused={chatOpen} />
               )}
               {activeTab === "cad" && <JobCadTab jobId={job.id} />}
               {activeTab === "attachments" && (
@@ -2195,6 +2171,58 @@ export const JobDetail: React.FC = () => {
             </div>
           </div>
         </div>
+
+              {!hideBomTab && (
+          <div id="job-bom-section" className="job-bom-section">
+                <JobBomTab
+                  materialAlert={showBomMaterialAlert}
+                  jobId={job.id}
+                  jobNumber={job.job_number}
+                  components={job.component_breakdown || []}
+                  catalogItemId={job.catalog_item_id}
+                  salesOrderId={job.sales_order_id}
+                  salesOrderItemId={job.item_id}
+                  jobStatus={job.status}
+                  itemTitle={job.item_title}
+                  onAllocated={() => load()}
+                  isFreeIssueJob={isFreeIssueJob}
+                  customerName={job.customer_name}
+                  customerId={job.customer_id}
+                  freeIssueGrns={freeIssueGrnLinks}
+                  freeIssueEta={job.item?.free_issue_eta ?? null}
+                  conditionSummary={job.component_condition_summary || []}
+                  linkedBlankPos={linkedBlankPos}
+                  onAllocateReplacement={(componentItemId) =>
+                    handleAllocateFreeIssueReplacement(componentItemId)
+                  }
+                  allocatingReplacement={allocatingReplacement}
+                  onOpenGrnDetails={(componentItemId) => openGrnDetails(componentItemId)}
+                  allocations={job.allocations || []}
+                />
+          </div>
+              )}
+
+          {!lifecycle?.hideRoutingTab && (
+          <div id="job-ops-section" className="job-ops-section">
+            <h3 className="job-ops-title">Operations</h3>
+                <JobRoutingTab
+                  jobId={job.id}
+                  parentJobNumber={job.job_number}
+                  salesOrderId={job.sales_order_id}
+                  routingOperations={job.routing_operations || []}
+                  operationJobs={job.operation_jobs || []}
+                  hasRouting={job.has_routing}
+
+                  jobStatus={job.status}
+                  freeIssue={!!(job.job_notes?.includes("Free Issue") || job.status === "Waiting for Free Issue Material")}
+                  orderedQty={Number(job.item_quantity ?? job.ordered_qty ?? 1) || 1}
+                  itemTitle={job.item_title}
+                  vendorId={job.vendor_id}
+                  onJobsRefresh={load}
+                  onOpenGrnDetails={() => openGrnDetails()}
+                />
+          </div>
+              )}
       </div>
 
       {chatOpen && (

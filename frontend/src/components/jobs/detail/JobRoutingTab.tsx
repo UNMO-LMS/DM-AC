@@ -105,6 +105,7 @@ export const JobRoutingTab: React.FC<Props> = ({
   onOpenGrnDetails,
 }) => {
   const [toolModalOpen, setToolModalOpen] = useState(false);
+  const [selectedOpId, setSelectedOpId] = useState<JobOperationJob["id"] | null>(null);
 
   const totalOps = operationJobs.length || routingOperations.length;
   const doneOps = operationJobs.filter(isComplete).length;
@@ -243,7 +244,7 @@ export const JobRoutingTab: React.FC<Props> = ({
       {routingOperations.length > 0 && (
         <div className="bg-white border border-[#e8e8ea] rounded-[16px] overflow-hidden">
           <div className="px-4 py-3 border-b border-[#ececee]">
-            <p className="text-[13px] font-semibold text-[#1c1c1e]">Catalog routing template</p>
+            <p className="job-ops-template text-[13px] font-semibold text-[#1c1c1e]">Catalog routing template</p>
             <p className="text-[12px] text-[#8a8a90] mt-0.5">
               Standard times from the item — subcontracted steps are marked below
             </p>
@@ -310,15 +311,39 @@ export const JobRoutingTab: React.FC<Props> = ({
       )}
 
       {operationJobs.length > 0 && (
+        <div className={`job-ops ${operationJobs.some((o) => o.id === selectedOpId) ? "has-panel" : ""}`}>
+        <div className="job-ops-list">
+          <p className="job-ops-group">{itemTitle || "Operations"}</p>
+          {operationJobs.map((o) => {
+            const status = o.display_status || o.scheduling_status || o.status || "Pending";
+            const who = o.active_operator_name;
+            return (
+              <button
+                key={o.id}
+                type="button"
+                className={`job-op-row ${o.id === selectedOpId ? "is-selected" : ""}`}
+                data-status={String(status).toLowerCase()}
+                onClick={() => setSelectedOpId(o.id)}
+              >
+                <i aria-hidden />
+                <strong>{o.operation_name || "Operation"} â€º</strong>
+                <span>{who || "â€”"}</span>
+                <em>{status}</em>
+              </button>
+            );
+          })}
+        </div>
+        {operationJobs.some((o) => o.id === selectedOpId) && (
         <div className="bg-white border border-[#e8e8ea] rounded-[16px] overflow-hidden">
           <div className="px-4 py-3 border-b border-[#ececee]">
+            <button type="button" className="job-ops-close" onClick={() => setSelectedOpId(null)} aria-label="Close">Ã—</button>
             <p className="text-[13px] font-semibold text-[#1c1c1e]">Operation Jobs</p>
             <p className="text-[12px] text-[#8a8a90] mt-0.5">
               Live status — subcontracted ops wait on Purchase Order receipt
             </p>
           </div>
           <div className="p-3 space-y-3">
-            {operationJobs.map((op) => {
+            {operationJobs.filter((x) => x.id === selectedOpId).map((op) => {
               const start = opStartLabel(op);
               const end = opEndLabel(op);
               const routingMatch = routingOperations.find(
@@ -656,6 +681,8 @@ export const JobRoutingTab: React.FC<Props> = ({
               );
             })}
           </div>
+        </div>
+        )}
         </div>
       )}
 

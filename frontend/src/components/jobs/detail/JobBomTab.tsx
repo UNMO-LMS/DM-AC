@@ -144,6 +144,8 @@ interface Props {
   linkedBlankPos?: LinkedBlankPo[];
   customerId?: number | null;
   onAllocateReplacement?: (componentItemId: number) => void | Promise<void>;
+  materialAlert,
+  materialAlert?: boolean;
   allocatingReplacement?: boolean;
   onOpenGrnDetails?: (componentItemId: number) => void;
   allocations?: JobMaterialAllocation[];
@@ -529,14 +531,16 @@ export const JobBomTab: React.FC<Props> = ({
         </div>
       ) : null}
 
-      <div>
-        <h3 className="text-[17px] font-bold text-[#1c1c1e]">
-          {isFreeIssueJob ? "Customer-supplied BOM components" : "BOM Components"}
+      <div className="job-bom-head">
+        <h3>
+          {isFreeIssueJob ? "Customer-supplied Bill of Materials" : "Bill of Materials"}
+          {materialAlert ? <span className="job-bom-alert" title="Material shortage">!</span> : null}
         </h3>
+        <span>Quantity</span><span>Stock</span><span>Total Cost</span><span />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {components.map((comp) => {
+      <div className="space-y-2">
+        {components.map((comp, index) => {
           const condRow = conditionSummary.find((s) => s.componentItemId === comp.componentItemId);
           const destroyedQty = Number(condRow?.destroyed ?? 0);
           const pendingBlankPoQty = Number(
@@ -619,12 +623,12 @@ export const JobBomTab: React.FC<Props> = ({
           return (
             <div
               key={comp.componentItemId}
-              className={`bg-white border rounded-[16px] p-4 shadow-sm hover:shadow-md transition-all relative ${
+              className={`job-bom-row bg-white border rounded-[12px] px-4 py-3 shadow-sm hover:shadow-md transition-all relative ${
                 isMissing ? status.cardBorder : "border-[#e8e8ea]"
               }`}
             >
-              <div className="flex items-start gap-3">
-                <div className="w-12 h-12 rounded-[12px] bg-[#ececee] flex items-center justify-center shrink-0 overflow-hidden">
+              <div className="job-bom-grid">
+                <div className="job-bom-avatar w-10 h-10 rounded-full bg-[#ececee] flex items-center justify-center shrink-0 overflow-hidden">
                   {comp.itemImage ? (
                     <>
                       {comp.itemImage.toLowerCase().endsWith(".pdf") ? (
@@ -643,19 +647,42 @@ export const JobBomTab: React.FC<Props> = ({
                       )}
                     </>
                   ) : (
-                    <Package className="w-5 h-5 text-gray-400" />
+                    <span className="job-bom-num">{index + 1}</span>
                   )}
                 </div>
                 <div className="flex-1 min-w-0 pt-0.5">
                   <BomComponentName name={comp.componentItemName} />
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0">
                   <span
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${status.color}`}
                   >
                     <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${status.dot}`} />
                     {status.label}
                   </span>
+                </div>
+                <div className="job-bom-col">{comp.requiredQuantity}</div>
+                <div className="job-bom-col">
+                  {midValue} pcs
+                  <small>{rightLabel}: {rightValue}</small>
+                  {isFreeIssueJob && receivedQty > Number(comp.requiredQuantity || 0) ? (
+                    <small className="text-amber-700">Over-received</small>
+                  ) : null}
+                </div>
+                <div className="job-bom-col">Â£{(Number(comp.componentPrice || 0) * requiredQty).toFixed(2)}</div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onOpenGrnDetails) {
+                      onOpenGrnDetails(comp.componentItemId);
+                    } else {
+                      setAllocationComp(comp);
+                    }
+                  }}
+                  className="text-[#A00000] hover:text-[#8A0E1A] hover:translate-x-0.5 transition-all p-0.5 shrink-0"
+                  title="View GRN allocation details"
+                >
+                  <ArrowRight className="w-4 h-4" strokeWidth={2.5} />
+                </button>
                   {catalogItemId && (
                     <div className="flex items-center gap-0.5">
                       {!isJobCompleted && !comp.isAvailable && Number(comp.shortage || 0) > 0 ? (
@@ -695,50 +722,6 @@ export const JobBomTab: React.FC<Props> = ({
                       </Link>
                     </div>
                   )}
-                </div>
-              </div>
-
-              {/* Figma metrics strip */}
-              <div
-                className={`mt-3.5 grid grid-cols-3 rounded-[12px] overflow-hidden ${status.strip}`}
-              >
-                <div className="px-3 py-2.5 border-r border-black/5">
-                  <div className="flex items-center gap-1 text-[11px] text-[#6b6b70] mb-1">
-                    <ClipboardList className="w-3 h-3 shrink-0" />
-                    <span>Required</span>
-                  </div>
-                  <p className="text-[13px] font-bold text-[#1c1c1e]">{comp.requiredQuantity} pcs</p>
-                </div>
-                <div className="px-3 py-2.5 border-r border-black/5">
-                  <div className="flex items-center gap-1 text-[11px] text-[#6b6b70] mb-1">
-                    <Package className="w-3 h-3 shrink-0" />
-                    <span>{midLabel}</span>
-                  </div>
-                  <p
-                    className={`text-[13px] font-bold ${
-                      isFreeIssueJob && receivedQty === 0 ? "text-[#9a9aa0]" : "text-[#1c1c1e]"
-                    }`}
-                  >
-                    {midValue} pcs
-                  </p>
-                  {isFreeIssueJob && receivedQty > Number(comp.requiredQuantity || 0) ? (
-                    <p className="text-[10px] text-amber-700 mt-0.5">
-                      Over-received — only {comp.requiredQuantity} required
-                    </p>
-                  ) : null}
-                </div>
-                <div className="px-3 py-2.5">
-                  <div className="flex items-center gap-1 text-[11px] text-[#6b6b70] mb-1">
-                    <ClipboardCheck className="w-3 h-3 shrink-0" />
-                    <span className="truncate">{rightLabel}</span>
-                  </div>
-                  <p
-                    className={`text-[13px] font-bold ${
-                      shortageQty > 0 ? "text-[#A00000]" : "text-[#1c1c1e]"
-                    }`}
-                  >
-                    {rightValue}
-                  </p>
                 </div>
               </div>
 
@@ -875,28 +858,7 @@ export const JobBomTab: React.FC<Props> = ({
                 </p>
               ) : null}
 
-              <div className="mt-3.5 flex items-center gap-3">
-                <div className="flex-1 h-2 bg-[#ececee] rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-300 ${status.bar}`}
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (onOpenGrnDetails) {
-                      onOpenGrnDetails(comp.componentItemId);
-                    } else {
-                      setAllocationComp(comp);
-                    }
-                  }}
-                  className="text-[#A00000] hover:text-[#8A0E1A] hover:translate-x-0.5 transition-all p-0.5 shrink-0"
-                  title="View GRN allocation details"
-                >
-                  <ArrowRight className="w-4 h-4" strokeWidth={2.5} />
-                </button>
-              </div>
+
             </div>
           );
         })}
