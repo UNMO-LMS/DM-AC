@@ -12801,3 +12801,269 @@ body:has(.q-bom-routing-overlay) {
   to   { opacity: 0; transform: translateY(-8px); }
 }
 /* autosave-top:end */
+
+/* change52: Lines without jobs - Ant Design scale (14px base / 12px secondary), no inner scroll, halka borders */
+#sales-order-form .so-add-line-jobs{border-color: #f0f0f0;
+}
+#sales-order-form .so-add-line-jobs__inner{gap: 12px;
+}
+#sales-order-form .so-add-line-jobs__title{font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.88);
+}
+#sales-order-form .so-add-line-jobs__rows{max-height: none;
+  overflow: visible;
+  gap: 8px;
+}
+#sales-order-form .so-add-line-jobs__row{min-height: 56px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #fafafa;
+}
+#sales-order-form .so-add-line-jobs__row--open{border: 0;
+  background: #ffffff;
+  box-shadow: inset 3px 0 0 #9e0b14;
+}
+#sales-order-form .so-add-line-jobs__item-title{font-size: 14px;
+  font-weight: 600;
+  line-height: 22px;
+  color: rgba(0, 0, 0, 0.88);
+}
+#sales-order-form .so-add-line-jobs__row .text-\[9px\],
+#sales-order-form .so-add-line-jobs__row .text-\[10px\]{font-size: 12px;
+  line-height: 20px;
+}
+#sales-order-form .so-add-line-jobs__fulfill{margin: 0 0 8px 0;
+  padding: 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #fafafa;
+  gap: 12px;
+}
+#sales-order-form .so-add-line-jobs__fulfill-title{font-size: 14px;
+  font-weight: 600;
+  line-height: 22px;
+  color: rgba(0, 0, 0, 0.88);
+}
+#sales-order-form .so-add-line-jobs__fulfill-meta{font-size: 12px;
+  line-height: 20px;
+  color: rgba(0, 0, 0, 0.45);
+  margin-top: 2px;
+}
+#sales-order-form .so-add-line-jobs__fulfill-qty,
+#sales-order-form .so-add-line-jobs__fulfill-lots{padding: 12px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #ffffff;
+}
+#sales-order-form .so-add-line-jobs__fulfill-qty-label{font-size: 14px;
+  font-weight: 500;
+  line-height: 22px;
+  color: rgba(0, 0, 0, 0.88);
+}
+#sales-order-form .so-add-line-jobs__fulfill-qty-hint{font-size: 12px;
+  line-height: 20px;
+  color: rgba(0, 0, 0, 0.45);
+}
+#sales-order-form .so-add-line-jobs__fulfill-lots-title{font-size: 12px;
+  line-height: 20px;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.65);
+}
+#sales-order-form .so-add-line-jobs__fulfill-lot-row .text-\[10px\]{font-size: 12px;
+  line-height: 20px;
+}
+#sales-order-form .so-add-line-jobs__fulfill-qty-input.ant-input-number,
+#sales-order-form .so-add-line-jobs__fulfill-lot-input.ant-input-number{width: 88px;
+  padding: 0;
+  border-radius: 6px;
+  font-size: 14px;
+}
+#sales-order-form .so-add-line-jobs__fulfill-qty-input .ant-input-number-input,
+#sales-order-form .so-add-line-jobs__fulfill-lot-input .ant-input-number-input{text-align: center;
+  font-weight: 600;
+}
+#sales-order-form .so-add-line-jobs__fulfill-actions{gap: 8px;
+}
+#sales-order-form .so-add-line-jobs .ant-btn{height: 32px;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 6px;
+  box-shadow: none;
+}
+#sales-order-form .so-add-line-jobs .ant-btn.ant-btn-sm,
+#sales-order-form .so-add-line-jobs .ant-btn-text.ant-btn-sm{height: 24px;
+  width: 24px;
+  padding: 0;
+}
+#sales-order-form .so-add-line-jobs .ant-btn-primary:not(:disabled){background: #9e0b14;
+  border-color: #9e0b14;
+  color: #ffffff;
+}
+#sales-order-form .so-add-line-jobs .ant-btn-primary:not(:disabled):hover{background: #800000;
+  border-color: #800000;
+}
+#sales-order-form .so-add-line-jobs .ant-tag{font-size: 12px;
+  line-height: 20px;
+  border: 0;
+  background: rgba(0, 0, 0, 0.04);
+  color: rgba(0, 0, 0, 0.65);
+  border-radius: 999px;
+  padding: 0 10px;
+}
+
+/* change53: "Set up job" open state - left accent bar hata kar header-card style (Comments / Internal Note jaisa pink header)
+   + required jagah par border. Open row = header, neeche ka panel usi ke saath jura hua ek bordered card. */
+#sales-order-form .so-add-line-jobs__row--open{margin-bottom: -8px;
+  padding: 12px 16px;
+  border: 1px solid #ecd2d2;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(90deg, #fbe9e9 0%, #fdf4f4 100%);
+  box-shadow: none;
+}
+#sales-order-form .so-add-line-jobs__row--open .text-\[\#9E0B14\]{display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  color: #a00000;
+}
+#sales-order-form .so-add-line-jobs__row--open .text-\[\#9E0B14\]::before{content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #a00000;
+  flex: 0 0 auto;
+}
+#sales-order-form .so-add-line-jobs__row--open .ant-tag{background: #ffffff;
+  color: #a00000;
+  border: 1px solid #ecd2d2;
+}
+#sales-order-form .so-add-line-jobs__row--open + .so-add-line-jobs__fulfill{margin: 0;
+  background: #ffffff;
+  border: 1px solid #ecd2d2;
+  border-top: 0;
+  border-radius: 0 0 8px 8px;
+}
+#sales-order-form .so-add-line-jobs__row--open + .so-add-line-jobs__fulfill .so-add-line-jobs__fulfill-qty,
+#sales-order-form .so-add-line-jobs__row--open + .so-add-line-jobs__fulfill .so-add-line-jobs__fulfill-lots{background: #fafafa;
+}
+#sales-order-form .so-add-line-jobs__fulfill-qty-label::after{content: " *";
+  color: #a00000;
+}
+#sales-order-form .so-add-line-jobs__fulfill-qty-input.ant-input-number{border: 1px solid #d9a3a3;
+}
+#sales-order-form .so-add-line-jobs__fulfill-qty-input.ant-input-number:hover,
+#sales-order-form .so-add-line-jobs__fulfill-qty-input.ant-input-number-focused{border-color: #a00000;
+  box-shadow: 0 0 0 2px rgba(160, 0, 0, 0.1);
+}
+
+/* change54: Lines without jobs heading = Associated Jobs heading (padding + typography) */
+#sales-order-form .so-add-line-jobs__inner{padding: 0;
+}
+#sales-order-form .so-add-line-jobs__header{min-height: 23px;
+  padding-bottom: 10px;
+}
+#sales-order-form .so-add-line-jobs__title{font-size: 16px;
+  font-weight: 700;
+  line-height: 20px;
+  color: #000000;
+}
+/* change54: Contract Review card (Associated Jobs card ke saath same look, Ant Design scale) */
+#sales-order-form .so-contract-review{margin-top: 12px;
+  border-color: #f0f0f0;
+}
+#sales-order-form .so-contract-review .so-associated-jobs__header{padding-bottom: 10px;
+}
+#sales-order-form .so-contract-review__list{display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#sales-order-form .so-contract-review__row{display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #fafafa;
+}
+#sales-order-form .so-contract-review__main{display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+#sales-order-form .so-contract-review__icon{display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  border-radius: 8px;
+  background: #ffffff;
+}
+#sales-order-form .so-contract-review__title{margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 22px;
+  color: rgba(0, 0, 0, 0.88);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#sales-order-form .so-contract-review__sub{margin: 0;
+  font-size: 12px;
+  line-height: 20px;
+  color: rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#sales-order-form .so-contract-review__actions{display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+#sales-order-form .so-contract-review__na{font-size: 12px;
+  color: rgba(0, 0, 0, 0.45);
+  padding: 0 4px;
+}
+#sales-order-form .so-contract-review__empty{margin: 0;
+  padding: 16px 0;
+  text-align: center;
+  font-size: 14px;
+  color: rgba(0, 0, 0, 0.45);
+}
+#sales-order-form .so-contract-review .ant-btn{height: 32px;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 6px;
+  box-shadow: none;
+}
+#sales-order-form .so-contract-review .ant-btn.ant-btn-sm{height: 24px;
+  width: 24px;
+  padding: 0;
+}
+#sales-order-form .so-contract-review .ant-btn-primary:not(:disabled){background: #9e0b14;
+  border-color: #9e0b14;
+  color: #ffffff;
+}
+#sales-order-form .so-contract-review .ant-btn-primary:not(:disabled):hover{background: #800000;
+  border-color: #800000;
+}
+#sales-order-form .so-contract-review .ant-tag{font-size: 12px;
+  line-height: 20px;
+  border-radius: 999px;
+  padding: 0 10px;
+  font-weight: 500;
+}
+#sales-order-form .so-contract-review .ant-tag:not(.ant-tag-success):not(.ant-tag-error):not(.ant-tag-warning){border: 0;
+  background: rgba(0, 0, 0, 0.04);
+  color: rgba(0, 0, 0, 0.65);
+}

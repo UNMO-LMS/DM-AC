@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { CalendarClock, Loader2, Save } from "lucide-react";
 import { TimelineDatePicker } from "./TimelineDatePicker";
+/* change50: Quotation jaisa animated date picker */
+import { QDatePicker } from "../quotations/design/QDatePicker";
 import toast from "react-hot-toast";
+import { notifyAutosavedThrottled } from "../../lib/autosaveToast"; /* change51 */
 import { salesOrderService } from "../../api/salesOrderService";
 import { SalesOrderSelectedLineCrBanner } from "./SalesOrderSelectedLineCrBanner";
 import type { SalesOrderJobCreationGate } from "../../lib/salesOrderContractReview";
@@ -356,7 +359,7 @@ export const SalesOrderItemTimelinePanel: React.FC<Props> = ({
         .then(() => {
           onDraftChange?.(itemId, next, false);
           onSaved?.();
-          toast.success("Deliverable timeline saved automatically.", { id: `timeline-auto-save-${itemId}` });
+          notifyAutosavedThrottled("Deliverable timeline saved automatically.", "timeline-auto-save"); /* change51 */
         })
         .catch((err) => {
           console.error("Failed to auto-save timeline:", err);
@@ -466,25 +469,29 @@ export const SalesOrderItemTimelinePanel: React.FC<Props> = ({
     );
   }
 
-  const DateField = ({
-    label,
-    field,
-    required,
-  }: {
-    label: string;
-    field: keyof ItemTimeline;
-    required?: boolean;
-  }) => (
-    <TimelineDatePicker
-      label={label}
-      value={timeline[field] || ""}
-      required={required}
-      disabled={readOnly}
-      compact={embedded}
-      inspectorField={embedded}
-      onChange={(ymd) => setField(field, ymd)}
-    />
-  );
+  /* change50: plain function (component nahi) taake re-render par picker band / re-animate na ho.
+     Sales order line card (embedded) ma Quotation wala animated QDatePicker. */
+  const renderDateField = (label: string, field: keyof ItemTimeline, required?: boolean) =>
+    embedded ? (
+      <QDatePicker
+        key={field}
+        label={label}
+        value={timeline[field] || ""}
+        required={required}
+        readOnly={readOnly}
+        min={field === "ordered_date" ? undefined : toInputDate(timeline.ordered_date) || undefined}
+        onChange={(ymd) => setField(field, ymd)}
+      />
+    ) : (
+      <TimelineDatePicker
+        key={field}
+        label={label}
+        value={timeline[field] || ""}
+        required={required}
+        disabled={readOnly}
+        onChange={(ymd) => setField(field, ymd)}
+      />
+    );
 
   const shortWindowWarning = (() => {
     const ordered = toInputDate(timeline.ordered_date);
@@ -498,6 +505,7 @@ export const SalesOrderItemTimelinePanel: React.FC<Props> = ({
 
   const dateGrid = (
     <div
+      data-stock-reserved={isReservedFromStock ? "true" : undefined}
       className={
         embedded ? "so-timeline-dates" : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
       }
@@ -510,22 +518,13 @@ export const SalesOrderItemTimelinePanel: React.FC<Props> = ({
           {shortWindowWarning}
         </div>
       ) : null}
-      <DateField label="Ordered Date" field="ordered_date" />
-      {!isReservedFromStock && (
-        <DateField
-          label={embedded ? "Production Due" : "Production Due Date"}
-          field="production_due_date"
-          required
-        />
-      )}
-      <DateField label={embedded ? "Ship By Date" : "Ship By Date"} field="ship_by_date" />
-      <DateField
-        label={embedded ? "Delivery Due" : "Delivery Due Date"}
-        field="delivery_due_date"
-        required
-      />
-      <DateField label={embedded ? "Low Priority Est." : "Low Priority Completion"} field="estimated_low_priority_date" />
-      <DateField label={embedded ? "Moderate Priority Est." : "Moderate Priority Completion"} field="estimated_moderate_priority_date" />
+      {renderDateField("Ordered Date", "ordered_date")}
+      {/* change50: Production Due hamesha dikhe (pehle stock-reserved par gayab ho jata tha) */}
+      {renderDateField(embedded ? "Production Due" : "Production Due Date", "production_due_date", true)}
+      {renderDateField("Ship By Date", "ship_by_date")}
+      {renderDateField(embedded ? "Delivery Due" : "Delivery Due Date", "delivery_due_date", true)}
+      {renderDateField(embedded ? "Low Priority Est." : "Low Priority Completion", "estimated_low_priority_date")}
+      {renderDateField(embedded ? "Moderate Priority Est." : "Moderate Priority Completion", "estimated_moderate_priority_date")}
       {embedded && autoSaving && (
         <div className="col-span-2 text-right text-[11px] font-semibold text-amber-700 flex items-center justify-end gap-1.5 py-0.5">
           <Loader2 className="w-3 h-3 animate-spin text-amber-600" />

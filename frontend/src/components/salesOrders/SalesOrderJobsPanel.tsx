@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Settings, ExternalLink, ChevronDown, ChevronUp } from "lucide-react";
 import toast from "react-hot-toast";
+import { Button, Tag } from "antd"; /* change52 */
 import { salesOrderService } from "../../api/salesOrderService";
 import { contractService } from "../../api/contractService";
 import { api } from "../../lib/api";
@@ -786,10 +787,10 @@ export const SalesOrderJobsPanel: React.FC<Props> = ({
                     ) : null}
                   </div>
                   {rowOpen ? (
-                    <span className="so-add-line-jobs__status-pill shrink-0">In progress</span>
+                    <Tag className="m-0 shrink-0">In progress</Tag>
                   ) : (
-                    <button
-                      type="button"
+                    <Button
+                      type="primary"
                       disabled={
                         isDraft ||
                         creatingFor === item.id ||
@@ -801,7 +802,7 @@ export const SalesOrderJobsPanel: React.FC<Props> = ({
                         Boolean(bomRoutingPrompt)
                       }
                       onClick={() => handleAddJob(item)}
-                      className="so-add-line-jobs__action-btn shrink-0"
+                      className="shrink-0"
                       title={
                         missingVendor
                           ? "Select a vendor for this subcontract item in the Pricing Canvas before creating a job"
@@ -813,7 +814,7 @@ export const SalesOrderJobsPanel: React.FC<Props> = ({
                       }
                     >
                       {creatingFor === item.id ? "…" : "Set up job"}
-                    </button>
+                    </Button>
                   )}
                 </div>
                 {materializeOpen && materializePrompt?.item?.id ? (

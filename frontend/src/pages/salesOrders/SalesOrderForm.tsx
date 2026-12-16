@@ -9,7 +9,7 @@ import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { UnsavedChangesGuard } from "../../components/ui/UnsavedChangesGuard";
 import { useDebouncedAutosave } from "../../hooks/useDebouncedAutosave";
-import { notifyAutosaved } from "../../lib/autosaveToast";
+import { notifyAutosaved, notifyAutosavedThrottled } from "../../lib/autosaveToast";
 import {
   logDatePickerDebug,
   shouldSkipClickOutsideForNativeDatePicker,
@@ -274,6 +274,8 @@ const SalesOrderFormScreen: React.FC = () => {
 
   const [saving, setSaving] = useState(false);
   const isSavingRef = useRef(false);
+  /* change50: last successfully saved payload signature (quiet autosave dedupe) */
+  const lastSavedSigRef = useRef<string | null>(null);
   const [autosaveFailed, setAutosaveFailed] = useState(false);
   const soAutosaveRetryRef = useRef(0);
 
@@ -3541,7 +3543,17 @@ const SalesOrderFormScreen: React.FC = () => {
           }
         }
 
+        /* change50: kuch change nahi hua to quiet autosave na API call kare na toast dikhaye */
+        const saveSig =
+          JSON.stringify(payload) +
+          "|" +
+          JSON.stringify(dirtyIds.map((k) => [k, timelineDrafts[k] ?? null]));
+        if (quiet && dirtyIds.length === 0 && lastSavedSigRef.current === saveSig) {
+          clearDirtyState();
+          return;
+        }
         const { salesOrder: updated, workflow } = await salesOrderService.update(id, payload);
+        lastSavedSigRef.current = saveSig;
         try {
           for (const itemId of dirtyIds) {
             const draft = timelineDrafts[itemId];
@@ -3560,7 +3572,7 @@ const SalesOrderFormScreen: React.FC = () => {
         setAutosaveFailed(false);
         soAutosaveRetryRef.current = 0;
         if (!quiet) showSuccessToast("Sales Order updated");
-        else notifyAutosaved("Sales order saved automatically.");
+        else notifyAutosavedThrottled("Sales order saved automatically.", "so-form-autosave"); /* change51 */
         const savedStatusLabel = resolveStatusLabelFromApi(
           updated?.status ?? overrides?.status ?? status
         );

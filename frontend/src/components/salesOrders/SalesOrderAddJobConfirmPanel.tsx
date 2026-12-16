@@ -1,5 +1,6 @@
 import React from "react";
 import { X } from "lucide-react";
+import { Button } from "antd"; /* change52 */
 
 type Props = {
   itemTitle: string;
@@ -27,17 +28,19 @@ export const SalesOrderAddJobConfirmPanel: React.FC<Props> = ({
               Create a production job for <span className="font-semibold text-gray-800">{label}</span>.
             </p>
           </div>
-          <button type="button" onClick={onCancel} className="so-add-line-jobs__fulfill-close" aria-label="Close">
-            <X className="w-3.5 h-3.5" />
-          </button>
+          <Button
+            type="text"
+            size="small"
+            onClick={onCancel}
+            aria-label="Close"
+            icon={<X className="w-3.5 h-3.5" />}
+          />
         </div>
         <div className="so-add-line-jobs__fulfill-actions">
-          <button type="button" onClick={onCancel} className="so-add-line-jobs__fulfill-btn so-add-line-jobs__fulfill-btn--ghost">
-            Cancel
-          </button>
-          <button type="button" onClick={onConfirm} className="so-add-line-jobs__fulfill-btn so-add-line-jobs__action-btn">
+          <Button onClick={onCancel}>Cancel</Button>
+          <Button type="primary" onClick={onConfirm}>
             Yes, add job
-          </button>
+          </Button>
         </div>
       </div>
     );

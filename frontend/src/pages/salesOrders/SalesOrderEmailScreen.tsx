@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
-import { ChevronDown, Paperclip, Upload, X } from "lucide-react";
+import { ArrowLeft, ExternalLink, Plus, Upload, X } from "lucide-react";
+import { Switch } from "antd";
 import toast from "react-hot-toast";
 import { salesOrderService } from "../../api/salesOrderService";
 import type { SalesOrderDocumentData } from "../../types/salesOrder.types";
@@ -7,7 +8,8 @@ import type { QuotationFile } from "../quotations/QuotationDocuments";
 import { TRANSACTION_ATTACHMENT_ACCEPT } from "../../lib/transactionAttachmentTypes";
 import { CommentInput } from "../../components/ui/CommentPanel/CommentInput";
 import { api } from "../../lib/api";
-import { QuotationWorkflowScreenShell } from "../../components/quotations/QuotationWorkflowScreenShell";
+import { normalizeUploadPath } from "../../lib/itemDetailUtils";
+import "../quotations/quotationEmailFigma.css";
 
 export type SalesOrderEmailScreenProps = {
   salesOrderId: number;
@@ -19,6 +21,12 @@ export type SalesOrderEmailScreenProps = {
 
 const fileLabel = (f: { name?: string; path: string }) =>
   f.name || f.path.split("/").pop() || f.path;
+
+const openFile = (path: string) => {
+  const url = normalizeUploadPath(path);
+  if (!url) return;
+  window.open(url, "_blank", "noopener,noreferrer");
+};
 
 function htmlToMarkers(html: string): string {
   if (typeof document === "undefined") return "";
@@ -34,6 +42,7 @@ function htmlToMarkers(html: string): string {
     el.childNodes.forEach((c) => {
       inner += walk(c);
     });
+
     if (tag === "br") return "\n";
     if (tag === "div" || tag === "p") return inner + "\n";
     if (tag === "strong" || tag === "b") return `**${inner}**`;
@@ -59,7 +68,8 @@ export const SalesOrderEmailScreen: React.FC<SalesOrderEmailScreenProps> = ({
 }) => {
   const uploadRef = useRef<HTMLInputElement>(null);
   const [to, setTo] = useState(data.customerEmail || "");
-  const [showCcBcc, setShowCcBcc] = useState(false);
+  const [showCc, setShowCc] = useState(false);
+  const [showBcc, setShowBcc] = useState(false);
   const [cc, setCc] = useState("");
   const [bcc, setBcc] = useState("");
   const [subject, setSubject] = useState(`Sales Order ${data.salesOrderNumber}`);
@@ -76,6 +86,13 @@ export const SalesOrderEmailScreen: React.FC<SalesOrderEmailScreenProps> = ({
   const [extraFiles, setExtraFiles] = useState<QuotationFile[]>([]);
   const [uploading, setUploading] = useState(false);
   const [sending, setSending] = useState(false);
+
+  const relatedRows = useMemo(
+    () => [
+      ...files.map((f) => ({ ...f, kind: "Sales order file" })),
+    ],
+    [files]
+  );
 
   const allSelected = useMemo(() => {
     const extras = extraFiles.map((f) => f.path);
@@ -136,81 +153,106 @@ export const SalesOrderEmailScreen: React.FC<SalesOrderEmailScreenProps> = ({
     }
   };
 
-  const subtitle = `Send sales order ${data.salesOrderNumber} directly to the customer with attached documentation`;
-
   return (
-    <QuotationWorkflowScreenShell title="Email Sales Order" subtitle={subtitle} onBack={onBack}>
-      <div className="q-quotation-email-screen">
-        <section className="q-quotation-email-screen__field">
-          <div className="q-quotation-email-screen__field-head">
-            <label className="q-quotation-email-screen__label" htmlFor="so-email-to">
+    <div className="q-qe">
+      <header className="q-qe__head">
+        <div className="q-qe__head-copy">
+          <h2 className="q-qe__title">Email Sales Order</h2>
+          <p className="q-qe__sub">
+            Send sales order {data.salesOrderNumber} directly to the customer with attached documentation
+          </p>
+        </div>
+        <div className="q-qe__actions">
+          <button type="button" className="q-qe__link-btn" onClick={onBack}>
+            <ArrowLeft size={14} aria-hidden /> Back to Details
+          </button>
+          <button type="button" className="q-qe__btn q-qe__btn--ghost" onClick={onBack}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="q-qe__btn q-qe__btn--primary"
+            onClick={() => void handleSend()}
+            disabled={sending || !to.trim()}
+          >
+            {sending ? "Sending..." : "Send Email"}
+          </button>
+        </div>
+      </header>
+
+      <div className="q-qe__grid">
+        <section className="q-qe__card q-qe__compose">
+          <div className="q-qe__fbox">
+            <label className="q-qe__flabel" htmlFor="q-email-to">
               To
             </label>
-            {!showCcBcc ? (
-              <button
-                type="button"
-                className="q-quotation-email-screen__cc-trigger"
-                onClick={() => setShowCcBcc(true)}
-              >
-                Add Cc/Bcc <ChevronDown className="w-3 h-3" aria-hidden />
+            <input
+              id="q-email-to"
+              type="email"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+              className="q-qe__finput"
+            />
+          </div>
+
+          <div className="q-qe__cc-links">
+            {!showCc ? (
+              <button type="button" className="q-qe__cc-link" onClick={() => setShowCc(true)}>
+                Cc
+              </button>
+            ) : null}
+            {!showBcc ? (
+              <button type="button" className="q-qe__cc-link" onClick={() => setShowBcc(true)}>
+                Bcc
               </button>
             ) : null}
           </div>
-          <input
-            id="so-email-to"
-            type="email"
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-            className="q-quotation-email-screen__input"
-          />
-        </section>
 
-        {showCcBcc ? (
-          <div className="q-quotation-email-screen__cc-grid">
-            <section className="q-quotation-email-screen__field">
-              <label className="q-quotation-email-screen__label" htmlFor="so-email-cc">
+          {showCc ? (
+            <div className="q-qe__fbox">
+              <label className="q-qe__flabel" htmlFor="q-email-cc">
                 Cc
               </label>
               <input
-                id="so-email-cc"
+                id="q-email-cc"
                 type="email"
                 value={cc}
                 onChange={(e) => setCc(e.target.value)}
                 placeholder="cc@email.com"
-                className="q-quotation-email-screen__input"
+                className="q-qe__finput"
               />
-            </section>
-            <section className="q-quotation-email-screen__field">
-              <label className="q-quotation-email-screen__label" htmlFor="so-email-bcc">
+            </div>
+          ) : null}
+
+          {showBcc ? (
+            <div className="q-qe__fbox">
+              <label className="q-qe__flabel" htmlFor="q-email-bcc">
                 Bcc
               </label>
               <input
-                id="so-email-bcc"
+                id="q-email-bcc"
                 type="email"
                 value={bcc}
                 onChange={(e) => setBcc(e.target.value)}
                 placeholder="bcc@email.com"
-                className="q-quotation-email-screen__input"
+                className="q-qe__finput"
               />
-            </section>
+            </div>
+          ) : null}
+
+          <div className="q-qe__fbox">
+            <label className="q-qe__flabel" htmlFor="q-email-subject">
+              Subject
+            </label>
+            <input
+              id="q-email-subject"
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              className="q-qe__finput"
+            />
           </div>
-        ) : null}
 
-        <section className="q-quotation-email-screen__field">
-          <label className="q-quotation-email-screen__label" htmlFor="so-email-subject">
-            Subject
-          </label>
-          <input
-            id="so-email-subject"
-            value={subject}
-            onChange={(e) => setSubject(e.target.value)}
-            className="q-quotation-email-screen__input"
-          />
-        </section>
-
-        <section className="q-quotation-email-screen__field">
-          <label className="q-quotation-email-screen__label">Message</label>
-          <div className="q-quotation-email-screen__message-box">
+          <div className="q-qe__editor">
             <CommentInput
               value={messageHtml}
               onChange={setMessageHtml}
@@ -233,9 +275,9 @@ export const SalesOrderEmailScreen: React.FC<SalesOrderEmailScreenProps> = ({
           </div>
         </section>
 
-        <section className="q-quotation-email-screen__attachments">
-          <div className="q-quotation-email-screen__attachments-head">
-            <h3 className="q-quotation-email-screen__attachments-title">Attachments</h3>
+        <aside className="q-qe__side">
+          <section className="q-qe__card">
+            <h3 className="q-qe__card-title">File Attachments</h3>
             <input
               ref={uploadRef}
               type="file"
@@ -247,92 +289,107 @@ export const SalesOrderEmailScreen: React.FC<SalesOrderEmailScreenProps> = ({
                 e.target.value = "";
               }}
             />
-            <button
-              type="button"
-              className="q-quotation-email-screen__upload"
-              onClick={() => uploadRef.current?.click()}
-              disabled={uploading}
-            >
-              <Upload className="w-3.5 h-3.5" aria-hidden />
-              {uploading ? "Uploading…" : "Add files"}
-            </button>
-          </div>
-
-          <label className="q-quotation-email-screen__attach-pdf">
-            <input type="checkbox" checked={attachPdf} onChange={(e) => setAttachPdf(e.target.checked)} />
-            <span>
-              Attach sales order PDF <span className="q-quotation-email-screen__muted">(generated automatically)</span>
-            </span>
-          </label>
-
-          {attachPdf ? (
-            <div className="q-quotation-email-screen__file-pill">
-              <Paperclip className="w-3.5 h-3.5 text-[#64748b]" aria-hidden />
-              <span>{`SalesOrder-${data.salesOrderNumber}.pdf`}</span>
+            <div className="q-qe__upload-row">
+              <button
+                type="button"
+                className="q-qe__upload-input"
+                onClick={() => uploadRef.current?.click()}
+                disabled={uploading}
+              >
+                <span>{uploading ? "Uploading..." : "Upload a file"}</span>
+                <Upload size={14} aria-hidden />
+              </button>
+              <button
+                type="button"
+                className="q-qe__plus"
+                aria-label="Add files"
+                onClick={() => uploadRef.current?.click()}
+                disabled={uploading}
+              >
+                <Plus size={16} aria-hidden />
+              </button>
             </div>
-          ) : null}
 
-          {extraFiles.length > 0 ? (
-            <div className="q-quotation-email-screen__extra-files">
-              <p className="q-quotation-email-screen__optional-hint">Additional uploads</p>
-              {extraFiles.map((f) => (
-                <div key={f.path} className="q-quotation-email-screen__file-pill">
-                  <Paperclip className="w-3.5 h-3.5 text-[#64748b]" aria-hidden />
-                  <span className="truncate flex-1">{fileLabel(f)}</span>
-                  <button
-                    type="button"
-                    onClick={() => setExtraFiles((prev) => prev.filter((x) => x.path !== f.path))}
-                    className="text-[#94a3b8] hover:text-[#334155]"
-                    aria-label={`Remove ${fileLabel(f)}`}
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          ) : null}
-
-          {files.length > 0 ? (
-            <div className="q-quotation-email-screen__optional">
-              <p className="q-quotation-email-screen__optional-hint">Optional — include order attachments</p>
-              <div className="q-quotation-email-screen__optional-list">
-                {files.map((f) => {
-                  const checked = selectedPaths.includes(f.path);
-                  return (
-                    <label key={f.path} className="q-quotation-email-screen__optional-row">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={(e) => {
-                          const next = e.target.checked
-                            ? Array.from(new Set([...selectedPaths, f.path]))
-                            : selectedPaths.filter((p) => p !== f.path);
-                          setSelectedPaths(next);
-                        }}
-                      />
-                      <span className="truncate">{fileLabel(f)}</span>
-                    </label>
-                  );
-                })}
+            {extraFiles.length > 0 ? (
+              <div className="q-qe__tiles">
+                {extraFiles.map((f) => (
+                  <div key={f.path} className="q-qe__tile">
+                    <button
+                      type="button"
+                      className="q-qe__tile-remove"
+                      aria-label={`Remove ${fileLabel(f)}`}
+                      onClick={() => setExtraFiles((prev) => prev.filter((x) => x.path !== f.path))}
+                    >
+                      <X size={12} aria-hidden />
+                    </button>
+                    <button type="button" className="q-qe__tile-thumb" onClick={() => openFile(f.path)}>
+                      <ExternalLink size={16} aria-hidden />
+                    </button>
+                    <span className="q-qe__tile-name" title={fileLabel(f)}>
+                      {fileLabel(f)}
+                    </span>
+                  </div>
+                ))}
               </div>
-            </div>
-          ) : null}
-        </section>
+            ) : null}
+          </section>
 
-        <div className="q-quotation-email-screen__actions">
-          <button type="button" className="q-quotation-email-screen__cancel" onClick={onBack}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="q-quotation-email-screen__send"
-            onClick={() => void handleSend()}
-            disabled={sending || !to.trim()}
-          >
-            {sending ? "Sending…" : "Send Email"}
-          </button>
-        </div>
+          <section className="q-qe__card">
+            <h3 className="q-qe__card-title">Attachments from related records</h3>
+            <div className="q-qe__table" role="table">
+              <div className="q-qe__tr q-qe__tr--head" role="row">
+                <span role="columnheader">Type</span>
+                <span role="columnheader">Document</span>
+                <span role="columnheader" aria-hidden />
+              </div>
+
+              <div className="q-qe__tr" role="row">
+                <span className="q-qe__type">Sales Order PDF</span>
+                <span className="q-qe__doc" title={`SalesOrder-${data.salesOrderNumber}.pdf`}>
+                  {`SalesOrder-${data.salesOrderNumber}.pdf`}
+                </span>
+                <span className="q-qe__row-actions">
+                  <Switch size="small" checked={attachPdf} onChange={setAttachPdf} aria-label="Attach sales order PDF" />
+                </span>
+              </div>
+
+              {relatedRows.map((f) => {
+                const checked = selectedPaths.includes(f.path);
+                return (
+                  <div key={`${f.kind}-${f.path}`} className="q-qe__tr" role="row">
+                    <span className="q-qe__type">{f.kind}</span>
+                    <span className="q-qe__doc" title={fileLabel(f)}>
+                      {fileLabel(f)}
+                    </span>
+                    <span className="q-qe__row-actions">
+                      <button
+                        type="button"
+                        className="q-qe__open"
+                        aria-label={`Open ${fileLabel(f)}`}
+                        onClick={() => openFile(f.path)}
+                      >
+                        <ExternalLink size={13} aria-hidden />
+                      </button>
+                      <Switch
+                        size="small"
+                        checked={checked}
+                        aria-label={`Attach ${fileLabel(f)}`}
+                        onChange={(on) =>
+                          setSelectedPaths(
+                            on
+                              ? Array.from(new Set([...selectedPaths, f.path]))
+                              : selectedPaths.filter((p) => p !== f.path)
+                          )
+                        }
+                      />
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </aside>
       </div>
-    </QuotationWorkflowScreenShell>
+    </div>
   );
 };

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Package, X } from "lucide-react";
+import { Button, InputNumber } from "antd"; /* change52 */
 import { itemService } from "../../api/itemService";
 
 type LotPick = { lotId: number; quantity: number };
@@ -128,8 +129,28 @@ export const SalesOrderJobStockReservePanel: React.FC<Props> = ({
         ? `Reserve from stock (${reserveQty})`
         : `Reserve ${reserveQty} from stock, ${makeLabel.toLowerCase()} ${remainder}`;
 
-  const actions = (
-    <div className={embedded ? "so-add-line-jobs__fulfill-actions" : "so-inline-production-panel__footer"}>
+  const actions = embedded ? (
+    <div className="so-add-line-jobs__fulfill-actions">
+      <Button onClick={onProduceNew}>
+        {makeLabel} all {orderedQty} (skip warehouse)
+      </Button>
+      <Button
+        type="primary"
+        disabled={!canReserveFromStock}
+        onClick={confirmFromStock}
+        title={
+          canReserveFromStock
+            ? undefined
+            : reserveQty <= 0
+              ? "Enter how many units to take from warehouse before reserving"
+              : `Stock job quantities (${lotSum}) must equal warehouse amount (${reserveQty})`
+        }
+      >
+        {primaryLabel}
+      </Button>
+    </div>
+  ) : (
+    <div className="so-inline-production-panel__footer">
       <button
         type="button"
         onClick={onProduceNew}
@@ -178,9 +199,13 @@ export const SalesOrderJobStockReservePanel: React.FC<Props> = ({
               </p>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="so-add-line-jobs__fulfill-close" aria-label="Cancel">
-            <X className="w-3.5 h-3.5" />
-          </button>
+          <Button
+            type="text"
+            size="small"
+            onClick={onClose}
+            aria-label="Cancel"
+            icon={<X className="w-3.5 h-3.5" />}
+          />
         </div>
 
         <MotionQtyRow
@@ -253,7 +278,7 @@ export const SalesOrderJobStockReservePanel: React.FC<Props> = ({
 
 function motionIcon() {
   return (
-    <div className="w-8 h-8 rounded-lg border border-[#E5E7EB] bg-white flex items-center justify-center shrink-0">
+    <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center shrink-0">
       <Package className="w-4 h-4 text-[#9E0B14]" strokeWidth={1.75} />
     </div>
   );
@@ -278,12 +303,11 @@ function MotionQtyRow({
         <p className="so-add-line-jobs__fulfill-qty-label m-0">{label}</p>
         <p className="so-add-line-jobs__fulfill-qty-hint m-0">{hint}</p>
       </div>
-      <input
-        type="number"
+      <InputNumber
         min={0}
         max={maxUsableStock}
         value={reserveQty}
-        onChange={(e) => onChange(Number(e.target.value))}
+        onChange={(v) => onChange(Number(v) || 0)}
         className="so-add-line-jobs__fulfill-qty-input"
       />
     </div>
@@ -325,13 +349,12 @@ function MotionLotsBlock({
               {lot.jobNumber}{" "}
               <span className="font-normal text-[#6B7280]">({lot.qtyAvailable} avail.)</span>
             </span>
-            <input
-              type="number"
+            <InputNumber
               min={0}
               max={maxForLot}
               value={current}
               disabled={reserveQty <= 0}
-              onChange={(e) => onLotQtyChange(lot.id, Number(e.target.value), lot.qtyAvailable)}
+              onChange={(v) => onLotQtyChange(lot.id, Number(v) || 0, lot.qtyAvailable)}
               className="so-add-line-jobs__fulfill-lot-input"
             />
           </div>

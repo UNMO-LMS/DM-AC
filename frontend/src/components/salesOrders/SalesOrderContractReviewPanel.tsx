@@ -12,6 +12,21 @@ import {
   salesOrderLinePartLabel,
 } from "../../lib/salesOrderContractReview";
 import { CollapsiblePanel } from "../forms/CollapsiblePanel";
+import { Button, Tag } from "antd"; /* change54 */
+
+/* change54: compact (card) view ke liye Ant Design status tag */
+function contractStatusTag(status: ReturnType<typeof contractReviewLineStatus>) {
+  switch (status) {
+    case "approved":
+      return <Tag color="success" className="m-0">APPROVED</Tag>;
+    case "rejected":
+      return <Tag color="error" className="m-0">REJECTED</Tag>;
+    case "pending":
+      return <Tag color="warning" className="m-0">PENDING</Tag>;
+    default:
+      return <Tag className="m-0">NOT STARTED</Tag>;
+  }
+}
 
 type GateInfo = {
   state?: string;
@@ -326,27 +341,21 @@ export const SalesOrderContractReviewPanel: React.FC<Props> = ({
     <div
       id="sosec-contract-review"
       data-tutorial="sosec-contract-review"
-      className="w-full rounded-xl border border-[#E5E7EB] bg-white p-4 flex flex-col gap-3"
+      className="so-contract-review so-associated-jobs q-quotation-card q-quotation-card--flush"
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="so-associated-jobs__header">
         <div className="flex items-center gap-2 min-w-0">
-          <h2 className="text-[12px] font-semibold text-[#111827] leading-[22px] tracking-[-0.1px] m-0">
-            Contract Review
-          </h2>
-          {pendingCount > 0 ? (
-            <span className="inline-flex items-center h-5 px-2 py-1 rounded-full bg-[#EEF0F4] text-[9px] font-medium leading-3 tracking-[0.3px] text-[#4B5563] shrink-0">
-              {pendingCount} Pending
-            </span>
-          ) : null}
+          <h2 className="q-card-title-lg so-associated-jobs__title">Contract Review</h2>
+          {pendingCount > 0 ? <Tag className="m-0 shrink-0">{pendingCount} Pending</Tag> : null}
         </div>
-        <button
-          type="button"
+        <Button
+          type="text"
+          size="small"
           onClick={() => void refreshAll()}
           title="Refresh contract list"
-          className="p-1 rounded-lg text-[#4B5563] hover:bg-[#F9FAFB] border border-transparent hover:border-[#E5E7EB] transition-colors shrink-0"
-        >
-          <RotateCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-        </button>
+          aria-label="Refresh contract list"
+          icon={<RotateCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />}
+        />
       </div>
 
       {loading && lines.length === 0 ? (
@@ -354,56 +363,43 @@ export const SalesOrderContractReviewPanel: React.FC<Props> = ({
           <div className="animate-spin rounded-full h-5 w-5 border-2 border-[#E5E7EB] border-t-[#9E0B14]" />
         </div>
       ) : lines.length === 0 ? (
-        <p className="text-[10px] text-[#6B7280] text-center py-4 m-0">No line items for contract review.</p>
+        <p className="so-contract-review__empty">No line items for contract review.</p>
       ) : (
-        <ul className="flex flex-col gap-3 m-0 p-0 list-none">
+        <ul className="so-contract-review__list">
           {lines.map((line) => (
-            <li
-              key={line.key}
-              className="flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] py-2 pl-3 pr-3 min-h-[47px]"
-            >
-              <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                <div className="w-8 h-8 rounded-lg border border-[#E5E7EB] bg-white flex items-center justify-center shrink-0">
+            <li key={line.key} className="so-contract-review__row">
+              <div className="so-contract-review__main">
+                <div className="so-contract-review__icon">
                   <FileText className="w-4 h-4 text-[#9E0B14]" strokeWidth={1.75} />
                 </div>
                 <div className="min-w-0">
-                  <p
-                    className="text-[10px] font-semibold text-[#111827] leading-[18px] truncate m-0"
-                    title={line.lineTitle}
-                  >
+                  <p className="so-contract-review__title" title={line.lineTitle}>
                     {line.lineTitle}
                   </p>
                   {line.subtitle ? (
-                    <p
-                      className="text-[8px] font-normal text-[#6B7280] leading-4 truncate m-0 mt-0.5"
-                      title={line.subtitle}
-                    >
+                    <p className="so-contract-review__sub" title={line.subtitle}>
                       {line.subtitle}
                     </p>
                   ) : null}
                 </div>
               </div>
 
-              <div className="flex items-center gap-1 shrink-0">
-                {line.notCreated ? (
-                  <span className={`${statusPill} bg-[#EEF0F4] text-[#4B5563]`}>NOT CREATED</span>
-                ) : (
-                  statusBadge(line.status, true)
-                )}
+              <div className="so-contract-review__actions">
+                {line.notCreated ? <Tag className="m-0">NOT CREATED</Tag> : contractStatusTag(line.status)}
 
                 {line.notCreated ? null : line.contract ? (
-                  <a
+                  <Button
                     href={`/app/contracts/edit/${line.contract.id}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 h-[22px] px-3 py-1 rounded-lg border border-[#E5E7EB] bg-white text-[10px] font-semibold leading-[14px] text-[#111827] hover:bg-white/90 transition-colors shrink-0"
+                    icon={<ExternalLink className="w-3.5 h-3.5" />}
                   >
-                    <ExternalLink className="w-3 h-3 text-[#6B7280]" />
                     Open
-                  </a>
+                  </Button>
                 ) : line.canCreate ? (
-                  <button
-                    type="button"
+                  <Button
+                    type="primary"
+                    icon={<Plus className="w-3.5 h-3.5" strokeWidth={2.5} />}
                     onClick={(e) => {
                       e.stopPropagation();
                       openNewSalesOrderContractReviewTab({
@@ -414,13 +410,11 @@ export const SalesOrderContractReviewPanel: React.FC<Props> = ({
                         quotationId: linkedQuotationId ?? undefined,
                       });
                     }}
-                    className="inline-flex items-center gap-1 h-[22px] px-3 py-1 rounded-lg bg-[#9E0B14] hover:bg-[#8A0A12] text-[10px] font-semibold leading-[14px] tracking-[0.2px] text-white transition-colors shrink-0"
                   >
-                    <Plus className="w-3 h-3" strokeWidth={2.5} />
                     Create
-                  </button>
+                  </Button>
                 ) : (
-                  <span className="text-[8px] text-[#6B7280] px-1">N/A</span>
+                  <span className="so-contract-review__na">N/A</span>
                 )}
               </div>
             </li>

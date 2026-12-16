@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Loader2, X } from "lucide-react";
 import toast from "react-hot-toast";
+import { Button } from "antd"; /* change52 */
 import { salesOrderService } from "../../api/salesOrderService";
 import { itemDetailHref } from "../../lib/itemDetailUtils";
 import { appendSalesOrderLineNote } from "../../lib/manualCatalogItemFlow";
@@ -92,35 +93,23 @@ export const SalesOrderMaterializeLinePanel: React.FC<Props> = ({
             </p>
           </div>
           {onDismiss ? (
-            <button
-              type="button"
+            <Button
+              type="text"
+              size="small"
               onClick={onDismiss}
               disabled={busy}
-              className="so-add-line-jobs__fulfill-close"
               aria-label="Dismiss"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
+              icon={<X className="w-3.5 h-3.5" />}
+            />
           ) : null}
         </div>
         <div className="so-add-line-jobs__fulfill-actions">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void handleNo()}
-            className="so-add-line-jobs__fulfill-btn so-add-line-jobs__fulfill-btn--ghost"
-          >
+          <Button disabled={busy} onClick={() => void handleNo()}>
             No, keep temporary
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void handleYes()}
-            className="so-add-line-jobs__fulfill-btn so-add-line-jobs__action-btn inline-flex items-center gap-1.5"
-          >
-            {busy ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
+          </Button>
+          <Button type="primary" loading={busy} onClick={() => void handleYes()}>
             Yes, make permanent
-          </button>
+          </Button>
         </div>
       </div>
     );
