@@ -13267,3 +13267,57 @@ body:has(.q-bom-routing-overlay) {
 .job-detail-page .job-ant-tabs .ant-tabs-tab:hover, .job-detail-page .job-ant-tabs .ant-tabs-tab-active .ant-tabs-tab-btn { color: #a00000 !important; }
 .job-detail-page .job-right-card .overflow-x-auto > .min-w-\[720px\] { min-width: 0; }
 .job-detail-page .job-right-card .overflow-x-auto > .min-w-\[720px\] > .flex-1 { min-width: 0; }
+
+/* change69: job header and alert banners */
+.job-detail-page .job-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.job-detail-page .job-head__main { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.job-detail-page .job-head__title { margin: 0; font-size: 24px; font-weight: 700; line-height: 32px; color: #111827; }
+.job-detail-page .job-head__meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 2px; font-size: 13px; color: #6b7280; }
+.job-detail-page .job-head__meta strong { font-weight: 600; color: #2e2e2e; }
+.job-detail-page .job-head__link { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: #a00000; }
+.job-detail-page .job-head__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.job-detail-page .job-head__actions .ant-btn { height: 36px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.job-detail-page .job-head__actions .job-head__chat { width: 36px; }
+.job-detail-page .job-banner.ant-alert { align-items: flex-start; flex-wrap: wrap; gap: 8px; border-radius: 12px; padding: 14px 16px; }
+.job-detail-page .job-banner .ant-alert-title { font-weight: 700; }
+.job-detail-page .job-banner .ant-alert-action { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-inline-start: auto; }
+.job-detail-page .job-cta-tag { display: inline-flex; align-items: center; gap: 6px; height: 32px; margin: 0; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.job-detail-page .job-actions-row .job-cta { border-width: 1px; border-style: solid; }
+.job-detail-page .job-actions-row .job-cta-primary { background: #a00000 !important; border-color: #a00000 !important; color: #fff !important; }
+.job-detail-page .job-actions-row .job-cta-green { background: #059669 !important; border-color: #059669 !important; color: #fff !important; }
+.job-detail-page .job-actions-row .job-cta-purple { background: #9333ea !important; border-color: #9333ea !important; color: #fff !important; }
+.job-detail-page .job-actions-row .job-cta-amber { background: #fffbeb !important; border-color: #fcd34d !important; color: #451a03 !important; }
+
+/* change70: job info panel on Ant Design */
+.job-detail-page .job-info-cover { position: relative; flex-shrink: 0; width: 88px; height: 88px; overflow: hidden; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: #f1f1f3; }
+.job-detail-page .job-info-title { margin: 0; font-size: 18px; font-weight: 700; line-height: 24px; color: #111827; }
+.job-detail-page .job-info-muted { font-size: 12px; color: #6b7280; }
+.job-detail-page .job-field__label { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 12px; font-weight: 600; color: #111827; }
+.job-detail-page .job-field__label svg { width: 14px; height: 14px; flex-shrink: 0; }
+.job-detail-page .job-field__hint { font-weight: 400; color: #9ca3af; }
+.job-detail-page .job-field__note { margin-top: 4px; font-size: 11px; font-weight: 500; line-height: 1.35; }
+.job-detail-page .job-field__note--green { color: #16a34a; }
+.job-detail-page .job-field__note--amber { color: #b45309; }
+.job-detail-page .job-doc { display: flex; align-items: center; gap: 6px; min-height: 34px; padding: 2px 4px 2px 10px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fafafa; font-size: 12px; }
+.job-detail-page .job-doc--none { border-style: dashed; color: #9ca3af; }
+.job-detail-page .job-notice.ant-alert { align-items: flex-start; border-radius: 10px; padding: 10px 12px; font-size: 12px; }
+.job-detail-page .job-notice .ant-alert-icon { margin-top: 3px; }
+.job-detail-page .job-notice .ant-alert-title { font-size: 13px; font-weight: 600; }
+.job-detail-page .job-notice-btn--green.ant-btn { background: #16a34a !important; border-color: #16a34a !important; }
+
+/* change71: BOM + Operations on Ant Design tables */
+.job-detail-page .job-bom-head { display: block; padding: 0 0 8px; }
+.job-detail-page .job-bom-head h3 { margin-left: 0; }
+.job-detail-page .job-ant-table .ant-table { border: 1px solid #f0f0f0; border-radius: 12px; }
+.job-detail-page .job-ant-table .ant-table-thead > tr > th { font-size: 13px; font-weight: 500; background: #fafafa; }
+.job-detail-page .job-ant-table .ant-table-tbody > tr > td { vertical-align: middle; }
+.job-detail-page .job-ant-table .ant-table-expanded-row > td { background: #fff; padding-top: 0; }
+.job-detail-page .job-op-tr { cursor: pointer; }
+.job-detail-page .job-op-tr.is-selected > td { background: #fff1f0 !important; }
+.job-detail-page .job-btn-green.ant-btn { background: #059669 !important; border-color: #059669 !important; }
+
+/* change72: Attachments, Chats, Certificates, 3D, Timeline tabs */
+.job-detail-page .job-chats-ops li { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; border-bottom: 1px solid #f5f5f5; }
+.job-detail-page .job-chats-ops .ant-tag { margin: 0; }
+.job-detail-page .job-roadmap { min-width: 640px; }
+

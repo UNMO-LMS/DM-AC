@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { FileBadge, UploadCloud, X, FileText, Search, Loader2 } from "lucide-react";
+import { UploadCloud, X, FileText, Search } from "lucide-react";
+import { Button, ConfigProvider, Empty, Input, Spin, Tag } from "antd";
 import toast from "react-hot-toast";
 import { itemService } from "../../../api/itemService";
 import { PdfThumbnail } from "../../shared/PdfThumbnail";
@@ -87,25 +88,27 @@ export const JobCertificatesTab: React.FC<Props> = ({ catalogItemId }) => {
   if (loading) {
     return (
       <div className="flex justify-center items-center h-48">
-        <Loader2 className="w-8 h-8 text-gray-300 animate-spin" />
+        <Spin size="large" />
       </div>
     );
   }
 
   return (
+    <ConfigProvider theme={{ token: { colorPrimary: "#a00000" } }}>
     <div className="space-y-6 relative">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h3 className="text-lg font-semibold text-[#1F192F]">Quality Certificates</h3>
           <p className="text-sm text-gray-500 mt-1">Manage Material Test Reports (MTRs), CoCs, and compliance docs.</p>
         </div>
-        <button
+        <Button
+          htmlType="button"
+          type="primary"
+          icon={<UploadCloud className="w-4 h-4" />}
           onClick={() => setShowUploadModal(!showUploadModal)}
-          className="flex items-center gap-2 px-4 py-2 bg-[#A00000] text-white text-sm font-semibold rounded-xl hover:bg-[#8A0E1A] transition-colors"
         >
-          <UploadCloud className="w-4 h-4" />
           {showUploadModal ? "Cancel Upload" : "Upload Certificate"}
-        </button>
+        </Button>
       </div>
 
       {showUploadModal && catalogItemId && (
@@ -116,36 +119,31 @@ export const JobCertificatesTab: React.FC<Props> = ({ catalogItemId }) => {
             onFileRemove={(index) => setFiles(files.filter((_, i) => i !== index))}
           />
           <div className="flex justify-end mt-4">
-            <button
-              onClick={handleUpload}
+            <Button
+              htmlType="button"
+              type="primary"
+              icon={<UploadCloud className="w-4 h-4" />}
+              loading={isUploading}
               disabled={isUploading || !files.length}
-              className="flex items-center gap-2 px-5 py-2.5 bg-[#1F192F] text-white text-sm font-bold rounded-xl hover:bg-black transition-colors disabled:opacity-50"
+              onClick={handleUpload}
             >
-              {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <UploadCloud className="w-4 h-4" />}
               {isUploading ? "Uploading..." : "Confirm Upload"}
-            </button>
+            </Button>
           </div>
         </div>
       )}
 
-      <div className="flex items-center bg-gray-50 border border-gray-200 rounded-xl px-3 py-2">
-        <Search className="w-4 h-4 text-gray-400 mr-2" />
-        <input
-          type="text"
-          placeholder="Search certificates..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="bg-transparent border-none outline-none text-sm w-full text-gray-700"
-        />
-      </div>
+      <Input
+        allowClear
+        prefix={<Search className="w-4 h-4 text-gray-400" />}
+        placeholder="Search certificates..."
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+      />
 
       {filteredCerts.length === 0 ? (
-        <div className="border border-gray-100 rounded-2xl p-10 text-center flex flex-col items-center">
-          <div className="w-16 h-16 bg-[#FDF4F6] text-[#A00000] rounded-full flex items-center justify-center mb-4">
-            <FileBadge className="w-8 h-8" />
-          </div>
-          <h4 className="text-gray-900 font-semibold text-lg">No certificates found</h4>
-          <p className="text-gray-500 text-sm mt-1 max-w-sm">Upload Material Test Reports, Certificates of Conformance, or other quality documentation to track compliance.</p>
+        <div className="border border-gray-100 rounded-[12px] p-10">
+          <Empty description="No certificates found. Upload Material Test Reports, Certificates of Conformance, or other quality documentation." />
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -156,12 +154,17 @@ export const JobCertificatesTab: React.FC<Props> = ({ catalogItemId }) => {
             
             return (
               <div key={cert.id || idx} className="border border-gray-100 bg-white rounded-xl p-4 flex flex-col hover:border-[#A00000]/30 transition-colors group relative shadow-sm">
-                <button 
+                <Button
+                  htmlType="button"
+                  type="text"
+                  size="small"
+                  danger
+                  aria-label="Delete certificate"
+                  title="Delete certificate"
+                  icon={<X className="w-4 h-4" />}
                   onClick={() => removeCert(cert)}
-                  className="absolute top-2 right-2 p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity z-10"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                  className="!absolute top-2 right-2 opacity-0 group-hover:opacity-100 focus:opacity-100 z-10"
+                />
                 <div className="flex gap-4 mb-3">
                   <div className="w-16 h-16 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-center shrink-0 overflow-hidden relative">
                     {isPdf ? (
@@ -177,7 +180,7 @@ export const JobCertificatesTab: React.FC<Props> = ({ catalogItemId }) => {
                   <div className="min-w-0 flex-1 pt-1">
                     <p className="text-sm font-semibold text-gray-900 truncate" title={cert.name || cert.title}>{cert.name || cert.title || `Certificate ${idx + 1}`}</p>
                     <div className="flex items-center gap-2 mt-1">
-                      <span className="text-[10px] font-bold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded uppercase">{cert.type || "DOC"}</span>
+                      <Tag className="uppercase">{cert.type || "DOC"}</Tag>
                       {cert.uploadedAt && <span className="text-[10px] font-semibold text-gray-400">{cert.uploadedAt}</span>}
                     </div>
                   </div>
@@ -201,5 +204,6 @@ export const JobCertificatesTab: React.FC<Props> = ({ catalogItemId }) => {
         </div>
       )}
     </div>
+    </ConfigProvider>
   );
 };

@@ -10,6 +10,7 @@ import {
   Truck,
   Warehouse,
 } from "lucide-react";
+import { Card, ConfigProvider, Steps } from "antd";
 import { fmtJobDate, fmtJobDateTime } from "../../../lib/jobUtils";
 import type { JobDetail } from "../../../types/job.types";
 
@@ -56,29 +57,6 @@ function MilestoneIcon({ kind, className }: { kind: StepDef["kind"]; className?:
       return <Package className={cn} />;
   }
 }
-
-const nodeClass = (state: StepState) => {
-  if (state === "current") {
-    return "border-[3px] border-[#f5a524] bg-[#fff7e8] text-[#c47a00] shadow-[0_0_0_4px_rgba(245,165,36,0.18)]";
-  }
-  if (state === "done") {
-    return "border-2 border-[#22c55e] bg-[#ecfdf5] text-[#16a34a]";
-  }
-  return "border-2 border-[#e5e5e7] bg-[#f5f5f5] text-[#9a9aa0]";
-};
-
-const labelClass = (state: StepState) => {
-  if (state === "current") return "text-[#c47a00]";
-  if (state === "done") return "text-[#16a34a]";
-  return "text-[#8a8a90]";
-};
-
-const connectorClass = (left: StepState, right: StepState) => {
-  if (left === "done" && right === "done") return "bg-[#22c55e]";
-  if (left === "done" && right === "current") return "bg-[#f5a524]";
-  if (left === "current") return "border-t-2 border-dashed border-[#d1d1d6] bg-transparent h-0";
-  return "border-t-2 border-dashed border-[#d1d1d6] bg-transparent h-0";
-};
 
 export const JobTimelineTab: React.FC<Props & { variant?: "strip" }> = ({ job, variant }) => { /* change58 */
   const exportStatus = job.export_job_status || job.status || "";
@@ -261,56 +239,31 @@ export const JobTimelineTab: React.FC<Props & { variant?: "strip" }> = ({ job, v
   }
 
   return (
-    <div className="rounded-[16px] border border-[#e8e8ea] bg-white p-5 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Map className="w-5 h-5 text-[#1c1c1e]" />
-          <h3 className="text-[17px] font-bold text-[#1c1c1e]">Production Roadmap</h3>
-        </div>
-        <div className="flex flex-wrap items-center gap-4 text-[11px] font-semibold uppercase tracking-wide">
-          <span className="inline-flex items-center gap-1.5 text-[#16a34a]">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#22c55e]" /> Completed
+    <ConfigProvider theme={{ token: { colorPrimary: "#a00000" } }}>
+      <Card
+        size="small"
+        title={
+          <span className="inline-flex items-center gap-2">
+            <Map className="w-4 h-4" />
+            Production Roadmap
           </span>
-          <span className="inline-flex items-center gap-1.5 text-[#c47a00]">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#f5a524]" /> Active
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-[#8a8a90]">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#d1d1d6]" /> Upcoming
-          </span>
+        }
+      >
+        <div className="overflow-x-auto min-w-0 max-w-full py-2">
+          <Steps
+            className="job-roadmap"
+            size="small"
+            titlePlacement="vertical"
+            responsive={false}
+            items={steps.map((step) => ({
+              title: step.label,
+              content: step.date,
+              status: step.state === "done" ? "finish" : step.state === "current" ? "process" : "wait",
+              icon: <MilestoneIcon kind={step.kind} className="w-4 h-4" />,
+            }))}
+          />
         </div>
-      </div>
-
-      <div className="overflow-x-auto min-w-0 max-w-full pb-1">
-        <div className="flex items-start min-w-[720px] px-1">
-          {steps.map((step, i) => (
-            <React.Fragment key={`${step.label}-${i}`}>
-              <div className="flex-1 min-w-[96px] text-center">
-                <div
-                  className={`mx-auto w-12 h-12 rounded-full flex items-center justify-center transition-colors ${nodeClass(
-                    step.state
-                  )}`}
-                >
-                  <MilestoneIcon kind={step.kind} className="w-5 h-5" />
-                </div>
-                <p className={`text-[12px] font-semibold mt-2.5 leading-tight ${labelClass(step.state)}`}>
-                  {step.label}
-                </p>
-                <p className="text-[11px] text-[#9a9aa0] mt-1">{step.date}</p>
-              </div>
-              {i < steps.length - 1 ? (
-                <div className="flex items-center pt-5 shrink-0 w-6 sm:w-8 md:w-10">
-                  <div
-                    className={`w-full h-1 rounded-full ${connectorClass(
-                      step.state,
-                      steps[i + 1].state
-                    )}`}
-                  />
-                </div>
-              ) : null}
-            </React.Fragment>
-          ))}
-        </div>
-      </div>
-    </div>
+      </Card>
+    </ConfigProvider>
   );
 };

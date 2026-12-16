@@ -1,4 +1,5 @@
 import React from "react";
+import { Tag } from "antd";
 import { JobChatPanel } from "../../chat/JobChatPanel";
 import type { JobOperationJob } from "../../../types/job.types";
 
@@ -16,7 +17,7 @@ export const JobChatsTab: React.FC<Props> = ({ jobId, operations, paused }) => (
         {operations.map((op) => (
           <li key={op.id}>
             <strong>{op.operation_name || "Operation"}</strong>
-            <span>{op.display_status || op.scheduling_status || op.status || "Pending"}</span>
+            <Tag>{op.display_status || op.scheduling_status || op.status || "Pending"}</Tag>
           </li>
         ))}
       </ul>

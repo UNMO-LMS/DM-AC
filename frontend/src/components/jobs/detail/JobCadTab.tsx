@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Box, Eye, Loader2, Upload } from "lucide-react";
+import { Box, Eye, Upload } from "lucide-react";
+import { Button, ConfigProvider, Empty, Spin } from "antd";
 import { jobService } from "../../../api/jobService";
 import { CadViewerModal } from "../../cad/CadViewerModal";
 import type { JobCadItemGroup } from "../../../types/job.types";
@@ -71,7 +72,7 @@ export const JobCadTab: React.FC<Props> = ({ jobId }) => {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-16">
-        <Loader2 className="w-8 h-8 text-[#A00000] animate-spin" />
+        <Spin size="large" />
       </div>
     );
   }
@@ -83,10 +84,8 @@ export const JobCadTab: React.FC<Props> = ({ jobId }) => {
           <h3 className="text-lg font-semibold text-[#1F192F]">3D Models</h3>
           <p className="text-sm text-gray-500 mt-1">Product design assets and CAD files</p>
         </div>
-        <div className="border-2 border-dashed border-gray-200 rounded-2xl py-16 text-center bg-gray-50">
-          <Box className="w-12 h-12 mx-auto text-gray-300 mb-3" />
-          <p className="font-medium text-gray-600">No 3D model attached</p>
-          <p className="text-sm text-gray-400 mt-1">Upload CAD files from the linked catalog item.</p>
+        <div className="border border-dashed border-gray-200 rounded-[12px] py-16 bg-gray-50">
+          <Empty description="No 3D model attached. Upload CAD files from the linked catalog item." />
         </div>
       </div>
     );
@@ -97,7 +96,7 @@ export const JobCadTab: React.FC<Props> = ({ jobId }) => {
       <div className="space-y-4">
         <div>
           <h3 className="text-lg font-semibold text-[#1F192F]">3D Models</h3>
-          <p className="text-sm text-gray-500 mt-1">Product design assets and CAD files — click a model to view</p>
+          <p className="text-sm text-gray-500 mt-1">Product design assets and CAD files. Click a model to view</p>
         </div>
 
         {/* Rotating preview (selected model) */}
@@ -108,13 +107,15 @@ export const JobCadTab: React.FC<Props> = ({ jobId }) => {
                 <p className="text-sm font-semibold text-gray-900 truncate">{selectedModel.fileName}</p>
                 <p className="text-xs text-gray-500 truncate">{selectedModel.itemName} · {selectedModel.itemCode}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => setViewerModel(selectedModel)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50"
-              >
-                <Eye className="w-3.5 h-3.5" /> Open
-              </button>
+              <ConfigProvider theme={{ token: { colorPrimary: "#a00000" } }}>
+                <Button
+                  htmlType="button"
+                  icon={<Eye className="w-3.5 h-3.5" />}
+                  onClick={() => setViewerModel(selectedModel)}
+                >
+                  Open
+                </Button>
+              </ConfigProvider>
             </div>
             <CadStepViewer itemId={selectedModel.itemId} model={selectedModel} autoRotate className="h-[320px]" />
           </div>

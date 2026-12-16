@@ -2,17 +2,16 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpRight,
   ArrowRight,
-  ClipboardCheck,
   ClipboardList,
   Package,
   Edit2,
   Truck,
   PackagePlus,
   CheckCircle2,
-  Loader2,
   AlertTriangle,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { Button, ConfigProvider, Table, Tag } from "antd";
 import toast from "react-hot-toast";
 import { ReceiveFreeIssueModal } from "./ReceiveFreeIssueModal";
 import type {
@@ -144,7 +143,6 @@ interface Props {
   linkedBlankPos?: LinkedBlankPo[];
   customerId?: number | null;
   onAllocateReplacement?: (componentItemId: number) => void | Promise<void>;
-  materialAlert,
   materialAlert?: boolean;
   allocatingReplacement?: boolean;
   onOpenGrnDetails?: (componentItemId: number) => void;
@@ -240,6 +238,7 @@ export const JobBomTab: React.FC<Props> = ({
   allocatingReplacement = false,
   onOpenGrnDetails,
   allocations = [],
+  materialAlert = false,
 }) => {
   const [allocationComp, setAllocationComp] = useState<JobComponentBreakdown | null>(null);
   const [receiveModalOpen, setReceiveModalOpen] = useState(false);
@@ -428,14 +427,12 @@ export const JobBomTab: React.FC<Props> = ({
           ) : null}
         </div>
         {needsInitialCustomerGrn && (
-          <button
-            type="button"
+          <Button htmlType="button" type="primary" className="job-btn-green"
             onClick={handleReceiveFreeIssueInJob}
-            className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors shadow-sm shrink-0 flex items-center gap-1.5"
           >
             <Package className="w-4 h-4" />
             Receive Customer GRN
-          </button>
+          </Button>
         )}
       </div>
 
@@ -483,14 +480,12 @@ export const JobBomTab: React.FC<Props> = ({
                 <strong>Receive Free Issue Material</strong> to log receipt. Alternatively, you can allocate material from your own warehouse stock below.
               </p>
             </div>
-            <button
-              type="button"
+            <Button htmlType="button" type="primary" className="job-btn-green"
               onClick={handleReceiveFreeIssueInJob}
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors shadow-sm shrink-0 flex items-center gap-1.5"
             >
               <Package className="w-4 h-4" />
               Receive Free Issue Material
-            </button>
+            </Button>
           </div>
         )}
         <div className="text-center py-12 text-gray-500">
@@ -505,6 +500,7 @@ export const JobBomTab: React.FC<Props> = ({
   }
 
   return (
+    <ConfigProvider theme={{ token: { colorPrimary: "#a00000" } }}>
     <div className="space-y-4">
       {isFreeIssueJob ? (
         freeIssueBanner
@@ -520,14 +516,12 @@ export const JobBomTab: React.FC<Props> = ({
               <strong>Receive Free Issue Material</strong> to log receipt. Alternatively, you can allocate material from your own warehouse stock below.
             </p>
           </div>
-          <button
-            type="button"
+          <Button htmlType="button" type="primary" className="job-btn-green"
             onClick={handleReceiveFreeIssueInJob}
-            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors shadow-sm shrink-0 flex items-center gap-1.5"
           >
             <Package className="w-4 h-4" />
             Receive Free Issue Material
-          </button>
+          </Button>
         </div>
       ) : null}
 
@@ -536,11 +530,14 @@ export const JobBomTab: React.FC<Props> = ({
           {isFreeIssueJob ? "Customer-supplied Bill of Materials" : "Bill of Materials"}
           {materialAlert ? <span className="job-bom-alert" title="Material shortage">!</span> : null}
         </h3>
-        <span>Quantity</span><span>Stock</span><span>Total Cost</span><span />
       </div>
 
-      <div className="space-y-2">
-        {components.map((comp, index) => {
+      <Table
+        className="job-ant-table"
+        size="middle"
+        pagination={false}
+        scroll={{ x: 640 }}
+        dataSource={components.map((comp, index) => {
           const condRow = conditionSummary.find((s) => s.componentItemId === comp.componentItemId);
           const destroyedQty = Number(condRow?.destroyed ?? 0);
           const pendingBlankPoQty = Number(
@@ -595,39 +592,23 @@ export const JobBomTab: React.FC<Props> = ({
             !isJobCompleted && isFreeIssueJob && replacementReceivedQty > 0;
           const awaitingReplacement =
             isFreeIssueJob && shortageQty > 0 && destroyedQty > 0 && !canAllocateReplacement;
-          const isMissing = isFreeIssueJob
-            ? (destroyedQty > 0 || shortageQty > 0 || (onJobQty < Number(comp.requiredQuantity || 0) && Number(comp.requiredQuantity || 0) > 0))
-            : (!comp.isAvailable || shortageQty > 0);
-          const currentProgressQty = isFreeIssueJob
-            ? onJobQty
-            : selectedOnJob > 0
-              ? selectedOnJob
-              : stockInWarehouse;
-          const pct =
-            comp.requiredQuantity > 0
-              ? Math.min(
-                100,
-                Math.round(
-                  (currentProgressQty / comp.requiredQuantity) * 100
-                )
-              )
-              : 100;
-
-          const midLabel = isFreeIssueJob ? "Received" : "In stock";
           const midValue = isFreeIssueJob ? receivedQty : stockInWarehouse;
           const rightLabel = isFreeIssueJob ? "On job / Short" : "Selected / Short";
           const rightValue = isFreeIssueJob
             ? `${onJobQty} / ${shortageQty}`
             : `${selectedOnJob} / ${shortageQty}`;
 
-          return (
-            <div
-              key={comp.componentItemId}
-              className={`job-bom-row bg-white border rounded-[12px] px-4 py-3 shadow-sm hover:shadow-md transition-all relative ${
-                isMissing ? status.cardBorder : "border-[#e8e8ea]"
-              }`}
-            >
-              <div className="job-bom-grid">
+          const tagColor =
+            status.label === "Available"
+              ? "success"
+              : status.label === "Out of Stock" || status.label.startsWith("Awaiting")
+                ? "error"
+                : "warning";
+
+          return {
+            key: comp.componentItemId,
+            item: (
+              <div className="flex items-center gap-3 min-w-0">
                 <div className="job-bom-avatar w-10 h-10 rounded-full bg-[#ececee] flex items-center justify-center shrink-0 overflow-hidden">
                   {comp.itemImage ? (
                     <>
@@ -650,27 +631,26 @@ export const JobBomTab: React.FC<Props> = ({
                     <span className="job-bom-num">{index + 1}</span>
                   )}
                 </div>
-                <div className="flex-1 min-w-0 pt-0.5">
+                <div className="flex-1 min-w-0">
                   <BomComponentName name={comp.componentItemName} />
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${status.color}`}
-                  >
-                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${status.dot}`} />
-                    {status.label}
-                  </span>
+                  <Tag color={tagColor}>{status.label}</Tag>
                 </div>
-                <div className="job-bom-col">{comp.requiredQuantity}</div>
-                <div className="job-bom-col">
-                  {midValue} pcs
-                  <small>{rightLabel}: {rightValue}</small>
-                  {isFreeIssueJob && receivedQty > Number(comp.requiredQuantity || 0) ? (
-                    <small className="text-amber-700">Over-received</small>
-                  ) : null}
-                </div>
-                <div className="job-bom-col">£{(Number(comp.componentPrice || 0) * requiredQty).toFixed(2)}</div>
+              </div>
+            ),
+            quantity: comp.requiredQuantity,
+            stock: (
+              <div className="job-bom-col">
+                {midValue} pcs
+                <small>{rightLabel}: {rightValue}</small>
+                {isFreeIssueJob && receivedQty > Number(comp.requiredQuantity || 0) ? (
+                  <small className="text-amber-700">Over-received</small>
+                ) : null}
+              </div>
+            ),
+            cost: `\u00a3${(Number(comp.componentPrice || 0) * requiredQty).toFixed(2)}`,
+            actions: (
                 <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
+                <Button htmlType="button" type="text" size="small"
                   onClick={() => {
                     if (onOpenGrnDetails) {
                       onOpenGrnDetails(comp.componentItemId);
@@ -678,25 +658,21 @@ export const JobBomTab: React.FC<Props> = ({
                       setAllocationComp(comp);
                     }
                   }}
-                  className="text-[#A00000] hover:text-[#8A0E1A] hover:translate-x-0.5 transition-all p-0.5 shrink-0"
                   title="View GRN allocation details"
                 >
                   <ArrowRight className="w-4 h-4" strokeWidth={2.5} />
-                </button>
+                </Button>
                   {catalogItemId && (
                     <div className="flex items-center gap-0.5">
                       {!isJobCompleted && !comp.isAvailable && Number(comp.shortage || 0) > 0 ? (
-                        <button
-                          type="button"
+                        <Button htmlType="button" type="text" size="small"
                           onClick={() => openPurchaseOrderDraft(comp)}
-                          className="text-[#A00000] hover:text-[#8A0E1A] hover:bg-red-50 p-1.5 rounded-lg transition-colors text-xs font-semibold"
                           title="Create Purchase Order"
                         >
                           PO
-                        </button>
+                        </Button>
                       ) : null}
-                      <button
-                        type="button"
+                      <Button htmlType="button" type="text" size="small"
                         onClick={() => {
                           if (onOpenGrnDetails) {
                             onOpenGrnDetails(comp.componentItemId);
@@ -704,11 +680,10 @@ export const JobBomTab: React.FC<Props> = ({
                             setAllocationComp(comp);
                           }
                         }}
-                        className="text-gray-400 hover:text-[#A00000] hover:bg-red-50 p-1.5 rounded-lg transition-colors"
                         title="View GRN details and allocate batches"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
-                      </button>
+                      </Button>
                       <Link
                         to={catalogItemDetailPath(comp.componentItemId, {
                           itemCategory: comp.itemCategory,
@@ -723,20 +698,21 @@ export const JobBomTab: React.FC<Props> = ({
                     </div>
                   )}
                 </div>
-              </div>
-
+            ),
+            extra: isFreeIssueJob ? (
+              <>
               {isFreeIssueJob && destroyedQty > 0 ? (
                 <p className="text-[11px] text-[#A00000] mt-2 font-medium">
                   {destroyedQty} destroyed
                   {canAllocateReplacement
-                    ? " — extra material available in customer pool"
+                    ? " - extra material available in customer pool"
                     : awaitingReplacement
                       ? blankPoRaisedNotReceived
-                        ? " — Blank PO raised, awaiting customer delivery / GRN receive"
+                        ? " - Blank PO raised, awaiting customer delivery / GRN receive"
                         : extraPoolQty <= 0
-                          ? " — awaiting replacement stock (0 pcs in pool)"
-                          : " — awaiting Blank PO from customer"
-                      : " — replacement recorded"}
+                          ? " - awaiting replacement stock (0 pcs in pool)"
+                          : " - awaiting Blank PO from customer"
+                      : " - replacement recorded"}
                 </p>
               ) : null}
 
@@ -749,7 +725,7 @@ export const JobBomTab: React.FC<Props> = ({
                       <strong>{extraPoolQty} pcs</strong>
                       {extraPoolQty > 0 ? (
                         <span className="block text-[10px] text-slate-500 mt-0.5">
-                          GRN-FREE pool {freeIssueGrnPoolRemaining} · Blank PO GRN pool {blankPoGrnRemaining}
+                          GRN-FREE pool {freeIssueGrnPoolRemaining}, Blank PO GRN pool {blankPoGrnRemaining}
                         </span>
                       ) : (
                         <span className="block text-[10px] text-slate-500 mt-0.5">No unallocated stock in customer pools</span>
@@ -773,7 +749,7 @@ export const JobBomTab: React.FC<Props> = ({
                   <div className="flex-1 text-xs text-blue-900">
                     <strong>Replacement ready:</strong> {replacementReceivedQty} pcs from customer pool
                     <span className="block text-[11px] mt-0.5 text-blue-800">
-                      {extraPoolQty} pcs unallocated ({freeIssueGrnPoolRemaining} initial GRN-FREE · {blankPoGrnRemaining} Blank PO GRN).
+                      {extraPoolQty} pcs unallocated ({freeIssueGrnPoolRemaining} initial GRN-FREE, {blankPoGrnRemaining} Blank PO GRN).
                       Allocate to restore on-job quantity and unlock the operation.
                     </span>
                     <CustomerGrnPoolBreakdown
@@ -781,19 +757,14 @@ export const JobBomTab: React.FC<Props> = ({
                       className="mt-1.5 space-y-0.5 text-[10px] text-blue-800"
                     />
                   </div>
-                  <button
-                    type="button"
+                  <Button htmlType="button" type="primary" className="job-btn-green"
                     onClick={() => handleAllocateReplacement(comp, destroyedQty)}
+                    loading={allocatingItemId === comp.componentItemId || allocatingReplacement}
                     disabled={allocatingItemId === comp.componentItemId || allocatingReplacement}
-                    className="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl disabled:opacity-50"
                   >
-                    {allocatingItemId === comp.componentItemId || allocatingReplacement ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                    )}
+                    <CheckCircle2 className="w-3.5 h-3.5" />
                     Allocate to Job
-                  </button>
+                  </Button>
                 </div>
               ) : null}
 
@@ -803,44 +774,38 @@ export const JobBomTab: React.FC<Props> = ({
                     <strong>Replacement needed</strong> for {stillNeedQty} piece(s).
                     <span className="block text-[11px] mt-0.5 text-amber-800">
                       {warehouseAvail > 0
-                        ? "Warehouse has stock — Assign, or raise a Blank PO for customer replacement."
-                        : "No warehouse stock — Create a vendor PO, or raise a Blank PO for customer replacement."}
+                        ? "Warehouse has stock: Assign, or raise a Blank PO for customer replacement."
+                        : "No warehouse stock: Create a vendor PO, or raise a Blank PO for customer replacement."}
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-2 shrink-0">
                     {showAssignMaterial ? (
-                      <button
-                        type="button"
+                      <Button htmlType="button" type="primary" className="job-btn-green"
                         onClick={() =>
                           onOpenGrnDetails
                             ? onOpenGrnDetails(comp.componentItemId)
                             : handleAllocateReplacement(comp, destroyedQty)
                         }
-                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         Assign Material
-                      </button>
+                      </Button>
                     ) : null}
                     {showCreateVendorPo ? (
-                      <button
-                        type="button"
+                      <Button htmlType="button" type="primary"
                         onClick={() => openPurchaseOrderDraft(comp)}
-                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl"
                       >
                         <PackagePlus className="w-3.5 h-3.5" />
                         Create PO
-                      </button>
+                      </Button>
                     ) : null}
                     {showCreateBlankPo ? (
-                      <button
-                        type="button"
+                      <Button htmlType="button" type="primary"
                         onClick={() => openBlankPoForComponent(comp, stillNeedQty)}
-                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#A00000] hover:bg-[#8A0000] text-white text-xs font-bold rounded-xl"
                       >
                         <PackagePlus className="w-3.5 h-3.5" />
                         Create Blank PO
-                      </button>
+                      </Button>
                     ) : null}
                   </div>
                 </div>
@@ -848,7 +813,7 @@ export const JobBomTab: React.FC<Props> = ({
 
               {isFreeIssueJob && awaitingReplacement && blankPoRaisedNotReceived ? (
                 <p className="text-[11px] text-orange-800 mt-2 font-medium bg-orange-50 border border-orange-200 rounded-lg px-3 py-2">
-                  Blank PO raised — receive the customer replacement on the linked PO, then it will auto-allocate onto the job.
+                  Blank PO raised: receive the customer replacement on the linked PO, then it will auto-allocate onto the job.
                 </p>
               ) : null}
 
@@ -857,12 +822,23 @@ export const JobBomTab: React.FC<Props> = ({
                   {comp.freeIssueGrnRemainingQty} in customer-owned GRN pool (unallocated on this job)
                 </p>
               ) : null}
-
-
-            </div>
-          );
+              </>
+            ) : null,
+          };
         })}
-      </div>
+        columns={[
+          { title: "Item", dataIndex: "item" },
+          { title: "Quantity", dataIndex: "quantity", width: 100 },
+          { title: "Stock", dataIndex: "stock", width: 160 },
+          { title: "Total Cost", dataIndex: "cost", width: 110 },
+          { title: "", dataIndex: "actions", width: 150, align: "right" },
+        ]}
+        expandable={{
+          showExpandColumn: false,
+          expandedRowKeys: isFreeIssueJob ? components.map((c) => c.componentItemId) : [],
+          expandedRowRender: (row) => row.extra,
+        }}
+      />
 
       {allocationComp && (
         <JobAllocationModal
@@ -900,5 +876,6 @@ export const JobBomTab: React.FC<Props> = ({
         />
       )}
     </div>
+    </ConfigProvider>
   );
 };

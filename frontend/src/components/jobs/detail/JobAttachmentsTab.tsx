@@ -4,12 +4,12 @@ import {
   ChevronRight,
   Download,
   FileText,
-  Loader2,
   Star,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { Button, ConfigProvider, Empty, Space, Spin, Tag } from "antd";
 import { api } from "../../../lib/api";
 import { CadStepViewer } from "../../cad/CadStepViewer";
 import { PdfBlobViewer } from "../../shared/PdfBlobViewer";
@@ -174,7 +174,7 @@ export const JobAttachmentsTab: React.FC<Props> = ({
   if (loading) {
     return (
       <div className="flex items-center justify-center py-16">
-        <Loader2 className="w-8 h-8 text-[#A00000] animate-spin" />
+        <Spin size="large" />
       </div>
     );
   }
@@ -188,20 +188,15 @@ export const JobAttachmentsTab: React.FC<Props> = ({
             Documents, drawings, and 3D models for this make line
           </p>
         </div>
-        <div className="job-att-empty rounded-[16px] border-2 border-dashed border-[#e8e8ea] bg-[#fafafa] px-6 py-16 text-center">
-          <div className="mx-auto w-14 h-14 rounded-[14px] bg-white border border-[#e8e8ea] flex items-center justify-center mb-4">
-            <FileText className="w-7 h-7 text-[#d1d1d6]" />
-          </div>
-          <p className="text-[15px] font-semibold text-[#1c1c1e]">No attachments yet</p>
-          <p className="text-[13px] text-[#8a8a90] mt-1.5 max-w-sm mx-auto">
-            This make line has no documents, drawings, or 3D models linked from the catalog item.
-          </p>
+        <div className="job-att-empty rounded-[12px] border border-dashed border-[#e8e8ea] bg-[#fafafa] px-6 py-16">
+          <Empty description="No attachments yet. This make line has no documents, drawings, or 3D models linked from the catalog item." />
         </div>
       </div>
     );
   }
 
   return (
+    <ConfigProvider theme={{ token: { colorPrimary: "#a00000" } }}>
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0">
@@ -213,48 +208,39 @@ export const JobAttachmentsTab: React.FC<Props> = ({
         {active ? (
           <div className="flex items-center gap-2 shrink-0">
             {showDocZoom && (
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setZoom((z) => Math.max(0.5, Math.round((z - 0.25) * 100) / 100))}
-                  className="h-8 w-8 rounded-[10px] border border-[#e8e8ea] text-[#6b6b70] hover:bg-[#f5f5f5] inline-flex items-center justify-center"
+              <Space.Compact>
+                <Button
+                  htmlType="button"
                   title="Zoom out"
-                >
-                  <ZoomOut className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setZoom(1)}
-                  className="min-w-[3.25rem] px-2 h-8 rounded-[10px] border border-[#e8e8ea] text-[11px] font-semibold text-[#6b6b70]"
-                  title="Reset zoom"
-                >
+                  icon={<ZoomOut className="w-4 h-4" />}
+                  onClick={() => setZoom((z) => Math.max(0.5, Math.round((z - 0.25) * 100) / 100))}
+                />
+                <Button htmlType="button" title="Reset zoom" onClick={() => setZoom(1)}>
                   {Math.round(zoom * 100)}%
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setZoom((z) => Math.min(3, Math.round((z + 0.25) * 100) / 100))}
-                  className="h-8 w-8 rounded-[10px] border border-[#e8e8ea] text-[#6b6b70] hover:bg-[#f5f5f5] inline-flex items-center justify-center"
+                </Button>
+                <Button
+                  htmlType="button"
                   title="Zoom in"
-                >
-                  <ZoomIn className="w-4 h-4" />
-                </button>
-              </div>
+                  icon={<ZoomIn className="w-4 h-4" />}
+                  onClick={() => setZoom((z) => Math.min(3, Math.round((z + 0.25) * 100) / 100))}
+                />
+              </Space.Compact>
             )}
             {canSetPrimary ? (
-              <button
-                type="button"
+              <Button
+                htmlType="button"
+                type="primary"
+                icon={<Star className="w-3.5 h-3.5" />}
+                loading={savingPrimary}
                 disabled={savingPrimary}
                 onClick={() => active && void setPrimary(active)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[10px] bg-[#A00000] text-white text-xs font-semibold hover:bg-[#8A0E1A] disabled:opacity-50"
               >
-                {savingPrimary ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Star className="w-3.5 h-3.5" />}
                 Set as Primary
-              </button>
+              </Button>
             ) : active.key === primaryKey ? (
-              <span className="inline-flex items-center gap-1 px-3 py-2 rounded-[10px] bg-[#fdecec] border border-[#f5c2c2] text-xs font-semibold text-[#A00000]">
-                <Star className="w-3.5 h-3.5 fill-current" />
+              <Tag color="red" icon={<Star className="w-3 h-3 fill-current inline mr-1" />}>
                 Primary
-              </span>
+              </Tag>
             ) : null}
           </div>
         ) : null}
@@ -297,51 +283,43 @@ export const JobAttachmentsTab: React.FC<Props> = ({
               <div className="h-full w-full flex flex-col items-center justify-center gap-3 p-6 text-center">
                 <FileText className="w-12 h-12 text-[#d1d1d6]" />
                 <p className="font-semibold text-[#1c1c1e]">{active.label}</p>
-                <a
-                  href={active.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-4 py-2 rounded-[10px] bg-[#A00000] text-white text-xs font-semibold"
-                >
+                <Button type="primary" href={active.url} target="_blank" rel="noopener noreferrer">
                   Open file
-                </a>
+                </Button>
               </div>
             )}
         <div className="job-att-bar flex items-center justify-end gap-2">
 <span className="job-att-file">{active?.label}</span>
-          <div className="inline-flex items-center gap-1 rounded-[10px] border border-[#e8e8ea] bg-[#fafafa] px-1.5 py-1">
-            <button
-              type="button"
+          <Space.Compact>
+            <Button
+              htmlType="button"
+              size="small"
+              title="Previous file"
+              icon={<ChevronLeft className="w-4 h-4" />}
               onClick={goPrev}
               disabled={attachments.length < 2}
-              className="h-7 w-7 rounded-lg text-[#6b6b70] hover:bg-white hover:text-[#1c1c1e] disabled:opacity-40 inline-flex items-center justify-center"
-              title="Previous file"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <span className="min-w-[3.5rem] text-center text-[12px] font-semibold text-[#6b6b70] tabular-nums">
+            />
+            <Button size="small" htmlType="button" className="tabular-nums pointer-events-none" tabIndex={-1}>
               {pageLabel}
-            </span>
-            <button
-              type="button"
+            </Button>
+            <Button
+              htmlType="button"
+              size="small"
+              title="Next file"
+              icon={<ChevronRight className="w-4 h-4" />}
               onClick={goNext}
               disabled={attachments.length < 2}
-              className="h-7 w-7 rounded-lg text-[#6b6b70] hover:bg-white hover:text-[#1c1c1e] disabled:opacity-40 inline-flex items-center justify-center"
-              title="Next file"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
+            />
+          </Space.Compact>
 
-          <button
-            type="button"
+          <Button
+            htmlType="button"
+            size="small"
+            title="Download / open file"
+            icon={<Download className="w-4 h-4" />}
             onClick={downloadActive}
             disabled={!active}
-            className="h-9 w-9 rounded-[10px] bg-[#3f3f46] text-white hover:bg-[#27272a] disabled:opacity-40 inline-flex items-center justify-center"
-            title="Download / open file"
-          >
-            <Download className="w-4 h-4" />
-          </button>
+          />
         </div>
           </div>
 
@@ -400,5 +378,6 @@ export const JobAttachmentsTab: React.FC<Props> = ({
         </p>
       ) : null}
     </div>
+    </ConfigProvider>
   );
 };

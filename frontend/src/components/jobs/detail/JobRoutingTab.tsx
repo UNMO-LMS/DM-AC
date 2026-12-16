@@ -1,12 +1,18 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
+import { Button, ConfigProvider, Progress, Table, Tag } from "antd";
 import {
   Calendar,
   CheckCircle2,
+  CircleDot,
+  Clock,
   Cog,
   ExternalLink,
+  Hourglass,
   Loader2,
   Package,
+  Pause,
+  PlayCircle,
   X,
 } from "lucide-react";
 import type { JobOperationJob, JobRoutingOperation } from "../../../types/job.types";
@@ -88,6 +94,17 @@ const opEndLabel = (op: JobOperationJob): { label: string; value: string; multi?
       ? { label: "Scheduled end", value: fmtJobDateTime(op.scheduled_end_time) }
       : { label: "Latest completion", value: fmtJobDate(op.latest_completion_date) };
 };
+
+function opStatusLook(status: string) {
+  const s = status.toLowerCase();
+  if (s.includes("first")) return { color: "purple", Icon: Hourglass, tint: "#7c3aed" };
+  if (s.includes("pause") || s.includes("hold")) return { color: "default", Icon: Pause, tint: "#6b7280" };
+  if (s.includes("setup")) return { color: "gold", Icon: Clock, tint: "#d97706" };
+  if (s.includes("complet")) return { color: "blue", Icon: CheckCircle2, tint: "#1677ff" };
+  if (s.includes("running") || s.includes("progress")) return { color: "green", Icon: PlayCircle, tint: "#16a34a" };
+  if (s.includes("ready")) return { color: "cyan", Icon: CircleDot, tint: "#0d9488" };
+  return { color: "orange", Icon: Clock, tint: "#f59e0b" };
+}
 
 export const JobRoutingTab: React.FC<Props> = ({
   jobId,
@@ -176,6 +193,7 @@ export const JobRoutingTab: React.FC<Props> = ({
   }
 
   return (
+    <ConfigProvider theme={{ token: { colorPrimary: "#a00000" } }}>
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="min-w-0">
@@ -194,9 +212,7 @@ export const JobRoutingTab: React.FC<Props> = ({
                 {inProgressOps > 0 ? `${inProgressOps} active` : `${pct}%`}
               </span>
             </div>
-            <div className="mt-1.5 h-2 bg-[#ececee] rounded-full overflow-hidden">
-              <div className="h-full bg-[#A00000] rounded-full transition-all" style={{ width: `${pct}%` }} />
-            </div>
+            <Progress percent={pct} showInfo={false} size="small" />
           </div>
         ) : null}
       </div>
@@ -314,29 +330,57 @@ export const JobRoutingTab: React.FC<Props> = ({
         <div className={`job-ops ${operationJobs.some((o) => o.id === selectedOpId) ? "has-panel" : ""}`}>
         <div className="job-ops-list">
           <p className="job-ops-group">{itemTitle || "Operations"}</p>
-          {operationJobs.map((o) => {
-            const status = o.display_status || o.scheduling_status || o.status || "Pending";
-            const who = o.active_operator_name;
-            return (
-              <button
-                key={o.id}
-                type="button"
-                className={`job-op-row ${o.id === selectedOpId ? "is-selected" : ""}`}
-                data-status={String(status).toLowerCase()}
-                onClick={() => setSelectedOpId(o.id)}
-              >
-                <i aria-hidden />
-                <strong>{o.operation_name || "Operation"} ›</strong>
-                <span>{who || "—"}</span>
-                <em>{status}</em>
-              </button>
-            );
-          })}
+          <Table
+            className="job-ant-table"
+            size="middle"
+            pagination={false}
+            scroll={{ x: 420 }}
+            dataSource={operationJobs.map((o) => ({
+              key: o.id,
+              id: o.id,
+              name: o.operation_name || "Operation",
+              who: o.active_operator_name || "-",
+              status: String(o.display_status || o.scheduling_status || o.status || "Pending"),
+            }))}
+            onRow={(row) => ({
+              tabIndex: 0,
+              onClick: () => setSelectedOpId(row.id),
+              onKeyDown: (e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setSelectedOpId(row.id);
+                }
+              },
+            })}
+            rowClassName={(row) => (row.id === selectedOpId ? "job-op-tr is-selected" : "job-op-tr")}
+            columns={[
+              {
+                title: "Operation",
+                dataIndex: "name",
+                render: (name: string, row) => {
+                  const { Icon, tint } = opStatusLook(row.status);
+                  return (
+                    <span className="inline-flex items-center gap-2 font-semibold">
+                      <Icon className="w-4 h-4 shrink-0" style={{ color: tint }} />
+                      {name}
+                    </span>
+                  );
+                },
+              },
+              { title: "Operator", dataIndex: "who" },
+              {
+                title: "Status",
+                dataIndex: "status",
+                width: 150,
+                render: (status: string) => <Tag color={opStatusLook(status).color}>{status}</Tag>,
+              },
+            ]}
+          />
         </div>
         {operationJobs.some((o) => o.id === selectedOpId) && (
         <div className="bg-white border border-[#e8e8ea] rounded-[16px] overflow-hidden">
           <div className="px-4 py-3 border-b border-[#ececee]">
-            <button type="button" className="job-ops-close" onClick={() => setSelectedOpId(null)} aria-label="Close">×</button>
+            <Button htmlType="button" onClick={() => setSelectedOpId(null)} aria-label="Close">{"\u00d7"}</Button>
             <p className="text-[13px] font-semibold text-[#1c1c1e]">Operation Jobs</p>
             <p className="text-[12px] text-[#8a8a90] mt-0.5">
               Live status — subcontracted ops wait on Purchase Order receipt
@@ -431,13 +475,11 @@ export const JobRoutingTab: React.FC<Props> = ({
                           </div>
                         </div>
                       </div>
-                      <button
-                        type="button"
+                      <Button htmlType="button" type="primary"
                         onClick={() => openSubcontractPo(op)}
-                        className="px-3.5 py-2 bg-[#A00000] hover:bg-[#8A0000] text-white font-semibold text-xs rounded-[10px] transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
                       >
-                        Raise Purchase Order Now ➔
-                      </button>
+                        Raise Purchase Order Now
+                      </Button>
                     </div>
                   )}
 
@@ -527,13 +569,11 @@ export const JobRoutingTab: React.FC<Props> = ({
                           <ExternalLink className="w-3 h-3 opacity-60" />
                         </Link>
                       ) : subcontracted ? (
-                        <button
-                          type="button"
+                        <Button htmlType="button" type="primary"
                           onClick={() => openSubcontractPo(op)}
-                          className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#A00000] hover:bg-[#8A0000] text-white text-[11px] font-bold transition-colors shrink-0 cursor-pointer"
                         >
-                          Raise PO ➔
-                        </button>
+                          Raise PO
+                        </Button>
                       ) : null
                     }
                   />
@@ -597,14 +637,12 @@ export const JobRoutingTab: React.FC<Props> = ({
                               goods are received on the PO.
                             </p>
                           </div>
-                          <button
-                            type="button"
+                          <Button htmlType="button" type="primary"
                             onClick={() => openSubcontractPo(op)}
-                            className="inline-flex items-center gap-2 px-4 py-2 rounded-[10px] bg-[#A00000] text-white text-xs font-bold hover:bg-[#8A0E1A] shrink-0"
                           >
                             <Package className="w-3.5 h-3.5" />
                             Create Subcontract PO
-                          </button>
+                          </Button>
                         </div>
                       ) : op.linked_po ? (
                         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -621,15 +659,14 @@ export const JobRoutingTab: React.FC<Props> = ({
                                   ? (
                                       <span>
                                         PO Received.{" "}
-                                        <button
+                                        <Button htmlType="button"
                                           onClick={(e) => {
                                             e.preventDefault();
                                             if (onOpenGrnDetails) onOpenGrnDetails();
                                           }}
-                                          className="text-[#A00000] font-bold hover:underline"
                                         >
                                           Open View GRN Details...
-                                        </button>
+                                        </Button>
                                       </span>
                                     )
                                   : "Waiting on vendor delivery. Status updates when goods are received."}
@@ -715,13 +752,11 @@ export const JobRoutingTab: React.FC<Props> = ({
                   Choose a vendor for operation: {missingVendorOp.operation_name || `Step #${missingVendorOp.sequence}`}
                 </p>
               </div>
-              <button
-                type="button"
+              <Button htmlType="button"
                 onClick={() => setMissingVendorOp(null)}
-                className="text-gray-400 hover:text-gray-600 p-1"
               >
                 <X className="w-5 h-5" />
-              </button>
+              </Button>
             </div>
             <div className="px-6 py-5 space-y-4">
               <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider">
@@ -735,15 +770,12 @@ export const JobRoutingTab: React.FC<Props> = ({
               />
             </div>
             <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-2">
-              <button
-                type="button"
+              <Button htmlType="button"
                 onClick={() => setMissingVendorOp(null)}
-                className="px-4 py-2 rounded-xl border border-gray-200 bg-white text-xs font-bold text-gray-700 hover:bg-gray-100"
               >
                 Cancel
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button htmlType="button" type="primary"
                 disabled={!promptVendorId}
                 onClick={() => {
                   if (!promptVendorId || !missingVendorOp) return;
@@ -752,15 +784,15 @@ export const JobRoutingTab: React.FC<Props> = ({
                   setMissingVendorOp(null);
                   triggerPoCreation(op, vId);
                 }}
-                className="px-5 py-2 rounded-xl bg-[#A00000] text-white text-xs font-bold hover:bg-[#8A0000] disabled:opacity-50"
               >
                 Create Purchase Order
-              </button>
+              </Button>
             </div>
           </div>
         </div>
       )}
 
     </div>
+    </ConfigProvider>
   );
 };

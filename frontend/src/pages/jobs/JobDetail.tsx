@@ -1,4 +1,4 @@
-import { Button as AntButton, Tabs as AntTabs } from "antd";
+import { Alert, Button as AntButton, ConfigProvider, Dropdown, Tabs as AntTabs, Tag } from "antd";
 import React, { useEffect, useMemo, useState, useRef } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -6,8 +6,6 @@ import {
   ArrowLeft,
   Calendar,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
   ClipboardList,
   ExternalLink,
   FileText,
@@ -1319,19 +1317,20 @@ export const JobDetail: React.FC = () => {
 
     if (needsBlankSoWarehouseRelease) {
       return (
-        <button
-          type="button"
+        <AntButton
+          htmlType="button"
+          shape="round"
+          className="job-cta job-cta-purple"
           onClick={() => setCompleteModalOpen(true)}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-purple-600 text-white hover:bg-purple-700 shadow-xs transition-colors"
           title="Release finished sub-assembly units into warehouse inventory"
+          icon={<Package className="w-4 h-4" />}
         >
-          <Package className="w-4 h-4" />
-          <span>Release into Warehouse</span>
-        </button>
+          Release into Warehouse
+        </AntButton>
       );
     }
 
-    // Fully subcontracted (vendor-sourced): no warehouse Allocate Resources — PO / GRN flow only.
+    // Fully subcontracted (vendor-sourced): no warehouse Allocate Resources \u2014 PO / GRN flow only.
     const skipWarehouseAllocate =
       !!lifecycle?.hideAllocate ||
       !!lifecycle?.isPureVendorSubcontract ||
@@ -1340,26 +1339,21 @@ export const JobDetail: React.FC = () => {
     // 1. Allocated state: Green pill badge indicating Resources Allocated
     if (!skipWarehouseAllocate && showResourcesAllocatedUi) {
       return (
-        <span className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-[#1E7E34] text-white shadow-xs">
-          <CheckCircle2 className="w-4 h-4 text-white" />
-          <span>Resources Allocated</span>
-        </span>
+        <Tag color="success" className="job-cta-tag" icon={<CheckCircle2 className="w-4 h-4" />}>
+          Resources Allocated
+        </Tag>
       );
     }
 
     if (!skipWarehouseAllocate && isAllocated && materialHaltBlocksAllocatedUi) {
       return (
-        <span
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-amber-50 border border-amber-300 text-amber-900 shadow-xs"
-          title="Open GRN Details to assign replacement material"
-        >
-          <AlertTriangle className="w-4 h-4" />
-          <span>Replacement material required</span>
-        </span>
+        <Tag color="warning" className="job-cta-tag" title="Open GRN Details to assign replacement material" icon={<AlertTriangle className="w-4 h-4" />}>
+          Replacement material required
+        </Tag>
       );
     }
 
-    // Allocate Resources header button removed — use GRN Details for assign / allocate flow.
+    // Allocate Resources header button removed \u2014 use GRN Details for assign / allocate flow.
 
     const renderLinkedPoPill = () => {
       const subcontractFreeIssue =
@@ -1383,70 +1377,73 @@ export const JobDetail: React.FC = () => {
           ? "text-amber-800"
           : "text-purple-900";
       return (
-        <button
-          type="button"
+        <AntButton
+          htmlType="button"
+          shape="round"
           onClick={() => {
             if (po?.id) {
               window.open(`/purchase-orders/edit/${po.id}`, "_blank", "noopener,noreferrer");
             }
           }}
-          className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold border shadow-xs transition-colors ${pillClass}`}
+          className={`job-cta ${pillClass}`}
           title={`View ${poLabel} (${poStatus})`}
         >
           <Package className={`w-4 h-4 ${iconClass}`} />
           <span>
-            {poLabel} · {poStatus}
+            {poLabel} {"\u00b7"} {poStatus}
           </span>
-        </button>
+        </AntButton>
       );
     };
 
-    // Free Issue receive (simple + hybrid) — same header tag button; keep visible even with a linked PO.
+    // Free Issue receive (simple + hybrid) \u2014 same header tag button; keep visible even with a linked PO.
     if (
       !jobComplete &&
       (lifecycle?.showFreeIssueReceive || lifecycle?.customerFreeIssuePending)
     ) {
       return (
         <div className="inline-flex items-center gap-2 flex-wrap">
-          <button
-            type="button"
-            onClick={() => setReceiveModalOpen(true)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-[#A00000] text-white hover:bg-[#8A0000] shadow-xs transition-colors"
-            title={
-              lifecycle.freeIssueExpectedDate
-                ? `Receive customer free-issue material (ETA ${lifecycle.freeIssueExpectedDate})`
-                : "Receive customer free-issue material"
-            }
-          >
-            <Package className="w-4 h-4 text-white" />
-            <span>Receive Material</span>
-          </button>
+          <AntButton
+          htmlType="button"
+          shape="round"
+          className="job-cta job-cta-primary"
+          onClick={() => setReceiveModalOpen(true)}
+          title={
+            lifecycle.freeIssueExpectedDate
+              ? `Receive customer free-issue material (ETA ${lifecycle.freeIssueExpectedDate})`
+              : "Receive customer free-issue material"
+          }
+          icon={<Package className="w-4 h-4" />}
+        >
+          Receive Material
+        </AntButton>
           {renderLinkedPoPill()}
         </div>
       );
     }
 
-    // Reserve for SO (e.g. vendor units after hybrid subcontract) — show alongside PO status.
+    // Reserve for SO (e.g. vendor units after hybrid subcontract) \u2014 show alongside PO status.
     const linkedPoPill = renderLinkedPoPill();
     if (needsFgReserveForSo) {
       return (
         <div className="inline-flex items-center gap-2 flex-wrap">
-          <button
-            type="button"
-            onClick={() => setCompleteModalOpen(true)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs transition-colors"
-            title="Lock finished goods to this sales order so dispatch can ship them"
-          >
-            <Package className="w-4 h-4" />
-            <span>Reserve for {soDisplayNumber || "sales order"}</span>
-          </button>
+          <AntButton
+          htmlType="button"
+          shape="round"
+          className="job-cta job-cta-green"
+          onClick={() => setCompleteModalOpen(true)}
+          title="Lock finished goods to this sales order so dispatch can ship them"
+          icon={<Package className="w-4 h-4" />}
+        >
+          Reserve for {soDisplayNumber || "sales order"}
+        </AntButton>
           {linkedPoPill}
         </div>
       );
     }
     if (linkedPoPill) return linkedPoPill;
 
-    // Banner already has Create Purchase Order for fully subcontracted jobs — avoid a duplicate header CTA.
+    // Banner already has Create Purchase Order for fully subcontracted jobs \u2014 avoid a duplicate header CTA.
     if (lifecycle?.showSubcontractPoBanner) {
       return null;
     }
@@ -1479,15 +1476,16 @@ export const JobDetail: React.FC = () => {
       if (blankPoCovers) {
         if (freeIssueReplacementReady || toolBreakageOps.length > 0) {
           return (
-            <button
-              type="button"
-              onClick={() => openGrnDetails()}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-amber-50 border border-amber-300 text-amber-950 hover:bg-amber-100 shadow-xs transition-colors"
-              title="Open GRN Details to assign or confirm replacement material"
-            >
-              <AlertTriangle className="w-4 h-4" />
-              <span>GRN Details — replacement</span>
-            </button>
+            <AntButton
+          htmlType="button"
+          shape="round"
+          className="job-cta job-cta-amber"
+          onClick={() => openGrnDetails()}
+          title="Open GRN Details to assign or confirm replacement material"
+          icon={<AlertTriangle className="w-4 h-4" />}
+        >
+          GRN Details {"\u2014"} replacement
+        </AntButton>
           );
         }
         return null;
@@ -1510,203 +1508,158 @@ export const JobDetail: React.FC = () => {
     }
 
     return (
-      <button
-        type="button"
-        onClick={handleCreatePurchaseOrder}
-        disabled={creatingSubcontractPo}
-        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-[#A00000] text-white hover:bg-[#8A0000] shadow-xs transition-colors disabled:opacity-60"
-      >
-        {creatingSubcontractPo ? (
-          <>
-            <Loader2 className="w-4 h-4 animate-spin text-white" />
-            <span>Creating PO…</span>
-          </>
-        ) : (
-          <span>Create PO</span>
-        )}
-      </button>
+      <AntButton
+          htmlType="button"
+          shape="round"
+          className="job-cta job-cta-primary"
+          onClick={handleCreatePurchaseOrder}
+          loading={creatingSubcontractPo}
+          disabled={creatingSubcontractPo}
+        >
+          {creatingSubcontractPo ? "Creating PO..." : "Create PO"}
+        </AntButton>
     );
   };
 
   return (
     <DashboardLayout>
       <div className="job-detail-page p-4 sm:p-6 md:p-8 w-full min-w-0 max-w-[1600px] mx-auto space-y-6 pb-10">
-        {/* change60 */}
-        {/* Top card: back link, customer/SO, actions, KPI metrics */}
+        {/* change69: Ant Design header + banners */}
+        <ConfigProvider theme={{ token: { colorPrimary: "#a00000", colorInfo: "#1677ff" } }}>
         <div className="job-detail-top-card space-y-4">
-          <div className="flex flex-col gap-2.5">
-            <button
-              type="button"
-              onClick={() => navigate("/jobs")}
-              className="job-detail-back-link inline-flex items-center gap-1.5 self-start hover:underline"
-            >
-              <ArrowLeft className="w-4 h-4 text-[#A00000]" />
-              <span>Back to Jobs</span>
-            </button>
-
-            {(isFullySubcontracted || isPartiallySubcontracted || isFreeIssueJob) && (
-              <div className="flex flex-wrap items-center gap-2">
-                {isFullySubcontracted && (
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold bg-[#FAF5FF] text-[#7E22CE] border border-[#E9D5FF]">
-                    <Package className="w-3.5 h-3.5 text-[#7E22CE]" />
-                    <span>Fully Subcontracted</span>
-                  </span>
-                )}
-                {isPartiallySubcontracted && (
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold bg-[#FAF5FF] text-[#7E22CE] border border-[#E9D5FF]">
-                    <Package className="w-3.5 h-3.5 text-[#7E22CE]" />
-                    <span>Partially Subcontracted</span>
-                  </span>
-                )}
-                {isFreeIssueJob && (
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                    Free Issue
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            {/* Left: Customer and Sale Order */}
-            <div>
-              <div className="job-detail-meta-row">
-                <span className="job-detail-meta-label">
-                  {isStockJob ? "Job type:" : "Customer:"}
-                </span>
-                <span className="job-detail-meta-value">{customerDisplayText}</span>
-              </div>
-              {!isStockJob ? (
-                <div className="job-detail-meta-row mt-1 flex items-center gap-1.5">
-                  <span className="job-detail-meta-label">Sale Order:</span>
-                  {job.sales_order_id ? (
-                    <a
-                      href={`/sales-orders/edit/${job.sales_order_id}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="job-detail-meta-value hover:text-[#A00000] inline-flex items-center gap-1 hover:underline"
-                    >
-                      <span>{soDisplayNumber || `SO-${job.sales_order_id}`}</span>
-                      <ExternalLink className="w-3.5 h-3.5 text-[#A00000]" />
-                    </a>
-                  ) : (
-                    <span className="job-detail-meta-value">{soDisplayNumber || "—"}</span>
-                  )}
+          <div className="job-head">
+            <div className="job-head__main">
+              <AntButton
+                htmlType="button"
+                type="text"
+                shape="circle"
+                aria-label="Back to Jobs"
+                title="Back to Jobs"
+                icon={<ArrowLeft className="w-5 h-5" />}
+                onClick={() => navigate("/jobs")}
+              />
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="job-head__title">Jobs {job.job_number || job.id}</h1>
+                  {isFullySubcontracted && <Tag color="purple">Fully Subcontracted</Tag>}
+                  {isPartiallySubcontracted && <Tag color="purple">Partially Subcontracted</Tag>}
+                  {isFreeIssueJob && <Tag color="gold">Free Issue</Tag>}
                 </div>
-              ) : null}
+                <div className="job-head__meta">
+                  <span>
+                    {isStockJob ? "Job type: " : "Customer: "}
+                    <strong>{customerDisplayText}</strong>
+                  </span>
+                  {!isStockJob ? (
+                    <span>
+                      Sale Order:{" "}
+                      {job.sales_order_id ? (
+                        <a
+                          href={`/sales-orders/edit/${job.sales_order_id}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="job-head__link"
+                        >
+                          {soDisplayNumber || `SO-${job.sales_order_id}`}
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      ) : (
+                        <strong>{soDisplayNumber || "-"}</strong>
+                      )}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
             </div>
 
-            {/* Right: Chat, GRN Details, primary status, More Actions, Save */}
-            <div className="flex items-center gap-2.5 flex-wrap justify-end">
-              <button
-                type="button"
-                onClick={() => setChatOpen(true)}
+            <div className="job-head__actions">
+              <AntButton
+                htmlType="button"
                 title="Job Chat"
-                className="job-detail-btn-chat"
+                aria-label="Job Chat"
+                type="primary"
+                className="job-head__chat"
+                onClick={() => setChatOpen(true)}
+                icon={<img src={jobChatIcon} alt="" className="w-5 h-5" aria-hidden />}
+              />
+              <Dropdown
+                trigger={["click"]}
+                placement="bottomRight"
+                open={moreActionDropdownOpen}
+                onOpenChange={setMoreActionDropdownOpen}
+                menu={{
+                  items: [
+                  ...(needsBlankSoWarehouseRelease
+                    ? [{
+                    key: "release",
+                    icon: <Package className="w-4 h-4" />,
+                    label: "Release into Warehouse",
+                    onClick: () => {
+                      setMoreActionDropdownOpen(false);
+                      setCompleteModalOpen(true);
+                    },
+                  }]
+                    : []),
+                  ...(needsFgReserveForSo
+                    ? [{
+                    key: "reserve",
+                    icon: <Package className="w-4 h-4" />,
+                    label: "Reserve finished goods for SO",
+                    onClick: () => {
+                      setMoreActionDropdownOpen(false);
+                      setCompleteModalOpen(true);
+                    },
+                  }]
+                    : []),
+                  {
+                    key: "traveler",
+                    icon: <FileText className="w-4 h-4" />,
+                    label: "Job Traveler",
+                    disabled: travelerDownloading,
+                    onClick: () => {
+                      setMoreActionDropdownOpen(false);
+                      void handleDownloadJobTraveler();
+                    },
+                  },
+                  ...(!hideComponentCondition
+                    ? [{
+                    key: "condition",
+                    icon: <Recycle className="w-4 h-4" />,
+                    label: "Component Condition",
+                    onClick: () => {
+                      setMoreActionDropdownOpen(false);
+                      setComponentConditionOpen(true);
+                    },
+                  }]
+                    : []),
+                  ...(showAllocationHistory
+                    ? [{
+                    key: "history",
+                    icon: <ClipboardList className="w-4 h-4" />,
+                    label: "Allocation History",
+                    onClick: () => {
+                      setMoreActionDropdownOpen(false);
+                      setAllocationHistoryOpen(true);
+                    },
+                  }]
+                    : []),
+                  ],
+                }}
               >
-                <img src={jobChatIcon} alt="" className="w-6 h-6" aria-hidden />
-              </button>
-
-
-              <div className="relative" ref={moreActionRef}>
-                <button
-                  type="button"
-                  onClick={() => setMoreActionDropdownOpen((prev) => !prev)}
-                  className="job-detail-btn-more"
-                >
-                  <span>More Actions</span>
-                  {moreActionDropdownOpen ? (
-                    <ChevronUp className="w-4 h-4 shrink-0" aria-hidden />
-                  ) : (
-                    <ChevronDown className="w-4 h-4 shrink-0" aria-hidden />
-                  )}
-                </button>
-
-                {moreActionDropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl border border-gray-100 shadow-xl py-2 z-50 animate-in fade-in zoom-in-95 duration-100">
-                    {needsBlankSoWarehouseRelease && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMoreActionDropdownOpen(false);
-                          setCompleteModalOpen(true);
-                        }}
-                        className="w-full text-left px-4 py-2.5 text-sm font-semibold text-purple-800 hover:bg-purple-50 flex items-center gap-3 transition-colors border-b border-gray-100"
-                      >
-                        <Package className="w-4 h-4 text-purple-700 shrink-0" />
-                        <span>Release into Warehouse</span>
-                      </button>
-                    )}
-                    {needsFgReserveForSo && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMoreActionDropdownOpen(false);
-                          setCompleteModalOpen(true);
-                        }}
-                        className="w-full text-left px-4 py-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 flex items-center gap-3 transition-colors border-b border-gray-100"
-                      >
-                        <Package className="w-4 h-4 text-emerald-700 shrink-0" />
-                        <span>Reserve finished goods for SO</span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      disabled={travelerDownloading}
-                      onClick={() => {
-                        setMoreActionDropdownOpen(false);
-                        void handleDownloadJobTraveler();
-                      }}
-                      className="w-full text-left px-4 py-2.5 text-sm font-semibold text-gray-800 hover:bg-gray-50 flex items-center gap-3 transition-colors disabled:opacity-60"
-                    >
-                      <FileText className="w-4 h-4 text-[#990000] shrink-0" />
-                      <span>Job Traveler</span>
-                    </button>
-                    {!hideComponentCondition && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMoreActionDropdownOpen(false);
-                          setComponentConditionOpen(true);
-                        }}
-                        className="w-full text-left px-4 py-2.5 text-sm font-semibold text-gray-800 hover:bg-gray-50 flex items-center gap-3 transition-colors"
-                      >
-                        <Recycle className="w-4 h-4 text-emerald-600 shrink-0" />
-                        <span>Component Condition</span>
-                      </button>
-                    )}
-                    {showAllocationHistory && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMoreActionDropdownOpen(false);
-                          setAllocationHistoryOpen(true);
-                        }}
-                        className="w-full text-left px-4 py-2.5 text-sm font-semibold text-gray-800 hover:bg-gray-50 flex items-center gap-3 transition-colors"
-                      >
-                        <ClipboardList className="w-4 h-4 text-orange-600 shrink-0" />
-                        <span>Allocation History</span>
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Save */}
+                <AntButton htmlType="button">More Actions</AntButton>
+              </Dropdown>
               {!jobComplete && (
-                <button
-                  type="button"
-                  onClick={handleSave}
-                  disabled={saving || forceCompletingJob}
+                <AntButton
+                  htmlType="button"
+                  type="primary"
                   title="Save Changes"
-                  className="w-10 h-10 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center text-[#990000] disabled:opacity-50 shadow-2xs transition-colors"
+                  icon={<Save className="w-4 h-4" />}
+                  loading={saving || forceCompletingJob}
+                  disabled={saving || forceCompletingJob}
+                  onClick={handleSave}
                 >
-                  {saving || forceCompletingJob ? (
-                    <Loader2 className="w-5 h-5 animate-spin text-[#990000]" />
-                  ) : (
-                    <Save className="w-5 h-5 text-[#990000]" />
-                  )}
-                </button>
+                  Save
+                </AntButton>
               )}
             </div>
           </div>
@@ -1717,33 +1670,35 @@ export const JobDetail: React.FC = () => {
         </div>
 
         {isStockReservedJob && (
-          <div className="rounded-2xl border border-emerald-300 bg-emerald-50/90 px-5 py-4 flex items-center gap-3.5 shadow-xs">
-            <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">
-              <CheckCircle2 className="w-5 h-5 text-emerald-700" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold text-emerald-950">
-                Fulfilled Directly from Warehouse Stock
-              </p>
-              <p className="text-xs text-emerald-800 mt-0.5">
-                This item has been allocated directly from warehouse inventory to fulfill the Sales Order. No manufacturing routing, subcontract purchase order, or raw material procurement is required.
-              </p>
-            </div>
-          </div>
+          <Alert
+            className="job-banner"
+            type="success"
+            showIcon
+            title="Fulfilled Directly from Warehouse Stock"
+            description={
+              "This item has been allocated directly from warehouse inventory to fulfill the Sales Order. No manufacturing routing, subcontract purchase order, or raw material procurement is required."
+            }
+          />
         )}
 
-      {lifecycle?.showSubcontractPoBanner && !lifecycle.customerFreeIssuePending && !jobComplete && (
-        <div className="rounded-2xl border-2 border-purple-400 bg-purple-50 px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3 justify-between shadow-sm shadow-purple-200/60">
-          <div>
-            <p className="text-sm font-black text-purple-950">Create purchase order</p>
-            <p className="text-xs text-purple-900 mt-1">
-              Track vendor supply for this fully subcontracted job — PO → receive → GRN → reserve for the sales order.
-            </p>
-          </div>
-          <button
-            type="button"
-            disabled={creatingSubcontractPo}
-            onClick={() =>
+        {lifecycle?.showSubcontractPoBanner && !lifecycle.customerFreeIssuePending && !jobComplete && (
+          <Alert
+            className="job-banner"
+            type="info"
+            showIcon
+            title="Create purchase order"
+            description={
+              "Track vendor supply for this fully subcontracted job: PO, receive, GRN, then reserve for the sales order."
+            }
+            action={
+              <AntButton
+                htmlType="button"
+                type="primary"
+                shape="round"
+                size="small"
+                loading={creatingSubcontractPo}
+                disabled={creatingSubcontractPo}
+                onClick={() =>
               void openSubcontractPo({
                 productionJobId: job.id,
                 poJobId: job.id,
@@ -1760,234 +1715,205 @@ export const JobDetail: React.FC = () => {
                 unitPrice: Number(job.item_price ?? job.item?.price ?? 0) || 0,
               })
             }
-            className="shrink-0 px-4 py-2 rounded-xl bg-purple-700 text-white text-xs font-bold hover:bg-purple-800 disabled:opacity-60"
-          >
-            {creatingSubcontractPo ? "Creating…" : "Create Purchase Order"}
-          </button>
-        </div>
-      )}
+              >
+                {creatingSubcontractPo ? "Creating..." : "Create Purchase Order"}
+              </AntButton>
+            }
+          />
+        )}
 
-      {lifecycle?.showSubcontractPoTracking && primaryLinkedPo && (
-        <div className="rounded-2xl border border-sky-200 bg-sky-50/90 px-4 py-3 text-sm text-sky-950">
-          <p className="font-bold text-xs uppercase tracking-wide text-sky-800">Subcontract supply in progress</p>
-          <p className="text-xs mt-1">
-            {primaryLinkedPo.po_number || `PO #${primaryLinkedPo.id}`} —{" "}
-            <span className="font-semibold">
-              {primaryLinkedPo.receiving_status || primaryLinkedPo.status || "Open"}
-            </span>
-            {linkedGrns.length > 0
-              ? `. ${linkedGrns.length} goods receipt(s) logged — job completes when the PO is fully received.`
-              : ". Receive against the PO to create a GRN."}
-          </p>
-        </div>
-      )}
+        {lifecycle?.showSubcontractPoTracking && primaryLinkedPo && (
+          <Alert
+            className="job-banner"
+            type="info"
+            showIcon
+            title="Subcontract supply in progress"
+            description={
+              <>
+                {primaryLinkedPo.po_number || `PO #${primaryLinkedPo.id}`} {"\u2014"}{" "}
+                <strong>{primaryLinkedPo.receiving_status || primaryLinkedPo.status || "Open"}</strong>
+                {linkedGrns.length > 0
+                  ? `. ${linkedGrns.length} goods receipt(s) logged: job completes when the PO is fully received.`
+                  : ". Receive against the PO to create a GRN."}
+              </>
+            }
+          />
+        )}
 
         {freeIssueContinuedWithDestruction && (
-          <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-              <div>
-                <p className="text-sm font-black text-amber-950">
-                  Customer material destroyed — operation is still running
-                </p>
-                <p className="text-xs text-amber-900 mt-1 leading-relaxed">
-                  {freeIssueContinuedDestructionOps.map((op: any) => {
-                    const alert = op.active_tool_breakage_alert;
-                    return (
-                      <span key={op.id} className="block">
-                        {op.operation_name || `Operation #${op.id}`}:{" "}
-                        <strong>
-                          {alert?.toolName || "Material"} (qty {alert?.brokenQuantity || 1})
-                        </strong>{" "}
-                        — machinist chose to continue. Blank PO is optional now; material will be required before
-                        runtime starts.
-                      </span>
-                    );
-                  })}
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setAllocationHistoryOpen(true)}
-                className="px-4 py-2 rounded-xl bg-white border border-amber-300 text-amber-950 text-xs font-bold hover:bg-amber-100"
-              >
-                Allocation History
-              </button>
-              {freeIssuePendingBlankPoLines.length > 0 ? (
-                <button
-                  type="button"
-                  onClick={handleBannerOpenBlankPo}
-                  className="px-4 py-2 rounded-xl bg-[#A00000] hover:bg-[#8A0E1A] text-white text-xs font-bold"
-                >
-                  Open Blank PO
-                  {freeIssuePendingBlankPoLines.length === 1
-                    ? ` (${freeIssuePendingBlankPoLines[0].quantity}× ${freeIssuePendingBlankPoLines[0].componentName})`
-                    : ` (${freeIssuePendingBlankPoLines.length} items)`}
-                </button>
-              ) : primaryUnreceivedBlankPo ? (
-                <a
-                  href={`/purchase-orders/edit/${primaryUnreceivedBlankPo.id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-4 py-2 rounded-xl bg-[#A00000] hover:bg-[#8A0E1A] text-white text-xs font-bold"
-                >
-                  Open Blank PO {primaryUnreceivedBlankPo.po_number || `#${primaryUnreceivedBlankPo.id}`}
-                </a>
-              ) : !hideComponentCondition ? (
-                <button
-                  type="button"
-                  onClick={() => setComponentConditionOpen(true)}
-                  className="px-4 py-2 rounded-xl bg-white border border-amber-300 text-amber-950 text-xs font-bold hover:bg-amber-100"
-                >
-                  Component Condition
-                </button>
-              ) : null}
-            </div>
-          </div>
+          <Alert
+            className="job-banner"
+            type="warning"
+            showIcon
+            title="Customer material destroyed: operation is still running"
+            description={
+              freeIssueContinuedDestructionOps.map((op: any) => {
+                const alert = op.active_tool_breakage_alert;
+                return (
+                  <span key={op.id} className="block">
+                    {op.operation_name || `Operation #${op.id}`}:{" "}
+                    <strong>
+                      {alert?.toolName || "Material"} (qty {alert?.brokenQuantity || 1})
+                    </strong>{" "}
+                    {"\u2014"} machinist chose to continue. Blank PO is optional now; material will be required before
+                    runtime starts.
+                  </span>
+                );
+              })
+            }
+            action={
+              <>
+                <AntButton htmlType="button" shape="round" size="small" onClick={() => setAllocationHistoryOpen(true)}>
+                  Allocation History
+                </AntButton>
+                {freeIssuePendingBlankPoLines.length > 0 ? (
+                  <AntButton htmlType="button" type="primary" shape="round" size="small" onClick={handleBannerOpenBlankPo}>
+                    Open Blank PO
+                    {freeIssuePendingBlankPoLines.length === 1
+                      ? ` (${freeIssuePendingBlankPoLines[0].quantity}x ${freeIssuePendingBlankPoLines[0].componentName})`
+                      : ` (${freeIssuePendingBlankPoLines.length} items)`}
+                  </AntButton>
+                ) : primaryUnreceivedBlankPo ? (
+                  <AntButton
+                    type="primary"
+                    shape="round"
+                    size="small"
+                    href={`/purchase-orders/edit/${primaryUnreceivedBlankPo.id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Open Blank PO {primaryUnreceivedBlankPo.po_number || `#${primaryUnreceivedBlankPo.id}`}
+                  </AntButton>
+                ) : !hideComponentCondition ? (
+                  <AntButton htmlType="button" shape="round" size="small" onClick={() => setComponentConditionOpen(true)}>
+                    Component Condition
+                  </AntButton>
+                ) : null}
+              </>
+            }
+          />
         )}
 
         {freeIssueDestroyedLoggedNoHalt && (
-          <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-              <div>
-                <p className="text-sm font-black text-amber-950">
-                  Customer material destroyed — replacement needed
-                </p>
-                <p className="text-xs text-amber-900 mt-1 leading-relaxed">
-                  {freeIssuePendingBlankPoLines.length > 0
-                    ? `Create or open Blank PO for: ${freeIssuePendingBlankPoLines
-                        .map((l) => `${l.quantity}× ${l.componentName}`)
-                        .join(", ")}.`
-                    : primaryUnreceivedBlankPo
-                      ? `Blank PO ${primaryUnreceivedBlankPo.po_number || `#${primaryUnreceivedBlankPo.id}`} is open — receive it on GRN; replacement will auto-assign to the job.`
-                      : linkedBlankPos.length > 0
-                        ? "Blank PO replacement is linked to this job. Open GRN Details to confirm allocation after receive."
-                        : "Destroyed material has been logged. Create a Blank PO from Component Condition, or assign replacement from the customer pool in GRN Details."}
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setAllocationHistoryOpen(true)}
-                className="px-4 py-2 rounded-xl bg-white border border-amber-300 text-amber-950 text-xs font-bold hover:bg-amber-100"
-              >
-                Allocation History
-              </button>
-              {freeIssuePendingBlankPoLines.length > 0 ? (
-                <button
-                  type="button"
-                  onClick={handleBannerOpenBlankPo}
-                  className="px-4 py-2 rounded-xl bg-[#A00000] hover:bg-[#8A0E1A] text-white text-xs font-bold"
-                >
-                  Open Blank PO
-                </button>
-              ) : primaryUnreceivedBlankPo ? (
-                <a
-                  href={`/purchase-orders/edit/${primaryUnreceivedBlankPo.id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-4 py-2 rounded-xl bg-[#A00000] hover:bg-[#8A0E1A] text-white text-xs font-bold"
-                >
-                  Open Blank PO {primaryUnreceivedBlankPo.po_number || `#${primaryUnreceivedBlankPo.id}`}
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => openGrnDetails()}
-                  className="px-4 py-2 rounded-xl bg-white border border-amber-300 text-amber-950 text-xs font-bold hover:bg-amber-100"
-                >
-                  GRN Details
-                </button>
-              )}
-            </div>
-          </div>
+          <Alert
+            className="job-banner"
+            type="warning"
+            showIcon
+            title="Customer material destroyed: replacement needed"
+            description={
+              freeIssuePendingBlankPoLines.length > 0
+                ? `Create or open Blank PO for: ${freeIssuePendingBlankPoLines
+                    .map((l) => `${l.quantity}x ${l.componentName}`)
+                    .join(", ")}.`
+                : primaryUnreceivedBlankPo
+                  ? `Blank PO ${primaryUnreceivedBlankPo.po_number || `#${primaryUnreceivedBlankPo.id}`} is open: receive it on GRN; replacement will auto-assign to the job.`
+                  : linkedBlankPos.length > 0
+                    ? "Blank PO replacement is linked to this job. Open GRN Details to confirm allocation after receive."
+                    : "Destroyed material has been logged. Create a Blank PO from Component Condition, or assign replacement from the customer pool in GRN Details."
+            }
+            action={
+              <>
+                <AntButton htmlType="button" shape="round" size="small" onClick={() => setAllocationHistoryOpen(true)}>
+                  Allocation History
+                </AntButton>
+                {freeIssuePendingBlankPoLines.length > 0 ? (
+                  <AntButton htmlType="button" type="primary" shape="round" size="small" onClick={handleBannerOpenBlankPo}>
+                    Open Blank PO
+                  </AntButton>
+                ) : primaryUnreceivedBlankPo ? (
+                  <AntButton
+                    type="primary"
+                    shape="round"
+                    size="small"
+                    href={`/purchase-orders/edit/${primaryUnreceivedBlankPo.id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Open Blank PO {primaryUnreceivedBlankPo.po_number || `#${primaryUnreceivedBlankPo.id}`}
+                  </AntButton>
+                ) : (
+                  <AntButton htmlType="button" shape="round" size="small" onClick={() => openGrnDetails()}>
+                    GRN Details
+                  </AntButton>
+                )}
+              </>
+            }
+          />
         )}
 
         {toolBreakageOps.length > 0 && (
-          <div className="rounded-2xl border-2 border-rose-300 bg-rose-50 p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
-              <div>
-                <p className="text-sm font-black text-rose-900">Operation halted — replacement required</p>
-                <p className="text-xs text-rose-800 mt-1 leading-relaxed">
-                  {toolBreakageOps.map((op: any) => {
-                    const block = op.active_tool_breakage_block;
-                    let shortageText = `${block?.toolName || "Tool"} (qty ${block?.brokenQuantity || 1})`;
-                    if (block?.shortageItems?.length > 0) {
-                      shortageText = block.shortageItems
-                        .map((si: any) => `${si.quantity}x ${si.componentName}`)
-                        .join(", ");
-                    }
-                    return (
-                      <span key={op.id} className="block">
-                        {op.operation_name || `Operation #${op.id}`}: <strong>{shortageText}</strong> — operation
-                        locked on shop floor.
-                      </span>
-                    );
-                  })}
-                </p>
-                <p className="text-xs text-rose-700 mt-1.5 font-medium">
-                  Use GRN Details to assign replacement material and unlock the operation.
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => openGrnDetails()}
-                className="px-4 py-2 rounded-xl bg-white border border-rose-300 text-rose-950 text-xs font-bold hover:bg-rose-100"
-              >
-                GRN Details
-              </button>
-            </div>
-          </div>
+          <Alert
+            className="job-banner"
+            type="error"
+            showIcon
+            title="Operation halted: replacement required"
+            description={
+              <>
+                {toolBreakageOps.map((op: any) => {
+                  const block = op.active_tool_breakage_block;
+                  let shortageText = `${block?.toolName || "Tool"} (qty ${block?.brokenQuantity || 1})`;
+                  if (block?.shortageItems?.length > 0) {
+                    shortageText = block.shortageItems
+                      .map((si: any) => `${si.quantity}x ${si.componentName}`)
+                      .join(", ");
+                  }
+                  return (
+                    <span key={op.id} className="block">
+                      {op.operation_name || `Operation #${op.id}`}: <strong>{shortageText}</strong> {"\u2014"} operation
+                      locked on shop floor.
+                    </span>
+                  );
+                })}
+                <span className="block">Use GRN Details to assign replacement material and unlock the operation.</span>
+              </>
+            }
+            action={
+              <AntButton htmlType="button" shape="round" size="small" onClick={() => openGrnDetails()}>
+                  GRN Details
+                </AntButton>
+            }
+          />
         )}
 
         {machineHaltOps.length > 0 && (
-          <div className="rounded-2xl border-2 border-red-300 bg-red-50 p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
-            <div className="flex items-start gap-3 min-w-0">
-              <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
-              <div className="min-w-0">
-                <p className="text-sm font-black text-red-950">Machine Issue — shown on machine</p>
-                <p className="text-xs text-red-900 mt-1 leading-relaxed space-y-1">
-                  {machineHaltOps.map((op: any) => {
-                    const issue =
-                      op.machine_active_breakdown ||
-                      (Array.isArray(op.active_machine_issues)
-                        ? op.active_machine_issues.find((i: any) => i?.status === "open")
-                        : null) ||
-                      (op.active_machine_issue?.status === "open" ? op.active_machine_issue : null);
-                    const sev =
-                      issue?.severity === "quality"
-                        ? "Quality Alert"
-                        : issue?.severity === "warning"
-                          ? "Warning"
-                          : issue?.operationHalted
-                            ? "Machine Broken"
-                            : "Machine Down";
-                    return (
-                      <span key={op.id} className="block">
-                        {op.machine_name || op.operation_name || `Operation #${op.id}`}:{" "}
-                        <strong>
-                          {sev} — {issue?.title || "Machine Issue"}
-                        </strong>
-                        {issue?.description ? (
-                          <span className="text-red-800"> — {issue.description}</span>
-                        ) : (
-                          <span> — resolve on the machine to clear.</span>
-                        )}
-                      </span>
-                    );
-                  })}
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-col sm:items-end gap-2 shrink-0">
-              {(() => {
+          <Alert
+            className="job-banner"
+            type="error"
+            showIcon
+            title="Machine Issue: shown on machine"
+            description={
+              machineHaltOps.map((op: any) => {
+                const issue =
+                  op.machine_active_breakdown ||
+                  (Array.isArray(op.active_machine_issues)
+                    ? op.active_machine_issues.find((i: any) => i?.status === "open")
+                    : null) ||
+                  (op.active_machine_issue?.status === "open" ? op.active_machine_issue : null);
+                const sev =
+                  issue?.severity === "quality"
+                    ? "Quality Alert"
+                    : issue?.severity === "warning"
+                      ? "Warning"
+                      : issue?.operationHalted
+                        ? "Machine Broken"
+                        : "Machine Down";
+                return (
+                  <span key={op.id} className="block">
+                    {op.machine_name || op.operation_name || `Operation #${op.id}`}:{" "}
+                    <strong>
+                      {sev} {"\u2014"} {issue?.title || "Machine Issue"}
+                    </strong>
+                    {issue?.description ? (
+                      <span> {"\u2014"} {issue.description}</span>
+                    ) : (
+                      <span> {"\u2014"} resolve on the machine to clear.</span>
+                    )}
+                  </span>
+                );
+              })
+            }
+            action={
+              (() => {
                 const seen = new Set<string>();
                 return machineHaltOps.filter((op: any) => {
                   const key = String(op.machine_id || op.assignment_id || op.id);
@@ -1999,70 +1925,67 @@ export const JobDetail: React.FC = () => {
                 const resolveKey = Number(op.machine_id || op.assignment_id || op.id);
                 const busy = resolvingMachineHalt === resolveKey;
                 return (
-                  <button
+                  <AntButton
                     key={`resolve-halt-${op.machine_id || op.id}`}
-                    type="button"
+                    htmlType="button"
+                    type="primary"
+                    shape="round"
+                    size="small"
+                    loading={busy}
                     disabled={busy || resolvingMachineHalt != null}
                     onClick={() => setMachineIssueConfirmOp(op)}
-                    className="px-4 py-2.5 rounded-xl bg-[#A00000] hover:bg-[#8A0000] disabled:opacity-50 text-white text-xs font-bold shadow-sm inline-flex items-center gap-1.5"
                   >
-                    {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
                     Resolve Machine Issue
-                    {op.machine_name ? ` · ${op.machine_name}` : ""}
-                  </button>
+                    {op.machine_name ? ` - ${op.machine_name}` : ""}
+                  </AntButton>
                 );
-              })}
-            </div>
-          </div>
+              })
+            }
+          />
         )}
 
         {isFreeIssueJob && freeIssueAwaitingReplacementStock && toolBreakageOps.length === 0 && (
-          <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-              <div>
-                <p className="text-sm font-black text-amber-950">Replacement required — no extra material in pool</p>
-                <p className="text-xs text-amber-900 mt-1 leading-relaxed">
-                  Destroyed material still needs replacement, but there are 0 pcs in the customer GRN-FREE / Blank PO
-                  pools. Receive the Blank PO on GRN first — allocation is blocked until stock exists.
-                </p>
-              </div>
-            </div>
-          </div>
+          <Alert
+            className="job-banner"
+            type="warning"
+            showIcon
+            title="Replacement required: no extra material in pool"
+            description={
+              "Destroyed material still needs replacement, but there are 0 pcs in the customer GRN-FREE / Blank PO pools. Receive the Blank PO on GRN first; allocation is blocked until stock exists."
+            }
+          />
         )}
 
         {isFreeIssueJob && freeIssueReplacementReady && toolBreakageOps.length === 0 && (
-          <div className="rounded-2xl border-2 border-blue-300 bg-blue-50 p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
-            <div className="flex items-start gap-3">
-              <CheckCircle2 className="w-5 h-5 text-blue-700 shrink-0 mt-0.5" />
-              <div>
-                <p className="text-sm font-black text-blue-950">Replacement received — allocate to job</p>
-                <p className="text-xs text-blue-900 mt-1 leading-relaxed">
-                  Blank PO replacement is on the GRN and ready to allocate. Required before runtime if material was
-                  destroyed during setup.
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setAllocationHistoryOpen(true)}
-                className="px-4 py-2 rounded-xl bg-white border border-blue-300 text-blue-950 text-xs font-bold hover:bg-blue-100"
-              >
-                Allocation History
-              </button>
-              <button
-                type="button"
-                disabled={allocatingReplacement}
-                onClick={() => handleAllocateFreeIssueReplacement()}
-                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-60 inline-flex items-center gap-2"
-              >
-                {allocatingReplacement ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-                Allocate Replacement
-              </button>
-            </div>
-          </div>
+          <Alert
+            className="job-banner"
+            type="info"
+            showIcon
+            title="Replacement received: allocate to job"
+            description={
+              "Blank PO replacement is on the GRN and ready to allocate. Required before runtime if material was destroyed during setup."
+            }
+            action={
+              <>
+                <AntButton htmlType="button" shape="round" size="small" onClick={() => setAllocationHistoryOpen(true)}>
+                  Allocation History
+                </AntButton>
+                <AntButton
+                  htmlType="button"
+                  type="primary"
+                  shape="round"
+                  size="small"
+                  loading={allocatingReplacement}
+                  disabled={allocatingReplacement}
+                  onClick={() => handleAllocateFreeIssueReplacement()}
+                >
+                  Allocate Replacement
+                </AntButton>
+              </>
+            }
+          />
         )}
+        </ConfigProvider>
 
         <div className="flex flex-col xl:flex-row gap-6 items-start">
           <div className="w-full xl:w-[440px] shrink-0">
