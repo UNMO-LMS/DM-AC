@@ -1,7 +1,9 @@
 import React from "react";
-import { Paperclip } from "lucide-react";
+import { Paperclip, RefreshCw } from "lucide-react";
 import type { BallooningQuickAction, BallooningWorkspaceMode } from "./ballooningTypes";
 import { isBallooningQuickActionDisabled } from "./ballooningQuickActions";
+
+// change5: bottom-anchored sidebar actions (Re-run extraction + dashed Attach PDF)
 
 type Props = {
   mode: BallooningWorkspaceMode;
@@ -33,13 +35,6 @@ export function resolveQuickActions(input: {
   return chips;
 }
 
-const LABELS: Record<BallooningQuickAction, string> = {
-  attach: "Attach drawing",
-  rerun: "Re-run extraction",
-  download: "Download PDF",
-  new_drawing: "New drawing",
-};
-
 export const BallooningChatComposer: React.FC<Props> = ({
   mode,
   isDraft,
@@ -52,34 +47,34 @@ export const BallooningChatComposer: React.FC<Props> = ({
   extractionInProgress,
 }) => {
   const chips = resolveQuickActions({ mode, isDraft, hasDrawing, canDownload });
-  const disableInput = isBallooningQuickActionDisabled("attach", { busy, attachBusy, extractionInProgress });
+  const state = { busy, attachBusy, extractionInProgress };
+  const disableInput = isBallooningQuickActionDisabled("attach", state);
+  const showRerun = chips.includes("rerun");
 
   return (
     <div
-      className="shrink-0 border-t border-[#e6e1dd] bg-[#fafafa] px-3 py-2.5 dark:border-[#332e2c] dark:bg-[#161413]"
+      className="flex shrink-0 flex-col gap-1.5 border-t border-[#E5E7EB] bg-white px-4 py-3"
       data-testid="ballooning-chat-composer"
     >
-      <div className="mb-2 flex flex-wrap gap-1.5" role="toolbar" aria-label="Quick actions">
-        {chips.map((id) => (
-          <button
-            key={id}
-            type="button"
-            disabled={isBallooningQuickActionDisabled(id, { busy, attachBusy, extractionInProgress })}
-            onClick={() => (id === "attach" ? onAttach() : onQuickAction(id))}
-            className="rounded-full border border-[#e6e1dd] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1d1b1a] hover:border-[#A00000] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#A00000] disabled:opacity-40 dark:border-[#332e2c] dark:bg-[#1f1c1b] dark:text-[#f1ece9]"
-          >
-            {LABELS[id]}
-          </button>
-        ))}
-      </div>
+      {showRerun ? (
+        <button
+          type="button"
+          disabled={isBallooningQuickActionDisabled("rerun", state)}
+          onClick={() => onQuickAction("rerun")}
+          className="flex h-[26px] w-full items-center justify-center gap-1.5 rounded-[7px] bg-[#F3F4F5] text-[9px] font-medium text-[#202124] hover:bg-[#ECEDEF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#A30D19] disabled:opacity-40"
+        >
+          <RefreshCw className="h-[10px] w-[10px]" strokeWidth={1.9} aria-hidden />
+          Re-run extraction
+        </button>
+      ) : null}
       <button
         type="button"
         onClick={onAttach}
         disabled={disableInput}
         aria-label="Attach PDF drawing"
-        className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#d0cac6] bg-white py-2.5 text-xs font-semibold text-[#756f6b] hover:border-[#A00000] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#A00000] disabled:opacity-40 dark:border-[#332e2c] dark:bg-[#1f1c1b] dark:text-[#a39a95]"
+        className="flex h-[26px] w-full items-center justify-center gap-1.5 rounded-[7px] border border-dashed border-[#BFC3C8] bg-white text-[9px] font-medium text-[#202124] hover:border-[#A30D19] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#A30D19] disabled:opacity-40"
       >
-        <Paperclip className="h-4 w-4" aria-hidden />
+        <Paperclip className="h-[10px] w-[10px]" strokeWidth={1.9} aria-hidden />
         Attach PDF
       </button>
     </div>

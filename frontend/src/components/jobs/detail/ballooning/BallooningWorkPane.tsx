@@ -3,7 +3,7 @@ import type { DimensionalPlanRow } from "../../../../api/jobDimensionalInspectio
 import { versionHasPrintedBalloons } from "../../../../lib/dimensionalBalloonDetect";
 import { BallooningDrawingPane } from "./BallooningDrawingPane";
 import { BallooningMeasurementsTable } from "./BallooningMeasurementsTable";
-import { BallooningTabBar, type BallooningTab } from "./BallooningTabBar";
+import type { BallooningTab } from "./BallooningTabBar";
 import { BallooningToolbar } from "./BallooningToolbar";
 import type { BallooningWorkspaceMode } from "./ballooningTypes";
 
@@ -44,8 +44,6 @@ export const BallooningWorkPane: React.FC<Props> = ({
   versionId,
   mode,
   isDraft,
-  tab,
-  onTab,
   uploadInputRef,
   onAttachRequest,
   onUploadFile,
@@ -107,7 +105,7 @@ export const BallooningWorkPane: React.FC<Props> = ({
 
   return (
     <main
-      className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-[#e6e1dd] bg-white dark:border-[#332e2c] dark:bg-[#1f1c1b]"
+      className="flex min-h-0 flex-col gap-3 overflow-y-auto bg-[#F3F4F6] p-3"
       data-testid="ballooning-work-pane"
       data-workspace-mode={mode}
       onDragOver={onDragOver}
@@ -138,37 +136,31 @@ export const BallooningWorkPane: React.FC<Props> = ({
         onNewDrawing={onNewDrawing}
         newDrawingDisabled={extractionInProgress || attachBusy}
       />
-      <BallooningTabBar tab={tab} onTab={onTab} />
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
-        {tab === "drawing" ? (
-          <BallooningDrawingPane
-            hasDrawing={hasDrawing}
-            onAttachClick={triggerAttach}
-            jobId={jobId}
-            versionId={versionId}
-            rasterUrl={rasterUrl}
-            page={page}
-            rows={rows}
-            readOnly={readOnlyTable}
-            selectedBalloonRef={selectedBalloonRef}
-            onSelectBalloonRef={onSelectBalloonRef}
-          />
-        ) : (
-          <BallooningMeasurementsTable
-            rows={rows}
-            readOnly={readOnlyTable}
-            busy={busy}
-            extractionInProgress={extractionInProgress}
-            showNoBalloonMarkers={versionHasPrintedBalloons(rows)}
-            selectedBalloonRef={selectedBalloonRef}
-            onSelectBalloonRef={onSelectBalloonRef}
-            onAddRow={onAddRow}
-            onDeleteRow={onDeleteRow}
-            onMoveRow={onMoveRow}
-            updateLocalRow={updateLocalRow}
-          />
-        )}
-      </div>
+      <BallooningDrawingPane
+        hasDrawing={hasDrawing}
+        onAttachClick={triggerAttach}
+        jobId={jobId}
+        versionId={versionId}
+        rasterUrl={rasterUrl}
+        page={page}
+        rows={rows}
+        readOnly={readOnlyTable}
+        selectedBalloonRef={selectedBalloonRef}
+        onSelectBalloonRef={onSelectBalloonRef}
+      />
+      <BallooningMeasurementsTable
+        rows={rows}
+        readOnly={readOnlyTable}
+        busy={busy}
+        extractionInProgress={extractionInProgress}
+        showNoBalloonMarkers={versionHasPrintedBalloons(rows)}
+        selectedBalloonRef={selectedBalloonRef}
+        onSelectBalloonRef={onSelectBalloonRef}
+        onAddRow={onAddRow}
+        onDeleteRow={onDeleteRow}
+        onMoveRow={onMoveRow}
+        updateLocalRow={updateLocalRow}
+      />
     </main>
   );
 };

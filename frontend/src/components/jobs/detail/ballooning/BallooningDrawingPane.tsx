@@ -33,7 +33,7 @@ export const BallooningDrawingPane: React.FC<Props> = ({
         type="button"
         onClick={readOnly ? undefined : onAttachClick}
         disabled={readOnly}
-        className="grid h-full min-h-[260px] w-full cursor-pointer place-items-center rounded-[14px] border-2 border-dashed border-[#e6e1dd] text-sm text-[#756f6b] disabled:cursor-default dark:border-[#332e2c] dark:text-[#a39a95]"
+        className="grid h-[260px] w-full shrink-0 cursor-pointer place-items-center rounded-lg border-2 border-dashed border-[#D1D5DB] bg-white text-[11px] text-[#858585] hover:border-[#A30D19] disabled:cursor-default"
         data-testid="ballooning-drawing-empty"
       >
         Attach a drawing PDF to start
@@ -43,14 +43,14 @@ export const BallooningDrawingPane: React.FC<Props> = ({
 
   if (!versionId) {
     return (
-      <div className="grid h-full min-h-[260px] place-items-center text-sm text-[#756f6b] dark:text-[#a39a95]">
-        Loading version…
+      <div className="grid h-[260px] shrink-0 place-items-center rounded-lg border border-[#E5E7EB] bg-white text-[11px] text-[#858585]">
+        Loading version{"\u2026"}
       </div>
     );
   }
 
   return (
-    <div className="h-full min-h-[280px]" data-testid="ballooning-drawing-preview">
+    <div className="shrink-0" data-testid="ballooning-drawing-preview">
       <BallooningDrawingViewport
         jobId={jobId}
         versionId={versionId}

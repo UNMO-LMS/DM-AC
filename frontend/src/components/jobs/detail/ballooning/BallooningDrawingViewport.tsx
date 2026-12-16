@@ -129,11 +129,21 @@ export const BallooningDrawingViewport: React.FC<Props> = ({
 
   return (
     <div
-      className="flex h-full min-h-[280px] flex-col overflow-hidden rounded-[14px] border border-[#e6e1dd] bg-[#f8f9fa] dark:border-[#332e2c] dark:bg-[#161413]"
+      className="flex h-[380px] flex-col overflow-hidden rounded-lg border border-[#E5E7EB] bg-[#F1F3F5] shadow-[0_1px_2px_rgba(0,0,0,0.025)]"
       data-testid="ballooning-drawing-viewport"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-[#ebebeb] bg-white px-3 py-2 dark:border-[#332e2c] dark:bg-[#1f1c1b]">
-        <p className="text-xs font-semibold text-[#1c1c1e] dark:text-[#f1ece9]">Drawing · p.{page}</p>
+      <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[#E5E7EB] bg-[#F5F6F7] px-3">
+        <div className="flex items-center gap-2">
+          <p className="text-[11px] font-semibold text-[#202124]">Drawing Preview</p>
+          <span className="rounded-full bg-white px-1.5 py-0.5 text-[9px] font-medium text-[#555] ring-1 ring-[#E5E7EB]">
+            p.{page}
+          </span>
+          {src ? (
+            <span className="rounded-full bg-[#E7F3E9] px-2 py-0.5 text-[9px] font-semibold text-[#258B50]">
+              PDF Attached
+            </span>
+          ) : null}
+        </div>
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -142,11 +152,13 @@ export const BallooningDrawingViewport: React.FC<Props> = ({
               setFitWidth(false);
               setZoom((z) => Math.max(MIN_ZOOM, z - 0.15));
             }}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e8e8ea] dark:border-[#332e2c]"
+            title="Zoom out"
+            aria-label="Zoom out"
+            className="inline-flex h-5 w-5 items-center justify-center rounded-[5px] border border-[#E5E7EB] bg-white text-[#555] hover:bg-[#F4F5F6] disabled:opacity-40"
           >
-            <ZoomOut className="h-4 w-4" />
+            <ZoomOut className="h-[11px] w-[11px]" />
           </button>
-          <span className="min-w-[3rem] px-2 text-center text-[10px] font-semibold">{Math.round(zoom * 100)}%</span>
+          <span className="min-w-[2.5rem] px-1 text-center text-[9px] tabular-nums text-[#555]">{Math.round(zoom * 100)}%</span>
           <button
             type="button"
             disabled={!src}
@@ -154,9 +166,11 @@ export const BallooningDrawingViewport: React.FC<Props> = ({
               setFitWidth(false);
               setZoom((z) => Math.min(MAX_ZOOM, z + 0.15));
             }}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e8e8ea] dark:border-[#332e2c]"
+            title="Zoom in"
+            aria-label="Zoom in"
+            className="inline-flex h-5 w-5 items-center justify-center rounded-[5px] border border-[#E5E7EB] bg-white text-[#555] hover:bg-[#F4F5F6] disabled:opacity-40"
           >
-            <ZoomIn className="h-4 w-4" />
+            <ZoomIn className="h-[11px] w-[11px]" />
           </button>
         </div>
       </div>
@@ -164,8 +178,8 @@ export const BallooningDrawingViewport: React.FC<Props> = ({
       <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-auto">
         {loading ? (
           <div className="flex h-full items-center justify-center gap-2 text-sm">
-            <Loader2 className="h-6 w-6 animate-spin text-[#A00000]" />
-            Loading…
+            <Loader2 className="h-6 w-6 animate-spin text-[#A30D19]" />
+            Loading{"\u2026"}
           </div>
         ) : error ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 p-4 text-center">
@@ -199,7 +213,7 @@ export const BallooningDrawingViewport: React.FC<Props> = ({
                 src={src}
                 alt={`Drawing page ${page}`}
                 draggable={false}
-                className="max-w-full rounded-lg bg-white shadow-sm select-none dark:bg-[#2a2625]"
+                className="max-w-full rounded-[5px] border border-[#E5E7EB] bg-white shadow-sm select-none"
                 style={{ width: fitWidth ? "100%" : "auto" }}
               />
               <BallooningSvgOverlay

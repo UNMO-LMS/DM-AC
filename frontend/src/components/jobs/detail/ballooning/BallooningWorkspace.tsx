@@ -6,6 +6,8 @@ import { BallooningWorkPane } from "./BallooningWorkPane";
 import type { BallooningTab } from "./BallooningTabBar";
 import type { BallooningWorkspaceMode } from "./ballooningTypes";
 
+// change5: sidebar (220px) + stacked workspace (toolbar, drawing preview, measurements)
+
 export type BallooningWorkspaceProps = {
   jobId: number;
   versionId: number | null;
@@ -50,7 +52,7 @@ export type BallooningWorkspaceProps = {
 export const BallooningWorkspace: React.FC<BallooningWorkspaceProps> = (props) => {
   return (
     <div
-      className="grid h-[min(88vh,900px)] min-h-[480px] w-full grid-cols-1 gap-3 bg-[#f6f4f2] p-0 dark:bg-[#161413] md:grid-cols-[minmax(280px,350px)_1fr]"
+      className="grid h-[min(88vh,900px)] min-h-[480px] w-full grid-cols-1 overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#F3F4F6] font-[Inter,Arial,sans-serif] md:grid-cols-[220px_minmax(0,1fr)]"
       data-testid="ballooning-workspace"
     >
       <BallooningRunChatPanel

@@ -30,9 +30,8 @@ export const BallooningSvgOverlay: React.FC<Props> = ({ width, height, balloons,
     >
       {balloons.map((b) => {
         const selected = selectedRef === b.ref;
-        const stroke = b.generated ? "#756f6b" : "#A00000";
-        const strokeDash = b.generated ? "5 4" : undefined;
-        const fill = selected ? "#fff5f5" : "white";
+        const stroke = "#A30D19";
+        const fill = "#A30D19";
         return (
           <g
             key={b.rowId}
@@ -60,10 +59,8 @@ export const BallooningSvgOverlay: React.FC<Props> = ({ width, height, balloons,
               cy={b.cy}
               r={b.radius}
               fill={fill}
-              stroke={stroke}
-              strokeWidth={selected ? 2.4 : 1.8}
-              strokeDasharray={strokeDash}
-              className="dark:fill-[#1f1c1b]"
+              stroke={selected ? "#F59CA3" : "#ffffff"}
+              strokeWidth={selected ? 3 : 1.4}
             />
             <text
               x={b.cx}
@@ -72,7 +69,7 @@ export const BallooningSvgOverlay: React.FC<Props> = ({ width, height, balloons,
               dominantBaseline="central"
               fontSize={Math.max(10, b.radius * 0.85)}
               fontWeight={700}
-              fill={stroke}
+              fill="#ffffff"
               className="select-none"
             >
               {b.ref}

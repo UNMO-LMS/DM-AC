@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
 import type { DimensionalPlanRow } from "../../../../api/jobDimensionalInspectionApi";
 import {
   DIMENSIONAL_SOURCE_LABELS,
@@ -7,6 +8,8 @@ import {
   formatDimensionalNumber,
 } from "../../../../lib/dimensionalDisplay";
 import { rowHasBalloonMeta } from "../../../../lib/dimensionalBalloonDetect";
+
+// change5: Measurements card (header + count + Add row, 6 columns, red balloon badges, grey source badges)
 
 function formatMinMaxInput(value: string | null, readOnly: boolean, draftTrim: boolean): string {
   if (readOnly || draftTrim) return formatDimensionalNumber(value);
@@ -26,6 +29,13 @@ type Props = {
   selectedBalloonRef?: number | null;
   onSelectBalloonRef?: (ref: number) => void;
 };
+
+const BADGE =
+  "inline-grid h-[19px] w-[19px] shrink-0 place-items-center rounded-full bg-[#A30D19] text-[9px] font-bold text-white";
+const CELL_INPUT =
+  "w-full min-w-0 rounded-md border border-transparent bg-transparent px-2 py-1.5 text-[10px] font-medium tabular-nums text-[#202124] hover:border-[#E5E7EB] focus:border-[#A30D19] focus:bg-white focus:outline-none disabled:cursor-default disabled:hover:border-transparent";
+const ICON_BTN =
+  "grid h-6 w-6 place-items-center rounded-md text-[#777] hover:bg-[#F4F5F6] hover:text-[#202124] disabled:opacity-30 disabled:hover:bg-transparent";
 
 export const BallooningMeasurementsTable: React.FC<Props> = ({
   rows,
@@ -49,20 +59,42 @@ export const BallooningMeasurementsTable: React.FC<Props> = ({
     }
   }, [selectedBalloonRef]);
 
+  const th = "px-3 py-2 text-[9px] font-medium uppercase tracking-[0.4px] text-[#858585]";
+
   return (
-    <div className="flex flex-col gap-3" data-testid="ballooning-measurements">
-      <div className="w-full overflow-x-hidden">
-        <table className="hidden w-full border-collapse text-sm md:table">
+    <section
+      className="shrink-0 rounded-lg border border-[#E5E7EB] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.025)]"
+      data-testid="ballooning-measurements"
+    >
+      <div className="mb-2 flex items-center gap-2">
+        <h3 className="text-[13px] font-bold text-[#202124]">Measurements</h3>
+        <span className="rounded-full bg-[#F1F3F5] px-2 py-0.5 text-[9px] font-medium text-[#555]">
+          {rows.length} dimension{rows.length === 1 ? "" : "s"}
+        </span>
+        <span className="flex-1" />
+        {!readOnly ? (
+          <button
+            type="button"
+            onClick={onAddRow}
+            disabled={disabled}
+            className="inline-flex h-6 items-center gap-1 rounded-[7px] border border-[#E5E7EB] bg-[#F4F5F6] px-2.5 text-[10px] font-medium text-[#202124] hover:bg-[#ECEDEF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#A30D19] disabled:opacity-40"
+          >
+            <Plus className="h-[10px] w-[10px]" strokeWidth={2} aria-hidden />
+            Add row
+          </button>
+        ) : null}
+      </div>
+
+      <div className="w-full overflow-x-auto">
+        <table className="hidden w-full min-w-[560px] border-collapse md:table">
           <thead>
-            <tr className="border-b border-[#e6e1dd] dark:border-[#332e2c]">
-              {["#", "Dimension", "Min", "Max", "Source", ""].map((h, i) => (
-                <th
-                  key={h || i}
-                  className="px-2 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-[#756f6b] dark:text-[#a39a95]"
-                >
-                  {h}
-                </th>
-              ))}
+            <tr>
+              <th className={`${th} w-12 text-center`}>#</th>
+              <th className={`${th} text-left`}>Dimension</th>
+              <th className={`${th} w-24 text-center`}>Min</th>
+              <th className={`${th} w-24 text-center`}>Max</th>
+              <th className={`${th} w-32 text-left`}>Source</th>
+              <th className={`${th} w-24 text-right`}>Order</th>
             </tr>
           </thead>
           <tbody>
@@ -77,84 +109,94 @@ export const BallooningMeasurementsTable: React.FC<Props> = ({
                   key={row.id}
                   ref={selected ? selectedRowRef : undefined}
                   data-row-ref={balloonRef}
-                  className={[
-                    "border-b border-[#e6e1dd] dark:border-[#332e2c]",
-                    selected ? "bg-[#fff5f5] dark:bg-[#2a1f1f]" : "",
-                  ].join(" ")}
+                  className={`h-[41px] border-t border-[#ECEDEF] ${selected ? "bg-[#FCEDEE]" : "hover:bg-[#FAFAFB]"}`}
                   onClick={() => onSelectBalloonRef?.(balloonRef)}
                 >
-                  <td className="px-2 py-1">
-                    <span className="inline-grid h-6 w-6 place-items-center rounded-full border-[1.6px] border-[#A00000] text-xs font-bold text-[#A00000] dark:border-[#e08080] dark:text-[#e08080]">
-                      {balloonRef}
-                    </span>
+                  <td className="px-3 text-center">
+                    <span className={BADGE}>{balloonRef}</span>
                   </td>
-                  <td className="px-2 py-1">
+                  <td className="px-1">
                     <input
                       value={readOnly ? formatDimensionDisplayText(row.dimensionText) : row.dimensionText}
                       disabled={cellDisabled}
                       onChange={(e) => updateLocalRow(row.id, { dimensionText: e.target.value })}
-                      className="w-full min-w-0 rounded-lg border border-transparent bg-transparent px-2 py-1.5 focus:border-[#e6e1dd] focus:bg-white focus:outline-none dark:focus:bg-[#1f1c1b] dark:focus:border-[#332e2c]"
+                      className={`${CELL_INPUT} font-semibold`}
+                      aria-label={`Dimension ${balloonRef}`}
                     />
                   </td>
-                  <td className="min-w-[6.5rem] w-[6.5rem] px-1 py-1">
+                  <td className="px-1">
                     <input
                       value={formatMinMaxInput(row.minValue, readOnly || locked, !readOnly)}
                       disabled={cellDisabled}
                       onChange={(e) => updateLocalRow(row.id, { minValue: e.target.value })}
-                      className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1.5 focus:border-[#e6e1dd] focus:bg-white focus:outline-none dark:focus:bg-[#1f1c1b]"
+                      className={`${CELL_INPUT} text-center`}
+                      aria-label={`Min ${balloonRef}`}
                     />
                   </td>
-                  <td className="min-w-[6.5rem] w-[6.5rem] px-1 py-1">
+                  <td className="px-1">
                     <input
                       value={formatMinMaxInput(row.maxValue, readOnly || locked, !readOnly)}
                       disabled={cellDisabled}
                       onChange={(e) => updateLocalRow(row.id, { maxValue: e.target.value })}
-                      className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1.5 focus:border-[#e6e1dd] focus:bg-white focus:outline-none dark:focus:bg-[#1f1c1b]"
+                      className={`${CELL_INPUT} text-center`}
+                      aria-label={`Max ${balloonRef}`}
                     />
                   </td>
-                  <td className="px-1 py-1">
+                  <td className="px-3">
                     <span
                       className={[
-                        "inline-block max-w-full truncate rounded-full bg-[#f0ebe8] px-2 py-0.5 text-[11px] dark:bg-[#2a2625]",
-                        row.confidence === "low" ? "text-[#b26a00] dark:text-[#e0a040]" : "",
+                        "inline-block max-w-full truncate rounded-full bg-[#F1F3F5] px-[9px] py-1 align-middle text-[9px] font-medium",
+                        row.confidence === "low" ? "text-[#B26A00]" : "text-[#444]",
                       ].join(" ")}
                     >
                       {DIMENSIONAL_SOURCE_LABELS[src]}
-                      {row.confidence === "low" ? " · low" : ""}
+                      {row.confidence === "low" ? " \u00b7 low" : ""}
                     </span>
                     {showNoBalloonMarkers && !rowHasBalloonMeta(row.extractionMetaJson) ? (
-                      <span className="ml-1 text-[11px] text-[#b26a00] dark:text-[#e0a040]">no balloon</span>
+                      <span className="ml-1 text-[9px] text-[#B26A00]">no balloon</span>
                     ) : null}
                   </td>
-                  <td className="w-20 px-1 py-1 text-right">
+                  <td className="px-2 text-right">
                     {!readOnly ? (
-                      <div className="inline-flex gap-0.5">
+                      <div className="inline-flex items-center gap-1">
                         <button
                           type="button"
                           disabled={disabled || idx === 0}
-                          onClick={() => onMoveRow(idx, -1)}
-                          className="px-1 text-[#756f6b] disabled:opacity-30"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onMoveRow(idx, -1);
+                          }}
+                          className={ICON_BTN}
                           aria-label="Move up"
+                          title="Move up"
                         >
-                          ↑
+                          <ArrowUp className="h-[11px] w-[11px]" strokeWidth={1.9} />
                         </button>
                         <button
                           type="button"
                           disabled={disabled || idx === rows.length - 1}
-                          onClick={() => onMoveRow(idx, 1)}
-                          className="px-1 text-[#756f6b] disabled:opacity-30"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onMoveRow(idx, 1);
+                          }}
+                          className={ICON_BTN}
                           aria-label="Move down"
+                          title="Move down"
                         >
-                          ↓
+                          <ArrowDown className="h-[11px] w-[11px]" strokeWidth={1.9} />
                         </button>
                         <button
                           type="button"
                           disabled={disabled}
-                          onClick={() => onDeleteRow(row.id)}
-                          className="px-1 text-[#756f6b] hover:text-[#A00000] disabled:opacity-30"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteRow(row.id);
+                          }}
+                          className={`${ICON_BTN} hover:!bg-[#FCEDEE] hover:!text-[#A30D19]`}
                           aria-label="Delete row"
+                          title="Remove row"
                         >
-                          ×
+                          <X className="h-[11px] w-[11px]" strokeWidth={1.9} />
                         </button>
                       </div>
                     ) : null}
@@ -171,29 +213,28 @@ export const BallooningMeasurementsTable: React.FC<Props> = ({
             const locked = row.locked;
             const cellDisabled = disabled || locked;
             return (
-              <li
-                key={row.id}
-                className="rounded-xl border border-[#e6e1dd] p-3 dark:border-[#332e2c] dark:bg-[#1f1c1b]/40"
-              >
+              <li key={row.id} className="rounded-lg border border-[#E5E7EB] p-3">
                 <div className="mb-2 flex items-center gap-2">
-                  <span className="inline-grid h-6 w-6 place-items-center rounded-full border-[1.6px] border-[#A00000] text-xs font-bold text-[#A00000]">
-                    {row.ref}
-                  </span>
-                  <span className="truncate text-xs text-[#756f6b]">
+                  <span className={BADGE}>{row.ref}</span>
+                  <span className="rounded-full bg-[#F1F3F5] px-2 py-0.5 text-[9px] font-medium text-[#444]">
                     {DIMENSIONAL_SOURCE_LABELS[src]}
-                    {row.confidence === "low" ? " · review" : ""}
-                    {showNoBalloonMarkers && !rowHasBalloonMeta(row.extractionMetaJson) ? " · no balloon" : ""}
+                    {row.confidence === "low" ? " \u00b7 review" : ""}
                   </span>
+                  {showNoBalloonMarkers && !rowHasBalloonMeta(row.extractionMetaJson) ? (
+                    <span className="text-[9px] text-[#B26A00]">no balloon</span>
+                  ) : null}
                 </div>
-                <p className="mb-2 text-sm font-medium">{formatDimensionDisplayText(row.dimensionText)}</p>
-                <div className="grid grid-cols-2 gap-2 text-xs">
+                <p className="mb-2 text-[11px] font-semibold text-[#202124]">
+                  {formatDimensionDisplayText(row.dimensionText)}
+                </p>
+                <div className="grid grid-cols-2 gap-2 text-[10px] text-[#858585]">
                   <label>
                     Min
                     <input
                       value={formatMinMaxInput(row.minValue, readOnly || locked, !readOnly)}
                       disabled={cellDisabled}
                       onChange={(e) => updateLocalRow(row.id, { minValue: e.target.value })}
-                      className="mt-0.5 w-full rounded-lg border border-[#e6e1dd] px-2 py-1 dark:border-[#332e2c] dark:bg-[#161413]"
+                      className="mt-0.5 w-full rounded-md border border-[#E5E7EB] px-2 py-1 text-[10px] text-[#202124]"
                     />
                   </label>
                   <label>
@@ -202,35 +243,20 @@ export const BallooningMeasurementsTable: React.FC<Props> = ({
                       value={formatMinMaxInput(row.maxValue, readOnly || locked, !readOnly)}
                       disabled={cellDisabled}
                       onChange={(e) => updateLocalRow(row.id, { maxValue: e.target.value })}
-                      className="mt-0.5 w-full rounded-lg border border-[#e6e1dd] px-2 py-1 dark:border-[#332e2c] dark:bg-[#161413]"
+                      className="mt-0.5 w-full rounded-md border border-[#E5E7EB] px-2 py-1 text-[10px] text-[#202124]"
                     />
                   </label>
                 </div>
                 {!readOnly ? (
-                  <div className="mt-2 flex gap-2">
-                    <button
-                      type="button"
-                      disabled={disabled || idx === 0}
-                      onClick={() => onMoveRow(idx, -1)}
-                      className="text-xs text-[#756f6b]"
-                    >
-                      Move up
+                  <div className="mt-2 flex items-center gap-1">
+                    <button type="button" disabled={disabled || idx === 0} onClick={() => onMoveRow(idx, -1)} className={ICON_BTN} aria-label="Move up">
+                      <ArrowUp className="h-[11px] w-[11px]" />
                     </button>
-                    <button
-                      type="button"
-                      disabled={disabled || idx === rows.length - 1}
-                      onClick={() => onMoveRow(idx, 1)}
-                      className="text-xs text-[#756f6b]"
-                    >
-                      Move down
+                    <button type="button" disabled={disabled || idx === rows.length - 1} onClick={() => onMoveRow(idx, 1)} className={ICON_BTN} aria-label="Move down">
+                      <ArrowDown className="h-[11px] w-[11px]" />
                     </button>
-                    <button
-                      type="button"
-                      disabled={disabled}
-                      onClick={() => onDeleteRow(row.id)}
-                      className="ml-auto text-xs text-[#A00000]"
-                    >
-                      Delete
+                    <button type="button" disabled={disabled} onClick={() => onDeleteRow(row.id)} className={`${ICON_BTN} ml-auto hover:!text-[#A30D19]`} aria-label="Delete row">
+                      <X className="h-[11px] w-[11px]" />
                     </button>
                   </div>
                 ) : null}
@@ -239,20 +265,8 @@ export const BallooningMeasurementsTable: React.FC<Props> = ({
           })}
         </ul>
 
-        {rows.length === 0 ? (
-          <p className="py-8 text-center text-sm text-[#756f6b] dark:text-[#a39a95]">No measurements yet.</p>
-        ) : null}
+        {rows.length === 0 ? <p className="py-6 text-center text-[11px] text-[#858585]">No measurements yet.</p> : null}
       </div>
-      {!readOnly ? (
-        <button
-          type="button"
-          onClick={onAddRow}
-          disabled={disabled}
-          className="self-start rounded-[10px] border border-[#e6e1dd] bg-white px-3.5 py-2 text-sm font-semibold disabled:opacity-40 dark:border-[#332e2c] dark:bg-[#1f1c1b] dark:text-[#f1ece9]"
-        >
-          + Add row
-        </button>
-      ) : null}
-    </div>
+    </section>
   );
 };

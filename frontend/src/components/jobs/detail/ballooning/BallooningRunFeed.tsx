@@ -1,17 +1,23 @@
 import React, { useEffect, useRef } from "react";
-import {
-  AGENT_BUBBLE_CLASS,
-  AmpraAgentAvatar,
-  AgentBusyIndicator,
-  USER_BUBBLE_CLASS,
-  UserFileChip,
-} from "./ampraAgentChatUi";
+import { FileText } from "lucide-react";
+import { AgentBusyIndicator } from "./ampraAgentChatUi";
 import type { RunFeedMessage } from "./ballooningTypes";
+
+// change5: run feed rendered as compact status cards with a coloured left accent
 
 type Props = {
   messages: RunFeedMessage[];
   onRetry?: () => void;
   retryBusy?: boolean;
+};
+
+const CARD =
+  "select-text cursor-text rounded-lg px-2.5 py-2 text-[10px] leading-snug transition-colors";
+const TONE: Record<RunFeedMessage["kind"], string> = {
+  default: "bg-[#F3F4F5] text-[#333] hover:bg-[#ECEDEF]",
+  ok: "bg-[#F3F4F5] text-[#333] hover:bg-[#ECEDEF]",
+  busy: "bg-[#F3F4F5] text-[#333] hover:bg-[#ECEDEF]",
+  warn: "bg-[#FFF7E6] text-[#7A4B00] hover:bg-[#FFEFD0]",
 };
 
 export const BallooningRunFeed: React.FC<Props> = ({ messages, onRetry, retryBusy }) => {
@@ -26,51 +32,49 @@ export const BallooningRunFeed: React.FC<Props> = ({ messages, onRetry, retryBus
 
   return (
     <div
-      className="flex flex-1 flex-col gap-3 overflow-y-auto px-3 py-3 min-h-0"
+      className="flex min-h-0 flex-1 flex-col gap-[7px] overflow-y-auto px-4 pb-3 pt-2.5"
       data-testid="ballooning-run-feed"
       aria-live="polite"
     >
       {messages.map((msg) => {
         if (msg.role === "user") {
           return (
-            <div key={msg.id} className="flex justify-end items-end" data-testid="feed-user-message">
-              <div className={`max-w-[85%] text-sm leading-relaxed ${USER_BUBBLE_CLASS}`}>
-                <p>{msg.text}</p>
-                {msg.fileName ? (
-                  <div className="mt-1.5">
-                    <UserFileChip fileName={msg.fileName} />
-                  </div>
-                ) : null}
-              </div>
+            <div
+              key={msg.id}
+              className={`${CARD} ${TONE.default}`}
+              data-testid="feed-user-message"
+            >
+              <p>{msg.text}</p>
+              {msg.fileName ? (
+                <span className="mt-1 inline-flex max-w-full items-center gap-1 text-[9px] font-semibold text-[#555]">
+                  <FileText className="h-3 w-3 shrink-0 text-[#A30D19]" aria-hidden />
+                  <span className="truncate">{msg.fileName}</span>
+                </span>
+              ) : null}
             </div>
           );
         }
         return (
-          <div key={msg.id} className="flex justify-start items-end" data-testid="feed-agent-message">
-            <AmpraAgentAvatar />
-            <div
-              className={`max-w-[85%] text-sm leading-relaxed ${AGENT_BUBBLE_CLASS} ${
-                msg.kind === "warn" ? "border-l-[3px] border-l-[#b26a00] dark:border-l-[#e0a040]" : ""
-              } ${msg.kind === "ok" ? "border-l-[3px] border-l-[#1d7a4d] dark:border-l-[#4cc38a]" : ""}`}
-            >
-              <span className="inline-flex items-center gap-1.5">
-                {msg.kind === "busy" ? <AgentBusyIndicator /> : null}
-                <span>{msg.text}</span>
-              </span>
-              {msg.sub ? (
-                <small className="mt-1 block text-[11px] text-[#756f6b] dark:text-[#a39a95]">{msg.sub}</small>
-              ) : null}
-              {msg.retry && onRetry ? (
-                <button
-                  type="button"
-                  disabled={retryBusy}
-                  onClick={onRetry}
-                  className="mt-2 rounded-lg border border-[#e6e1dd] bg-white px-2.5 py-1 text-xs font-semibold hover:outline hover:outline-1 hover:outline-[#A00000] disabled:opacity-50 dark:border-[#332e2c] dark:bg-[#161413] dark:text-[#f1ece9]"
-                >
-                  Retry extraction
-                </button>
-              ) : null}
-            </div>
+          <div
+            key={msg.id}
+            className={`${CARD} ${TONE[msg.kind]}`}
+            data-testid="feed-agent-message"
+          >
+            <span className="inline-flex items-center gap-1.5 font-semibold">
+              {msg.kind === "busy" ? <AgentBusyIndicator /> : null}
+              <span>{msg.text}</span>
+            </span>
+            {msg.sub ? <small className="mt-0.5 block text-[9px] font-normal text-[#858585]">{msg.sub}</small> : null}
+            {msg.retry && onRetry ? (
+              <button
+                type="button"
+                disabled={retryBusy}
+                onClick={onRetry}
+                className="mt-1.5 rounded-md border border-[#E5E7EB] bg-white px-2 py-0.5 text-[9px] font-semibold text-[#202124] hover:border-[#A30D19] disabled:opacity-50"
+              >
+                Retry extraction
+              </button>
+            ) : null}
           </div>
         );
       })}

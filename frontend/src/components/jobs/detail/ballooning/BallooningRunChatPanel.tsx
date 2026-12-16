@@ -1,8 +1,11 @@
 import React, { useCallback } from "react";
+import { Target } from "lucide-react";
 import type { RunFeedMessage, BallooningHistoryEntry, BallooningQuickAction, BallooningWorkspaceMode } from "./ballooningTypes";
 import { BallooningHistoryList } from "./BallooningHistoryList";
 import { BallooningRunFeed } from "./BallooningRunFeed";
 import { BallooningChatComposer } from "./BallooningChatComposer";
+
+// change5: compact 220px sidebar (header, history, status cards, bottom actions)
 
 type Props = {
   jobLabel?: string;
@@ -71,21 +74,25 @@ export const BallooningRunChatPanel: React.FC<Props> = ({
 
   return (
     <aside
-      className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-[#e6e1dd] bg-white dark:border-[#332e2c] dark:bg-[#1f1c1b] max-md:max-h-[42vh]"
+      className="flex min-h-0 flex-col overflow-hidden border-r border-[#E5E7EB] bg-white max-md:max-h-[42vh] max-md:border-b max-md:border-r-0"
       data-testid="ballooning-chat-panel"
       onDragOver={onDragOver}
       onDrop={onDrop}
     >
-      <p className="flex items-center justify-between gap-2 border-b border-[#e6e1dd] px-4 py-3.5 text-sm font-bold text-[#1d1b1a] dark:border-[#332e2c] dark:text-[#f1ece9]">
-        <span>Ballooning</span>
-        {jobLabel ? (
-          <span className="truncate text-xs font-normal text-[#756f6b] dark:text-[#a39a95]">{jobLabel}</span>
-        ) : null}
-      </p>
-      <div className="shrink-0 border-b border-[#e6e1dd] px-4 py-3 dark:border-[#332e2c]">
-        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#756f6b] dark:text-[#a39a95]">
-          History
+      <div className="flex shrink-0 items-center justify-between gap-2 px-4 pb-1 pt-3.5">
+        <p className="flex items-center gap-1.5 text-[12px] font-bold text-[#202124]">
+          <Target className="h-3 w-3 text-[#A30D19]" strokeWidth={2} aria-hidden />
+          <span>Ballooning</span>
         </p>
+        {jobLabel ? (
+          <span className="max-w-[90px] truncate rounded bg-[#F3F4F5] px-1.5 py-0.5 text-[9px] text-[#555]" title={jobLabel}>
+            {jobLabel}
+          </span>
+        ) : null}
+      </div>
+
+      <div className="shrink-0 px-4 pt-2">
+        <p className="mb-1.5 text-[9px] font-semibold uppercase tracking-[0.5px] text-[#858585]">History</p>
         <BallooningHistoryList
           entries={historyEntries}
           selectedVersionId={selectedVersionId}
