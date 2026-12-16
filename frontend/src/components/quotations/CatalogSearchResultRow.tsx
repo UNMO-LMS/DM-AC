@@ -1,6 +1,15 @@
 import { useEffect, useState } from "react";
 import "../ui/v-skeleton-12-utils/skeleton.css"; /* change14: price shimmer */
-import { ImageOff } from "lucide-react";
+const PLACEHOLDER_IMG =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
+      '<rect width="64" height="64" rx="12" fill="#7db5d3"/>' +
+      '<circle cx="48" cy="16" r="9" fill="#e9c34f"/>' +
+      '<path d="M0 48 20 28 36 44 46 36 64 52v0a12 12 0 0 1-12 12H12A12 12 0 0 1 0 52Z" fill="#8fbc45"/>' +
+      '<g fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round">' +
+      '<path d="M22 18 46 22 42 44"/><rect x="16" y="22" width="24" height="24"/></g></svg>'
+  );
 import type { CatalogItem } from "../../types/quotation.types";
 import { catalogItemDescriptionLine, getItemPreviewSource } from "../../lib/itemDetailUtils";
 import { catalogSearchTypeTag } from "../../lib/catalogSearchTypeTag";
@@ -113,7 +122,7 @@ export function CatalogSearchResultContent({
             onError={() => setImgFailed(true)}
           />
         ) : (
-          <ImageOff size={16} strokeWidth={1.75} className="q-catalog-search-option__thumb-fallback" />
+          <img src={PLACEHOLDER_IMG} alt="" className="q-catalog-search-option__thumb-img" />
         )}
       </div>
       <div className="q-catalog-search-option__body">

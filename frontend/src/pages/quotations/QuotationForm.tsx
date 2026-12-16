@@ -436,7 +436,10 @@ const QuotationFormScreen: React.FC = () => {
   const [showMissingAlerts, setShowMissingAlerts] = useState(false);
   const [isCompletelyLocked, setIsCompletelyLocked] = useState(false);
   const previousStatusRef = useRef(status);
+  const missingTargetStatusRef = useRef("won");
   const forceSaveWonRef = useRef(false);
+  // change47: "Proceed anyway" ko yaad rahe ke user ne Won chahi thi ya Partially Won
+  const missingFieldsTargetRef = useRef<"won" | "partially won">("won");
   const handleSaveRef = useRef<(overrideStatus?: string) => Promise<void>>(async () => { });
   const [selectedWonLineKeys, setSelectedWonLineKeys] = useState<Record<string, boolean>>({});
   const [priceBreakModalOpen, setPriceBreakModalOpen] = useState(false);
@@ -1717,6 +1720,7 @@ const QuotationFormScreen: React.FC = () => {
     if (!id) return;
     const missing = getAllUnfilledFields();
     if (missing.length > 0) {
+      missingTargetStatusRef.current = status.toLowerCase();
       setMissingFieldsList(missing);
       setActiveTab("details");
       setMissingFieldsModalOpen(true);
@@ -1762,6 +1766,40 @@ const QuotationFormScreen: React.FC = () => {
   };
 
   const handleMissingFieldsProceedAnyway = async () => {
+    // change47: Partially Won ho to Won save NAHI hoga. Status Partially Won, items Pending, picker khulega.
+    if (
+      (missingFieldsTargetRef.current === "partially won" && status.toLowerCase().trim() !== "won") ||
+      status.toLowerCase().trim() === "partially won"
+    ) {
+      if (!expirationDate.trim()) {
+        toast.error("Expiry date is required before proceeding to a Sales Order.");
+        setMissingFieldsList(getAllUnfilledFields());
+        setActiveTab("details");
+        setMissingFieldsModalOpen(true);
+        return;
+      }
+      missingFieldsTargetRef.current = "won";
+      setMissingFieldsModalOpen(false);
+      forceSaveWonRef.current = true;
+      wonTransitionInProgressRef.current = true;
+      userChangedStatusRef.current = true;
+      setStatus("Partially Won");
+      hasConfirmedWonLinesRef.current = false;
+      setShowMissingAlerts(false);
+      setErrors({});
+      markDirty();
+      const pendingSelection: Record<string, boolean> = {};
+      items.forEach((it) => {
+        pendingSelection[it.key] = false;
+      });
+      setSelectedWonLineKeys(pendingSelection);
+      wonModalPurposeRef.current = "initial_partial";
+      setPartialWonPickerBusy(false);
+      setPartialWonLinePickerOpen(true);
+      scrollToPartialWonSection();
+      return;
+    }
+    missingFieldsTargetRef.current = "won";
     // Expiry is mandatory before Won / Sales Order — cannot bypass via Proceed anyway.
     if (!expirationDate.trim()) {
       toast.error("Expiry date is required before proceeding to a Sales Order.");
@@ -1773,9 +1811,27 @@ const QuotationFormScreen: React.FC = () => {
     setMissingFieldsModalOpen(false);
     forceSaveWonRef.current = true;
     userChangedStatusRef.current = true;
-    setStatus("Won");
     setShowMissingAlerts(false);
     setErrors({});
+    if (missingTargetStatusRef.current === "partially won") {
+      // Won mat banao: pehle user won items select kare.
+      wonTransitionInProgressRef.current = true;
+      setStatus("Partially Won");
+      hasConfirmedWonLinesRef.current = false;
+      markDirty();
+      const initialSelection: Record<string, boolean> = {};
+      const alreadyPartial = String(statusAtLoad || "").toLowerCase() === "partially won";
+      items.forEach((it) => {
+        initialSelection[it.key] = alreadyPartial ? it.isWon === true : false;
+      });
+      setSelectedWonLineKeys(initialSelection);
+      wonModalPurposeRef.current = "initial_partial";
+      setPartialWonPickerBusy(false);
+      setPartialWonLinePickerOpen(true);
+      scrollToPartialWonSection();
+      return;
+    }
+    setStatus("Won");
     await handleSave("Won");
   };
 
@@ -1997,6 +2053,7 @@ const QuotationFormScreen: React.FC = () => {
         } else {
           previousStatusRef.current = stashCandidate;
         }
+        missingTargetStatusRef.current = saveStatusLower;
         setMissingFieldsList(missing);
         setActiveTab("details");
         setMissingFieldsModalOpen(true);
@@ -2322,7 +2379,22 @@ const QuotationFormScreen: React.FC = () => {
         if (movingPartiallyWonToWon || statusLower === "won" || statusLower === "partially won") {
           await persistLineItems(savedId);
         }
-        const updateResult = await quotationService.update(id, payload);
+        // change47: Won / Partially Won se pehle expiry alag save (backend status check expiry assign se pehle chalata hai)
+      {
+        const c47Target = String((payload as any).status || "").toLowerCase().trim();
+        if (
+          (c47Target === "won" || c47Target === "partially won") &&
+          userChangedStatusRef.current &&
+          (payload as any).expiration_date
+        ) {
+          await quotationService.update(id, {
+            expiration_date: (payload as any).expiration_date,
+            ...((payload as any).quoted_date ? { quoted_date: (payload as any).quoted_date } : {}),
+          } as any);
+        }
+      }
+      
+      const updateResult = await quotationService.update(id, payload);
         workflowViolations = [...workflowViolations, ...(updateResult.workflowViolations || [])];
         workflowTransitions = [
           ...workflowTransitions,
@@ -2568,6 +2640,7 @@ const QuotationFormScreen: React.FC = () => {
   };
 
   const cancelPartialWonLinePicker = () => {
+    forceSaveWonRef.current = false; // change47
     wonTransitionInProgressRef.current = false;
     if (resolveWonStateCallbackRef.current) {
       resolveWonStateCallbackRef.current(null);
@@ -2723,7 +2796,9 @@ const QuotationFormScreen: React.FC = () => {
       const missingPartial = getAllUnfilledFields();
       if (missingPartial.length > 0) {
         previousStatusRef.current = status;
+        missingTargetStatusRef.current = "partially won";
         setMissingFieldsList(missingPartial);
+        missingFieldsTargetRef.current = "partially won"; // change47
         setActiveTab("details");
         setMissingFieldsModalOpen(true);
         return;
@@ -2749,9 +2824,11 @@ const QuotationFormScreen: React.FC = () => {
     }
 
     if (next === "won") {
+      missingFieldsTargetRef.current = "won"; // change47
       const missing = getAllUnfilledFields();
       if (missing.length > 0) {
         previousStatusRef.current = status;
+        missingTargetStatusRef.current = "won";
         setMissingFieldsList(missing);
         setActiveTab("details");
         setMissingFieldsModalOpen(true);
@@ -3198,6 +3275,21 @@ const QuotationFormScreen: React.FC = () => {
       };
 
       const sentExpirationDate = expirationDateRef.current;
+      // change47: Won / Partially Won se pehle expiry alag save (backend status check expiry assign se pehle chalata hai)
+      {
+        const c47Target = String((payload as any).status || "").toLowerCase().trim();
+        if (
+          (c47Target === "won" || c47Target === "partially won") &&
+          userChangedStatusRef.current &&
+          (payload as any).expiration_date
+        ) {
+          await quotationService.update(id, {
+            expiration_date: (payload as any).expiration_date,
+            ...((payload as any).quoted_date ? { quoted_date: (payload as any).quoted_date } : {}),
+          } as any);
+        }
+      }
+      
       const updateResult = await quotationService.update(id, payload);
       if (updateResult.quotation) {
         const qm = updateResult.quotation as any;
@@ -3758,7 +3850,7 @@ const QuotationFormScreen: React.FC = () => {
   return (
     <DashboardLayout hideHeader>
       <TutorialChoicePopup stepCount={stepCount} entityLabel="creating a quotation" />
-      <UnsavedChangesGuard isDirty={isDirty} isDirtyRef={isDirtyRef} />
+      <UnsavedChangesGuard isDirty={isDirty} isDirtyRef={isDirtyRef} onStay={() => setActiveTab(location.pathname.endsWith("/email") ? "email" : location.pathname.endsWith("/preview") ? "preview" : "details")} />
       <Toaster
         toasterId="quotation-autosave"
         position="bottom-right"
@@ -3922,7 +4014,13 @@ const QuotationFormScreen: React.FC = () => {
                   </div>
 
                   <StickyWhenFits>
-                  <QuotationSummaryCard
+                  <QuotationSummaryCard /* change46: Summary ma Pending / Won picker ki selection se */ wonSelectionPreview={
+                      partialWonLinePickerOpen ||
+                      (status.toLowerCase().trim() === "partially won" &&
+                        !["partially won", "won"].includes(String(statusAtLoad || "").toLowerCase().trim()))
+                        ? Object.fromEntries(items.map((it) => [it.key, selectedWonLineKeys[it.key] === true]))
+                        : null
+                    }
                     items={items}
                     currencyCode={currencyCode || "GBP"}
                     quotationStatus={status}
@@ -4394,7 +4492,8 @@ const QuotationFormScreen: React.FC = () => {
 
                 {/* Bottom Actions Row: Save Quotation (only when editing) */}
                 {isEdit ? (
-                  <div className="lg:col-span-2 flex items-center justify-end pt-6 border-t border-gray-200/80 mt-6 relative z-[70] pointer-events-none">
+                  /* change48: Save Quotation ke upar ki bareek line (border-t) hata di */
+                  <div className="lg:col-span-2 flex items-center justify-end pt-6 mt-6 relative z-[70] pointer-events-none">
                     <button
                       type="submit"
                       disabled={saving || isRestricted}

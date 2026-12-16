@@ -4,8 +4,8 @@ import { UnsavedChangesModal } from "./UnsavedChangesModal";
 
 export const UnsavedChangesGuard: React.FC<{
   isDirty: boolean;
-  isDirtyRef?: MutableRefObject<boolean>;
-}> = ({ isDirty, isDirtyRef }) => {
+  isDirtyRef?: MutableRefObject<boolean>; onStay?: () => void;
+}> = ({ isDirty, isDirtyRef, onStay }) => {
   const blocker = useFormDirty(isDirty, isDirtyRef);
   const [reloadOpen, setReloadOpen] = useState(false);
 
@@ -46,7 +46,7 @@ export const UnsavedChangesGuard: React.FC<{
 
   const handleCancel = () => {
     if (reloadOpen) setReloadOpen(false);
-    else blocker.reset?.();
+    else { blocker.reset?.(); onStay?.(); }
   };
 
   const handleDiscard = () => {

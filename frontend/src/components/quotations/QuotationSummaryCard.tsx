@@ -38,6 +38,8 @@ interface Props {
   items: QuotationLineItem[];
   currencyCode?: string;
   quotationStatus?: string;
+  /** change7: Partially Won picker khula ho to line ka Won/Pending isi selection se dikhao */
+  wonSelectionPreview?: Record<string, boolean> | null;
   readOnly?: boolean;
 
   // Adjustments & Financials
@@ -77,6 +79,7 @@ export const QuotationSummaryCard: React.FC<Props> = ({
   items,
   currencyCode = "GBP",
   quotationStatus = "",
+  wonSelectionPreview = null,
   readOnly = false,
   discountEnabled = false,
   discountType = "percent",
@@ -192,6 +195,12 @@ export const QuotationSummaryCard: React.FC<Props> = ({
   const statusLower = String(quotationStatus || "").toLowerCase().trim();
   const showPartialWonLineState =
     statusLower === "partially won" || statusLower === "partially_won";
+
+  // change7: picker khula ho (ya abhi select nahi hui) to line Pending dikhe, Won nahi
+  const lineIsPending = (it: QuotationLineItem): boolean =>
+    wonSelectionPreview && it.key in wonSelectionPreview
+      ? wonSelectionPreview[it.key] !== true
+      : it.isWon === false;
 
   const getItemBadge = (it: QuotationLineItem) => {
     if (it.is_subcontracted || it.pricingMode === "subcon") {
@@ -548,16 +557,16 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                             ⚠ Doc Required
                           </span>
                         )}
-                        {showPartialWonLineState && it.isWon === false ? (
+                        {showPartialWonLineState && lineIsPending(it) ? (
                           <span className="q-line-badge q-line-badge--pending">Pending</span>
                         ) : null}
-                        {showPartialWonLineState && it.isWon !== false ? (
+                        {showPartialWonLineState && !lineIsPending(it) ? (
                           <span className="q-line-badge q-line-badge--won">
                             Won{it.quantity ? ` · qty ${it.quantity}` : ""}
                           </span>
                         ) : null}
                         {showPartialWonLineState &&
-                          it.isWon === false &&
+                          lineIsPending(it) &&
                           (it.priceTiers || []).length > 0 ? (
                           <span className="q-line-badge q-line-badge--price-break">Price breaks</span>
                         ) : null}
