@@ -82,7 +82,7 @@ const BASE_TABS: { id: JobTab; label: string }[] = [
   { id: "certificates", label: "Certs" },
   { id: "cad", label: "3D" },
   { id: "dimensional", label: "Ballooning" },
-  { id: "timeline", label: "Timeline" },
+
 ];
 
 export const JobDetail: React.FC = () => {
@@ -139,7 +139,7 @@ export const JobDetail: React.FC = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const rawTabParam = searchParams.get("tab") || "timeline";
+  const rawTabParam = searchParams.get("tab") || "attachments";
   /** URL alias: ?tab=dimensional (legacy) and ?tab=ballooning both open the ballooning workspace. */
   const tabParam = (
     rawTabParam === "ballooning" ? "dimensional" : rawTabParam
@@ -149,7 +149,7 @@ export const JobDetail: React.FC = () => {
     const applyTab = () => {
       setDimensionalDirty(false);
       const next = new URLSearchParams(searchParams);
-      if (tab === "timeline") next.delete("tab");
+      if (tab === "attachments") next.delete("tab");
       else next.set("tab", tab === "dimensional" ? "ballooning" : tab);
       setSearchParams(next, { replace: true });
     };
@@ -488,7 +488,7 @@ export const JobDetail: React.FC = () => {
     return lines;
   }, [job]);
 
-  const activeTab = visibleTabs.some((t) => t.id === tabParam) ? tabParam : "timeline";
+  const activeTab = visibleTabs.some((t) => t.id === tabParam) ? tabParam : "attachments";
 
   const handleCompleteReservationDecision = async (reserveForSalesOrder: boolean) => {
     if (!id || !job) return;
@@ -1523,7 +1523,7 @@ export const JobDetail: React.FC = () => {
 
   return (
     <DashboardLayout>
-      <div className="job-detail-page p-4 sm:p-6 md:p-8 w-full min-w-0 max-w-[1600px] mx-auto space-y-6 pb-10">
+      <div className="job-detail-page p-6 w-full min-w-0 max-w-[1440px] mx-auto space-y-4 pb-8">
         {/* change69: Ant Design header + banners */}
         <ConfigProvider theme={{ token: { colorPrimary: "#a00000", colorInfo: "#1677ff" } }}>
         <div className="job-detail-top-card space-y-4">
@@ -1987,8 +1987,8 @@ export const JobDetail: React.FC = () => {
         )}
         </ConfigProvider>
 
-        <div className="flex flex-col xl:flex-row gap-6 items-start">
-          <div className="w-full xl:w-[440px] shrink-0">
+        <div className="flex flex-col xl:flex-row gap-4 items-start">
+          <div className="w-full xl:w-[32%] xl:min-w-[340px] xl:max-w-[460px] shrink-0">
             <JobInfoPanel
               job={job}
               form={form}
@@ -2003,7 +2003,7 @@ export const JobDetail: React.FC = () => {
             />
           </div>
 
-          <div className="job-right-card flex-1 min-w-0 max-w-full bg-white rounded-[24px] border border-gray-100 shadow-sm p-4 sm:p-5 sticky top-6 self-start">
+          <div className="job-right-card flex-1 min-w-0 max-w-full bg-white rounded-lg border border-[#e8e8e8] shadow-sm p-[18px] sticky top-4 self-start">
             <div className="job-actions-row flex items-center justify-end gap-2.5 flex-wrap">
               {!isStockReservedJob && (
                 <AntButton
@@ -2035,7 +2035,7 @@ export const JobDetail: React.FC = () => {
             />
 
             <div key={activeTab} className="animate-[tabFade_150ms_ease]">
-              {activeTab === "timeline" && <JobTimelineTab job={job} />}
+              
               {activeTab === "chats" && (
                 <JobChatsTab jobId={job.id} operations={job.operation_jobs || []} paused={chatOpen} />
               )}
@@ -2068,7 +2068,7 @@ export const JobDetail: React.FC = () => {
                         : null
                   }
                   onDirtyChange={setDimensionalDirty}
-                  onRequestClose={() => setTab("timeline")}
+                  onRequestClose={() => setTab("attachments")}
                 />
               )}
             </div>

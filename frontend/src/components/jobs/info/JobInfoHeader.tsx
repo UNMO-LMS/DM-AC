@@ -133,7 +133,7 @@ export const JobInfoHeader: React.FC<Props> = ({
               {statusLabel}
             </Tag>
           ) : (
-            <Select size="small" className="min-w-[130px]" value={status} options={STATUS_OPTIONS} onChange={onStatusChange} />
+            <Select size="small" className="min-w-[130px] flex-1 job-status-select" value={status} options={STATUS_OPTIONS} onChange={onStatusChange} />
           )}
         </div>
       </div>

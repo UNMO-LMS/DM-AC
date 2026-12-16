@@ -319,7 +319,7 @@ export const JobInfoPanel: React.FC<Props> = ({
 
   return (
     <ConfigProvider theme={{ token: { colorPrimary: "#a00000", colorInfo: "#1677ff" } }}>
-    <div className="job-info-card bg-white rounded-[20px] border border-[#e8e8ea] shadow-sm p-5 space-y-4">
+    <div className="job-info-card bg-white rounded-lg border border-[#e8e8e8] shadow-sm p-[18px] space-y-3.5">
       <JobInfoHeader
         title={itemDisplayTitle}
         sku={sku}
