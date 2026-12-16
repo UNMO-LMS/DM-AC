@@ -13104,3 +13104,21 @@ body:has(.q-bom-routing-overlay) {
 #sales-order-form .q-summary-table tbody tr * {
   transition: none !important;
 }
+
+/* change58: Job Details - progress line aur cost cards (naya design) */
+.job-progress-strip { overflow-x: auto; margin: 4px 0 14px; }
+.job-progress-strip ol { display: flex; min-width: 680px; margin: 0; padding: 0; list-style: none; }
+.job-progress-strip li { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.job-progress-strip li:not(:last-child)::after { content: ""; position: absolute; top: 9px; left: calc(50% + 12px); width: calc(100% - 24px); height: 2px; background: #e5e7eb; }
+.job-progress-strip li[data-state="done"]:not(:last-child)::after { background: #a00000; }
+.job-progress-strip__dot { width: 20px; height: 20px; border-radius: 50%; background: #e5e7eb; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #a00000; }
+.job-progress-strip li[data-state="done"] .job-progress-strip__dot { background: #fff; border: 2px solid #a00000; }
+.job-progress-strip li[data-state="current"] .job-progress-strip__dot { border: 2px solid #a00000; background: radial-gradient(circle, #a00000 0 4px, #fff 5px); }
+.job-progress-strip__label { margin-top: 6px; font-size: 11px; color: #6b7280; }
+.job-progress-strip li[data-state="current"] .job-progress-strip__label { font-size: 13px; font-weight: 700; color: #111827; }
+.job-progress-strip__date { font-size: 10px; color: #6b7280; }
+.job-kpi-card { background: #fff !important; border: 1px solid #e5e7eb !important; border-radius: 6px !important; box-shadow: 0 1px 3px rgba(17, 24, 39, 0.06) !important; padding: 12px 14px !important; }
+.job-kpi-card-icon-wrap { display: none !important; }
+.job-kpi-card-label { text-transform: none !important; letter-spacing: 0 !important; font-weight: 500 !important; font-size: 12px !important; }
+.job-kpi-card-value { font-size: 22px !important; font-weight: 800 !important; }
+.job-kpi-card-estimate { font-size: 11px !important; }

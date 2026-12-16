@@ -80,7 +80,7 @@ const connectorClass = (left: StepState, right: StepState) => {
   return "border-t-2 border-dashed border-[#d1d1d6] bg-transparent h-0";
 };
 
-export const JobTimelineTab: React.FC<Props> = ({ job }) => {
+export const JobTimelineTab: React.FC<Props & { variant?: "strip" }> = ({ job, variant }) => { /* change58 */
   const exportStatus = job.export_job_status || job.status || "";
   const isInProgress = /in.?progress|active/i.test(exportStatus);
   const isCompleted = /completed|done/i.test(exportStatus) && !/partial/i.test(exportStatus);
@@ -242,6 +242,23 @@ export const JobTimelineTab: React.FC<Props> = ({ job }) => {
       return { ...step, state };
     });
   }, [job, isInProgress, isCompleted, isReserved, isStockJob, exportStatus]);
+
+  /* change58: upar wali patli progress line (naya design), data wahi */
+  if (variant === "strip") {
+    return (
+      <div className="job-progress-strip">
+        <ol>
+          {steps.map((step, i) => (
+            <li key={`${step.label}-${i}`} data-state={step.state}>
+              <span className="job-progress-strip__dot">{step.state === "done" ? "âœ“" : ""}</span>
+              <span className="job-progress-strip__label">{step.label}</span>
+              <span className="job-progress-strip__date">{step.date}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    );
+  }
 
   return (
     <div className="rounded-[16px] border border-[#e8e8ea] bg-white p-5 space-y-5">

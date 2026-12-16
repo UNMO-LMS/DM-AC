@@ -1717,6 +1717,8 @@ export const JobDetail: React.FC = () => {
             </div>
           </div>
 
+          {/* change58 */}
+          <JobTimelineTab job={job} variant="strip" />
           <JobKpiCards job={job} />
         </div>
 
