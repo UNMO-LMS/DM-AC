@@ -1,15 +1,18 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { Button, ConfigProvider, Progress, Table, Tag } from "antd";
+import { Button, ConfigProvider } from "antd";
 import {
   Calendar,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   CircleDot,
   Clock,
   Cog,
   ExternalLink,
   Hourglass,
   Loader2,
+  MessageSquare,
   Package,
   Pause,
   PlayCircle,
@@ -23,6 +26,7 @@ import { ScheduleOperationCard } from "../../scheduling/ScheduleOperationCard";
 import { ToolConditionModal } from "./ToolConditionModal";
 import { SearchableVendorSelect } from "../../shared/SearchableVendorSelect";
 import { vendorService } from "../../../api/vendorService";
+import "./JobManufacturing.css";
 
 const dateFieldClass =
   "w-full rounded-[10px] border border-[#ebebeb] bg-[#f5f5f5] px-3 py-2.5 text-[13px] text-[#6b6b70]";
@@ -122,7 +126,8 @@ export const JobRoutingTab: React.FC<Props> = ({
   onOpenGrnDetails,
 }) => {
   const [toolModalOpen, setToolModalOpen] = useState(false);
-  const [selectedOpId, setSelectedOpId] = useState<JobOperationJob["id"] | null>(null);
+  const [opsOpen, setOpsOpen] = useState(true);
+  const [selectedOpId, setSelectedOpId] = useState<JobOperationJob["id"] | null>(() => operationJobs[0]?.id ?? null);
 
   const totalOps = operationJobs.length || routingOperations.length;
   const doneOps = operationJobs.filter(isComplete).length;
@@ -139,7 +144,6 @@ export const JobRoutingTab: React.FC<Props> = ({
       s.includes("setup")
     );
   }).length;
-  const pct = totalOps > 0 ? Math.round((doneOps / totalOps) * 100) : 0;
 
   const [missingVendorOp, setMissingVendorOp] = useState<JobOperationJob | null>(null);
   const [allVendors, setAllVendors] = useState<any[]>([]);
@@ -195,28 +199,6 @@ export const JobRoutingTab: React.FC<Props> = ({
   return (
     <ConfigProvider theme={{ token: { colorPrimary: "#a00000" } }}>
     <div className="space-y-5">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div className="min-w-0">
-          <h3 className="text-[17px] font-bold text-[#1c1c1e]">Routing & Operations</h3>
-          <p className="text-[13px] text-[#8a8a90] mt-1">
-            Internal machines and subcontracted vendors for this job.
-          </p>
-        </div>
-        {totalOps > 0 ? (
-          <div className="w-full sm:w-[200px] shrink-0">
-            <div className="flex items-center justify-between text-[12px] font-semibold text-[#1c1c1e]">
-              <span>
-                {doneOps}/{totalOps} Completed
-              </span>
-              <span className="text-[#8a8a90]">
-                {inProgressOps > 0 ? `${inProgressOps} active` : `${pct}%`}
-              </span>
-            </div>
-            <Progress percent={pct} showInfo={false} size="small" />
-          </div>
-        ) : null}
-      </div>
-
       {orderedQty === 0 && !freeIssue && (
         <div className="rounded-[12px] border border-[#d1fae5] bg-[#f0fdf4] px-3.5 py-3 flex items-start gap-2.5">
           <CheckCircle2 className="w-4 h-4 text-[#16a34a] shrink-0 mt-0.5" />
@@ -329,53 +311,59 @@ export const JobRoutingTab: React.FC<Props> = ({
       {operationJobs.length > 0 && (
         <div className={`job-ops ${operationJobs.some((o) => o.id === selectedOpId) ? "has-panel" : ""}`}>
         <div className="job-ops-list">
-          <p className="job-ops-group">{itemTitle || "Operations"}</p>
-          <Table
-            className="job-ant-table"
-            size="middle"
-            pagination={false}
-            scroll={{ x: 420 }}
-            dataSource={operationJobs.map((o) => ({
-              key: o.id,
-              id: o.id,
-              name: o.operation_name || "Operation",
-              who: o.active_operator_name || "-",
-              status: String(o.display_status || o.scheduling_status || o.status || "Pending"),
-            }))}
-            onRow={(row) => ({
-              tabIndex: 0,
-              onClick: () => setSelectedOpId(row.id),
-              onKeyDown: (e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  setSelectedOpId(row.id);
-                }
-              },
-            })}
-            rowClassName={(row) => (row.id === selectedOpId ? "job-op-tr is-selected" : "job-op-tr")}
-            columns={[
-              {
-                title: "Operation",
-                dataIndex: "name",
-                render: (name: string, row) => {
-                  const { Icon, tint } = opStatusLook(row.status);
-                  return (
-                    <span className="inline-flex items-center gap-2 font-semibold">
-                      <Icon className="w-4 h-4 shrink-0" style={{ color: tint }} />
-                      {name}
+          <button type="button" className="jm-group" aria-expanded={opsOpen} onClick={() => setOpsOpen((v) => !v)}>
+            <span>
+              {opsOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+              {itemTitle || "Operations"}
+            </span>
+            <small>{doneOps}/{totalOps} Completed{inProgressOps > 0 ? `, ${inProgressOps} active` : ""}</small>
+          </button>
+          {opsOpen && (
+            <ul className="jm-ops">
+              {operationJobs.map((o) => {
+                const status = String(o.display_status || o.scheduling_status || o.status || "Pending");
+                const { Icon, tint } = opStatusLook(status);
+                const who = o.active_operator_name || (o as any).responsible_user_name || "";
+                const selected = o.id === selectedOpId;
+                const toggle = () => setSelectedOpId(selected ? null : o.id);
+                const estimateSec = Number((o as any).estimated_runtime_minutes ?? o.runtime_minutes ?? 0) * 60;
+                const pctDone = isComplete(o)
+                  ? 100
+                  : estimateSec > 0
+                    ? Math.min(99, Math.round((Number(o.runtime_elapsed_seconds || 0) / estimateSec) * 100))
+                    : 0;
+                return (
+                  <li key={o.id} className={`jm-op ${selected ? "is-selected" : ""}`} onClick={toggle}>
+                    <button type="button" className="jm-name" aria-expanded={selected}>
+                      <span className="jm-icon" style={{ color: tint, background: `${tint}1a` }}>
+                        <Icon size={13} />
+                      </span>
+                      {o.operation_name || "Operation"}
+                      {selected ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                    </button>
+                    <span className="jm-who">
+                      {who ? (
+                        <i aria-hidden="true">
+                          {who.split(/\s+/).filter(Boolean).slice(0, 2).map((w: string) => w[0].toUpperCase()).join("")}
+                        </i>
+                      ) : null}
+                      {who || "Unassigned"}
                     </span>
-                  );
-                },
-              },
-              { title: "Operator", dataIndex: "who" },
-              {
-                title: "Status",
-                dataIndex: "status",
-                width: 150,
-                render: (status: string) => <Tag color={opStatusLook(status).color}>{status}</Tag>,
-              },
-            ]}
-          />
+                    <span className="jm-status" style={{ "--tone": tint } as React.CSSProperties}>{status}</span>
+                    <span className="jm-pct" title="Runtime ke hisab se andaza">{pctDone}%</span>
+                    <button
+                      type="button"
+                      className={`jm-note ${o.latest_comment ? "has-note" : ""}`}
+                      aria-label={`Comments: ${o.operation_name || "Operation"}`}
+                      title={o.latest_comment ? "Comment mojood hai" : "Koi comment nahi"}
+                    >
+                      <MessageSquare size={13} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
         {operationJobs.some((o) => o.id === selectedOpId) && (
         <div className="bg-white border border-[#e8e8ea] rounded-[16px] overflow-hidden">

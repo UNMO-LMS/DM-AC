@@ -2037,9 +2037,9 @@ export const JobDetail: React.FC = () => {
             <div key={activeTab} className="animate-[tabFade_150ms_ease]">
               
               {activeTab === "chats" && (
-                <JobChatsTab jobId={job.id} operations={job.operation_jobs || []} paused={chatOpen} />
+                <JobChatsTab jobId={job.id} operations={job.operation_jobs || []} itemName={job.item_title || ""} paused={chatOpen} />
               )}
-              {activeTab === "cad" && <JobCadTab jobId={job.id} />}
+              {activeTab === "cad" && <JobCadTab jobId={job.id} catalogItemId={job.catalog_item_id} />}
               {activeTab === "attachments" && (
                 <JobAttachmentsTab
                   jobId={job.id}

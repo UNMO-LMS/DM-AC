@@ -1,0 +1,11 @@
+/* change84: 3D tab dropzone */
+.jcad-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-height: 440px; padding: 20px; border: 1px dashed #d9dde2; border-radius: 9px; background: #f3f4f6; font-family: Inter, Arial, sans-serif; text-align: center; color: #202124; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
+.jcad-drop.is-compact { min-height: 150px; }
+.jcad-drop:disabled { cursor: default; }
+.jcad-drop.is-dragging { background: #fcedee; border: 2px dashed #a30d19; color: #a30d19; }
+.jcad-drop.is-dragging .jcad-icon { color: #a30d19; }
+.jcad-drop:focus-visible { outline: 2px solid #a30d19; outline-offset: 2px; }
+.jcad-icon { display: flex; align-items: center; justify-content: center; width: 57px; height: 57px; margin-bottom: 17px; border: 1px solid #e5e7eb; border-radius: 50%; background: #fff; color: #737983; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); }
+.jcad-drop strong { font-size: 16px; font-weight: 700; line-height: 22px; margin-bottom: 5px; }
+.jcad-hint { font-size: 14px; line-height: 20px; color: #777; margin-bottom: 3px; }
+.jcad-drop small { font-size: 12px; line-height: 18px; color: #777; }

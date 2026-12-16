@@ -1,7 +1,11 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { Box, Eye, Upload } from "lucide-react";
-import { Button, ConfigProvider, Empty, Spin } from "antd";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Box, CloudUpload, Eye } from "lucide-react";
+import toast from "react-hot-toast";
+import { Button, ConfigProvider, Spin } from "antd";
 import { jobService } from "../../../api/jobService";
+import { cadService } from "../../../api/cadService";
+import { STEP_ACCEPT, validateStepFile } from "../../../lib/cadUtils";
+import "./JobCadTab.css";
 import { CadViewerModal } from "../../cad/CadViewerModal";
 import type { JobCadItemGroup } from "../../../types/job.types";
 import type { CadModel } from "../../../types/cad.types";
@@ -16,23 +20,33 @@ const formatCadBytes = (bytes?: number) => {
 
 interface Props {
   jobId: number;
+  catalogItemId?: number | null;
 }
 
 type FlatModel = CadModel & { itemName: string; itemCode: string };
 
-export const JobCadTab: React.FC<Props> = ({ jobId }) => {
+export const JobCadTab: React.FC<Props> = ({ jobId, catalogItemId }) => {
   const [loading, setLoading] = useState(true);
   const [groups, setGroups] = useState<JobCadItemGroup[]>([]);
   const [viewerModel, setViewerModel] = useState<FlatModel | null>(null);
   const [selectedModel, setSelectedModel] = useState<FlatModel | null>(null);
 
+  /* change84: upload linked catalog item par jata hai */
+  const [uploading, setUploading] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      setLoading(true);
+      setLoadError(false);
       try {
         const data = await jobService.getCadModels(jobId);
         if (!cancelled) setGroups(data);
+      } catch {
+        if (!cancelled) setLoadError(true);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -40,7 +54,80 @@ export const JobCadTab: React.FC<Props> = ({ jobId }) => {
     return () => {
       cancelled = true;
     };
-  }, [jobId]);
+  }, [jobId, reloadKey]);
+
+  const canUpload = !!catalogItemId && !uploading;
+
+  const uploadFiles = async (files: File[]) => {
+    if (!catalogItemId || uploading || !files.length) return;
+    setUploading(true);
+    let done = 0;
+    for (const file of files) {
+      const invalid = validateStepFile(file);
+      if (invalid) {
+        toast.error(`${file.name}: ${invalid}`);
+        continue;
+      }
+      try {
+        await cadService.uploadItemModel(catalogItemId, file);
+        done += 1;
+      } catch (err: any) {
+        toast.error(err?.response?.data?.message || `${file.name} upload nahi hui`);
+      }
+    }
+    setUploading(false);
+    if (done) {
+      toast.success(`${done} model upload ho gaya`);
+      setReloadKey((k) => k + 1);
+    }
+  };
+
+  const renderDropzone = (compact: boolean) => (
+    <>
+      <button
+        type="button"
+        className={`jcad-drop ${compact ? "is-compact" : ""} ${dragging ? "is-dragging" : ""}`}
+        disabled={!canUpload}
+        aria-busy={uploading}
+        onClick={() => inputRef.current?.click()}
+        onDragOver={(e) => {
+          e.preventDefault();
+          if (canUpload) setDragging(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          void uploadFiles(Array.from(e.dataTransfer.files));
+        }}
+      >
+        <span className="jcad-icon">{uploading ? <Spin /> : <CloudUpload size={26} />}</span>
+        {!compact && <strong>No 3D model attached</strong>}
+        <span className="jcad-hint">
+          {uploading
+            ? "Uploading..."
+            : catalogItemId
+              ? "Drop files here or click to add"
+              : "Pehle is job ko catalog item se link karo"}
+        </span>
+        <small>Upload CAD files from the linked catalog item. STEP (.step, .stp), max 200MB.</small>
+      </button>
+      <input
+        ref={inputRef}
+        type="file"
+        accept={STEP_ACCEPT}
+        multiple
+        hidden
+        onChange={(e) => {
+          const files = Array.from(e.target.files ?? []);
+          e.target.value = "";
+          void uploadFiles(files);
+        }}
+      />
+    </>
+  );
 
   const allModels = useMemo<FlatModel[]>(
     () =>
@@ -77,35 +164,29 @@ export const JobCadTab: React.FC<Props> = ({ jobId }) => {
     );
   }
 
-  if (!allModels.length) {
+  if (loadError) {
     return (
-      <div className="space-y-4">
-        <div>
-          <h3 className="text-lg font-semibold text-[#1F192F]">3D Models</h3>
-          <p className="text-sm text-gray-500 mt-1">Product design assets and CAD files</p>
-        </div>
-        <div className="border border-dashed border-gray-200 rounded-[12px] py-16 bg-gray-50">
-          <Empty description="No 3D model attached. Upload CAD files from the linked catalog item." />
-        </div>
+      <div className="jcad-drop" role="alert">
+        <strong>3D models load nahi hue</strong>
+        <Button htmlType="button" onClick={() => { setLoading(true); setReloadKey((k) => k + 1); }}>
+          Retry
+        </Button>
       </div>
     );
   }
 
+  if (!allModels.length) return renderDropzone(false);
+
   return (
     <>
       <div className="space-y-4">
-        <div>
-          <h3 className="text-lg font-semibold text-[#1F192F]">3D Models</h3>
-          <p className="text-sm text-gray-500 mt-1">Product design assets and CAD files. Click a model to view</p>
-        </div>
-
         {/* Rotating preview (selected model) */}
         {selectedModel && (
           <div className="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm">
             <div className="flex items-start justify-between gap-3 mb-3">
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-gray-900 truncate">{selectedModel.fileName}</p>
-                <p className="text-xs text-gray-500 truncate">{selectedModel.itemName} · {selectedModel.itemCode}</p>
+                <p className="text-xs text-gray-500 truncate">{selectedModel.itemName} {"\u00b7"} {selectedModel.itemCode}</p>
               </div>
               <ConfigProvider theme={{ token: { colorPrimary: "#a00000" } }}>
                 <Button
@@ -147,7 +228,7 @@ export const JobCadTab: React.FC<Props> = ({ jobId }) => {
                     {model.fileName}
                   </p>
                   <p className="text-xs text-gray-500 truncate">
-                    {model.itemName} · {model.itemCode}
+                    {model.itemName} {"\u00b7"} {model.itemCode}
                   </p>
                   {model.fileSize != null && (
                     <p className="text-[11px] text-gray-400 mt-0.5">{formatCadBytes(model.fileSize)}</p>
@@ -158,10 +239,7 @@ export const JobCadTab: React.FC<Props> = ({ jobId }) => {
           })}
         </div>
 
-        <p className="text-xs text-gray-400 flex items-center gap-1.5">
-          <Upload className="w-3.5 h-3.5" />
-          Manage 3D models from the Items catalog
-        </p>
+        {renderDropzone(true)}
       </div>
 
       <CadViewerModal
@@ -169,7 +247,7 @@ export const JobCadTab: React.FC<Props> = ({ jobId }) => {
         itemId={viewerModel?.itemId || 0}
         model={viewerModel}
         models={viewerSiblings}
-        title={viewerModel ? `${viewerModel.itemName} — 3D Model` : undefined}
+        title={viewerModel ? `${viewerModel.itemName} \u2014 3D Model` : undefined}
         readOnly
         onClose={() => setViewerModel(null)}
         onSelectModel={(m) => {

@@ -633,6 +633,9 @@ export const JobBomTab: React.FC<Props> = ({
                 </div>
                 <div className="flex-1 min-w-0">
                   <BomComponentName name={comp.componentItemName} />
+                  {comp.inventoryCategory || comp.itemCategory ? (
+                    <span className="jm-badge">{comp.inventoryCategory || comp.itemCategory}</span>
+                  ) : null}
                   <Tag color={tagColor}>{status.label}</Tag>
                 </div>
               </div>
@@ -640,7 +643,8 @@ export const JobBomTab: React.FC<Props> = ({
             quantity: comp.requiredQuantity,
             stock: (
               <div className="job-bom-col">
-                {midValue} pcs
+                {comp.unitOfMeasure || "Piece"}
+                <small>{isFreeIssueJob ? "Received" : "In stock"}: {midValue}</small>
                 <small>{rightLabel}: {rightValue}</small>
                 {isFreeIssueJob && receivedQty > Number(comp.requiredQuantity || 0) ? (
                   <small className="text-amber-700">Over-received</small>
@@ -830,7 +834,7 @@ export const JobBomTab: React.FC<Props> = ({
           { title: "Item", dataIndex: "item" },
           { title: "Quantity", dataIndex: "quantity", width: 100 },
           { title: "Stock", dataIndex: "stock", width: 160 },
-          { title: "Total Cost", dataIndex: "cost", width: 110 },
+          { title: "Selected", dataIndex: "cost", width: 110 },
           { title: "", dataIndex: "actions", width: 150, align: "right" },
         ]}
         expandable={{
