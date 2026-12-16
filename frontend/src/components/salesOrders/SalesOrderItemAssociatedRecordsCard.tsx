@@ -60,10 +60,13 @@ export const SalesOrderItemAssociatedRecordsCard: React.FC<Props> = ({
   const [cocEligible, setCocEligible] = useState<CocEligibleShipment[]>([]);
   const [cocApprover, setCocApprover] = useState({ name: "", role: "" });
   const [cocSaving, setCocSaving] = useState(false);
-  const [fulfillmentRecords, setFulfillmentRecords] = useState<AssociatedRecordItem[]>([]);
+  /* change56: server data ek baar rakho, line ke hisaab se filter foran */
+  const [shipData, setShipData] = useState<{
+    ctx: Awaited<ReturnType<typeof salesOrderShipmentService.getContext>>;
+    certificates: Awaited<ReturnType<typeof certificateOfConformityService.list>>["certificates"];
+  } | null>(null);
   const [despatchLineMap, setDespatchLineMap] = useState<Record<number, number[]>>({});
   const [cocRefresh, setCocRefresh] = useState(0);
-  const [hasShippableLines, setHasShippableLines] = useState(false);
 
   const loadFulfillment = useCallback(async () => {
     if (!salesOrderId) return;
@@ -75,35 +78,42 @@ export const SalesOrderItemAssociatedRecordsCard: React.FC<Props> = ({
       setCocEligible(cocData.eligible || []);
       setCocApprover(cocData.approver || { name: "", role: "" });
       setDespatchLineMap(ctx?.despatchNoteLineItems || {});
-      const shippableAll = (ctx.lines || []).filter(
-        (l) => l.remainingQty > 0 && l.canShipLine !== false
-      );
-      const shippableForLine =
-        selectedSoItemId != null
-          ? shippableAll.filter((l) => Number(l.salesOrderItemId) === Number(selectedSoItemId))
-          : shippableAll;
-      setHasShippableLines(shippableForLine.length > 0);
-
-      setFulfillmentRecords(
-        buildFulfillmentAssociatedRecords({
-          despatchNotes: ctx.despatchNotes,
-          invoices: ctx.invoices,
-          certificates: cocData.certificates,
-          salesOrderItemId: selectedSoItemId,
-          despatchNoteLineItems: ctx.despatchNoteLineItems || {},
-        })
-      );
+      setShipData({ ctx, certificates: cocData.certificates });
     } catch {
-      setFulfillmentRecords([]);
+      setShipData(null);
       setCocEligible([]);
       setDespatchLineMap({});
-      setHasShippableLines(false);
     }
-  }, [salesOrderId, selectedSoItemId, onOpenDespatchNote, onOpenInvoice]);
+  }, [salesOrderId]);
 
   useEffect(() => {
     void loadFulfillment();
-  }, [loadFulfillment, refreshKey, cocRefresh]);
+  }, [loadFulfillment, refreshKey, cocRefresh, selectedSoItemId, records.length]);
+
+  const fulfillmentRecords = useMemo<AssociatedRecordItem[]>(
+    () =>
+      shipData
+        ? buildFulfillmentAssociatedRecords({
+            despatchNotes: shipData.ctx.despatchNotes,
+            invoices: shipData.ctx.invoices,
+            certificates: shipData.certificates,
+            salesOrderItemId: selectedSoItemId,
+            despatchNoteLineItems: shipData.ctx.despatchNoteLineItems || {},
+          })
+        : [],
+    [shipData, selectedSoItemId]
+  );
+
+  const hasShippableLines = useMemo(
+    () =>
+      (shipData?.ctx.lines || []).some(
+        (l) =>
+          l.remainingQty > 0 &&
+          l.canShipLine !== false &&
+          (selectedSoItemId == null || Number(l.salesOrderItemId) === Number(selectedSoItemId))
+      ),
+    [shipData, selectedSoItemId]
+  );
 
   const scopedNoteIds = useMemo(() => {
     if (selectedSoItemId == null) return new Set<number>();

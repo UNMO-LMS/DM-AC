@@ -210,6 +210,8 @@ export async function persistItemTimeline(
     (err as any).validationErrors = errors;
     throw err;
   }
+  /* change56: cache taake line switch par foran dikhe */
+  timelineCache.set(`${orderId}:${itemId}`, { ...timeline });
   await salesOrderService.saveItemTimeline(orderId, itemId, {
     ordered_date: timeline.ordered_date || null,
     production_due_date: timeline.production_due_date || null,
@@ -218,6 +220,34 @@ export async function persistItemTimeline(
     estimated_low_priority_date: timeline.estimated_low_priority_date || null,
     estimated_moderate_priority_date: timeline.estimated_moderate_priority_date || null,
   });
+}
+
+/* change56 */
+const timelineCache = new Map<string, ItemTimeline>();
+
+/* change57: page khulte hi har line ki dates le lo */
+export async function prefetchItemTimeline(orderId: number, itemId: number): Promise<void> {
+  const key = `${orderId}:${itemId}`;
+  if (timelineCache.has(key)) return;
+  try {
+    const data = await salesOrderService.getItemTimeline(orderId, itemId);
+    if (timelineCache.has(key)) return;
+    timelineCache.set(
+      key,
+      fillMissingCascadeFromDelivery(
+        withDefaultOrderedDate({
+          ordered_date: toInputDate(data.ordered_date) || "",
+          production_due_date: toInputDate(data.production_due_date),
+          ship_by_date: toInputDate(data.ship_by_date),
+          delivery_due_date: toInputDate(data.delivery_due_date),
+          estimated_low_priority_date: toInputDate(data.estimated_low_priority_date),
+          estimated_moderate_priority_date: toInputDate(data.estimated_moderate_priority_date),
+        })
+      )
+    );
+  } catch {
+    /* click par dobara try hoga */
+  }
 }
 
 interface Props {
@@ -268,7 +298,10 @@ export const SalesOrderItemTimelinePanel: React.FC<Props> = ({
   readOnlyNotice = null,
   pendingSave = false,
 }) => {
-  const [timeline, setTimeline] = useState<ItemTimeline>(emptyItemTimeline());
+  const [timeline, setTimeline] = useState<ItemTimeline>(() => {
+    if (draftOverride) return fillMissingCascadeFromDelivery(withDefaultOrderedDate(draftOverride));
+    return timelineCache.get(`${orderId}:${itemId}`) ?? emptyItemTimeline();
+  });
   const timelineRef = useRef(timeline);
   timelineRef.current = timeline;
   const [loading, setLoading] = useState(false);
@@ -300,8 +333,11 @@ export const SalesOrderItemTimelinePanel: React.FC<Props> = ({
     }
 
     let cancelled = false;
+    const cacheKey = `${orderId}:${itemId}`;
+    const hit = timelineCache.get(cacheKey);
+    if (hit) setTimeline(hit);
     (async () => {
-      setLoading(true);
+      if (!hit) setLoading(true); /* change56: spinner sirf pehli baar */
       try {
         const data = await salesOrderService.getItemTimeline(orderId, itemId);
         if (cancelled) return;
@@ -319,6 +355,7 @@ export const SalesOrderItemTimelinePanel: React.FC<Props> = ({
         if (import.meta.env.DEV) {
           console.debug("[SO timeline loaded]", { orderId, itemId, raw: data, normalized: tl });
         }
+        timelineCache.set(cacheKey, tl);
         setTimeline(tl);
         const hadStoredOrdered = Boolean(toInputDate(data.ordered_date));
         onDraftChangeRef.current?.(itemId, tl, !hadStoredOrdered);
@@ -333,7 +370,7 @@ export const SalesOrderItemTimelinePanel: React.FC<Props> = ({
             });
         }
       } catch {
-        if (!cancelled) toast.error("Failed to load item timeline.");
+        if (!cancelled && !hit) toast.error("Failed to load item timeline.");
       } finally {
         if (!cancelled) setLoading(false);
       }

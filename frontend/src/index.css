@@ -13067,3 +13067,40 @@ body:has(.q-bom-routing-overlay) {
   background: rgba(0, 0, 0, 0.04);
   color: rgba(0, 0, 0, 0.65);
 }
+
+/* change55: Set up job - card upar se neeche khulta hai, phir text ek ek kar ke fade in */
+@keyframes so-job-card-open {
+  from { max-height: 0; opacity: 0; overflow: hidden; }
+  to   { max-height: 640px; opacity: 1; overflow: hidden; }
+}
+@keyframes so-job-text-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+#sales-order-form .so-add-line-jobs__fulfill {
+  animation: so-job-card-open 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+#sales-order-form .so-add-line-jobs__fulfill > * {
+  animation: so-job-text-in 320ms ease-out 140ms backwards;
+}
+#sales-order-form .so-add-line-jobs__fulfill > :nth-child(2) { animation-delay: 220ms; }
+#sales-order-form .so-add-line-jobs__fulfill > :nth-child(3) { animation-delay: 300ms; }
+#sales-order-form .so-add-line-jobs__fulfill > :nth-child(n + 4) { animation-delay: 380ms; }
+#sales-order-form .so-add-line-jobs__row--open .text-\[\#9E0B14\],
+#sales-order-form .so-add-line-jobs__row--open .ant-tag {
+  animation: so-job-text-in 320ms ease-out backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  #sales-order-form .so-add-line-jobs__fulfill,
+  #sales-order-form .so-add-line-jobs__fulfill > *,
+  #sales-order-form .so-add-line-jobs__row--open .text-\[\#9E0B14\],
+  #sales-order-form .so-add-line-jobs__row--open .ant-tag {
+    animation: none;
+  }
+}
+
+/* change57: summary line select hote hi rang foran badle (fade nahi) */
+#sales-order-form .q-summary-table tbody tr,
+#sales-order-form .q-summary-table tbody tr * {
+  transition: none !important;
+}

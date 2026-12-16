@@ -107,6 +107,7 @@ import {
   type AssociatedRecordItem,
 } from "../../components/quotations/QuotationAssociatedRecordsCard";
 import { SalesOrderItemAssociatedRecordsCard } from "../../components/salesOrders/SalesOrderItemAssociatedRecordsCard";
+import { prefetchItemTimeline } from "../../components/salesOrders/SalesOrderItemTimelinePanel"; /* change57 */
 import { SalesOrderOrderAssociatedRecordsCard } from "../../components/salesOrders/SalesOrderOrderAssociatedRecordsCard";
 import { QuotationCatalogItemInspector } from "../../components/quotations/QuotationCatalogItemInspector";
 import { QuotationBomRoutingOverlay } from "../../components/quotations/QuotationBomRoutingOverlay";
@@ -2218,6 +2219,17 @@ const SalesOrderFormScreen: React.FC = () => {
   ]);
 
   const selectedItemTitle = selectedCanvasLine?.item_title ?? "";
+
+  /* change57 */
+  const soLineIdsKey = soItems.map((s) => s.id).filter(Boolean).join(",");
+  useEffect(() => {
+    if (!isEdit || !id) return;
+    soLineIdsKey
+      .split(",")
+      .filter(Boolean)
+      .slice(0, 30)
+      .forEach((lineId) => void prefetchItemTimeline(Number(id), Number(lineId)));
+  }, [isEdit, id, soLineIdsKey]);
 
   const selectedLineIndexRef = useRef<number | null>(selectedLineIndex);
   selectedLineIndexRef.current = selectedLineIndex;

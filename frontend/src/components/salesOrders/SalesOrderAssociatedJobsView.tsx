@@ -3,6 +3,7 @@ import type { SalesOrderJob, SalesOrderJobShopFloorTone } from "../../types/sale
 import runningJobIcon from "../../assets/SalesOrder/running-Job.svg";
 import completedJobIcon from "../../assets/SalesOrder/completed-Job.svg";
 import pauseJobIcon from "../../assets/SalesOrder/pause-Job.svg";
+import { Tick02Icon } from "./Tick02Icon"; /* change55 */
 
 type JobTone = "running" | "completed" | "paused";
 
@@ -139,14 +140,25 @@ export const SalesOrderAssociatedJobsView: React.FC<Props> = ({
                   }
                 >
                   <div className="so-associated-jobs__cell so-associated-jobs__cell--status">
-                    <img
-                      src={toneIcons[tone]}
-                      alt={toneLabels[tone]}
-                      title={toneLabels[tone]}
-                      width={20}
-                      height={20}
-                      className="so-associated-jobs__icon"
-                    />
+                    {tone === "completed" ? (
+                      <span title={toneLabels[tone]}>
+                        <Tick02Icon
+                          size={20}
+                          role="img"
+                          aria-label={toneLabels[tone]}
+                          className="so-associated-jobs__icon text-[#0EA5E9]"
+                        />
+                      </span>
+                    ) : (
+                      <img
+                        src={toneIcons[tone]}
+                        alt={toneLabels[tone]}
+                        title={toneLabels[tone]}
+                        width={20}
+                        height={20}
+                        className="so-associated-jobs__icon"
+                      />
+                    )}
                   </div>
                   <div className="so-associated-jobs__cell so-associated-jobs__cell--job">
                     <span className="so-associated-jobs__job-no">

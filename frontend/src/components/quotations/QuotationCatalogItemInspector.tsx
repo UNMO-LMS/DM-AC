@@ -159,6 +159,9 @@ function CostStat({ label, value }: { label: string; value: string }) {
   );
 }
 
+/* change57: stock numbers yaad rakho */
+const inventoryCache = new Map<string, { onHand: number; reserved: number; available: number }>();
+
 export const QuotationCatalogItemInspector: React.FC<Props> = ({
   item,
   allowPriceBreaks = true,
@@ -381,7 +384,11 @@ export const QuotationCatalogItemInspector: React.FC<Props> = ({
       return;
     }
     let cancelled = false;
-    setInventoryLive((prev) => ({ ...prev, loading: true }));
+    const invKey = `${item.itemId}:${qty}`;
+    const hit = inventoryCache.get(invKey);
+    setInventoryLive(
+      hit ? { ...hit, loading: false } : { onHand: null, reserved: null, available: null, loading: true }
+    );
     api
       .get(`/api/inventory/check-availability?itemId=${item.itemId}&quantity=${qty}`)
       .then((res) => {
@@ -389,6 +396,7 @@ export const QuotationCatalogItemInspector: React.FC<Props> = ({
         const onHand = Number(res.data.quantityOnHand ?? 0);
         const reserved = Number(res.data.quantityReserved ?? 0);
         const available = Number(res.data.quantityAvailable ?? 0);
+        inventoryCache.set(invKey, { onHand, reserved, available });
         setInventoryLive({ onHand, reserved, available, loading: false });
         onUpdateItem({
           quantityOnHand: onHand,
