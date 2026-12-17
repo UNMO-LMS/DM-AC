@@ -206,7 +206,11 @@ export const QuotationSummaryCard: React.FC<Props> = ({
     if (it.is_subcontracted || it.pricingMode === "subcon") {
       return <span className="q-line-badge q-line-badge--subcon">Sub Contract</span>;
     }
-    if (it.pricingMode === "manual" || (it as any).isManual) {
+    /* change85: temporary line SO me permanent hui to "Manual Item" nahi, Catalog dikhao */
+    const promotedFromTemp =
+      Boolean(it.itemId) &&
+      String((it as any).notes ?? (it as any).item_notes ?? "").includes("Promoted from temporary line");
+    if (!promotedFromTemp && (it.pricingMode === "manual" || (it as any).isManual)) {
       return <span className="q-line-badge q-line-badge--manual">Manual Item</span>;
     }
     const catalogActive = String(it.item?.status || "").trim() === "Active";

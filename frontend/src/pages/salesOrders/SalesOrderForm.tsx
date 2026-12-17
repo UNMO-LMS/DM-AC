@@ -84,7 +84,7 @@ import {
 import { type ShippingCostMode } from "../../lib/shippingCostMode";
 import { type CertificationCostMode } from "../../lib/certificationCostMode";
 import type { QuotationFile } from "../quotations/QuotationDocuments";
-import { applyLineDocumentFiles, documentAlreadyAttached, parseLineDocuments } from "../../lib/lineDocuments";
+import { applyLineDocumentFiles, documentAlreadyAttached, lineFilesForPanel, parseLineDocuments } from "../../lib/lineDocuments";
 import {
   salesOrderJobMissingDocumentMessage,
   type SalesOrderJobDocumentLineKind,
@@ -880,7 +880,11 @@ const SalesOrderFormScreen: React.FC = () => {
         quotation_item_id: (it as any).quotation_item_id ?? null,
         notes: it.notes || it.item_notes || "",
         item_notes: it.notes || it.item_notes || "",
-        documents: parseLineDocuments((it as any).documents),
+        // so-attach-fix: upload hui file (subcontract_document) reload par bhi dikhe
+        documents: lineFilesForPanel({
+          documents: (it as any).documents,
+          subcontract_document: cover.subcontract_document,
+        }),
         priceTiers: [],
       };
     }) as QuotationLineItem[];
@@ -2548,6 +2552,8 @@ const SalesOrderFormScreen: React.FC = () => {
               vendor_id: it.vendor_id,
               free_issue: it.free_issue,
               pricingMode: it.pricingMode,
+              documents: it.documents,
+              subcontract_document: it.subcontract_document,
             } as SalesOrderItemDto;
           }
           const existing = prevById.get(id);
@@ -2587,6 +2593,12 @@ const SalesOrderFormScreen: React.FC = () => {
             received_qty: it.received_qty ?? existing?.received_qty,
             grn_number: it.grn_number ?? existing?.grn_number,
           };
+          // so-attach-fix: job check ko taza attachments milein
+          Object.assign(merged, {
+            documents: it.documents ?? [],
+            subcontract_document: it.subcontract_document ?? null,
+            subcontractDocument: it.subcontract_document ?? null,
+          });
           if (draft && !salesOrderLineHasCompletedJob(id, linkedJobs)) {
             merged.production_due_date = draft.production_due_date || null;
             merged.delivery_due_date = draft.delivery_due_date || null;
@@ -4345,7 +4357,7 @@ const SalesOrderFormScreen: React.FC = () => {
           const path = res.attachment?.filePath;
           if (!path) throw new Error("Upload failed");
           const key = selectedInspectorLine.key;
-          const next = items.map((it) => {
+          const next = workItems.map((it) => {
             if (it.key !== key) return it;
             const documents = [
               ...parseLineDocuments(it.documents),
@@ -4353,8 +4365,9 @@ const SalesOrderFormScreen: React.FC = () => {
             ];
             return { ...it, documents, subcontract_document: path };
           });
+          workItems = next;
+          // so-attach-fix: yahan server refresh nahi karna, woh nayi file ko list se mita deta tha
           handleSoItemsChange(next);
-          void refreshSalesOrderLinkage();
           toast.success(`Attached "${file.name}". You can set up the job again.`);
           setLineAttachmentsRequiredKey(null);
           setLineAttachmentsRequiredKind(null);

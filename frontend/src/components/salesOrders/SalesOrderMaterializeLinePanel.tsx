@@ -39,7 +39,7 @@ export const SalesOrderMaterializeLinePanel: React.FC<Props> = ({
       const res = await salesOrderService.materializeManualItem(orderId, lineId);
       const targetId = res.itemId;
       await appendSalesOrderLineNote(orderId, lineId, PERMANENT_MATERIALIZE_NOTE);
-      toast.success("Line promoted to a manual item.");
+      toast.success("Line promoted to a permanent catalog item.");
       if (targetId) {
         window.open(
           res.itemPath || itemDetailHref(targetId, { tab: "bom" }),
@@ -87,7 +87,7 @@ export const SalesOrderMaterializeLinePanel: React.FC<Props> = ({
           <div className="min-w-0">
             <p className="so-add-line-jobs__fulfill-title m-0">Make &ldquo;{label}&rdquo; permanent?</p>
             <p className="so-add-line-jobs__fulfill-meta m-0">
-              <strong>Yes</strong> promotes this line to a <strong>manual item</strong> with a linked catalog
+              <strong>Yes</strong> promotes this line to a <strong>permanent catalog item</strong> with a linked catalog
               record (BOM/routing opens in a new tab). Complete BOM and routing there, then create the job.{" "}
               <strong>No</strong> keeps it temporary and continues. A note is saved on the line.
             </p>
@@ -127,7 +127,7 @@ export const SalesOrderMaterializeLinePanel: React.FC<Props> = ({
       </div>
       <div className="so-inline-production-panel__body">
         <p className="text-sm text-gray-700 m-0 leading-relaxed">
-          <strong>Yes</strong> promotes this line to a <strong>manual item</strong> with a linked catalog record
+          <strong>Yes</strong> promotes this line to a <strong>permanent catalog item</strong> with a linked catalog record
           (BOM/routing opens in a new tab). Complete BOM and routing there, then create the job.{" "}
           <strong>No</strong> keeps it temporary and continues. A note is saved on the line.
         </p>
