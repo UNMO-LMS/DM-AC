@@ -1,33 +1,45 @@
-# change3.ps1 - "Temporary Item" header tag saaf nazar aaye (white text on light header fix)
-# Sirf frontend CSS. Code2 folder se:  .\change3.ps1        Undo:  .\change3.ps1 -Undo
+# change2.ps1 - "No, keep temporary" ke baad popup dobara na khule (frontend only)
+# Run repo root se:  .\change2.ps1     Undo:  .\change2.ps1 -Undo
 param([switch]$Undo)
-$ErrorActionPreference = 'Stop'
-$utf8 = New-Object System.Text.UTF8Encoding($false)
-$file = Join-Path (Get-Location).Path 'frontend\src\index.css'
-if (-not (Test-Path $file)) { throw 'index.css nahi mili. Code2 folder se chalao.' }
-$text = [System.IO.File]::ReadAllText($file, $utf8)
-$start = '/* change3-temp-tag:begin */'
-$end = '/* change3-temp-tag:end */'
+$ErrorActionPreference = "Stop"
+
+$file = Join-Path $PSScriptRoot "frontend\src\components\salesOrders\SalesOrderJobsPanel.tsx"
+$bak  = "$file.change2.bak"
+if (-not (Test-Path $file)) { throw "File nahi mili: $file (script repo root mein rakho)" }
 
 if ($Undo) {
-  $pattern = '(\r?\n)?' + [regex]::Escape($start) + '[\s\S]*?' + [regex]::Escape($end) + '(\r?\n)?'
-  [System.IO.File]::WriteAllText($file, [regex]::Replace($text, $pattern, ''), $utf8)
-  Write-Host 'Undo ho gaya.' -ForegroundColor Yellow; return
+  if (-not (Test-Path $bak)) { throw "Backup nahi mila." }
+  Move-Item $bak $file -Force
+  Write-Host "Undo ho gaya." -ForegroundColor Yellow
+  return
 }
-if ($text.Contains($start)) { Write-Host '[skip] Pehle se applied hai' -ForegroundColor Cyan; return }
 
-$css = @'
-/* change3-temp-tag:begin */
-html body .q-catalog-item-card .q-cat-header .q-temp-item-header-tag {
-  color: #a00000 !important;
-  background: rgba(160, 0, 0, 0.08) !important;
-  border: 1px solid rgba(160, 0, 0, 0.3) !important;
-  font-size: 10px !important;
-  line-height: 14px !important;
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+$text = [IO.File]::ReadAllText($file, $utf8)
+if ($text.Contains("keptTemporary")) { Write-Host "Pehle se applied hai." -ForegroundColor Yellow; return }
+
+$edits = @(
+  @('opts?: { skipFinalConfirm?: boolean }) => {',
+    'opts?: { skipFinalConfirm?: boolean; keptTemporary?: boolean }) => {'),
+  @('      needsSalesOrderLineMaterializePrompt({',
+    '      !opts?.keptTemporary &&
+      needsSalesOrderLineMaterializePrompt({'),
+  @('onContinue: () => continueJobAddFlow(item, { skipFinalConfirm: true }),',
+    'onContinue: () => continueJobAddFlow(item, { skipFinalConfirm: true, keptTemporary: true }),'),
+  @('onContinue: () => continueJobAddFlow(item),',
+    'onContinue: () => continueJobAddFlow(item, { keptTemporary: true }),')
+)
+
+$nl = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
+foreach ($e in $edits) {
+  $old = $e[0]
+  $new = ($e[1] -replace "`r`n", "`n") -replace "`n", $nl
+  $count = ([regex]::Matches($text, [regex]::Escape($old))).Count
+  $want = if ($old.Contains("skipFinalConfirm: true }),")) { 2 } else { 1 }
+  if ($count -ne $want) { throw "Expected $want match, mila $count : $old  (file change nahi hui)" }
+  $text = $text.Replace($old, $new)
 }
-/* change3-temp-tag:end */
-'@
-$nl = "`n"; if ($text.Contains("`r`n")) { $nl = "`r`n" }
-$css = $css.Replace("`r`n", "`n").Replace("`n", $nl)
-[System.IO.File]::WriteAllText($file, $text + $nl + $css + $nl, $utf8)
-Write-Host '[ok] frontend\src\index.css' -ForegroundColor Green
+
+Copy-Item $file $bak -Force
+[IO.File]::WriteAllText($file, $text, $utf8)
+Write-Host "change2 apply ho gaya." -ForegroundColor Green

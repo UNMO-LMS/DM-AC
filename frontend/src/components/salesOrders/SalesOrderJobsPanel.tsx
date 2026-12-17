@@ -323,7 +323,7 @@ export const SalesOrderJobsPanel: React.FC<Props> = ({
         if (needsMaterialize || errCode === "MANUAL_NEEDS_TEMP_ITEM") {
           setMaterializePrompt({
             item,
-            onContinue: () => continueJobAddFlow(item, { skipFinalConfirm: true }),
+            onContinue: () => continueJobAddFlow(item, { skipFinalConfirm: true, keptTemporary: true }),
           });
           return;
         }
@@ -364,10 +364,11 @@ export const SalesOrderJobsPanel: React.FC<Props> = ({
     }
   };
 
-  const continueJobAddFlow = async (item: SalesOrderItemDto, opts?: { skipFinalConfirm?: boolean }) => {
+  const continueJobAddFlow = async (item: SalesOrderItemDto, opts?: { skipFinalConfirm?: boolean; keptTemporary?: boolean }) => {
     if (!item.id) return;
 
     if (
+      !opts?.keptTemporary &&
       needsSalesOrderLineMaterializePrompt({
         itemId: item.itemId,
         is_subcontracted: item.is_subcontracted,
@@ -380,7 +381,7 @@ export const SalesOrderJobsPanel: React.FC<Props> = ({
     ) {
       setMaterializePrompt({
         item,
-        onContinue: () => continueJobAddFlow(item, { skipFinalConfirm: true }),
+        onContinue: () => continueJobAddFlow(item, { skipFinalConfirm: true, keptTemporary: true }),
       });
       return;
     }
@@ -476,7 +477,7 @@ export const SalesOrderJobsPanel: React.FC<Props> = ({
     if (needsSalesOrderLineMaterializePrompt(item)) {
       setMaterializePrompt({
         item,
-        onContinue: () => continueJobAddFlow(item),
+        onContinue: () => continueJobAddFlow(item, { keptTemporary: true }),
       });
       return;
     }
