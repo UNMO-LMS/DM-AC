@@ -1060,9 +1060,19 @@ const QuotationFormScreen: React.FC = () => {
             q.discount_type === "percent"
               ? loadedDiscountGbp
               : Number(q.discount_value) || loadedDiscountGbp || 0;
-          setDiscountType("amount");
-          setDiscountValue(loadedDiscountValue);
-          setDiscountEnabled(loadedDiscountValue > 0 || loadedDiscountGbp > 0);
+          // change49: ticket97 - percent discount ko percent hi rehne do (100% refresh ke baad bhi 100%).
+          {
+            const loadedPercentRaw = Number(q.discount_value) || 0;
+            if (q.discount_type === "percent" && loadedPercentRaw > 0 && loadedPercentRaw <= 100) {
+              setDiscountType("percent");
+              setDiscountValue(loadedPercentRaw);
+              setDiscountEnabled(true);
+            } else {
+              setDiscountType("amount");
+              setDiscountValue(loadedDiscountValue);
+              setDiscountEnabled(loadedDiscountValue > 0 || loadedDiscountGbp > 0);
+            }
+          }
           setFiles(parseAttachments(q.attachments));
 
           // Set linkage details
@@ -3417,6 +3427,9 @@ const QuotationFormScreen: React.FC = () => {
     discountValue,
     files,
   ]);
+
+  // change49: ticket97 - hamesha latest closure (discount / expiry) use ho.
+  runQuietAutosaveRef.current = runQuietAutosave;
 
   useEffect(() => {
     if (!isEdit || !id || !isDirty || initialLoading) return;

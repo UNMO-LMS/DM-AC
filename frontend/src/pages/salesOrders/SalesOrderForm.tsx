@@ -84,7 +84,7 @@ import {
 import { type ShippingCostMode } from "../../lib/shippingCostMode";
 import { type CertificationCostMode } from "../../lib/certificationCostMode";
 import type { QuotationFile } from "../quotations/QuotationDocuments";
-import { documentAlreadyAttached, parseLineDocuments } from "../../lib/lineDocuments";
+import { applyLineDocumentFiles, documentAlreadyAttached, parseLineDocuments } from "../../lib/lineDocuments";
 import {
   salesOrderJobMissingDocumentMessage,
   type SalesOrderJobDocumentLineKind,
@@ -4211,8 +4211,15 @@ const SalesOrderFormScreen: React.FC = () => {
         ? ({
           ...row,
           itemId: catalogItemId,
-          pricing_mode: "manual",
-          pricingMode: "manual",
+          // change50: ticket101 - temporary line ko manual mat banao
+          pricing_mode:
+            String((row as any).pricing_mode || (row as any).pricingMode || "").toLowerCase() === "temporary"
+              ? "calculator"
+              : "manual",
+          pricingMode:
+            String((row as any).pricing_mode || (row as any).pricingMode || "").toLowerCase() === "temporary"
+              ? "calculator"
+              : "manual",
         } as T)
         : row;
     setSoItems((prev) => prev.map(patchRow));
@@ -4228,11 +4235,15 @@ const SalesOrderFormScreen: React.FC = () => {
               item_type: (line.item as { item_type?: string }).item_type || "Make Sell",
             }
             : { status: "Active" as const, item_type: "Make Sell" };
+        // change50: ticket101
+        const wasTemporary =
+          String((line as any).pricingMode || "").toLowerCase() === "temporary" ||
+          (line as any).isTemporary === true;
         return {
           ...line,
           itemId: catalogItemId,
-          pricingMode: "manual",
-          isManual: true,
+          pricingMode: wasTemporary ? "calculator" : "manual",
+          isManual: !wasTemporary,
           isTemporary: false,
           temporary_item_id: undefined,
           hasBom: undefined,
@@ -4285,17 +4296,45 @@ const SalesOrderFormScreen: React.FC = () => {
 
   const uploadSelectedSoLineDocument = useCallback(
     async (fileList: FileList | File[]) => {
-      if (!id || selectedSoItemId == null || selectedInspectorLine == null) {
-        toast.error("Select a saved line item before uploading.");
+      // change52: so-attachments
+      if (selectedInspectorLine == null) {
+        toast.error("Select a line item before uploading.");
         return;
       }
       const files = Array.from(fileList);
       if (!files.length) return;
       setLineDocUploading(true);
       try {
+        let workItems = items;
         for (const file of files) {
-          if (documentAlreadyAttached(parseLineDocuments(selectedInspectorLine.documents), file.name)) {
+          const workLine = workItems.find((it) => it.key === selectedInspectorLine.key) || selectedInspectorLine;
+          if (documentAlreadyAttached(parseLineDocuments(workLine.documents), file.name)) {
             toast.error(`"${file.name}" is already attached.`);
+            continue;
+          }
+          if (!id || selectedSoItemId == null) {
+            // Order / line abhi saved nahi: file upload karo, line ke documents mein rakho, Save par persist hoga.
+            const form = new FormData();
+            form.append("entityType", "sales_order");
+            form.append("file", file);
+            const up = await api.post("/api/uploads", form, {
+              headers: { "Content-Type": "multipart/form-data" },
+            });
+            const upPath = up.data?.filePath || up.data?.path;
+            if (!upPath) throw new Error("Upload failed");
+            const lineKey = selectedInspectorLine.key;
+            workItems = workItems.map((it) =>
+              it.key === lineKey
+                ? {
+                    ...it,
+                    ...applyLineDocumentFiles(it, [
+                      ...parseLineDocuments(it.documents),
+                      { name: file.name, path: upPath },
+                    ]),
+                  }
+                : it
+            );
+            handleSoItemsChange(workItems);
             continue;
           }
           const res = await salesOrderService.uploadItemSupportingDocument(
@@ -5035,8 +5074,29 @@ const SalesOrderFormScreen: React.FC = () => {
                             }
                             attachmentsUploading={lineDocUploading}
                             onLineDocumentUpload={uploadSelectedSoLineDocument}
-                            onLineDocumentRemove={() => {
-                              toast("Remove attachments from Edit line or save the order with updated files.");
+                            onLineDocumentRemove={(index: number) => {
+                              // change52: so-attachments - file hatao, Save par persist hoga
+                              const lineKey = selectedInspectorLine.key;
+                              const target = items.find((it) => it.key === lineKey);
+                              if (!target) return;
+                              const docs = parseLineDocuments(target.documents);
+                              const removed = docs[index];
+                              const nextItems = items.map((it) =>
+                                it.key === lineKey
+                                  ? {
+                                      ...it,
+                                      ...applyLineDocumentFiles(
+                                        it,
+                                        docs.filter((_, i) => i !== index)
+                                      ),
+                                      subcontract_document:
+                                        removed && it.subcontract_document === removed.path
+                                          ? null
+                                          : it.subcontract_document,
+                                    }
+                                  : it
+                              );
+                              handleSoItemsChange(nextItems);
                             }}
                           />
                         ) : (
