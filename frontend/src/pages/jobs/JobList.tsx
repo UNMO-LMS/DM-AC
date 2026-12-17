@@ -6,11 +6,11 @@ import {
   CheckCircle2,
   Clock,
   Edit,
-  Loader2,
   PlayCircle,
   AlertTriangle,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { PageSkeleton } from "../../components/ui/Skeleton";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { StatCard, type StatCardData } from "../../components/dashboard/StatCards";
 import { DashboardSidebar } from "../../components/dashboard/DashboardSidebar";
@@ -141,9 +141,7 @@ export const JobList: React.FC = () => {
   if (loading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center h-full p-12">
-          <Loader2 className="w-10 h-10 text-[#A00000] animate-spin" />
-        </div>
+        <PageSkeleton />
       </DashboardLayout>
     );
   }

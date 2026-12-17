@@ -15,7 +15,7 @@ export const BallooningTabBar: React.FC<Props> = ({ tab, onTab }) => {
       aria-selected={tab === id}
       onClick={() => onTab(id)}
       className={[
-        "border-0 bg-transparent px-3.5 py-2 text-sm",
+        "border-0 bg-transparent px-3.5 py-2 text-sm transition-colors duration-200 hover:text-[#1d1b1a]",
         tab === id
           ? "border-b-2 border-[#A00000] font-semibold text-[#1d1b1a] dark:text-[#f1ece9]"
           : "border-b-2 border-transparent text-[#756f6b] dark:text-[#a39a95]",

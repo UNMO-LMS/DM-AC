@@ -105,7 +105,7 @@ export const BallooningWorkPane: React.FC<Props> = ({
 
   return (
     <main
-      className="flex min-h-0 flex-col gap-3 overflow-y-auto bg-[#F3F4F6] p-3"
+      className="flex min-h-0 flex-col gap-3 overflow-hidden bg-[#F3F4F6] p-3"
       data-testid="ballooning-work-pane"
       data-workspace-mode={mode}
       onDragOver={onDragOver}

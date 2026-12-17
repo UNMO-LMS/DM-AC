@@ -15,6 +15,7 @@ import {
   Save,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { PageSkeleton } from "../../components/ui/Skeleton";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { JobChatPanel } from "../../components/chat/JobChatPanel";
 import { JobChatsTab } from "../../components/jobs/detail/JobChatsTab";
@@ -57,7 +58,7 @@ import { api } from "../../lib/api";
 import { vendorService } from "../../api/vendorService";
 import jobChatIcon from "../../assets/jobs/chat.svg";
 import { ViewGrnModal } from "../../components/jobs/detail/ViewGrnModal";
-import { SearchableVendorSelect } from "../../components/shared/SearchableVendorSelect";
+import { SubcontractDialog } from "../../components/jobs/SubcontractDialog";
 import { machinistPortalService } from "../../api/machinistPortalService";
 import { machineService } from "../../api/machineService";
 import { ResolveMachineIssueConfirmModal } from "../../components/shared/ResolveMachineIssueConfirmModal";
@@ -784,6 +785,8 @@ export const JobDetail: React.FC = () => {
     });
   };
 
+  const [loadingVendors, setLoadingVendors] = useState(false);
+
   const handleOpenSubcontractFlow = async (value: boolean) => {
     if (!id || !job) return;
     if (!value) {
@@ -791,25 +794,43 @@ export const JobDetail: React.FC = () => {
       return;
     }
     const existingVendor =
-      job.vendor_id ??
-      job.item?.vendor_id ??
-      selectedVendorId ??
-      job.source_vendor_id ??
-      null;
-    if (!existingVendor) {
-      try {
-        const res = await vendorService.getAllVendors();
-        setVendors(res.vendors || []);
-        setSelectVendorModalOpen(true);
-      } catch {
-        toast.error("Failed to load subcontractors");
+      job.vendor_id ?? job.item?.vendor_id ?? selectedVendorId ?? job.source_vendor_id ?? null;
+    if (existingVendor) setSelectedVendorId(Number(existingVendor));
+    setSelectVendorModalOpen(true);
+  };
+
+  // dialog jab bhi khule, vendors load karo
+  useEffect(() => {
+    if (!selectVendorModalOpen) return;
+    setLoadingVendors(true);
+    vendorService
+      .getAllVendors()
+      .then((res) => setVendors(res.vendors || []))
+      .catch(() => toast.error("Failed to load subcontractors"))
+      .finally(() => setLoadingVendors(false));
+  }, [selectVendorModalOpen]);
+
+  const confirmSubcontract = async (vendorId: number) => {
+    if (!id || !job) return;
+    try {
+      if (Number(job.vendor_id) !== vendorId) {
+        await jobService.update(id, { vendor_id: vendorId });
+        job.vendor_id = vendorId;
       }
-      return;
+      setSelectedVendorId(vendorId);
+      const customerFreeIssue = Boolean(
+        job.item?.free_issue || job.sourceType === "free_issue" || (job as any).free_issue
+      );
+      if (customerFreeIssue) {
+        await finalizeSubcontract(false, vendorId);
+        setSelectVendorModalOpen(false);
+      } else {
+        setSelectVendorModalOpen(false);
+        setShowMaterialsPrompt(true);
+      }
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Failed to assign vendor");
     }
-    if (!job.vendor_id && existingVendor) {
-      setSelectedVendorId(Number(existingVendor));
-    }
-    await handleSubcontractToggle(true);
   };
 
   const handleToggleResourceAllocation = () => {
@@ -863,9 +884,7 @@ export const JobDetail: React.FC = () => {
   if (loading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center h-full p-12">
-          <Loader2 className="w-10 h-10 text-[#A00000] animate-spin" />
-        </div>
+        <PageSkeleton />
       </DashboardLayout>
     );
   }
@@ -2034,7 +2053,7 @@ export const JobDetail: React.FC = () => {
               items={visibleTabs.map((tab) => ({ key: tab.id, label: tab.label }))}
             />
 
-            <div key={activeTab} className="animate-[tabFade_150ms_ease]">
+            <div key={activeTab} className="ui-fade-up">
               
               {activeTab === "chats" && (
                 <JobChatsTab jobId={job.id} operations={job.operation_jobs || []} itemName={job.item_title || ""} paused={chatOpen} />
@@ -2521,65 +2540,14 @@ export const JobDetail: React.FC = () => {
         </div>
       )}
 
-      {selectVendorModalOpen && (
-        <div className="fixed inset-0 z-[120] bg-black/45 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl w-full sm:max-w-lg border border-gray-100 flex flex-col max-h-[min(92dvh,720px)]">
-            <div className="px-4 sm:px-6 py-4 sm:py-5 border-b border-gray-100 flex items-center gap-3 shrink-0">
-              <div className="w-10 h-10 rounded-full bg-indigo-50 border border-indigo-200 flex items-center justify-center shrink-0">
-                <Package className="w-5 h-5 text-indigo-600" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-base sm:text-lg font-bold text-gray-900">Select Subcontractor</h3>
-                <p className="text-xs text-gray-500">
-                  Choose a vendor before subcontracting this job. Fully subcontracted jobs from a
-                  quotation should already have a vendor on the Sales Order line.
-                </p>
-              </div>
-            </div>
-            <div className="px-4 sm:px-6 py-5 flex-1 overflow-y-auto overflow-x-hidden min-h-[200px]">
-              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
-                Subcontractor (Vendor)
-              </label>
-              <SearchableVendorSelect
-                vendors={vendors}
-                value={selectedVendorId}
-                onChange={(vId) => setSelectedVendorId(vId)}
-                placeholder="Choose vendor..."
-                dropdownPortal
-                allowClear={false}
-              />
-            </div>
-            <div className="px-4 sm:px-6 py-4 bg-gray-50 border-t border-gray-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setSelectVendorModalOpen(false)}
-                className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-xs font-bold text-gray-700 hover:bg-gray-100 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={!selectedVendorId}
-                onClick={async () => {
-                  if (!selectedVendorId || !id) return;
-                  try {
-                    const chosenVendorId = selectedVendorId;
-                    await jobService.update(id, { vendor_id: chosenVendorId });
-                    if (job) job.vendor_id = chosenVendorId;
-                    setSelectVendorModalOpen(false);
-                    await handleSubcontractToggle(true, chosenVendorId);
-                  } catch (err: any) {
-                    toast.error(err?.response?.data?.message || "Failed to assign vendor");
-                  }
-                }}
-                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-50"
-              >
-                Assign Vendor & Proceed
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <SubcontractDialog
+        open={selectVendorModalOpen}
+        vendors={vendors}
+        loadingVendors={loadingVendors}
+        initialVendorId={selectedVendorId}
+        onClose={() => setSelectVendorModalOpen(false)}
+        onConfirm={confirmSubcontract}
+      />
 
       {receiveModalOpen && job && (
         <ReceiveFreeIssueModal

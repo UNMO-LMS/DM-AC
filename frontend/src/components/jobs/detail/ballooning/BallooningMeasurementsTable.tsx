@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from "react";
-import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { ArrowDown, ArrowUp, ChevronDown, Plus, X } from "lucide-react";
 import type { DimensionalPlanRow } from "../../../../api/jobDimensionalInspectionApi";
 import {
   DIMENSIONAL_SOURCE_LABELS,
@@ -53,6 +53,8 @@ export const BallooningMeasurementsTable: React.FC<Props> = ({
   const disabled = readOnly || busy || extractionInProgress;
   const selectedRowRef = useRef<HTMLTableRowElement | null>(null);
 
+  const [open, setOpen] = useState(false);
+
   useEffect(() => {
     if (selectedBalloonRef != null && selectedRowRef.current) {
       selectedRowRef.current.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -66,8 +68,18 @@ export const BallooningMeasurementsTable: React.FC<Props> = ({
       className="shrink-0 rounded-lg border border-[#E5E7EB] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.025)]"
       data-testid="ballooning-measurements"
     >
-      <div className="mb-2 flex items-center gap-2">
-        <h3 className="text-[13px] font-bold text-[#202124]">Measurements</h3>
+      <div className="flex cursor-pointer items-center gap-2" onClick={() => setOpen((v) => !v)}>
+        <h3 className="text-[13px] font-bold text-[#202124]">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls="measurements-accordion-body"
+            className="inline-flex items-center gap-1.5 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#A30D19]"
+          >
+            <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-300 ${open ? "" : "-rotate-90"}`} aria-hidden />
+            Measurements
+          </button>
+        </h3>
         <span className="rounded-full bg-[#F1F3F5] px-2 py-0.5 text-[9px] font-medium text-[#555]">
           {rows.length} dimension{rows.length === 1 ? "" : "s"}
         </span>
@@ -75,7 +87,11 @@ export const BallooningMeasurementsTable: React.FC<Props> = ({
         {!readOnly ? (
           <button
             type="button"
-            onClick={onAddRow}
+            onClick={(e) => {
+              e.stopPropagation();
+              setOpen(true);
+              onAddRow();
+            }}
             disabled={disabled}
             className="inline-flex h-6 items-center gap-1 rounded-[7px] border border-[#E5E7EB] bg-[#F4F5F6] px-2.5 text-[10px] font-medium text-[#202124] hover:bg-[#ECEDEF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#A30D19] disabled:opacity-40"
           >
@@ -85,7 +101,14 @@ export const BallooningMeasurementsTable: React.FC<Props> = ({
         ) : null}
       </div>
 
-      <div className="w-full overflow-x-auto">
+      <div
+        id="measurements-accordion-body"
+        className={`grid transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+          open ? "visible mt-2 grid-rows-[1fr] opacity-100" : "invisible mt-0 grid-rows-[0fr] opacity-0"
+        }`}
+      >
+      <div className="min-h-0 overflow-hidden">
+      <div className="max-h-[35vh] w-full overflow-auto">
         <table className="hidden w-full min-w-[560px] border-collapse md:table">
           <thead>
             <tr>
@@ -109,7 +132,7 @@ export const BallooningMeasurementsTable: React.FC<Props> = ({
                   key={row.id}
                   ref={selected ? selectedRowRef : undefined}
                   data-row-ref={balloonRef}
-                  className={`h-[41px] border-t border-[#ECEDEF] ${selected ? "bg-[#FCEDEE]" : "hover:bg-[#FAFAFB]"}`}
+                  className={`ui-row h-[41px] border-t border-[#ECEDEF] ${selected ? "bg-[#FCEDEE]" : "hover:bg-[#F8F8F9]"}`}
                   onClick={() => onSelectBalloonRef?.(balloonRef)}
                 >
                   <td className="px-3 text-center">
@@ -266,6 +289,8 @@ export const BallooningMeasurementsTable: React.FC<Props> = ({
         </ul>
 
         {rows.length === 0 ? <p className="py-6 text-center text-[11px] text-[#858585]">No measurements yet.</p> : null}
+      </div>
+      </div>
       </div>
     </section>
   );

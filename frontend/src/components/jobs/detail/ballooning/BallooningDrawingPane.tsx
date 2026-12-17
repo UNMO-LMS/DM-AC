@@ -43,14 +43,12 @@ export const BallooningDrawingPane: React.FC<Props> = ({
 
   if (!versionId) {
     return (
-      <div className="grid h-[260px] shrink-0 place-items-center rounded-lg border border-[#E5E7EB] bg-white text-[11px] text-[#858585]">
-        Loading version{"\u2026"}
-      </div>
+      <div className="ui-shimmer h-[260px] shrink-0 rounded-lg" role="status" aria-label="Loading version" />
     );
   }
 
   return (
-    <div className="shrink-0" data-testid="ballooning-drawing-preview">
+    <div className="flex min-h-0 flex-1 flex-col" data-testid="ballooning-drawing-preview">
       <BallooningDrawingViewport
         jobId={jobId}
         versionId={versionId}

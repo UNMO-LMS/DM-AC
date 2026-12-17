@@ -5,6 +5,7 @@ import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 import { useActivityHeartbeat } from "../../hooks/useActivityHeartbeat";
 import { SupportCenterModal } from "../support/SupportCenterModal";
+import { ScrollTopButton } from "./ScrollTopButton";
 import {
   DASHBOARD_BG_URL,
   preloadDashboardBg,
@@ -65,6 +66,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, hide
         <main className={`flex-1 w-full relative ${showBg ? "bg-transparent" : "bg-[#F8FAFC]"}`}>
           {children}
         </main>
+        <ScrollTopButton />
       </div>
 
       <SupportCenterModal isOpen={isSupportOpen} onClose={() => setIsSupportOpen(false)} />

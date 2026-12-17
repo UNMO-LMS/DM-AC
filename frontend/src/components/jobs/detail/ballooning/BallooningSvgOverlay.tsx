@@ -54,7 +54,11 @@ export const BallooningSvgOverlay: React.FC<Props> = ({ width, height, balloons,
               className="dark:opacity-80"
             />
             <circle cx={b.anchorX} cy={b.anchorY} r={3} fill={stroke} />
+            {selected ? (
+              <circle className="ui-balloon-ring" cx={b.cx} cy={b.cy} r={b.radius + 5} fill="none" stroke="#A30D19" strokeOpacity={0.35} strokeWidth={3} />
+            ) : null}
             <circle
+              className={selected ? "ui-balloon ui-balloon-on" : "ui-balloon"}
               cx={b.cx}
               cy={b.cy}
               r={b.radius}

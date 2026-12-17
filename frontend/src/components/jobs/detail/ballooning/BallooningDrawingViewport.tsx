@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ImageOff, Loader2, ZoomIn, ZoomOut } from "lucide-react";
+import { ImageOff, ZoomIn, ZoomOut } from "lucide-react";
 import {
   jobDimensionalInspectionApi,
   type DimensionalPlanRow,
@@ -129,7 +129,7 @@ export const BallooningDrawingViewport: React.FC<Props> = ({
 
   return (
     <div
-      className="flex h-[380px] flex-col overflow-hidden rounded-lg border border-[#E5E7EB] bg-[#F1F3F5] shadow-[0_1px_2px_rgba(0,0,0,0.025)]"
+      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-[#E5E7EB] bg-[#F1F3F5] shadow-[0_1px_2px_rgba(0,0,0,0.025)]"
       data-testid="ballooning-drawing-viewport"
     >
       <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[#E5E7EB] bg-[#F5F6F7] px-3">
@@ -177,9 +177,9 @@ export const BallooningDrawingViewport: React.FC<Props> = ({
 
       <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-auto">
         {loading ? (
-          <div className="flex h-full items-center justify-center gap-2 text-sm">
-            <Loader2 className="h-6 w-6 animate-spin text-[#A30D19]" />
-            Loading{"\u2026"}
+          <div className="flex h-full flex-col items-center gap-2 p-4" role="status">
+            <div className="ui-shimmer min-h-[180px] w-full max-w-[520px] flex-1 rounded-[5px]" />
+            <span className="text-[10px] text-[#858585]">Reading engineering drawing{"\u2026"}</span>
           </div>
         ) : error ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 p-4 text-center">

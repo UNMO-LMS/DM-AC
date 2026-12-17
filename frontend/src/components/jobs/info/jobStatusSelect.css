@@ -1,0 +1,19 @@
+.job-status-dd .q-as-trigger {
+  height: 36px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.job-status-dd .q-as-value { display: flex; align-items: center; line-height: 18px; }
+.job-status-opt { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.job-status-opt svg { width: 15px; height: 15px; flex: none; transition: transform 180ms ease; }
+.q-as-item:hover .job-status-opt svg { transform: scale(1.18); }
+.job-status-opt { transition: transform 180ms ease; }
+.q-as-item:hover .job-status-opt { transform: translateX(3px); }
+html body .q-as-panel .q-as-item:not(.q-as-item--tone):has(.job-status-opt):hover {
+  background: color-mix(in srgb, var(--q-tone) 12%, #ffffff);
+  color: color-mix(in srgb, var(--q-tone) 68%, #000000);
+}
+@media (prefers-reduced-motion: reduce) {
+  .job-status-opt, .job-status-opt svg { transition: none; }
+}

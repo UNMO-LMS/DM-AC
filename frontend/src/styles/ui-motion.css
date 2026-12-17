@@ -1,0 +1,33 @@
+/* change7: motion standards */
+:root { --ui-ease: cubic-bezier(0.22, 1, 0.36, 1); }
+
+@keyframes uiFadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes uiFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes uiModalIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes uiShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+.ui-fade-up { animation: uiFadeUp 250ms var(--ui-ease); }
+.ui-backdrop { animation: uiFade 250ms ease-out; }
+.ui-modal { animation: uiModalIn 250ms var(--ui-ease); }
+.ui-shimmer {
+  background: linear-gradient(90deg, #F0F1F3 25%, #FAFAFA 50%, #F0F1F3 75%);
+  background-size: 200% 100%;
+  animation: uiShimmer 1.6s linear infinite;
+}
+
+/* Ballooning */
+.ui-row { animation: uiFade 250ms ease-out; transition: background-color 180ms ease; }
+.ui-balloon { transform-box: fill-box; transform-origin: center; transition: transform 200ms var(--ui-ease), stroke-width 200ms ease; }
+g:hover > .ui-balloon, .ui-balloon-on { transform: scale(1.15); }
+.ui-balloon-ring { animation: uiFade 200ms ease-out; }
+[data-testid="ballooning-workspace"] { animation: uiFade 300ms ease-out; }
+
+/* Job detail tabs */
+.job-ant-tabs .ant-tabs-tab { transition: color 200ms ease; }
+.job-ant-tabs .ant-tabs-ink-bar { transition: left 220ms var(--ui-ease), width 220ms var(--ui-ease); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-fade-up, .ui-backdrop, .ui-modal, .ui-shimmer, .ui-row, .ui-balloon-ring,
+  [data-testid="ballooning-workspace"] { animation: none; }
+  .ui-balloon { transition: none; }
+}

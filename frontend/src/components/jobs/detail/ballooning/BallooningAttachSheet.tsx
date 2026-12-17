@@ -24,7 +24,7 @@ export const BallooningAttachSheet: React.FC<Props> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[500] flex items-end justify-center bg-black/40 p-4 sm:items-center"
+      className="ui-backdrop fixed inset-0 z-[500] flex items-end justify-center bg-black/40 p-4 sm:items-center"
       role="dialog"
       aria-modal="true"
       aria-labelledby="ballooning-attach-title"
@@ -33,7 +33,7 @@ export const BallooningAttachSheet: React.FC<Props> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md rounded-2xl border border-[#e6e1dd] bg-white shadow-xl dark:border-[#332e2c] dark:bg-[#1f1c1b]">
+      <div className="ui-modal w-full max-w-md rounded-2xl border border-[#e6e1dd] bg-white shadow-xl dark:border-[#332e2c] dark:bg-[#1f1c1b]">
         <div className="flex items-center justify-between border-b border-[#e6e1dd] px-4 py-3 dark:border-[#332e2c]">
           <h2 id="ballooning-attach-title" className="text-sm font-bold text-[#1d1b1a] dark:text-[#f1ece9]">
             Attach drawing

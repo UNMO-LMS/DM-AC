@@ -1,13 +1,31 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Select, Tag } from "antd";
-import { CheckCircle2, Eye, Package } from "lucide-react";
+import { Tag } from "antd";
+import { AnimatedSelect } from "../../quotations/design/AnimatedSelect";
+import "./jobStatusSelect.css";
+import { CheckCircle2, CircleDot, Clock, Eye, Loader, Package, PauseCircle } from "lucide-react";
 import { isImagePathNormalized, isPdfPathNormalized } from "../../../lib/itemDetailUtils";
 import { PdfThumbnail } from "../../shared/PdfThumbnail";
 import { AuthenticatedImagePreview } from "../../shared/AuthenticatedImagePreview";
 import type { UnifiedJobAttachment } from "../detail/JobAttachmentsTab";
 
-const STATUS_OPTIONS = ["Active", "Pending", "In Progress", "Completed", "On Hold"].map((s) => ({ value: s, label: s }));
+const STATUS_OPTIONS = [
+  { value: "Active", tone: "#16a34a", Icon: CircleDot },
+  { value: "Pending", tone: "#d97706", Icon: Clock },
+  { value: "In Progress", tone: "#2563eb", Icon: Loader },
+  { value: "Completed", tone: "#0f766e", Icon: CheckCircle2 },
+  { value: "On Hold", tone: "#7c3aed", Icon: PauseCircle },
+].map(({ value, tone, Icon }) => ({
+  value,
+  label: value,
+  tone,
+  render: (
+    <span className="job-status-opt">
+      <Icon style={{ color: tone }} aria-hidden />
+      {value}
+    </span>
+  ),
+}));
 
 function statusColor(label: string): string {
   const key = label.toLowerCase();
@@ -133,7 +151,17 @@ export const JobInfoHeader: React.FC<Props> = ({
               {statusLabel}
             </Tag>
           ) : (
-            <Select size="small" className="min-w-[130px] flex-1 job-status-select" value={status} options={STATUS_OPTIONS} onChange={onStatusChange} />
+            <div className="job-status-dd min-w-[150px] flex-1">
+              <AnimatedSelect
+                ariaLabel="Job status"
+                value={status}
+                valueLabel={status}
+                options={STATUS_OPTIONS}
+                onChange={(v) => onStatusChange(v)}
+                itemHeight={32}
+                shimmerOnOpenMs={300}
+              />
+            </div>
           )}
         </div>
       </div>

@@ -52,7 +52,7 @@ export type BallooningWorkspaceProps = {
 export const BallooningWorkspace: React.FC<BallooningWorkspaceProps> = (props) => {
   return (
     <div
-      className="grid h-[min(88vh,900px)] min-h-[480px] w-full grid-cols-1 overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#F3F4F6] font-[Inter,Arial,sans-serif] md:grid-cols-[220px_minmax(0,1fr)]"
+      className="grid h-[min(88vh,900px)] max-h-full min-h-0 w-full grid-cols-1 overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#F3F4F6] font-[Inter,Arial,sans-serif] md:grid-cols-[220px_minmax(0,1fr)]"
       data-testid="ballooning-workspace"
     >
       <BallooningRunChatPanel

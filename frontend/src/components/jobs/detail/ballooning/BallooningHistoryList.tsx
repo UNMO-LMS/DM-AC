@@ -48,7 +48,7 @@ export const BallooningHistoryList: React.FC<Props> = ({ entries, selectedVersio
             onClick={() => onSelect(v.id)}
             title={entryTitle(v)}
             className={[
-              "flex w-full items-center gap-2 rounded-lg p-2 text-left transition-colors",
+              "flex w-full items-center gap-2 ui-fade-up rounded-lg p-2 text-left transition-colors",
               active ? "bg-[#F4F5F6]" : "bg-white hover:bg-[#F4F5F6]",
               disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
               "focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#A30D19]",

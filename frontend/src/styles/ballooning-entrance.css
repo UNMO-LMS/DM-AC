@@ -1,0 +1,26 @@
+/* change8: Ballooning tab khulne par sections ek ke baad ek aate hain */
+@keyframes ballooningEnter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+[data-testid="ballooning-chat-panel"],
+[data-testid="ballooning-toolbar"],
+[data-testid="ballooning-drawing-preview"],
+[data-testid="ballooning-drawing-empty"],
+[data-testid="ballooning-measurements"] {
+  animation: ballooningEnter 300ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+[data-testid="ballooning-toolbar"] { animation-delay: 70ms; }
+[data-testid="ballooning-drawing-preview"],
+[data-testid="ballooning-drawing-empty"] { animation-delay: 140ms; }
+[data-testid="ballooning-measurements"] { animation-delay: 210ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-testid="ballooning-chat-panel"],
+  [data-testid="ballooning-toolbar"],
+  [data-testid="ballooning-drawing-preview"],
+  [data-testid="ballooning-drawing-empty"],
+  [data-testid="ballooning-measurements"] { animation: none; }
+}
