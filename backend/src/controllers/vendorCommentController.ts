@@ -79,8 +79,55 @@ export const getCommentsByVendor = async (req: Request, res: Response) => {
       order: { createdAt: "ASC" },
     });
 
+    const noteIds = all.map((c) => c.id);
+    let reactionsDb: any[] = [];
+    if (noteIds.length > 0) {
+      reactionsDb = await AppDataSource.query(
+        `
+        SELECT note_id, emoji, COUNT(*) as count
+        FROM internal_note_reactions
+        WHERE note_type = 'vendor' AND note_id IN (?)
+        GROUP BY note_id, emoji
+      `,
+        [noteIds]
+      );
+    }
+
+    const userId = (req as any).userId ? Number((req as any).userId) : null;
+    let myReactionsDb: any[] = [];
+    if (userId && noteIds.length > 0) {
+      myReactionsDb = await AppDataSource.query(
+        `
+        SELECT note_id, emoji
+        FROM internal_note_reactions
+        WHERE note_type = 'vendor' AND note_id IN (?) AND user_id = ?
+      `,
+        [noteIds, userId]
+      );
+    }
+
+    const rxByNote = new Map<number, { emoji: string; count: number }[]>();
+    reactionsDb.forEach((r) => {
+      const noteId = Number(r.note_id);
+      if (!rxByNote.has(noteId)) rxByNote.set(noteId, []);
+      rxByNote.get(noteId)!.push({ emoji: r.emoji, count: Number(r.count) });
+    });
+
+    const myRxByNote = new Map<number, Set<string>>();
+    myReactionsDb.forEach((r) => {
+      const noteId = Number(r.note_id);
+      if (!myRxByNote.has(noteId)) myRxByNote.set(noteId, new Set());
+      myRxByNote.get(noteId)!.add(r.emoji);
+    });
+
     const nodeById = new Map<number, any>();
     all.forEach((c) => {
+      const myRx = myRxByNote.get(c.id) || new Set<string>();
+      const reactions = (rxByNote.get(c.id) || []).map((r) => ({
+        ...r,
+        reactedByMe: myRx.has(r.emoji),
+      }));
+
       nodeById.set(c.id, {
         id: c.id,
         commentText: c.commentText,
@@ -88,6 +135,8 @@ export const getCommentsByVendor = async (req: Request, res: Response) => {
         attachmentName: c.attachmentName ?? null,
         createdAt: c.createdAt,
         user: c.user ? { id: c.user.id, fullName: (c.user as any).fullName } : null,
+        reactions,
+        myReactions: Array.from(myRx),
         replies: [],
       });
     });

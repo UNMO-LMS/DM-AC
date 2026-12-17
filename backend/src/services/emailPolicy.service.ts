@@ -17,6 +17,7 @@ import {
   getDirectorRecipientEmails,
 } from "./emailRecipients.service";
 import { writeSecurityAudit } from "./securityAuditService";
+import { isCustomerFeedbackDisabled } from "../utils/customerFeedbackKillSwitch";
 
 const CACHE_TTL_MS = Number(process.env.EMAIL_POLICY_CACHE_TTL_MS || 45_000);
 const LOG_RETENTION_DAYS = Number(process.env.EMAIL_LOG_RETENTION_DAYS || 90);
@@ -24,6 +25,8 @@ const LOG_RETENTION_DAYS = Number(process.env.EMAIL_LOG_RETENTION_DAYS || 90);
 type CachedPolicy = {
   loadedAt: number;
   emailsEnabledDb: boolean;
+  sandboxRedirectEnabled: boolean;
+  sandboxRedirectEmail: string | null;
   seededAt: Date | null;
   typeEnabled: Map<string, boolean>;
   recipients: Map<string, { to: { email: string; enabled: boolean }[]; cc: { email: string; enabled: boolean }[] }>;
@@ -73,7 +76,14 @@ async function ensurePolicyRow(): Promise<EmailPolicy> {
   const repo = AppDataSource.getRepository(EmailPolicy);
   let row = await repo.findOne({ where: { id: 1 } });
   if (!row) {
-    row = repo.create({ id: 1, emailsEnabled: true, seededAt: null, updatedByUserId: null });
+    row = repo.create({
+      id: 1,
+      emailsEnabled: true,
+      sandboxRedirectEnabled: false,
+      sandboxRedirectEmail: null,
+      seededAt: null,
+      updatedByUserId: null,
+    });
     await repo.save(row);
   }
   return row;
@@ -107,6 +117,8 @@ async function loadCache(): Promise<CachedPolicy> {
   cache = {
     loadedAt: Date.now(),
     emailsEnabledDb: !!policy.emailsEnabled,
+    sandboxRedirectEnabled: !!policy.sandboxRedirectEnabled,
+    sandboxRedirectEmail: policy.sandboxRedirectEmail ? normalizeEmail(policy.sandboxRedirectEmail) : null,
     seededAt: policy.seededAt,
     typeEnabled,
     recipients: recipientMap,
@@ -122,10 +134,11 @@ export async function getEmailPolicySnapshot() {
 
   const types = EMAIL_TYPE_REGISTRY.filter((t) => t.key !== "unclassified").map((def) => {
     const dbEnabled = c.typeEnabled.get(def.key);
-    const enabled =
-      dbEnabled !== undefined
-        ? !!dbEnabled
+    const fallbackEnabled =
+      def.key === "customer_feedback"
+        ? !isCustomerFeedbackDisabled()
         : envFlag(def.envFlag, def.envFlagDefault);
+    const enabled = dbEnabled !== undefined ? !!dbEnabled : fallbackEnabled;
     const source: "db" | "env_fallback" =
       seeded && c.typeEnabled.has(def.key) ? "db" : dbEnabled !== undefined ? "db" : "env_fallback";
 
@@ -152,6 +165,8 @@ export async function getEmailPolicySnapshot() {
   return {
     emailsEnabled: masterEnabled,
     emailsEnabledDb: c.emailsEnabledDb,
+    sandboxRedirectEnabled: c.sandboxRedirectEnabled,
+    sandboxRedirectEmail: c.sandboxRedirectEmail,
     envForcedOff,
     seeded,
     seededAt: c.seededAt,
@@ -186,7 +201,11 @@ export async function isEmailTypeEnabled(typeKeyInput: string): Promise<{ enable
   }
   // Pre-seed / unset row: env fallback
   if (def) {
-    if (!envFlag(def.envFlag, def.envFlagDefault)) {
+    const fallbackEnabled =
+      def.key === "customer_feedback"
+        ? !isCustomerFeedbackDisabled()
+        : envFlag(def.envFlag, def.envFlagDefault);
+    if (!fallbackEnabled) {
       return { enabled: false, reason: `${def.envFlag}=false` };
     }
     return { enabled: true, reason: null };
@@ -272,6 +291,12 @@ async function buildEnvFallbackRecipients(
       // No hardcoded production fallback — empty until seeded/configured
       return { to: [], cc: [] };
     }
+    case "despatch_note_raised": {
+      const list = splitEmails(
+        String(process.env.DISPATCH_NOTE_NOTIFY_EMAIL || "").replace(/;/g, ",")
+      );
+      return { to: list, cc: [] };
+    }
     default:
       return { to: [], cc: [] };
   }
@@ -285,7 +310,10 @@ export async function buildImportPreview() {
   const types = [];
   for (const def of EMAIL_TYPE_REGISTRY) {
     if (def.key === "unclassified") continue;
-    const enabled = envFlag(def.envFlag, def.envFlagDefault);
+    const enabled =
+      def.key === "customer_feedback"
+        ? !isCustomerFeedbackDisabled()
+        : envFlag(def.envFlag, def.envFlagDefault);
     let to: { email: string; enabled: boolean }[] = [];
     let cc: { email: string; enabled: boolean }[] = [];
 
@@ -421,6 +449,52 @@ export async function updateMasterEnabled(
     message: `Set emails_enabled ${enabled ? "on" : "off"}`.slice(0, 512),
     actorUserId,
     meta: { before, after: enabled },
+  });
+}
+
+export async function getSandboxRedirectConfig(): Promise<{
+  enabled: boolean;
+  email: string | null;
+}> {
+  try {
+    const c = await loadCache();
+    const email = c.sandboxRedirectEmail;
+    if (c.sandboxRedirectEnabled && email && isValidEmailFormat(email)) {
+      return { enabled: true, email };
+    }
+    return { enabled: false, email };
+  } catch {
+    return { enabled: false, email: null };
+  }
+}
+
+export async function updateSandboxRedirect(
+  enabled: boolean,
+  emailInput: string | null | undefined,
+  actorUserId: number | null
+): Promise<void> {
+  const email = emailInput ? normalizeEmail(emailInput) : null;
+  if (enabled && (!email || !isValidEmailFormat(email))) {
+    throw new Error("A valid redirect email address is required to enable Sandbox Mode");
+  }
+  if (email && !isValidEmailFormat(email)) {
+    throw new Error(`Invalid redirect email address: ${email}`);
+  }
+  const policy = await ensurePolicyRow();
+  const before = {
+    enabled: !!policy.sandboxRedirectEnabled,
+    email: policy.sandboxRedirectEmail || null,
+  };
+  policy.sandboxRedirectEnabled = enabled;
+  policy.sandboxRedirectEmail = email;
+  policy.updatedByUserId = actorUserId;
+  await AppDataSource.getRepository(EmailPolicy).save(policy);
+  clearEmailPolicyCache();
+  await writeSecurityAudit({
+    action: "email_policy_sandbox",
+    message: `${enabled ? "Enabled" : "Disabled"} sandbox redirect${email ? ` (${email})` : ""}`.slice(0, 512),
+    actorUserId,
+    meta: { before, after: { enabled, email } },
   });
 }
 
@@ -658,6 +732,60 @@ export async function getLastSentByType(): Promise<Record<string, { at: string; 
     console.warn("[EmailLog] last-sent query failed:", err);
   }
   return out;
+}
+
+export async function ensureEmailPolicySeeded(): Promise<void> {
+  try {
+    if (!AppDataSource.isInitialized) return;
+    const policy = await ensurePolicyRow();
+    if (!policy.seededAt) {
+      await applyImportConfirm(null);
+      console.log("[EmailPolicy] Auto-seeded initial DB policy from env/role defaults");
+      return;
+    }
+
+    // Backfill any newly-registered email types added after initial seed
+    const settingRepo = AppDataSource.getRepository(EmailTypeSetting);
+    const existing = await settingRepo.find();
+    const existingKeys = new Set(existing.map((s) => s.typeKey));
+    let added = 0;
+
+    for (const def of EMAIL_TYPE_REGISTRY) {
+      if (def.key === "unclassified" || existingKeys.has(def.key)) continue;
+      const enabled =
+        def.key === "customer_feedback"
+          ? !isCustomerFeedbackDisabled()
+          : envFlag(def.envFlag, def.envFlagDefault);
+      await settingRepo.save(
+        settingRepo.create({
+          typeKey: def.key,
+          enabled,
+          updatedByUserId: null,
+        })
+      );
+      if (isListBackedType(def.key)) {
+        const fb = await buildEnvFallbackRecipients(def.key);
+        const recRepo = AppDataSource.getRepository(EmailTypeRecipient);
+        for (const email of fb.to) {
+          const exists = await recRepo.findOne({
+            where: { typeKey: def.key, recipientRole: "to", email },
+          });
+          if (!exists) {
+            await recRepo.save(
+              recRepo.create({ typeKey: def.key, recipientRole: "to", email, enabled: true })
+            );
+          }
+        }
+      }
+      added++;
+    }
+    if (added > 0) {
+      clearEmailPolicyCache();
+      console.log(`[EmailPolicy] Backfilled ${added} newly registered email type(s)`);
+    }
+  } catch (err) {
+    console.warn("[EmailPolicy] auto-seed failed:", err);
+  }
 }
 
 export async function logPolicyStartup(): Promise<void> {

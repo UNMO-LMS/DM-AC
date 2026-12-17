@@ -30,6 +30,8 @@ function normalizeAppPathname(pathname: string): string {
 
 function isPublicAppRoute(req: Request): boolean {
   const pathname = normalizeAppPathname(req.originalUrl.split("?")[0]);
+  // Vendor NDA signing link (token in path) — no staff session required
+  if (pathname.startsWith("/app/vendor-nda/")) return true;
   return PUBLIC_APP_PATHS.has(pathname);
 }
 

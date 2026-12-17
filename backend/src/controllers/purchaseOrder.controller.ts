@@ -27,6 +27,10 @@ import {
   type PurchaseOrderHistoryFieldDiff,
 } from "../services/purchaseOrderItemEditHistoryService";
 import { ensureVendorActive } from "./vendorController";
+import {
+  assertVendorEligibleForPurchase,
+  VendorNdaNotApprovedError,
+} from "../services/vendorNdaEligibility.service";
 import { NewTaskNotificationService } from "../services/newTaskNotificationService";
 import { JobStatusSyncService } from "../services/jobStatusSyncService";
 import { ensureFullySubcontractAssignmentFromPo } from "../services/fullySubcontractSchedulingService";
@@ -321,7 +325,22 @@ export const purchaseOrderController = {
       if (rawVendorPhone != null && String(rawVendorPhone).trim() !== "" && !isValidPhoneNumber(rawVendorPhone)) {
         return res.status(400).json({ success: false, message: INVALID_PHONE_MESSAGE });
       }
-      
+
+      const isCustomerBlankPreCheck = Boolean(body.customer_id && Number(body.customer_id) > 0);
+      if (!isCustomerBlankPreCheck && body.vendor_id) {
+        try {
+          await assertVendorEligibleForPurchase(body.vendor_id);
+        } catch (ndaErr) {
+          if (ndaErr instanceof VendorNdaNotApprovedError) {
+            return res.status(ndaErr.httpStatus).json({
+              success: false,
+              code: ndaErr.code,
+              message: ndaErr.message,
+            });
+          }
+          throw ndaErr;
+        }
+      }
       const linkValidation = await validateJobAndSalesOrderLink(
         body.sales_order_item_job_id != null ? Number(body.sales_order_item_job_id) : null,
         body.sales_order_id != null ? Number(body.sales_order_id) : null
@@ -685,6 +704,19 @@ export const purchaseOrderController = {
         return res.status(400).json({ ok: false, message: "Missing required fields (assignment_id, vendor_id)" });
       }
 
+      try {
+        await assertVendorEligibleForPurchase(vendor_id);
+      } catch (ndaErr) {
+        if (ndaErr instanceof VendorNdaNotApprovedError) {
+          return res.status(ndaErr.httpStatus).json({
+            ok: false,
+            code: ndaErr.code,
+            message: ndaErr.message,
+          });
+        }
+        throw ndaErr;
+      }
+
       const finalPoNumber = await generatePurchaseOrderNumber();
       let newPoId: number | null = null;
       let assignmentJobId: number | null = null;
@@ -862,6 +894,38 @@ export const purchaseOrderController = {
       const actorName = await resolveActorName(actorUserId, null);
 
       const body = req.body;
+
+      if (body.vendor_id !== undefined) {
+        const poForVendorCheck = await AppDataSource.getRepository(PurchaseOrder).findOne({
+          where: { id: poId },
+        });
+        if (!poForVendorCheck) {
+          return res.status(404).json({ ok: false, message: "PO not found" });
+        }
+        const finalCustomerId =
+          body.customer_id !== undefined ? body.customer_id : poForVendorCheck.customerId;
+        const isCustomerBlank = Boolean(finalCustomerId && Number(finalCustomerId) > 0);
+        const newVendorId = isCustomerBlank
+          ? null
+          : body.vendor_id !== undefined
+            ? body.vendor_id || null
+            : poForVendorCheck.vendorId;
+        const oldVendorId = poForVendorCheck.vendorId;
+        if (newVendorId && Number(newVendorId) !== Number(oldVendorId ?? 0)) {
+          try {
+            await assertVendorEligibleForPurchase(newVendorId);
+          } catch (ndaErr) {
+            if (ndaErr instanceof VendorNdaNotApprovedError) {
+              return res.status(ndaErr.httpStatus).json({
+                ok: false,
+                code: ndaErr.code,
+                message: ndaErr.message,
+              });
+            }
+            throw ndaErr;
+          }
+        }
+      }
       if (Array.isArray(body.items) && body.items.length === 0) {
         return res.status(400).json({ ok: false, message: "At least one item is required in a purchase order." });
       }

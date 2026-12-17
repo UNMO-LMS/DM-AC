@@ -104,21 +104,63 @@ function reactionsFromQuotationRow(c: any): Reaction[] {
   return (c._serverReactions ?? c.reactions ?? []).map((r: any) => ({
     emoji: r.emoji,
     count: Number(r.count) || 0,
-    reactedByMe: mine.has(r.emoji),
+    reactedByMe: Boolean(r.reactedByMe) || mine.has(r.emoji),
   }));
+}
+
+/** Build reactionsMap from API comment trees (roots + nested replies). */
+function reactionsMapFromCommentTree(roots: any[]): Record<string, Reaction[]> {
+  const fromServer: Record<string, Reaction[]> = {};
+  const walk = (nodes: any[]) => {
+    for (const c of nodes) {
+      const rx = reactionsFromQuotationRow(c);
+      if (rx.length) fromServer[c.id] = rx;
+      if (Array.isArray(c.replies) && c.replies.length) walk(c.replies);
+    }
+  };
+  walk(roots);
+  return fromServer;
 }
 
 import type { CommentPanelHandle } from "./types";
 
+function canonicalReactionNoteType(
+  entityKind: string,
+  flags: {
+    isQuotation: boolean;
+    isSalesOrder: boolean;
+    isPurchaseOrder: boolean;
+    isVendor: boolean;
+    isContract: boolean;
+  }
+): string {
+  if (flags.isContract) return "contract";
+  if (flags.isVendor) return "vendor";
+  if (flags.isQuotation) return "quotation";
+  if (flags.isSalesOrder) return "sales_order";
+  if (flags.isPurchaseOrder) return "purchase_order";
+  if (entityKind === "customer") return "customer";
+  return entityKind;
+}
+
 export const CommentPanel = forwardRef<CommentPanelHandle, CommentPanelProps>(({ entityId, entityType, onCountChange, variant = "default", readOnly = false, draftMode = false, draftComments, onDraftCommentsChange, draftReactions, onDraftReactionsChange, richSidebar = false, draftFiles, onDraftFilesChange }, ref) => {
   const isSidebar = variant === "sidebar";
   const isDraft = draftMode; // draft-mode (change1)
-  const entityKind = entityType.toLowerCase();
+  const entityKind = String(entityType || "").trim().toLowerCase();
   const isQuotation = entityKind === "quotation";
-  const isSalesOrder = entityKind === "sales_order";
-  const isPurchaseOrder = entityKind === "purchase_order";
+  const isSalesOrder = entityKind === "sales_order" || entityKind === "sales-order";
+  const isPurchaseOrder = entityKind === "purchase_order" || entityKind === "purchase-order";
   const isVendor = entityKind === "vendor";
+  const isContract =
+    entityKind === "contract" || entityKind === "contract-review" || entityKind === "contract_review";
   const isLegacyNotes = isQuotation || isSalesOrder || isPurchaseOrder;
+  const reactionNoteType = canonicalReactionNoteType(entityKind, {
+    isQuotation,
+    isSalesOrder,
+    isPurchaseOrder,
+    isVendor,
+    isContract,
+  });
 
   const [rawComments, setRawComments] = useState<any[]>([]);
   const [userId, setUserId] = useState<number | null>(null);
@@ -178,18 +220,28 @@ export const CommentPanel = forwardRef<CommentPanelHandle, CommentPanelProps>(({
         setReactionsMap(fromServer);
       } else if (isVendor) {
         const res = await api.get(`/api/vendor-comments/${entityId}`);
-        setRawComments(res.data?.comments ?? []);
+        const roots = res.data?.comments ?? [];
+        setRawComments(roots);
+        setReactionsMap(reactionsMapFromCommentTree(roots));
+      } else if (isContract) {
+        const res = await api.get(`/api/contract-comments/${entityId}`);
+        const roots = res.data?.comments ?? [];
+        setRawComments(roots);
+        setReactionsMap(reactionsMapFromCommentTree(roots));
       } else {
         const res = await api.get(`/api/comments/${entityId}`);
-        setRawComments(res.data?.comments ?? []);
+        const roots = res.data?.comments ?? [];
+        setRawComments(roots);
+        setReactionsMap(reactionsMapFromCommentTree(roots));
       }
     } catch (err) {
       console.error("Failed to fetch comments", err);
       setRawComments([]);
+      setReactionsMap({});
     } finally {
       setLoading(false);
     }
-  }, [entityId, isQuotation, isSalesOrder, isPurchaseOrder]);
+  }, [entityId, isQuotation, isSalesOrder, isPurchaseOrder, isVendor, isContract]);
 
   useEffect(() => {
     let cancelled = false;
@@ -420,7 +472,9 @@ const tree = useMemo(() => {
             ? "/api/purchase-comment/upload"
             : isVendor
               ? "/api/vendor-comments/upload"
-              : "/api/comments/upload";
+              : isContract
+                ? "/api/contract-comments/upload"
+                : "/api/comments/upload";
       const res = await api.post(uploadUrl, fd);
       if (res.data?.ok && res.data.filePath) {
         return { path: res.data.filePath, name: res.data.fileName || file.name };
@@ -429,7 +483,7 @@ const tree = useMemo(() => {
       console.error("Failed to upload attachment", err);
     }
     return null;
-  }, [entityId, isQuotation, isSalesOrder, isPurchaseOrder]);
+  }, [entityId, isQuotation, isSalesOrder, isPurchaseOrder, isVendor, isContract]);
 
   const postComment = async (
     commentText: string,
@@ -498,6 +552,14 @@ const tree = useMemo(() => {
       } else if (isVendor) {
         await api.post("/api/vendor-comments", {
           vendorId: entityId,
+          userId,
+          commentText,
+          ...(parentCommentId ? { parentCommentId } : {}),
+          ...(attachment ? { attachmentPath: attachment.path, attachmentName: attachment.name } : {}),
+        });
+      } else if (isContract) {
+        await api.post("/api/contract-comments", {
+          contractId: entityId,
           userId,
           commentText,
           ...(parentCommentId ? { parentCommentId } : {}),
@@ -646,8 +708,8 @@ const tree = useMemo(() => {
     try {
       const res = await api.post("/api/internal-note-reactions/add", {
         note_id: commentId,
-        note_type: entityKind,
-        emoji: emoji
+        note_type: reactionNoteType,
+        emoji: emoji,
       });
 
       if (res.data?.ok) {
@@ -655,13 +717,19 @@ const tree = useMemo(() => {
           const fromServer = (res.data.reactions || []).map((r: any) => ({
             emoji: r.emoji,
             count: Number(r.count) || 0,
-            reactedByMe: (res.data.myReactions || []).includes(r.emoji)
+            reactedByMe: (res.data.myReactions || []).includes(r.emoji),
           }));
           return { ...prev, [commentId]: fromServer };
         });
+      } else {
+        toast.error("Could not save reaction");
+        await fetchComments();
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error("Failed to add reaction", err);
+      const msg = err?.response?.data?.message;
+      toast.error(msg ? String(msg) : "Could not save reaction");
+      await fetchComments();
     }
   };
 
@@ -821,6 +889,7 @@ const tree = useMemo(() => {
               }}
               mentionNames={mentions.map((m) => m.name)}
               enableReplies={richSidebar || !isQuotation}
+              enableReactions={!isContract}
               onDelete={richSidebar && !readOnly && (isDraft || isQuotation) ? handleDeleteComment : undefined}
             />
           </div>

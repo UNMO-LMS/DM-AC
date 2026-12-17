@@ -34,6 +34,8 @@ import { integrationService } from "../../api/integrationService";
 import { EntityAvatar } from "../../components/shared/EntityAvatar";
 import { getInitials } from "../../lib/entityColor";
 import { getAvatarColor } from "../../lib/tableConfig";
+import { VendorNdaBadge } from "../../components/vendors/VendorNdaBadge";
+import { fetchVendorNdaEnabled } from "../../api/vendorNdaService";
 
 const leadTimeOf = (v: Vendor) => v.leadTimeDays ?? v.lead_time_days ?? null;
 
@@ -77,7 +79,14 @@ export const VendorDashboard: React.FC = () => {
   const [hoveredId, setHoveredId] = useState<number | null>(null);
   const [fetchingXero, setFetchingXero] = useState(false);
   const [syncingXero, setSyncingXero] = useState(false);
+  const [vendorNdaEnabled, setVendorNdaEnabled] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    fetchVendorNdaEnabled()
+      .then(setVendorNdaEnabled)
+      .catch(() => setVendorNdaEnabled(false));
+  }, []);
 
   useEffect(() => {
     const previewId = searchParams.get("preview");
@@ -306,6 +315,7 @@ export const VendorDashboard: React.FC = () => {
                   {v.vendorName}
                 </span>
                 {v.xeroLinked ? <XeroLinkedBadge className="shrink-0" /> : null}
+                {vendorNdaEnabled ? <VendorNdaBadge vendor={v} className="shrink-0" /> : null}
               </div>
               <div
                 className="text-[11px] text-gray-400 truncate mt-0.5"

@@ -10,8 +10,13 @@ const mockIsEmailTypeEnabled = jest.fn(async () => ({
   enabled: true,
   reason: null as string | null,
 }));
+const mockGetSandboxRedirectConfig = jest.fn(async () => ({
+  enabled: false,
+  email: null as string | null,
+}));
 const mockWriteEmailLog = jest.fn(async (_entry?: unknown) => undefined);
 const mockInsert = jest.fn(async (_row?: unknown) => undefined);
+const mockEventInsert = jest.fn(async (_row?: unknown) => undefined);
 
 jest.mock("../config/loadEnv", () => ({ loadEnv: jest.fn() }));
 
@@ -19,19 +24,27 @@ jest.mock("../services/emailPolicy.service", () => ({
   resolveListRecipients: (...args: unknown[]) => (mockResolveListRecipients as any)(...args),
   isEmailTypeEnabled: (...args: unknown[]) => (mockIsEmailTypeEnabled as any)(...args),
   writeEmailLog: (...args: unknown[]) => (mockWriteEmailLog as any)(...args),
+  getSandboxRedirectConfig: (...args: unknown[]) => (mockGetSandboxRedirectConfig as any)(...args),
 }));
 
 jest.mock("../config/data-source", () => ({
   AppDataSource: {
     isInitialized: true,
-    getRepository: jest.fn(() => ({
-      insert: (...args: unknown[]) => (mockInsert as any)(...args),
+    getRepository: jest.fn((entity: { name?: string }) => ({
+      insert: (...args: unknown[]) =>
+        entity?.name === "EmailEventDedupe"
+          ? (mockEventInsert as any)(...args)
+          : (mockInsert as any)(...args),
     })),
   },
 }));
 
 jest.mock("../entity/EmailSendDedupe", () => ({
   EmailSendDedupe: class EmailSendDedupe {},
+}));
+
+jest.mock("../entity/EmailEventDedupe", () => ({
+  EmailEventDedupe: class EmailEventDedupe {},
 }));
 
 describe("sendMailSafe", () => {
@@ -57,7 +70,9 @@ describe("sendMailSafe", () => {
     });
     mockIsEmailTypeEnabled.mockResolvedValue({ enabled: true, reason: null });
     mockWriteEmailLog.mockResolvedValue(undefined);
+    mockGetSandboxRedirectConfig.mockResolvedValue({ enabled: false, email: null });
     mockInsert.mockResolvedValue(undefined);
+    mockEventInsert.mockResolvedValue(undefined);
 
     fetchMock = jest.fn(async () => ({
       ok: true,
@@ -209,5 +224,97 @@ describe("sendMailSafe", () => {
       .find((e) => e?.status === "already_sent");
     expect(already?.skipReason).toBe("already_sent");
     expect(already?.to).toEqual(["a@x"]);
+  });
+
+  it("suppresses duplicate event email within 1-minute cooldown", async () => {
+    mockEventInsert
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(Object.assign(new Error("dup"), { code: "ER_DUP_ENTRY" }));
+
+    const { sendMailSafe } = loadMailer();
+    const first = await sendMailSafe(
+      { to: "admin@x", subject: "PO #101 Approved", html: "<p>Approved</p>" },
+      "purchase_order"
+    );
+    const second = await sendMailSafe(
+      { to: "admin@x", subject: "PO #101 Approved", html: "<p>Approved</p>" },
+      "purchase_order"
+    );
+
+    expect(first).toBe(true);
+    expect(second).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const already = mockWriteEmailLog.mock.calls
+      .map((c) => c[0] as any)
+      .find((e) => e?.status === "already_sent");
+    expect(already?.skipReason).toBe("event_cooldown");
+    expect(already?.to).toEqual(["admin@x"]);
+  });
+
+  it("allows duplicate event email when allowDuplicate is true", async () => {
+    const { sendMailSafe } = loadMailer();
+    const first = await sendMailSafe(
+      { to: "admin@x", subject: "Quote #1", html: "<p>Q1</p>", allowDuplicate: true },
+      "quotation"
+    );
+    const second = await sendMailSafe(
+      { to: "admin@x", subject: "Quote #1", html: "<p>Q1</p>", allowDuplicate: true },
+      "quotation"
+    );
+
+    expect(first).toBe(true);
+    expect(second).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(mockEventInsert).not.toHaveBeenCalled();
+  });
+
+  it("computes different fingerprints for different event subjects or dedupeKeys", () => {
+    const { computeEventFingerprint } = loadMailer();
+    const h1 = computeEventFingerprint("quotation", { subject: "Q1", html: "<p>a</p>" });
+    const h2 = computeEventFingerprint("quotation", { subject: "Q2", html: "<p>a</p>" });
+    const h3 = computeEventFingerprint("quotation", { dedupeKey: "q-1" });
+    const h4 = computeEventFingerprint("quotation", { dedupeKey: "q-2" });
+
+    expect(h1).not.toBe(h2);
+    expect(h3).not.toBe(h4);
+  });
+
+  it("fails closed on digest send when dedupe DB throws non-duplicate error", async () => {
+    mockInsert.mockRejectedValueOnce(new Error("ER_LOCK_WAIT_TIMEOUT"));
+
+    const { sendMailSafe } = loadMailer();
+    const ok = await sendMailSafe(
+      { to: "admin@x", subject: "Daily Brief", html: "<p>Brief</p>" },
+      "daily_admin_brief"
+    );
+
+    expect(ok).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+    const skipped = mockWriteEmailLog.mock.calls
+      .map((c) => c[0] as any)
+      .find((e) => e?.status === "skipped");
+    expect(skipped?.skipReason).toBe("dedupe_unavailable");
+    expect(skipped?.to).toEqual(["admin@x"]);
+  });
+
+  it("redirects outbound mail to DB sandbox email when sandbox mode is enabled", async () => {
+    delete process.env.EMAIL_TEST_RECIPIENT;
+    process.env.NODE_ENV = "production";
+    mockGetSandboxRedirectConfig.mockResolvedValue({
+      enabled: true,
+      email: "sandbox@company.com",
+    });
+
+    const { sendMailSafe } = loadMailer();
+    const ok = await sendMailSafe(
+      { to: "customer@client.com", cc: "sales@company.com", subject: "Quote #99", html: "<p>Q</p>" },
+      "quotation"
+    );
+
+    expect(ok).toBe(true);
+    const body = lastResendBody();
+    expect(body.to).toEqual(["sandbox@company.com"]);
+    expect(body.cc).toBeUndefined();
+    expect(body.subject).toContain("[SANDBOX intended: customer@client.com]");
   });
 });

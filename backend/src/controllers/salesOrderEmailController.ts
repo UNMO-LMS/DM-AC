@@ -12,7 +12,7 @@ import path from "path";
 import { resolveUploadOnDisk } from "../utils/uploadsPath";
 import { formatGbp, scheduleDirectorSummary } from "../services/directorSummary.service";
 import { feedbackFormUrl } from "../utils/urlHelper";
-import { isCustomerFeedbackDisabled } from "../utils/customerFeedbackKillSwitch";
+import { isEmailTypeEnabled } from "../services/emailPolicy.service";
 
 const parseJsonArray = (value: unknown): string[] => {
   if (Array.isArray(value)) return value.map(String).map((s) => s.trim()).filter(Boolean);
@@ -314,9 +314,10 @@ async function notifyDirectorsFeedbackDispatched(
 
 export const dispatchSalesOrderFeedbackEmail = async (orderId: number, req?: Request) => {
   try {
-    if (isCustomerFeedbackDisabled()) {
+    const gate = await isEmailTypeEnabled("customer_feedback");
+    if (!gate.enabled) {
       console.log(
-        `[SalesOrder] Skipping customer feedback email for SO ${orderId} (feedback disabled via env)`
+        `[SalesOrder] Skipping customer feedback email for SO ${orderId} (${gate.reason || "disabled"})`
       );
       return;
     }

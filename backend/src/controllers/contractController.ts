@@ -34,6 +34,7 @@ import {
 } from "../services/contractSalesOrderGateService";
 import { applyContractRejectionToLinkedSalesOrderItem } from "../services/contractSalesOrderItemRejectionService";
 import { buildContractSectionProgress } from "../services/contractSectionProgress";
+import { enrichContractsWithPartCover } from "../services/contractPartCoverEnrichment";
 import { SalesOrderItem } from "../entity/SalesOrderItem";
 import { SalesOrder } from "../entity/SalesOrder";
 
@@ -387,6 +388,8 @@ export const getAllContracts = async (req: Request, res: Response) => {
         order: { id: "DESC" },
       });
     }
+
+    contracts = await enrichContractsWithPartCover(contracts);
 
     // Attach review records (and productionReview for backwards compatibility) in parallel batches
     const contractIds = contracts.map(c => c.id);

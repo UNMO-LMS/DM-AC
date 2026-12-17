@@ -1,5 +1,5 @@
 import { sendMailSafe, resolveMailFrom, isOutboundEmailConfigured } from "../config/mailer";
-import { isEmailTypeEnabled } from "./emailPolicy.service";
+import { isEmailTypeEnabled, resolveListRecipients } from "./emailPolicy.service";
 import { generateDespatchNotePDF } from "../utils/pdfGenerator";
 import { buildDespatchNotePdfDataForNote } from "./despatchNotePdfData.service";
 
@@ -21,26 +21,25 @@ export type DespatchRaisedEmailParams = {
 };
 
 export async function sendDespatchNoteRaisedEmail(params: DespatchRaisedEmailParams): Promise<void> {
-  const recipients = parseNotifyRecipients();
-  if (!recipients.length) {
-    console.info(
-      "[DespatchNoteEmail] DISPATCH_NOTE_NOTIFY_EMAIL is empty — skipping dispatch raised email for DN",
-      params.despatchNoteId
-    );
-    return;
-  }
-
   if (!isOutboundEmailConfigured()) {
     console.warn("[DespatchNoteEmail] Outbound email not configured — skip");
     return;
   }
 
-  {
-    const gate = await isEmailTypeEnabled("sales_order");
-    if (!gate.enabled) {
-      console.info(`[DespatchNoteEmail] skipped (${gate.reason})`);
-      return;
-    }
+  const gate = await isEmailTypeEnabled("despatch_note_raised");
+  if (!gate.enabled) {
+    console.info(`[DespatchNoteEmail] skipped (${gate.reason})`);
+    return;
+  }
+
+  const resolved = await resolveListRecipients("despatch_note_raised");
+  const recipients = resolved.to.length > 0 ? resolved.to : parseNotifyRecipients();
+  if (!recipients.length) {
+    console.info(
+      "[DespatchNoteEmail] No recipients configured for despatch_note_raised — skipping DN",
+      params.despatchNoteId
+    );
+    return;
   }
 
   const soLabel = params.salesOrderNumber?.trim() || `SO-${params.salesOrderId}`;

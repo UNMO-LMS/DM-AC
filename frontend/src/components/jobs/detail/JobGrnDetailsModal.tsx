@@ -1440,10 +1440,21 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
                                 <span className="bg-purple-50 text-purple-900 border border-purple-200 text-xs font-bold px-4 py-2 rounded-[13px]">
                                   Subcontractor
                                 </span>
-                              ) : isComplete || isClosedForMaterialActions ? (
+                              ) : isComplete ? (
                                 <button type="button" className={jobAllocCompletedPill}>
-                                  {isStockReservedJob ? "Reserved" : "Completed"}
+                                  Completed
                                 </button>
+                              ) : isStockReservedJob ? (
+                                <button type="button" className={jobAllocCompletedPill}>
+                                  Reserved
+                                </button>
+                              ) : isClosedForMaterialActions ? (
+                                <span
+                                  className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200"
+                                  title={`Job was closed/completed with ${usable} of ${req} required on job`}
+                                >
+                                  Incomplete ({usable}/{req})
+                                </span>
                               ) : awaitingHaltResolve ? (
                                 <span
                                   className="bg-amber-50 text-amber-900 border border-amber-300 text-xs font-bold px-4 py-2 rounded-lg inline-flex items-center gap-1.5"

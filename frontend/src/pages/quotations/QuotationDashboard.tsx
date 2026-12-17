@@ -303,6 +303,7 @@ export const QuotationDashboard: React.FC = () => {
       cell: (q) => {
         const name = q.customer?.customerName || q.customer_name || "—";
         const pp = q.customer?.profilePicture;
+        const ppSrc = pp ? (pp.startsWith("http") || pp.startsWith("/") ? pp : `/${pp}`) : null;
         const customerId = q.customer?.id ?? q.customer_id ?? null;
         const phone = q.customer_phone || q.customer?.phoneNo || "—";
         const email = q.customer_email || q.customer?.emailAddress || "—";
@@ -319,11 +320,27 @@ export const QuotationDashboard: React.FC = () => {
             onMouseEnter={() => customerId && openCard(q.id)}
             onMouseLeave={scheduleCloseCard}
           >
-            <div className="min-w-0 leading-tight">
-              <div className="font-semibold text-[#111827] text-[13px] truncate">
-                {name}
+            <div className="flex items-center gap-2.5 min-w-0">
+              {ppSrc ? (
+                <img
+                  src={ppSrc}
+                  alt={name}
+                  className="shrink-0 w-7 h-7 rounded-full object-cover"
+                />
+              ) : (
+                <span
+                  className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-white font-bold text-[10.5px] tracking-tight"
+                  style={{ background: getAvatarColor(name) }}
+                >
+                  {emblem}
+                </span>
+              )}
+              <div className="min-w-0 leading-tight">
+                <div className="font-semibold text-[#111827] text-[13px] truncate">
+                  {name}
+                </div>
+                <div className="text-[11px] text-gray-400 truncate mt-0.5">{email}</div>
               </div>
-              <div className="text-[11px] text-gray-400 truncate mt-0.5">{email}</div>
             </div>
 
             {customerId && hoveredRowId === q.id && (

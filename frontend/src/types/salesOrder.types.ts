@@ -47,12 +47,22 @@ export interface SalesOrderItemDto {
 
 export type SalesOrderJobShopFloorTone = "running" | "paused" | "completed";
 
+export type SalesOrderJobStatusIconKey =
+  | "pending"
+  | "ready"
+  | "running"
+  | "pause"
+  | "completed"
+  | "firstoff";
+
 export interface SalesOrderJob {
   id: number;
   job_number?: string | null;
   status?: string;
   /** Derived from child operation scheduling_status (Associated Jobs status icon). */
   shop_floor_tone?: SalesOrderJobShopFloorTone;
+  /** Aggregated shop-floor icon (matches scheduling job cards). */
+  job_status_icon?: SalesOrderJobStatusIconKey;
   priority?: string;
   due_date?: string | null;
   sales_order_item_id?: number | null;

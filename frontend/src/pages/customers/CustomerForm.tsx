@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { MessageSquare, Package, UserPlus, X } from "lucide-react";
+import { MessageSquare, UserPlus, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { QuotationDesignProvider } from "../../components/quotations/design/QuotationDesignProvider";
@@ -591,8 +591,8 @@ export const CustomerForm: React.FC = () => {
               </div>
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start w-full max-w-full">
-                {/* LEFT COLUMN: Details -> File Attachments -> Linked Items */}
-                <div className="q-left-col space-y-6 min-w-0">
+                {/* LEFT COLUMN: Details -> File Attachments -> Linked Items (Edit only) */}
+                <div className="q-left-col space-y-5 min-w-0">
                   <TagGatedSection
                     enabled
                     entityType="customer"
@@ -669,7 +669,7 @@ export const CustomerForm: React.FC = () => {
                     <QuotationFileAttachmentsCard
                       files={files}
                       readOnly={saving}
-                      defaultCollapsed={false}
+                      defaultCollapsed={!isEdit || files.length === 0}
                       uploadEntityType="customer"
                       onFilesChange={(nextFiles) => {
                         setFiles(nextFiles);
@@ -684,25 +684,11 @@ export const CustomerForm: React.FC = () => {
                       keyword={industry}
                       className="q-quotation-card !border-[var(--q-border,#cbd5e1)] !rounded-[var(--q-radius,10px)]"
                     />
-                  ) : (
-                    <div className="q-quotation-card">
-                      <div className="q-quotation-card__header">
-                        <h2 className="q-card-title flex items-center gap-2">
-                          <Package className="w-4 h-4 text-[#A00000]" aria-hidden />
-                          Linked Items
-                        </h2>
-                      </div>
-                      <div className="q-quotation-card__body">
-                        <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-xs text-slate-500">
-                          No linked items yet. Set a Customer Keyword (e.g. WEA) and create items whose name includes that code.
-                        </div>
-                      </div>
-                    </div>
-                  )}
+                  ) : null}
                 </div>
 
                 {/* RIGHT COLUMN: Billing Address -> Point of Contact -> Shipping Address */}
-                <div className="q-quotation-right-rail space-y-6 min-w-0">
+                <div className="q-quotation-right-rail space-y-5 min-w-0">
                   <CustomerAddressesCard
                     addresses={savedAddresses}
                     error={errors.billingAddress}

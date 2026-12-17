@@ -3,7 +3,7 @@ import type { DimensionalPlanRow } from "../../../../api/jobDimensionalInspectio
 import { versionHasPrintedBalloons } from "../../../../lib/dimensionalBalloonDetect";
 import { BallooningDrawingPane } from "./BallooningDrawingPane";
 import { BallooningMeasurementsTable } from "./BallooningMeasurementsTable";
-import type { BallooningTab } from "./BallooningTabBar";
+import { BallooningTabBar, type BallooningTab } from "./BallooningTabBar";
 import { BallooningToolbar } from "./BallooningToolbar";
 import type { BallooningWorkspaceMode } from "./ballooningTypes";
 
@@ -34,9 +34,13 @@ type Props = {
   onAddRow: () => void;
   onDeleteRow: (id: number) => void;
   onMoveRow: (idx: number, delta: -1 | 1) => void;
+  onRenumberRef?: (rowId: number, newRef: number) => void;
   updateLocalRow: (id: number, patch: Partial<DimensionalPlanRow>) => void;
   selectedBalloonRef: number | null;
   onSelectBalloonRef: (ref: number) => void;
+  onRowsLocalPatch?: (rows: DimensionalPlanRow[]) => void;
+  onPersistBalloonMeta?: (rows: DimensionalPlanRow[]) => void;
+  onAddBalloonAtPdf?: (pdfX: number, pdfY: number, page: number) => void;
 };
 
 export const BallooningWorkPane: React.FC<Props> = ({
@@ -44,6 +48,8 @@ export const BallooningWorkPane: React.FC<Props> = ({
   versionId,
   mode,
   isDraft,
+  tab,
+  onTab,
   uploadInputRef,
   onAttachRequest,
   onUploadFile,
@@ -64,9 +70,13 @@ export const BallooningWorkPane: React.FC<Props> = ({
   onAddRow,
   onDeleteRow,
   onMoveRow,
+  onRenumberRef,
   updateLocalRow,
   selectedBalloonRef,
   onSelectBalloonRef,
+  onRowsLocalPatch,
+  onPersistBalloonMeta,
+  onAddBalloonAtPdf,
 }) => {
   const readOnlyTable = Boolean(busy || extractionInProgress);
   const unitsValue = units === "IN" ? "IN" : "MM";
@@ -105,7 +115,7 @@ export const BallooningWorkPane: React.FC<Props> = ({
 
   return (
     <main
-      className="flex min-h-0 flex-col gap-3 overflow-hidden bg-[#F3F4F6] p-3"
+      className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-[#e6e1dd] bg-white dark:border-[#332e2c] dark:bg-[#1f1c1b]"
       data-testid="ballooning-work-pane"
       data-workspace-mode={mode}
       onDragOver={onDragOver}
@@ -136,31 +146,41 @@ export const BallooningWorkPane: React.FC<Props> = ({
         onNewDrawing={onNewDrawing}
         newDrawingDisabled={extractionInProgress || attachBusy}
       />
-      <BallooningDrawingPane
-        hasDrawing={hasDrawing}
-        onAttachClick={triggerAttach}
-        jobId={jobId}
-        versionId={versionId}
-        rasterUrl={rasterUrl}
-        page={page}
-        rows={rows}
-        readOnly={readOnlyTable}
-        selectedBalloonRef={selectedBalloonRef}
-        onSelectBalloonRef={onSelectBalloonRef}
-      />
-      <BallooningMeasurementsTable
-        rows={rows}
-        readOnly={readOnlyTable}
-        busy={busy}
-        extractionInProgress={extractionInProgress}
-        showNoBalloonMarkers={versionHasPrintedBalloons(rows)}
-        selectedBalloonRef={selectedBalloonRef}
-        onSelectBalloonRef={onSelectBalloonRef}
-        onAddRow={onAddRow}
-        onDeleteRow={onDeleteRow}
-        onMoveRow={onMoveRow}
-        updateLocalRow={updateLocalRow}
-      />
+      <BallooningTabBar tab={tab} onTab={onTab} />
+      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+        {tab === "drawing" ? (
+          <BallooningDrawingPane
+            hasDrawing={hasDrawing}
+            onAttachClick={triggerAttach}
+            jobId={jobId}
+            versionId={versionId}
+            rasterUrl={rasterUrl}
+            page={page}
+            rows={rows}
+            readOnly={readOnlyTable}
+            selectedBalloonRef={selectedBalloonRef}
+            onSelectBalloonRef={onSelectBalloonRef}
+            onRowsLocalPatch={onRowsLocalPatch}
+            onPersistBalloonMeta={onPersistBalloonMeta}
+            onAddBalloonAtPdf={onAddBalloonAtPdf}
+          />
+        ) : (
+          <BallooningMeasurementsTable
+            rows={rows}
+            readOnly={readOnlyTable}
+            busy={busy}
+            extractionInProgress={extractionInProgress}
+            showNoBalloonMarkers={versionHasPrintedBalloons(rows)}
+            selectedBalloonRef={selectedBalloonRef}
+            onSelectBalloonRef={onSelectBalloonRef}
+            onAddRow={onAddRow}
+            onDeleteRow={onDeleteRow}
+            onMoveRow={onMoveRow}
+            onRenumberRef={onRenumberRef}
+            updateLocalRow={updateLocalRow}
+          />
+        )}
+      </div>
     </main>
   );
 };

@@ -424,11 +424,22 @@ export const sendRfqEmail = async (req: Request, res: Response) => {
 
     const smtpFrom = resolveMailFrom();
 
+    let rfqTo = process.env.SMTP_USER || process.env.INTERNAL_NOTIFICATIONS_TO || "enquiries@strategic-innovations.co.uk";
+    try {
+      const { resolveListRecipients } = await import("../services/emailPolicy.service");
+      const policyRecips = await resolveListRecipients("other_rfq");
+      if (policyRecips.to.length > 0) {
+        rfqTo = policyRecips.to.join(", ");
+      }
+    } catch {
+      /* fallback to env/default */
+    }
+
     // Construct nodemailer SendMailOptions
     // Multiple vendor emails in bcc to protect confidentiality
     const mailOptions = {
       from: smtpFrom,
-      to: process.env.SMTP_USER || process.env.INTERNAL_NOTIFICATIONS_TO || "enquiries@strategic-innovations.co.uk",
+      to: rfqTo,
       bcc: bcc, // Selected vendors in BCC
       subject: subject,
       html: `

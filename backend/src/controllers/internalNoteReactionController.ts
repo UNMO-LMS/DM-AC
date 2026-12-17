@@ -1,11 +1,16 @@
 import { Request, Response } from "express";
 import { AppDataSource } from "../config/data-source";
-
-const allowedTypes = new Set(["quotation", "sales_order", "purchase_order", "customer", "vendor"]);
+import {
+  isAllowedReactionNoteType,
+  normalizeReactionNoteType,
+} from "../utils/internalNoteReactionType";
 
 export const addInternalNoteReaction = async (req: Request, res: Response) => {
   try {
-    const { note_id, note_type, emoji } = req.body;
+    const body = req.body ?? {};
+    const note_id = body.note_id ?? body.noteId;
+    const note_type = body.note_type ?? body.noteType;
+    const emoji = body.emoji;
     const userId = (req as any).userId ? Number((req as any).userId) : null;
 
     if (!userId) {
@@ -13,14 +18,14 @@ export const addInternalNoteReaction = async (req: Request, res: Response) => {
     }
 
     const noteId = Number(note_id);
-    const noteType = String(note_type || "");
+    const noteType = normalizeReactionNoteType(note_type);
     const emojiValue = String(emoji || "").trim();
 
     if (!noteId || !noteType || !emojiValue) {
       return res.status(400).json({ message: "Missing fields" });
     }
 
-    if (!allowedTypes.has(noteType)) {
+    if (!isAllowedReactionNoteType(noteType)) {
       return res.status(400).json({ message: "Invalid note type" });
     }
 

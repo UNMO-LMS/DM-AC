@@ -166,6 +166,7 @@ export const jobDimensionalInspectionApi = {
     versionId: number,
     rows: Array<{
       id?: number;
+      ref?: number;
       sortIndex?: number;
       dimensionText?: string;
       minValue?: string | null;
@@ -174,6 +175,7 @@ export const jobDimensionalInspectionApi = {
       confidence?: DimensionalRowConfidence;
       locked?: boolean;
       userEdited?: boolean;
+      extractionMetaJson?: Record<string, unknown> | null;
     }>
   ): Promise<DimensionalVersionDetail> {
     const res = await api.put<{ ok: boolean; data: DimensionalVersionDetail }>(
@@ -195,6 +197,7 @@ export const jobDimensionalInspectionApi = {
       confidence?: DimensionalRowConfidence;
       locked?: boolean;
       userEdited?: boolean;
+      extractionMetaJson?: Record<string, unknown> | null;
     }
   ): Promise<DimensionalVersionDetail> {
     const res = await api.post<{ ok: boolean; data: DimensionalVersionDetail }>(

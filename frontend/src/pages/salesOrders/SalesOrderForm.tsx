@@ -1230,6 +1230,16 @@ const SalesOrderFormScreen: React.FC = () => {
         toast.success("Invoice uploaded to Xero as draft");
       }
     }
+    if (isEdit && id) {
+      try {
+        const latestSo = await salesOrderService.getById(Number(id));
+        if (latestSo?.payment_status) {
+          setPaymentStatus(formatSalesOrderPaymentStatus(latestSo.payment_status));
+        }
+      } catch {
+        /* non-fatal */
+      }
+    }
     await promptInvoiceAfterShipment(invoice);
   };
 
@@ -3597,6 +3607,9 @@ const SalesOrderFormScreen: React.FC = () => {
           const loadedShipped = formatShippedLabel(updated.shipped_status);
           setShippedStatus(loadedShipped);
           setShippedStatusAtLoad(loadedShipped);
+        }
+        if (updated?.payment_status) {
+          setPaymentStatus(formatSalesOrderPaymentStatus(updated.payment_status));
         }
         if (updated?.items) {
           // Trust the server list — do not re-attach unsaved client rows (that hid missing persist).

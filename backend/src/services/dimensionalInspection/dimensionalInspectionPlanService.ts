@@ -518,7 +518,30 @@ export async function replaceVersionRows(
       toSave.push(row);
     });
 
-    await persistVersionRows(rowRepo, toSave);
+    const hasExplicitRefs = safePayloads.every(
+      (p) => p.ref != null && Number.isInteger(p.ref) && Number(p.ref) >= 1
+    );
+    if (hasExplicitRefs) {
+      const refs = safePayloads.map((p) => Number(p.ref));
+      const sorted = [...refs].sort((a, b) => a - b);
+      for (let i = 0; i < sorted.length; i++) {
+        if (sorted[i] !== i + 1) {
+          throw new DimensionalInspectionError(
+            `Row refs must be contiguous integers 1..n (got ${sorted.join(",")})`,
+            400,
+            "INVALID_REFS"
+          );
+        }
+      }
+      toSave.forEach((row, idx) => {
+        row.ref = Number(safePayloads[idx].ref);
+        row.sortIndex = safePayloads[idx].sortIndex ?? idx;
+      });
+      await persistRowsWithAssignedRefs(rowRepo, toSave);
+    } else {
+      // Preserve printed balloon refs when only meta/text changes; extract path still balloon-aware.
+      await persistVersionRows(rowRepo, toSave);
+    }
   });
   return getVersionDetail(jobId, versionId);
 }
@@ -550,7 +573,7 @@ export async function addPlanRow(jobId: number, versionId: number, input: AddRow
   });
   await rowRepo.save(row);
   const all = await rowRepo.find({ where: { planVersionId: versionId } });
-  await persistVersionRows(rowRepo, all);
+  await persistVersionRows(rowRepo, all, { forceContiguous: true });
   return getVersionDetail(jobId, versionId);
 }
 
@@ -562,7 +585,7 @@ export async function deletePlanRow(jobId: number, versionId: number, rowId: num
   if (!row) throw new DimensionalInspectionError("Row not found", 404);
   await rowRepo.remove(row);
   const remaining = await rowRepo.find({ where: { planVersionId: versionId } });
-  await persistVersionRows(rowRepo, remaining);
+  await persistVersionRows(rowRepo, remaining, { forceContiguous: true });
   return getVersionDetail(jobId, versionId);
 }
 

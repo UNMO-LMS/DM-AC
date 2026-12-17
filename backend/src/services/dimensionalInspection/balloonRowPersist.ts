@@ -114,9 +114,14 @@ export function repairStagingRefsForFinalize(rows: JobDimensionalPlanRow[]): boo
 
 export async function persistVersionRows(
   rowRepo: Repository<JobDimensionalPlanRow>,
-  rows: JobDimensionalPlanRow[]
+  rows: JobDimensionalPlanRow[],
+  opts?: { forceContiguous?: boolean }
 ): Promise<void> {
   if (!rows.length) return;
+  if (opts?.forceContiguous) {
+    await persistRowsWithContiguousRefs(rowRepo, rows);
+    return;
+  }
   normalizeRowRefsInPlace(rows);
   if (versionHasBalloonRefs(rows)) {
     await persistRowsWithAssignedRefs(rowRepo, rows);

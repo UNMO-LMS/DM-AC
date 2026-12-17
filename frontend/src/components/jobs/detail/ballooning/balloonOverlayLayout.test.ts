@@ -86,4 +86,52 @@ describe("balloonOverlayLayout", () => {
     expect(balloons[0].generated).toBe(true);
     expect(balloons[0].printed).toBe(false);
   });
+
+  it("generates balloons from text-layer x/y when bbox is absent", () => {
+    const rows: DimensionalPlanRow[] = [
+      {
+        id: 3,
+        ref: 1,
+        sortIndex: 0,
+        dimensionText: "2.280",
+        minValue: null,
+        maxValue: null,
+        source: "printed",
+        confidence: "high",
+        locked: false,
+        extractionMetaJson: { method: "text_layer", x: 300, y: 400, page: 1 },
+      },
+    ];
+    const balloons = buildOverlayBalloons(rows, mockViewport());
+    expect(balloons).toHaveLength(1);
+    expect(balloons[0].generated).toBe(true);
+  });
+
+  it("whiteouts original printed circle when balloon was moved", () => {
+    const rows: DimensionalPlanRow[] = [
+      {
+        id: 4,
+        ref: 3,
+        sortIndex: 0,
+        dimensionText: "Ø200",
+        minValue: "1",
+        maxValue: "2",
+        source: "printed",
+        confidence: "high",
+        locked: false,
+        extractionMetaJson: {
+          balloonRef: 3,
+          balloonPrintedRef: 3,
+          balloonUserMoved: true,
+          balloonCirclePrinted: { centerX: 200, centerY: 400, radius: 14 },
+          balloonCircle: { centerX: 250, centerY: 450, radius: 14 },
+          bbox: { x0: 180, y0: 390, x1: 220, y1: 410 },
+        },
+      },
+    ];
+    const balloons = buildOverlayBalloons(rows, mockViewport());
+    expect(balloons).toHaveLength(1);
+    expect(balloons[0].whiteout).toBeTruthy();
+    expect(balloons[0].ref).toBe(3);
+  });
 });

@@ -70,6 +70,10 @@ import { MachinistRequest } from "./entity/MachinistRequest";
 import salesOrderRoutes from "./routes/salesOrderRoutes";
 import invoiceRoutes from "./routes/invoiceRoutes";
 import vendorRoutes from "./routes/vendorRoutes";
+import vendorNdaRoutes from "./routes/vendorNdaRoutes";
+import publicVendorNdaRoutes from "./routes/publicVendorNdaRoutes";
+import { getVendorNdaConfig } from "./controllers/vendorNda.controller";
+import { isVendorNdaRequiredEnabled } from "./config/vendorNdaFlags";
 import supportChatRoutes from "./routes/supportChat.routes";
 import aiRoutes from "./routes/aiRoutes";
 import adminAiChatHistoryRoutes from "./routes/adminAiChatHistoryRoutes";
@@ -93,6 +97,8 @@ import { startLeaveRerouteCron } from "./cron/leaveReroute.cron";
 import { startXeroPoInboundPollCron } from "./cron/xeroPoInboundPoll.cron";
 import { startXeroInvoiceInboundPollCron } from "./cron/xeroInvoiceInboundPoll.cron";
 import { startXeroTokenRefreshCron } from "./cron/xeroTokenRefresh.cron";
+import { startVendorNdaExpiryCron } from "./cron/vendorNdaExpiry.cron";
+import { assertVendorNdaStorageReady } from "./utils/vendorNdaStorage";
 import { startSupportImapPoller } from "./services/supportImapService";
 
 
@@ -104,6 +110,7 @@ import userSignatureTemplateRoutes from "./routes/userSignatureTemplateRoutes";
 import customerRoutes from "./routes/customerRoutes";
 import customerCommentRoutes from "./routes/customerCommentRoutes";
 import vendorCommentRoutes from "./routes/vendorCommentRoutes";
+import contractCommentRoutes from "./routes/contractCommentRoutes";
 import quotationRoutes from "./routes/quotationRoutes";
 import estimationRoutes from "./routes/estimationRoutes";
 import pdfTemplateRoutes from "./routes/pdfTemplateRoutes";
@@ -203,6 +210,7 @@ if (!aiFlags.enabled) {
 }
 
 const app = express();
+app.set("trust proxy", 1);
 
 app.use((req, _res, next) => {
   rememberPublicOrigin(req);
@@ -529,8 +537,14 @@ app.use("/api/quotation-items", ...apiAuth, quotationItemRoutes);
 app.use("/api/profile", ...apiAuth, profileRoutes);
 app.use("/api/user/signature-templates", ...apiAuth, userSignatureTemplateRoutes);
 app.use("/api/contracts", ...apiAuth, contractRoutes);
+app.get("/api/config/vendor-nda", getVendorNdaConfig);
+if (isVendorNdaRequiredEnabled()) {
+  app.use("/api/public/vendor-nda", publicVendorNdaRoutes);
+  app.use("/api/vendors", ...apiAuth, vendorNdaRoutes);
+}
 app.use("/api/vendors", ...apiAuth, vendorRoutes);
 app.use("/api/vendor-comments", ...apiAuth, vendorCommentRoutes);
+app.use("/api/contract-comments", ...apiAuth, contractCommentRoutes);
 app.use("/api/tags", ...apiAuth, tagRoutes);
 app.use("/api/workflow", ...apiAuth, workflowTagRoutes);
 app.use("/api/pdf-templates", ...apiAuth, pdfTemplateRoutes);
@@ -1041,14 +1055,20 @@ AppDataSource.initialize()
     startXeroTokenRefreshCron();
     startXeroPoInboundPollCron();
     startXeroInvoiceInboundPollCron();
+    if (isVendorNdaRequiredEnabled()) {
+      assertVendorNdaStorageReady();
+      startVendorNdaExpiryCron();
+    }
     if (supportChatEnabled) {
       startSupportImapPoller();
     }
     logEmailTransportSummary();
     const { logEmailTestRedirectWarningIfActive } = await import("./config/mailer");
     logEmailTestRedirectWarningIfActive();
-    void import("./services/emailPolicy.service").then(async ({ logPolicyStartup, purgeOldEmailLogs }) => {
-      await logPolicyStartup();
+    void import("./services/emailPolicy.service").then(
+      async ({ ensureEmailPolicySeeded, logPolicyStartup, purgeOldEmailLogs }) => {
+        await ensureEmailPolicySeeded();
+        await logPolicyStartup();
       await purgeOldEmailLogs();
       // Daily purge of email_log (retention via EMAIL_LOG_RETENTION_DAYS, default 90)
       setInterval(() => {

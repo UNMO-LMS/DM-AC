@@ -35,6 +35,10 @@ import { tagService } from "../../api/tagService";
 import { integrationService } from "../../api/integrationService";
 import { itemService } from "../../api/itemService";
 import type { CatalogItem } from "../../types/item.types";
+import type { Vendor } from "../../types/vendor.types";
+import { VendorNdaPanel } from "../../components/vendors/VendorNdaPanel";
+import { VendorNdaBadge } from "../../components/vendors/VendorNdaBadge";
+import { fetchVendorNdaEnabled } from "../../api/vendorNdaService";
 import {
   formatCustomerAddress,
   hydrateCustomerAddresses,
@@ -98,6 +102,8 @@ export const VendorForm: React.FC = () => {
   const [uploadingPic, setUploadingPic] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [vendorNdaEnabled, setVendorNdaEnabled] = useState(false);
+  const [ndaVendor, setNdaVendor] = useState<Vendor | null>(null);
 
   // Core Vendor fields
   const [vendorCode, setVendorCode] = useState("");
@@ -229,6 +235,7 @@ export const VendorForm: React.FC = () => {
         setNotes(v.notes || "");
         setProfilePicture(v.profilePicture || null);
         setXeroLinked(Boolean(v.xeroLinked));
+        setNdaVendor(v);
 
         const hydratedAddresses = hydrateCustomerAddresses(
           v.savedAddresses,
@@ -277,6 +284,22 @@ export const VendorForm: React.FC = () => {
     return () => {
       cancelled = true;
     };
+  }, [id]);
+
+  useEffect(() => {
+    fetchVendorNdaEnabled()
+      .then(setVendorNdaEnabled)
+      .catch(() => setVendorNdaEnabled(false));
+  }, []);
+
+  const refreshVendorForNda = useCallback(async () => {
+    if (!id) return;
+    const res = await api.get(`/api/vendors/${id}`);
+    const v = res.data?.vendor;
+    if (v) {
+      setNdaVendor(v);
+      setStatus(v.status || "Pending");
+    }
   }, [id]);
 
   useEffect(() => {
@@ -444,7 +467,7 @@ export const VendorForm: React.FC = () => {
     }
 
     if (req(resolvedAddresses.billingAddress)) {
-      next.billingAddress = "Primary billing address is required (click Create under Billing Address)";
+      next.billingAddress = "Primary billing address is required.";
     }
 
     if (!sameAsBilling && req(resolvedAddresses.shippingAddress)) {
@@ -696,6 +719,10 @@ export const VendorForm: React.FC = () => {
                   <XeroLinkedBadge size="sm" label="Linked to Xero" />
                 ) : null}
 
+                {isEdit && vendorNdaEnabled && ndaVendor ? (
+                  <VendorNdaBadge vendor={ndaVendor} />
+                ) : null}
+
                 {isEdit && vendorCode ? (
                   <span className="text-[12px] font-medium text-slate-500 hidden sm:inline">
                     {vendorCode}
@@ -835,11 +862,19 @@ export const VendorForm: React.FC = () => {
                     />
                   </TagGatedSection>
 
+                  {isEdit && ndaVendor ? (
+                    <VendorNdaPanel
+                      vendor={ndaVendor}
+                      vendorNdaEnabled={vendorNdaEnabled}
+                      onVendorRefresh={refreshVendorForNda}
+                    />
+                  ) : null}
+
                   <div data-tutorial="entity-documents-section">
                     <QuotationFileAttachmentsCard
                       files={files}
                       readOnly={saving}
-                      defaultCollapsed={false}
+                      defaultCollapsed={!isEdit || files.length === 0}
                       uploadEntityType="vendor"
                       onFilesChange={(nextFiles) => {
                         setFiles(nextFiles);
@@ -848,7 +883,8 @@ export const VendorForm: React.FC = () => {
                     />
                   </div>
 
-                  {/* Linked Items Card — Matching Figma Card Style + Existing Tag Inventory Match */}
+                  {/* Linked Items Card — Edit mode only */}
+                  {isEdit ? (
                   <div className="q-quotation-card">
                     <div className="q-quotation-card__header">
                       <h2 className="q-card-title flex items-center gap-2">
@@ -903,6 +939,7 @@ export const VendorForm: React.FC = () => {
                       )}
                     </div>
                   </div>
+                  ) : null}
                 </div>
 
                 {/* RIGHT COLUMN: Billing Address -> Point of Contact -> Shipping Address */}

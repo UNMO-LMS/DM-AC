@@ -5,6 +5,7 @@ import {
   Edit,
   Factory,
   FileText,
+  MessageSquare,
   ShieldCheck,
   Truck,
 } from "lucide-react";
@@ -13,9 +14,11 @@ import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { AccentCard } from "../../components/quotations/AccentCard";
 import { PreviewRow } from "../../components/reviews/ReviewFields";
 import { contractService } from "../../api/contractService";
+import { api } from "../../lib/api";
 import type { ContractDetailResponse } from "../../types/contract.types";
 import { ContractStatusPill } from "../../components/contracts/ContractStatusPill";
 import { QuotationDocuments, type QuotationFile } from "../quotations/QuotationDocuments";
+import { CommentDrawer } from "../../components/ui/CommentDrawer";
 
 const fmtDate = (d?: string | null) =>
   d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—";
@@ -47,6 +50,8 @@ export const ContractReviewPreview: React.FC = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<ContractDetailResponse | null>(null);
+  const [showComments, setShowComments] = useState(false);
+  const [commentCount, setCommentCount] = useState(0);
 
   useEffect(() => {
     if (!id) return;
@@ -55,6 +60,19 @@ export const ContractReviewPreview: React.FC = () => {
       .then(setData)
       .catch((err) => toast.error(err?.response?.data?.message || "Failed to load contract"))
       .finally(() => setLoading(false));
+  }, [id]);
+
+  useEffect(() => {
+    if (!id) return;
+    api
+      .get(`/api/contract-comments/${id}`)
+      .then((res) => {
+        const roots = res.data?.comments ?? [];
+        const count = (nodes: any[]): number =>
+          nodes.reduce((sum, n) => sum + 1 + count(n.replies || []), 0);
+        setCommentCount(count(roots));
+      })
+      .catch(() => setCommentCount(0));
   }, [id]);
 
   if (loading) {
@@ -97,14 +115,30 @@ export const ContractReviewPreview: React.FC = () => {
               <ContractStatusPill status={c.status} />
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => navigate(`/contracts/edit/${c.id}`)}
-            className="flex items-center gap-2 px-5 py-2.5 bg-[#A00000] text-white rounded-full text-sm font-semibold hover:bg-[#8A0E1A]"
-          >
-            <Edit className="w-4 h-4" />
-            Edit Review
-          </button>
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setShowComments(true)}
+              className="relative flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-gray-700 bg-white border border-gray-200 rounded-full hover:bg-gray-50 transition-colors"
+              aria-label="Open comments"
+            >
+              <MessageSquare className="w-4 h-4" />
+              Comments
+              {commentCount > 0 ? (
+                <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white bg-[#A00000] rounded-full">
+                  {commentCount}
+                </span>
+              ) : null}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate(`/contracts/edit/${c.id}`)}
+              className="flex items-center gap-2 px-5 py-2.5 bg-[#A00000] text-white rounded-full text-sm font-semibold hover:bg-[#8A0E1A]"
+            >
+              <Edit className="w-4 h-4" />
+              Edit Review
+            </button>
+          </div>
         </div>
 
         <AccentCard accentColor="#A00000" title="Contract Details" icon={<FileText className="w-5 h-5 text-[#A00000]" />}>
@@ -224,6 +258,17 @@ export const ContractReviewPreview: React.FC = () => {
           ]}
         />
       </div>
+
+      {c.id ? (
+        <CommentDrawer
+          open={showComments}
+          entityId={c.id}
+          entityType="contract"
+          title="Contract comments"
+          onClose={() => setShowComments(false)}
+          onCountChange={setCommentCount}
+        />
+      ) : null}
     </DashboardLayout>
   );
 };

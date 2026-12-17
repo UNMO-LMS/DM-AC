@@ -49,11 +49,18 @@ interface EmailTypeRow {
   enabledCcCount: number;
   emptyListWarning: string | null;
   lastSent: { at: string; status: string } | null;
+  schedule?: {
+    cronExpression: string;
+    timezone: string;
+    nextRunAt: string | null;
+  } | null;
 }
 
 interface PolicyMeta {
   emailsEnabled: boolean;
   emailsEnabledDb: boolean;
+  sandboxRedirectEnabled: boolean;
+  sandboxRedirectEmail: string | null;
   envForcedOff: boolean;
   seeded: boolean;
   seededAt: string | null;
@@ -72,7 +79,35 @@ interface ImportPreviewType {
   note: string;
 }
 
-type CategoryTab = "all" | "cron" | "sales" | "shopfloor" | "security";
+type CategoryTab = "all" | "cron" | "sales" | "shopfloor" | "security" | "activity_log" | "audit_log";
+
+interface PolicyAuditRow {
+  id: string;
+  action: string;
+  message: string;
+  meta: Record<string, unknown> | null;
+  actorUserId: number | null;
+  actorName: string | null;
+  actorEmail: string | null;
+  createdAt: string;
+}
+
+interface EmailLogRow {
+  id: string;
+  typeKey: string;
+  recipients: { to?: string[]; cc?: string[]; bcc?: string[] } | null;
+  status: "sent" | "skipped" | "failed" | "already_sent";
+  skipReason: string | null;
+  subject: string | null;
+  createdAt: string;
+}
+
+interface EmailLogSummary24h {
+  sent: number;
+  skipped: number;
+  already_sent: number;
+  failed: number;
+}
 
 function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim().toLowerCase());
@@ -167,6 +202,41 @@ export const EmailNotificationsPage: React.FC = () => {
   const [filter, setFilter] = useState("");
   const [category, setCategory] = useState<CategoryTab>("all");
 
+  const [logs, setLogs] = useState<EmailLogRow[]>([]);
+  const [logTotal, setLogTotal] = useState(0);
+  const [logSummary, setLogSummary] = useState<EmailLogSummary24h>({
+    sent: 0,
+    skipped: 0,
+    already_sent: 0,
+    failed: 0,
+  });
+  const [logLoading, setLogLoading] = useState(false);
+  const [logStatusFilter, setLogStatusFilter] = useState("");
+  const [logTypeFilter, setLogTypeFilter] = useState("");
+  const [logSearch, setLogSearch] = useState("");
+
+  const [audits, setAudits] = useState<PolicyAuditRow[]>([]);
+  const [auditTotal, setAuditTotal] = useState(0);
+  const [auditLoading, setAuditLoading] = useState(false);
+
+  const [sandboxEmailDraft, setSandboxEmailDraft] = useState("");
+  const [sandboxConfirmOpen, setSandboxConfirmOpen] = useState(false);
+
+  const [testSendOpen, setTestSendOpen] = useState(false);
+  const [testSendTo, setTestSendTo] = useState("");
+  const [testSendTypeKey, setTestSendTypeKey] = useState("auth_user");
+  const [testSending, setTestSending] = useState(false);
+
+  const [runDigestTarget, setRunDigestTarget] = useState<EmailTypeRow | null>(null);
+  const [runningDigest, setRunningDigest] = useState(false);
+
+  const [criticalConfirm, setCriticalConfirm] = useState<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
+
   const [importOpen, setImportOpen] = useState(false);
   const [importLoading, setImportLoading] = useState(false);
   const [importSaving, setImportSaving] = useState(false);
@@ -184,7 +254,9 @@ export const EmailNotificationsPage: React.FC = () => {
         api.get("/api/email-settings/policy"),
         employeeService.getAll().catch(() => [] as Employee[]),
       ]);
-      setPolicy(policyRes.data?.policy || null);
+      const loadedPolicy = policyRes.data?.policy || null;
+      setPolicy(loadedPolicy);
+      setSandboxEmailDraft(loadedPolicy?.sandboxRedirectEmail || "");
       setTypes(Array.isArray(policyRes.data?.types) ? policyRes.data.types : []);
       setUnclassifiedCount(Number(policyRes.data?.unclassifiedCount) || 0);
       setEmployees(Array.isArray(empList) ? empList.filter((e) => e.email) : []);
@@ -205,6 +277,114 @@ export const EmailNotificationsPage: React.FC = () => {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const loadLogs = useCallback(async () => {
+    setLogLoading(true);
+    try {
+      const params: Record<string, string | number> = { limit: 100 };
+      if (logStatusFilter) params.status = logStatusFilter;
+      if (logTypeFilter) params.typeKey = logTypeFilter;
+      if (logSearch.trim()) params.search = logSearch.trim();
+      const res = await api.get("/api/email-settings/policy/log", { params });
+      setLogs(Array.isArray(res.data?.logs) ? res.data.logs : []);
+      setLogTotal(Number(res.data?.total) || 0);
+      if (res.data?.summary24h) setLogSummary(res.data.summary24h);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Failed to load email activity logs");
+    } finally {
+      setLogLoading(false);
+    }
+  }, [logStatusFilter, logTypeFilter, logSearch]);
+
+  useEffect(() => {
+    if (category === "activity_log") {
+      void loadLogs();
+    }
+  }, [category, loadLogs]);
+
+  const loadAudits = useCallback(async () => {
+    setAuditLoading(true);
+    try {
+      const res = await api.get("/api/email-settings/policy/audit", { params: { limit: 100 } });
+      setAudits(Array.isArray(res.data?.audits) ? res.data.audits : []);
+      setAuditTotal(Number(res.data?.total) || 0);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Failed to load policy change history");
+    } finally {
+      setAuditLoading(false);
+    }
+  }, []);
+
+  const saveSandboxRedirect = async (nextEnabled: boolean) => {
+    const email = sandboxEmailDraft.trim().toLowerCase();
+    if (nextEnabled && !isValidEmail(email)) {
+      toast.error("Enter a valid redirect email address before enabling Sandbox Mode.");
+      return;
+    }
+    setSavingKey("sandbox");
+    try {
+      await api.put("/api/email-settings/policy", {
+        sandboxRedirectEnabled: nextEnabled,
+        sandboxRedirectEmail: email || null,
+      });
+      toast.success(
+        nextEnabled
+          ? `Sandbox Mode enabled — all outbound emails redirect to ${email}`
+          : "Sandbox Mode disabled"
+      );
+      setSandboxConfirmOpen(false);
+      await load();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Failed to update Sandbox Mode");
+    } finally {
+      setSavingKey(null);
+    }
+  };
+
+  const handleTestSend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const to = testSendTo.trim().toLowerCase();
+    if (!isValidEmail(to)) {
+      toast.error("Enter a valid recipient email address.");
+      return;
+    }
+    setTestSending(true);
+    try {
+      const res = await api.post("/api/email-settings/policy/test-send", {
+        to,
+        typeKey: testSendTypeKey,
+      });
+      toast.success(res.data?.message || `Test email sent to ${to}`);
+      setTestSendOpen(false);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Test email failed");
+    } finally {
+      setTestSending(false);
+    }
+  };
+
+  useEffect(() => {
+    if (category === "audit_log") {
+      void loadAudits();
+    }
+  }, [category, loadAudits]);
+
+  const handleRunDigest = async () => {
+    if (!runDigestTarget) return;
+    setRunningDigest(true);
+    try {
+      const res = await api.post("/api/email-settings/policy/run-digest", {
+        typeKey: runDigestTarget.key,
+      });
+      toast.success(res.data?.message || `Executed ${runDigestTarget.name}`);
+      setRunDigestTarget(null);
+      await load();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Failed to run digest");
+    } finally {
+      setRunningDigest(false);
+    }
+  };
 
   const matchesCategory = (t: EmailTypeRow, cat: CategoryTab) => {
     if (cat === "all") return true;
@@ -257,10 +437,36 @@ export const EmailNotificationsPage: React.FC = () => {
 
   const toggleMaster = async () => {
     if (!policy || policy.envForcedOff) return;
-    await putPolicy({ emailsEnabled: !policy.emailsEnabledDb }, "master");
+    if (policy.emailsEnabledDb) {
+      setCriticalConfirm({
+        title: "Disable All Outbound Emails?",
+        message:
+          "Turning off the master outbound switch will immediately stop every email across the entire system, including password resets, quotes, POs, and approvals.",
+        confirmLabel: "Disable All Emails",
+        onConfirm: async () => {
+          await putPolicy({ emailsEnabled: false }, "master");
+          setCriticalConfirm(null);
+        },
+      });
+      return;
+    }
+    await putPolicy({ emailsEnabled: true }, "master");
   };
 
   const toggleType = async (row: EmailTypeRow) => {
+    if (row.key === "auth_user" && row.enabled) {
+      setCriticalConfirm({
+        title: "Disable Password Reset & Account Emails?",
+        message:
+          "Disabling auth_user will block password reset and account verification emails. Users will not be able to reset forgotten passwords.",
+        confirmLabel: "Disable auth_user",
+        onConfirm: async () => {
+          await putPolicy({ typeKey: row.key, enabled: false }, `type:${row.key}`);
+          setCriticalConfirm(null);
+        },
+      });
+      return;
+    }
     await putPolicy({ typeKey: row.key, enabled: !row.enabled }, `type:${row.key}`);
   };
 
@@ -462,6 +668,14 @@ export const EmailNotificationsPage: React.FC = () => {
           <div className="flex items-center gap-2.5">
             <button
               type="button"
+              onClick={() => setTestSendOpen(true)}
+              className="rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 shadow-2xs transition-colors flex items-center gap-2"
+            >
+              <Mail className="h-4 w-4 text-[#A00000]" />
+              Send Test Email
+            </button>
+            <button
+              type="button"
               onClick={() => void load()}
               className="rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 shadow-2xs transition-colors flex items-center gap-2"
             >
@@ -625,6 +839,62 @@ export const EmailNotificationsPage: React.FC = () => {
               </div>
             </div>
 
+            {/* Sandbox Redirect Banner & Controls */}
+            {policy.sandboxRedirectEnabled && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 shadow-2xs">
+                <div className="flex items-center gap-2.5">
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+                  <div>
+                    <span className="font-bold">SANDBOX REDIRECT ACTIVE:</span> All outbound emails
+                    (including password resets) are redirected to{" "}
+                    <span className="font-mono font-bold">{policy.sandboxRedirectEmail}</span>.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={savingKey === "sandbox"}
+                  onClick={() => void saveSandboxRedirect(false)}
+                  className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-100 disabled:opacity-50"
+                >
+                  Disable Sandbox
+                </button>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200/90 bg-white px-5 py-3.5 shadow-2xs">
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-gray-800">Sandbox / Safe Redirect Mode</div>
+                <div className="text-[11px] text-gray-500">
+                  When enabled, all outbound To/CC/BCC addresses are rewritten to the test inbox below without editing .env.
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="email"
+                  value={sandboxEmailDraft}
+                  onChange={(e) => setSandboxEmailDraft(e.target.value)}
+                  placeholder="sandbox@company.com"
+                  className="h-9 w-60 rounded-lg border border-gray-200 px-3 text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#A00000]/20 focus:border-[#A00000]"
+                />
+                <Toggle
+                  checked={policy.sandboxRedirectEnabled}
+                  disabled={savingKey === "sandbox"}
+                  onChange={() => {
+                    if (policy.sandboxRedirectEnabled) {
+                      void saveSandboxRedirect(false);
+                    } else {
+                      if (!isValidEmail(sandboxEmailDraft.trim().toLowerCase())) {
+                        toast.error("Enter a valid redirect email address first.");
+                        return;
+                      }
+                      setSandboxConfirmOpen(true);
+                    }
+                  }}
+                  label="Sandbox redirect mode"
+                />
+              </div>
+            </div>
+
             {/* Category Navigation & Search Bar */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-gray-200 pb-3">
               <div className="flex flex-wrap gap-1.5">
@@ -652,6 +922,8 @@ export const EmailNotificationsPage: React.FC = () => {
                       ["auth_user", "auth_approval", "login_logout", "director_summary", "calendar_event", "end_of_day_reminder"].includes(t.key)
                     ).length,
                   },
+                  { key: "activity_log", label: "Activity Log", count: null },
+                  { key: "audit_log", label: "Change History", count: null },
                 ].map((tab) => (
                   <button
                     key={tab.key}
@@ -664,39 +936,270 @@ export const EmailNotificationsPage: React.FC = () => {
                     }`}
                   >
                     {tab.label}
-                    <span
-                      className={`rounded-full px-1.5 py-0.2 text-[10px] font-black ${
-                        category === tab.key ? "bg-white/20 text-white" : "bg-gray-100 text-gray-600"
-                      }`}
-                    >
-                      {tab.count}
-                    </span>
+                    {tab.count !== null ? (
+                      <span
+                        className={`rounded-full px-1.5 py-0.2 text-[10px] font-black ${
+                          category === tab.key ? "bg-white/20 text-white" : "bg-gray-100 text-gray-600"
+                        }`}
+                      >
+                        {tab.count}
+                      </span>
+                    ) : null}
                   </button>
                 ))}
               </div>
 
               {/* Search Bar */}
-              <div className="relative w-full sm:w-72">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                <input
-                  type="search"
-                  value={filter}
-                  onChange={(e) => setFilter(e.target.value)}
-                  placeholder="Search notification types…"
-                  className="w-full h-9 pl-9 pr-8 rounded-lg border border-gray-200 bg-white text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#A00000]/20 focus:border-[#A00000] transition-colors"
-                />
-                {filter && (
-                  <button
-                    type="button"
-                    onClick={() => setFilter("")}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
+              {category !== "activity_log" && category !== "audit_log" && (
+                <div className="relative w-full sm:w-72">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <input
+                    type="search"
+                    value={filter}
+                    onChange={(e) => setFilter(e.target.value)}
+                    placeholder="Search notification types…"
+                    className="w-full h-9 pl-9 pr-8 rounded-lg border border-gray-200 bg-white text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#A00000]/20 focus:border-[#A00000] transition-colors"
+                  />
+                  {filter && (
+                    <button
+                      type="button"
+                      onClick={() => setFilter("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
+            {category === "audit_log" ? (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-3">
+                  <div>
+                    <h3 className="text-xs font-bold text-gray-800">Policy Change Audit History</h3>
+                    <p className="text-[11px] text-gray-500">
+                      Tracks who changed master switches, type toggles, or recipient lists.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-[11px] text-gray-500">
+                      Showing {audits.length} of {auditTotal}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void loadAudits()}
+                      disabled={auditLoading}
+                      className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-gray-200 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                    >
+                      <RefreshCw className={`h-3.5 w-3.5 ${auditLoading ? "animate-spin" : ""}`} />
+                      Refresh
+                    </button>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto rounded-2xl border border-gray-200/90 bg-white shadow-2xs">
+                  <table className="min-w-full divide-y divide-gray-200 text-xs">
+                    <thead className="bg-gray-50/80 text-left text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                      <tr>
+                        <th className="px-4 py-3">Time</th>
+                        <th className="px-4 py-3">Admin</th>
+                        <th className="px-4 py-3">Action</th>
+                        <th className="px-4 py-3">Summary</th>
+                        <th className="px-4 py-3">Details</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {auditLoading && audits.length === 0 ? (
+                        <tr>
+                          <td colSpan={5} className="px-4 py-10 text-center text-gray-400">
+                            <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#A00000]" />
+                            <p className="mt-2">Loading change history…</p>
+                          </td>
+                        </tr>
+                      ) : audits.length === 0 ? (
+                        <tr>
+                          <td colSpan={5} className="px-4 py-10 text-center text-gray-400">
+                            No policy changes recorded yet.
+                          </td>
+                        </tr>
+                      ) : (
+                        audits.map((a) => (
+                          <tr key={a.id} className="hover:bg-gray-50/60">
+                            <td className="px-4 py-2.5 whitespace-nowrap text-gray-600">
+                              {formatWhen(a.createdAt)}
+                            </td>
+                            <td className="px-4 py-2.5 whitespace-nowrap text-gray-800">
+                              {a.actorName || a.actorEmail || (a.actorUserId ? `User #${a.actorUserId}` : "System")}
+                              {a.actorName && a.actorEmail ? (
+                                <span className="block text-[10px] text-gray-400">{a.actorEmail}</span>
+                              ) : null}
+                            </td>
+                            <td className="px-4 py-2.5 whitespace-nowrap font-mono text-[11px] font-semibold text-gray-700">
+                              {a.action}
+                            </td>
+                            <td className="px-4 py-2.5 text-gray-800">{a.message}</td>
+                            <td
+                              className="px-4 py-2.5 max-w-[260px] truncate font-mono text-[11px] text-gray-500"
+                              title={a.meta ? JSON.stringify(a.meta) : ""}
+                            >
+                              {a.meta ? JSON.stringify(a.meta) : "—"}
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ) : category === "activity_log" ? (
+              <div className="space-y-4">
+                {/* 24h Summary Bar */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Sent (24h)</div>
+                    <div className="mt-1 text-xl font-black text-emerald-900">{logSummary.sent}</div>
+                  </div>
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-amber-700">Deduped (24h)</div>
+                    <div className="mt-1 text-xl font-black text-amber-900">{logSummary.already_sent}</div>
+                  </div>
+                  <div className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-gray-600">Skipped (24h)</div>
+                    <div className="mt-1 text-xl font-black text-gray-900">{logSummary.skipped}</div>
+                  </div>
+                  <div className="rounded-xl border border-red-200 bg-red-50/70 px-4 py-3">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-red-700">Failed (24h)</div>
+                    <div className="mt-1 text-xl font-black text-red-900">{logSummary.failed}</div>
+                  </div>
+                </div>
+
+                {/* Log Filters */}
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-gray-200 bg-white p-3">
+                  <select
+                    value={logTypeFilter}
+                    onChange={(e) => setLogTypeFilter(e.target.value)}
+                    className="h-9 rounded-lg border border-gray-200 bg-white px-2.5 text-xs text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#A00000]/20"
+                  >
+                    <option value="">All Email Types</option>
+                    {types.map((t) => (
+                      <option key={t.key} value={t.key}>
+                        {t.name} ({t.key})
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={logStatusFilter}
+                    onChange={(e) => setLogStatusFilter(e.target.value)}
+                    className="h-9 rounded-lg border border-gray-200 bg-white px-2.5 text-xs text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#A00000]/20"
+                  >
+                    <option value="">All Statuses</option>
+                    <option value="sent">Sent</option>
+                    <option value="already_sent">Already Sent (Deduped)</option>
+                    <option value="skipped">Skipped</option>
+                    <option value="failed">Failed</option>
+                  </select>
+
+                  <div className="relative flex-1 min-w-[200px]">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
+                    <input
+                      type="search"
+                      value={logSearch}
+                      onChange={(e) => setLogSearch(e.target.value)}
+                      placeholder="Filter by recipient, subject, or reason…"
+                      className="w-full h-9 pl-8 pr-3 rounded-lg border border-gray-200 bg-white text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#A00000]/20"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => void loadLogs()}
+                    disabled={logLoading}
+                    className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-gray-200 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${logLoading ? "animate-spin" : ""}`} />
+                    Refresh
+                  </button>
+                  <span className="text-[11px] text-gray-500 ml-auto">
+                    Showing {logs.length} of {logTotal}
+                  </span>
+                </div>
+
+                {/* Log Table */}
+                <div className="overflow-x-auto rounded-2xl border border-gray-200/90 bg-white shadow-2xs">
+                  <table className="min-w-full divide-y divide-gray-200 text-xs">
+                    <thead className="bg-gray-50/80 text-left text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                      <tr>
+                        <th className="px-4 py-3">Time</th>
+                        <th className="px-4 py-3">Type</th>
+                        <th className="px-4 py-3">Status</th>
+                        <th className="px-4 py-3">Recipients</th>
+                        <th className="px-4 py-3">Subject</th>
+                        <th className="px-4 py-3">Reason</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {logLoading && logs.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="px-4 py-10 text-center text-gray-400">
+                            <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#A00000]" />
+                            <p className="mt-2">Loading activity logs…</p>
+                          </td>
+                        </tr>
+                      ) : logs.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="px-4 py-10 text-center text-gray-400">
+                            No email logs match the current filters.
+                          </td>
+                        </tr>
+                      ) : (
+                        logs.map((log) => {
+                          const toList = log.recipients?.to || [];
+                          const ccList = log.recipients?.cc || [];
+                          const badgeClass =
+                            log.status === "sent"
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : log.status === "already_sent"
+                                ? "bg-amber-50 text-amber-700 border-amber-200"
+                                : log.status === "failed"
+                                  ? "bg-red-50 text-red-700 border-red-200"
+                                  : "bg-gray-100 text-gray-700 border-gray-200";
+                          return (
+                            <tr key={log.id} className="hover:bg-gray-50/60">
+                              <td className="px-4 py-2.5 whitespace-nowrap text-gray-600">
+                                {formatWhen(log.createdAt)}
+                              </td>
+                              <td className="px-4 py-2.5 whitespace-nowrap font-mono text-[11px] font-semibold text-gray-800">
+                                {log.typeKey}
+                              </td>
+                              <td className="px-4 py-2.5 whitespace-nowrap">
+                                <span
+                                  className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${badgeClass}`}
+                                >
+                                  {log.status}
+                                </span>
+                              </td>
+                              <td className="px-4 py-2.5 max-w-[260px] truncate text-gray-700" title={[...toList, ...ccList].join(", ")}>
+                                {toList.length > 0 ? toList.join(", ") : "—"}
+                                {ccList.length > 0 ? ` (CC: ${ccList.join(", ")})` : ""}
+                              </td>
+                              <td className="px-4 py-2.5 max-w-[280px] truncate text-gray-800" title={log.subject || ""}>
+                                {log.subject || "—"}
+                              </td>
+                              <td className="px-4 py-2.5 whitespace-nowrap text-gray-500 font-mono text-[11px]">
+                                {log.skipReason || "—"}
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ) : (
+            <>
             {/* Email Type Cards List */}
             <div className="space-y-3">
               {filteredTypes.length === 0 && (
@@ -784,6 +1287,18 @@ export const EmailNotificationsPage: React.FC = () => {
                             </span>
                             <span className="text-gray-300">•</span>
                             <span className="text-gray-400 text-[11px]">{row.triggerDetail}</span>
+                            {row.schedule?.nextRunAt && (
+                              <>
+                                <span className="text-gray-300">•</span>
+                                <span
+                                  className="inline-flex items-center gap-1 rounded-md bg-purple-50 px-2 py-0.5 text-[11px] font-semibold text-purple-800 border border-purple-200/70"
+                                  title={`Cron: ${row.schedule.cronExpression} (${row.schedule.timezone})`}
+                                >
+                                  <Calendar className="h-3 w-3 text-purple-600" />
+                                  Next run: {formatWhen(row.schedule.nextRunAt)}
+                                </span>
+                              </>
+                            )}
                           </div>
 
                           {row.uiWarning && (
@@ -803,6 +1318,16 @@ export const EmailNotificationsPage: React.FC = () => {
 
                       {/* Right controls: Toggle & Expand indicator */}
                       <div className="flex items-center justify-between sm:justify-end gap-4 border-t border-gray-100 pt-3 sm:border-0 sm:pt-0 shrink-0">
+                        {row.schedule && (
+                          <button
+                            type="button"
+                            disabled={busy || !policy.emailsEnabled || !row.enabled || runningDigest}
+                            onClick={() => setRunDigestTarget(row)}
+                            className="rounded-lg border border-purple-200 bg-purple-50 px-2.5 py-1.5 text-[11px] font-bold text-purple-800 hover:bg-purple-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                          >
+                            Run Now
+                          </button>
+                        )}
                         <div className="flex items-center gap-2.5">
                           {busy && <Loader2 className="h-4 w-4 animate-spin text-[#A00000]" />}
                           <span className={`text-xs font-bold uppercase tracking-wider ${row.enabled ? "text-emerald-700" : "text-gray-400"}`}>
@@ -858,9 +1383,194 @@ export const EmailNotificationsPage: React.FC = () => {
                 );
               })}
             </div>
+            </>
+            )}
           </>
         )}
       </div>
+
+      {/* Critical Toggle Confirmation Modal */}
+      {criticalConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-gray-100 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="p-2 rounded-lg bg-red-50 text-[#A00000] shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-gray-900">{criticalConfirm.title}</h3>
+                <p className="mt-1 text-xs text-gray-600 leading-relaxed">
+                  {criticalConfirm.message}
+                </p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={Boolean(savingKey)}
+                onClick={() => setCriticalConfirm(null)}
+                className="rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(savingKey)}
+                onClick={() => void criticalConfirm.onConfirm()}
+                className="rounded-lg bg-[#A00000] hover:bg-[#800000] px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
+              >
+                {savingKey ? "Updating…" : criticalConfirm.confirmLabel}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Run Digest Confirmation Modal */}
+      {runDigestTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-gray-100 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="p-2 rounded-lg bg-purple-50 text-purple-700 shrink-0">
+                <Clock className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-gray-900">
+                  Run {runDigestTarget.name} Now?
+                </h3>
+                <p className="mt-1 text-xs text-gray-600 leading-relaxed">
+                  This will execute the scheduled digest immediately using current policy recipients.
+                  Send-once deduplication remains active, so recipients who already received it today
+                  will be safely skipped.
+                </p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={runningDigest}
+                onClick={() => setRunDigestTarget(null)}
+                className="rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={runningDigest}
+                onClick={() => void handleRunDigest()}
+                className="rounded-lg bg-[#A00000] hover:bg-[#800000] px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
+              >
+                {runningDigest ? "Running…" : "Run Digest"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Sandbox Enable Confirmation Modal */}
+      {sandboxConfirmOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-gray-100 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="p-2 rounded-lg bg-amber-50 text-amber-600 shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-gray-900">Enable Sandbox Redirect Mode?</h3>
+                <p className="mt-1 text-xs text-gray-600 leading-relaxed">
+                  While active, <strong>every outbound email</strong> (including customer quotes, POs, and password resets) will be redirected to{" "}
+                  <span className="font-mono font-semibold">{sandboxEmailDraft.trim().toLowerCase()}</span> instead of real recipients.
+                </p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setSandboxConfirmOpen(false)}
+                className="rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={savingKey === "sandbox"}
+                onClick={() => void saveSandboxRedirect(true)}
+                className="rounded-lg bg-amber-600 hover:bg-amber-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
+              >
+                {savingKey === "sandbox" ? "Enabling…" : "Enable Sandbox Mode"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Send Test Email Modal */}
+      {testSendOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
+          <form
+            onSubmit={handleTestSend}
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-gray-100 space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-gray-900">Send Test Email</h3>
+              <button
+                type="button"
+                onClick={() => setTestSendOpen(false)}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  Recipient Email
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={testSendTo}
+                  onChange={(e) => setTestSendTo(e.target.value)}
+                  placeholder="you@company.com"
+                  className="w-full h-9 rounded-lg border border-gray-200 px-3 text-xs text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#A00000]/20 focus:border-[#A00000]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  Email Type Reference
+                </label>
+                <select
+                  value={testSendTypeKey}
+                  onChange={(e) => setTestSendTypeKey(e.target.value)}
+                  className="w-full h-9 rounded-lg border border-gray-200 bg-white px-2.5 text-xs text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#A00000]/20"
+                >
+                  {types.map((t) => (
+                    <option key={t.key} value={t.key}>
+                      {t.name} ({t.key})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setTestSendOpen(false)}
+                className="rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={testSending}
+                className="rounded-lg bg-[#A00000] hover:bg-[#800000] px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
+              >
+                {testSending ? "Sending…" : "Send Test"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Import Preview Modal */}
       {importOpen && (

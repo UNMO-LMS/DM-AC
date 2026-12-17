@@ -107,6 +107,7 @@
             <input id="vendorName" class="field-input" placeholder="Search vendor..." autocomplete="off" />
             <input type="hidden" id="vendorId" />
             <div id="vendorLookup" class="lookup-dropdown hidden"></div>
+            <p id="vendorNdaBlockMsg" style="display:none;color:#A00000;font-size:12px;font-weight:600;margin:4px 0 0;"></p>
           </div>
           <div>
             <label class="field-label">Contact</label>
@@ -512,6 +513,68 @@
   let pendingFiles = []; // Files waiting to be uploaded after PO is saved
   let pendingNotes = []; // Notes waiting to be saved after PO is created
   let manualJobTimer;
+
+  const VENDOR_NDA_PO_BLOCK_MSG =
+    "This vendor has not completed the Supplier Assessment Form. Send a request from the vendor profile before creating a purchase order.";
+  let vendorNdaFeatureEnabled = false;
+  let selectedVendorNdaProfile = null;
+
+  function vendorNdaGrandfathered(v) {
+    return Boolean(v && (v.ndaGrandfathered || v.nda_grandfathered));
+  }
+  function vendorNdaStatusLower(v) {
+    return String((v && (v.ndaStatus != null ? v.ndaStatus : v.nda_status)) || "").toLowerCase();
+  }
+  function isVendorPoEligibleForNda(v) {
+    if (!v) return true;
+    if (vendorNdaGrandfathered(v)) return true;
+    return vendorNdaStatusLower(v) === "approved";
+  }
+  function applyVendorNdaUi() {
+    const msg = document.getElementById("vendorNdaBlockMsg");
+    const btn = document.getElementById("createPurchaseOrderBtn");
+    const blocked =
+      vendorNdaFeatureEnabled && selectedVendorNdaProfile && !isVendorPoEligibleForNda(selectedVendorNdaProfile);
+    if (msg) {
+      if (blocked) {
+        msg.textContent = VENDOR_NDA_PO_BLOCK_MSG;
+        msg.style.display = "block";
+      } else {
+        msg.textContent = "";
+        msg.style.display = "none";
+      }
+    }
+    if (btn && vendorNdaFeatureEnabled && blocked) {
+      btn.disabled = true;
+    } else if (btn && vendorNdaFeatureEnabled && !blocked) {
+      btn.disabled = false;
+    }
+  }
+  async function loadVendorNdaConfig() {
+    try {
+      const res = await fetch("/api/config/vendor-nda", { credentials: "include" });
+      if (res.ok) {
+        const data = await res.json();
+        vendorNdaFeatureEnabled = Boolean(data.enabled);
+      }
+    } catch (err) {
+      console.warn("[PO] vendor NDA config fetch failed", err);
+    }
+    applyVendorNdaUi();
+  }
+  function setSelectedVendorNdaFromApi(v) {
+    if (!v) {
+      selectedVendorNdaProfile = null;
+    } else {
+      selectedVendorNdaProfile = {
+        ndaGrandfathered: v.ndaGrandfathered ?? v.nda_grandfathered,
+        nda_grandfathered: v.ndaGrandfathered ?? v.nda_grandfathered,
+        ndaStatus: v.ndaStatus ?? v.nda_status,
+        nda_status: v.ndaStatus ?? v.nda_status,
+      };
+    }
+    applyVendorNdaUi();
+  }
 
   // --- Unsaved Changes Warning Logic ---
   window.__poDirty = false;
@@ -3135,6 +3198,7 @@ body{font-family:'Segoe UI',Arial,sans-serif;background:#fff;color:#000;width:10
       const attachmentsList = document.getElementById("attachmentsList");
 
       await loadPurchaseOrderComponents();
+      await loadVendorNdaConfig();
       setupGrnModalHandlers();
       // Moved initInternalNotesComponent to after currentPoId is determined
 
@@ -3248,6 +3312,7 @@ body{font-family:'Segoe UI',Arial,sans-serif;background:#fff;color:#000;width:10
                   set("leadTimeDays", v.lead_time_days != null ? v.lead_time_days : "");
                   set("shippingAddress", v.shippingAddress);
                   set("billingAddress", v.billingAddress);
+                  setSelectedVendorNdaFromApi(v);
                 }
               } catch (err) {
                 console.error("Error loading vendor details:", err);
@@ -3548,6 +3613,7 @@ body{font-family:'Segoe UI',Arial,sans-serif;background:#fff;color:#000;width:10
                     set("leadTimeDays", v.lead_time_days != null ? v.lead_time_days : "");
                     set("shippingAddress", v.shippingAddress);
                     set("billingAddress", v.billingAddress);
+                    setSelectedVendorNdaFromApi(v);
                   }
                 }
               }
@@ -3662,6 +3728,7 @@ body{font-family:'Segoe UI',Arial,sans-serif;background:#fff;color:#000;width:10
               set("leadTimeDays", v.lead_time_days != null ? v.lead_time_days : "");
               set("shippingAddress", v.shippingAddress);
               set("billingAddress", v.billingAddress);
+              setSelectedVendorNdaFromApi(v);
             }
           })
           .catch(err => console.error("Error loading vendor:", err));
@@ -3826,6 +3893,18 @@ body{font-family:'Segoe UI',Arial,sans-serif;background:#fff;color:#000;width:10
               const titleEl = document.getElementById("windowItemDetailsTitle");
               if (titleEl && po.vendor?.vendorName) {
                 titleEl.textContent = `${po.vendor.vendorName} Item Details`;
+              }
+              if (v) setSelectedVendorNdaFromApi(v);
+              else if (vendorIdInput && vendorIdInput.value) {
+                try {
+                  const vres = await fetch(`/api/vendors/${vendorIdInput.value}`, { credentials: "include" });
+                  if (vres.ok) {
+                    const vd = await vres.json();
+                    setSelectedVendorNdaFromApi(vd.vendor || vd);
+                  }
+                } catch (e) {
+                  console.warn("[PO] vendor NDA profile load failed", e);
+                }
               }
               if (poType) poType.value = po.poType;
               if (status) status.value = po.status;
@@ -4580,6 +4659,11 @@ body{font-family:'Segoe UI',Arial,sans-serif;background:#fff;color:#000;width:10
           }
 
           if (!vendorId) { alert("Please select a vendor before saving."); return; }
+          if (vendorNdaFeatureEnabled && selectedVendorNdaProfile && !isVendorPoEligibleForNda(selectedVendorNdaProfile)) {
+            alert(VENDOR_NDA_PO_BLOCK_MSG);
+            applyVendorNdaUi();
+            return;
+          }
           if (!poItems || poItems.length === 0) { alert("Please add at least one item to the summary before saving."); return; }
           const items = poItems.map(it => ({ id: it.id || null, item_id: it.item_id || null, item_number: it.item_number || "", item_description: it.item_description || "", unit_price: Number(it.unit_price || 0), order_quantity: Number(it.order_quantity || 0), pieces: Number(it.pieces || 0), subtotal: Number(it.subtotal || 0), accounting_code: it.accounting_code || "", item_notes: it.item_notes || "", expected_receive_date: it.expected_receive_date || null, parent_item_id: it.parent_item_id || null, standard_order_quantity: Number(it.standard_order_quantity || 0), min_order_quantity: Number(it.min_order_quantity || 0), add_to_calendar: Boolean(it.add_to_calendar), calendar_event_id: it.calendar_event_id || null }));
           const poNumberEl = document.getElementById("poNumber"), poTypeEl = document.getElementById("poType"), statusEl = document.getElementById("status"), createdDateEl = document.getElementById("createdDate"), notesToVendorEl = document.getElementById("notesToVendor"), discountEl = document.getElementById("discount"), profitMarginInput = document.getElementById("profitMarginInput"), additionalNoteEl = document.getElementById("additionalNote");
@@ -4598,7 +4682,7 @@ body{font-family:'Segoe UI',Arial,sans-serif;background:#fff;color:#000;width:10
             createPurchaseOrderBtn.textContent = "Saving...";
             const endpoint = poIdForSave ? `/api/purchase-order/${poIdForSave}` : "/api/purchase-order/create", method = poIdForSave ? "PUT" : "POST";
             const res = await fetch(endpoint, { method, headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify(body) });
-            if (!res.ok) { const errorText = await res.text(); let errorMessage = "Failed to save Purchase Order."; try { const errorData = JSON.parse(errorText); errorMessage = errorData.message || errorData.error || errorMessage; } catch (e) { errorMessage = errorText || errorMessage; } console.error("Server error response:", res.status, errorMessage); alert(errorMessage); createPurchaseOrderBtn.disabled = false; createPurchaseOrderBtn.textContent = poIdForSave ? "Update Purchase Order" : "Create Purchase Order"; return; }
+            if (!res.ok) { const errorText = await res.text(); let errorMessage = "Failed to save Purchase Order."; let errorCode = ""; try { const errorData = JSON.parse(errorText); errorCode = errorData.code || ""; errorMessage = errorData.message || errorData.error || errorMessage; } catch (e) { errorMessage = errorText || errorMessage; } if (errorCode === "VENDOR_NDA_NOT_APPROVED") errorMessage = VENDOR_NDA_PO_BLOCK_MSG; console.error("Server error response:", res.status, errorMessage); alert(errorMessage); createPurchaseOrderBtn.disabled = false; createPurchaseOrderBtn.textContent = poIdForSave ? "Update Purchase Order" : "Create Purchase Order"; applyVendorNdaUi(); return; }
             const data = await res.json();
             if (data.success || data.ok) {
               const savedPoId = data.data?.id || data.id || poIdForSave, savedPoNumber = data.data?.poNumber || body.po_number;

@@ -22,6 +22,11 @@ export interface Vendor {
   billingAddress?: string | null;
   paymentTerms?: string | null;
   status?: string | null;
+  ndaGrandfathered?: boolean;
+  nda_grandfathered?: boolean;
+  ndaStatus?: string | null;
+  nda_status?: string | null;
+  ndaApprovedAt?: string | null;
   speciality?: string | null;
   attachments?: string | null;
   leadTimeDays?: number | null;

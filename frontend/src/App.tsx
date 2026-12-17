@@ -9,6 +9,8 @@ import { CustomerForm } from "./pages/customers/CustomerForm";
 import { VendorDashboard } from "./pages/vendors/VendorDashboard";
 import { VendorList } from "./pages/vendors/VendorList";
 import { VendorForm } from "./pages/vendors/VendorForm";
+import { VendorNdaReviewPage } from "./pages/vendors/VendorNdaReviewPage";
+import { VendorNdaPublicPage } from "./pages/vendorNda/VendorNdaPublicPage";
 import { QuotationForm } from "./pages/quotations/QuotationForm";
 import { QuotationDashboard } from "./pages/quotations/QuotationDashboard";
 import { EstimationPage } from "./pages/estimation/EstimationPage";
@@ -250,6 +252,7 @@ function AppRoutes() {
         <Route path="/vendors" element={<VendorDashboard />} />
         <Route path="/vendors/list" element={<VendorList />} />
         <Route path="/vendors/add" element={<RemountByParam Component={VendorForm} />} />
+        <Route path="/vendors/edit/:id/nda-review" element={<VendorNdaReviewPage />} />
         <Route path="/vendors/edit/:id" element={<RemountByParam Component={VendorForm} />} />
 
         {/* Quotations Module */}
@@ -483,6 +486,7 @@ function AppRoutes() {
         <Route path="/signup" element={<Signup />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/vendor-nda/:token" element={<VendorNdaPublicPage />} />
 
         {/* Visitor Logbook Module */}
         <Route path="/logbook" element={<VisitorLogbook />} />

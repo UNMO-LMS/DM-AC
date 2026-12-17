@@ -20,6 +20,7 @@ import { isJobAwaitingWarehouseReserve } from "../../lib/salesOrderShipReadiness
 import { jobSalesOrderItemId, sortJobsBySalesOrderLineOrder } from "../../lib/salesOrderLineJobs";
 import { CollapsiblePanel } from "../forms/CollapsiblePanel";
 import { SalesOrderAssociatedJobsView } from "./SalesOrderAssociatedJobsView";
+import { resolveSalesOrderJobStatusIcon } from "../../lib/jobStatusIcon";
 import { needsSalesOrderLineMaterializePrompt } from "../../lib/manualCatalogItemFlow";
 import {
   salesOrderJobMissingDocumentMessage,
@@ -625,7 +626,9 @@ export const SalesOrderJobsPanel: React.FC<Props> = ({
         </p>
       ) : (
         <div>
-          {visibleJobs.map((job) => (
+          {visibleJobs.map((job) => {
+            const statusIcon = resolveSalesOrderJobStatusIcon(job);
+            return (
             <div
               key={job.id}
               role="link"
@@ -640,7 +643,16 @@ export const SalesOrderJobsPanel: React.FC<Props> = ({
                 }
               }}
             >
-              <div className="min-w-0">
+              <div className="min-w-0 flex items-start gap-2">
+                <img
+                  src={statusIcon.src}
+                  alt={statusIcon.label}
+                  title={statusIcon.label}
+                  width={18}
+                  height={18}
+                  className="shrink-0 mt-0.5"
+                />
+                <div className="min-w-0">
                 <div className="text-[12.5px] font-bold text-[#1c1c1e] truncate">
                   {job.job_number || `Job #${job.id}`}
                 </div>
@@ -652,6 +664,7 @@ export const SalesOrderJobsPanel: React.FC<Props> = ({
                     Ops: <span className="font-bold text-gray-800">{(job as any).operations_completed}/{(job as any).total_operations}</span> completed ({(job as any).operations_remaining} remaining)
                   </div>
                 )}
+                </div>
               </div>
               <div className="flex items-center gap-1 shrink-0 flex-wrap justify-end">
                 {jobAwaitingActionPill(job) || statusPill(job.status || "Open")}
@@ -667,7 +680,8 @@ export const SalesOrderJobsPanel: React.FC<Props> = ({
                 </a>
               </div>
             </div>
-          ))}
+          );
+          })}
 
           {scopedJobs.length > 2 && (
             <button

@@ -44,6 +44,11 @@ import { itemService } from "../../api/itemService";
 import { api } from "../../lib/api";
 import { resolveDiscountAmount, type DiscountType } from "../../lib/quotationMath";
 import type { Vendor } from "../../types/vendor.types";
+import { fetchVendorNdaEnabled } from "../../api/vendorNdaService";
+import {
+  isVendorPoEligible,
+  VENDOR_NDA_PO_BLOCK_MESSAGE,
+} from "../../lib/vendorNdaUtils";
 import type { PurchaseOrderItemDto } from "../../types/purchaseOrder.types";
 import { CommentDrawer } from "../../components/ui/CommentDrawer";
 import type { CommentPanelHandle } from "../../components/ui/CommentPanel/types";
@@ -243,6 +248,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
   const [linkedQuotation, setLinkedQuotation] = useState<any>(null);
   const [freeIssueBlocksPoProgress, setFreeIssueBlocksPoProgress] = useState(false);
   const [freeIssueExpectedDate, setFreeIssueExpectedDate] = useState<string | null>(null);
+  const [vendorNdaEnabled, setVendorNdaEnabled] = useState(false);
   const [isFreeIssuePo, setIsFreeIssuePo] = useState(false);
   const [isReplacement, setIsReplacement] = useState(false);
   const [customerId, setCustomerId] = useState<number | null>(null);
@@ -363,7 +369,36 @@ const PurchaseOrderFormScreen: React.FC = () => {
   }, [isPoLocked]);
 
   /** Leave-guard / banner: locked POs are never treated as unsaved. */
+  const poVendorNdaBlocked = useMemo(
+    () => Boolean(vendorNdaEnabled && !isFreeIssuePo && vendor && !isVendorPoEligible(vendor)),
+    [vendorNdaEnabled, isFreeIssuePo, vendor]
+  );
+  const vendorNdaMessage = poVendorNdaBlocked ? VENDOR_NDA_PO_BLOCK_MESSAGE : null;
+
   const formHasUnsavedChanges = !initialLoading && !isPoLocked && isDirty;
+
+  useEffect(() => {
+    fetchVendorNdaEnabled()
+      .then(setVendorNdaEnabled)
+      .catch(() => setVendorNdaEnabled(false));
+  }, []);
+
+  useEffect(() => {
+    if (!vendorNdaEnabled || isFreeIssuePo) return;
+    const vid = vendor?.id;
+    if (!vid) return;
+    let cancelled = false;
+    purchaseOrderService
+      .getVendor(vid)
+      .then((full) => {
+        if (!cancelled) setVendor((prev) => (prev ? { ...prev, ...full } : full));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh NDA fields when vendor id changes
+  }, [vendorNdaEnabled, isFreeIssuePo, vendor?.id]);
 
   // Keep the sync ref aligned with the effective (lock-aware) dirty flag so beforeunload
   // never warns after autosave / on a fully received PO.
@@ -1203,10 +1238,10 @@ const PurchaseOrderFormScreen: React.FC = () => {
       );
     }
 
-    setVendor(v);
-    setVendorName(v.vendorName);
     try {
       const full = await purchaseOrderService.getVendor(v.id);
+      setVendor({ ...v, ...full });
+      setVendorName(full.vendorName || v.vendorName);
       setVendorEmail(full.emailAddress || v.emailAddress || "");
       setVendorPhone(full.phoneNo || v.phoneNo || "");
       setVendorAddress(full.address || v.address || full.billingAddress || "");
@@ -1219,6 +1254,8 @@ const PurchaseOrderFormScreen: React.FC = () => {
       setPocList(parsePoc(full.pointsOfContact || v.pointsOfContact));
       setPointOfContact(full.pointOfContact || "");
     } catch {
+      setVendor(v);
+      setVendorName(v.vendorName);
       setVendorEmail(v.emailAddress || "");
       setVendorPhone(v.phoneNo || "");
       setVendorAddress(v.address || "");
@@ -1671,6 +1708,10 @@ const PurchaseOrderFormScreen: React.FC = () => {
       if (!quiet) toast.error("Enter a valid vendor phone number using digits only (7-15 digits).");
       return;
     }
+    if (poVendorNdaBlocked) {
+      if (!quiet) toast.error(VENDOR_NDA_PO_BLOCK_MESSAGE);
+      return;
+    }
     setSaving(true);
     isSavingRef.current = true;
     try {
@@ -1898,7 +1939,12 @@ const PurchaseOrderFormScreen: React.FC = () => {
       }
 
     } catch (err: any) {
+      const code = err?.response?.data?.code;
       const message = err?.response?.data?.message || "";
+      if (code === "VENDOR_NDA_NOT_APPROVED") {
+        if (!quiet) toast.error(VENDOR_NDA_PO_BLOCK_MESSAGE);
+        return;
+      }
       if (quiet) {
         console.warn("[PurchaseOrder] Quiet autosave error:", err);
         setAutosaveFailed(true);
@@ -1933,6 +1979,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
 
   useEffect(() => {
     if (!isEdit || !id || !isDirty || initialLoading || isPoLocked) return;
+    if (poVendorNdaBlocked) return;
     if (saving || isSavingRef.current) return;
     if (grnModal.open) return;
     if (autosaveFailed) return;
@@ -1950,6 +1997,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
     saving,
     grnModal.open,
     autosaveFailed,
+    poVendorNdaBlocked,
     runQuietAutosave,
   ]);
 
@@ -2131,7 +2179,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
             createTitle={isEdit ? undefined : "Create Purchase Order"}
             createSubtitle="Fill in details to create a purchase order"
             saving={saving}
-            disabled={isPoLocked}
+            disabled={isPoLocked || poVendorNdaBlocked}
           />
 
           <WorkflowPageTagsBanner entityType="purchase_order" />
@@ -2255,6 +2303,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
                     onPriorityChange={(val) => { setPriority(val); markDirty(); }}
                     onPointOfContactChange={(val) => onPocChange(val)}
                     onVendorSpecialtyChange={(val) => { setVendorSpecialty(val); markDirty(); }}
+                    vendorNdaMessage={vendorNdaMessage}
                   />
 
                   {freeIssueBlocksPoProgress ? (

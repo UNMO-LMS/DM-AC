@@ -9,7 +9,7 @@ export function shouldPromptExtractionReplace(rowCount: number): boolean {
 
 export const EXTRACTION_REPLACE_TITLE = "Replace measurement rows?";
 export const EXTRACTION_REPLACE_MESSAGE =
-  "Re-running will replace all current rows, including your edits. Continue?";
+  "Re-running extraction will replace unlocked rows, including manual balloon moves, renumbering, and click-added balloons. Continue?";
 
 export const EXTRACTION_REPLACE_CONFIRM = "Replace rows";
 export const EXTRACTION_REPLACE_CANCEL = "Cancel";

@@ -33,6 +33,7 @@ type Props = {
   vendorSpecialty: string;
   readOnly?: boolean;
   fieldErrors?: Record<string, string>;
+  vendorNdaMessage?: string | null;
   defaultCollapsed?: boolean;
   statusOptions?: { value: string; label: string }[];
   poTypeOptions?: { value: string; label: string }[];
@@ -67,6 +68,7 @@ export const PurchaseOrderDetailsCard: React.FC<Props> = ({
   vendorSpecialty,
   readOnly = false,
   fieldErrors = {},
+  vendorNdaMessage = null,
   defaultCollapsed = false,
   statusOptions,
   poTypeOptions,
@@ -110,14 +112,19 @@ export const PurchaseOrderDetailsCard: React.FC<Props> = ({
               <div className="space-y-[9px]">
                 <div>
                   {showVendorSearch && onVendorSelect ? (
-                    <VendorSearchField
-                      vendorName={vendorName}
-                      selectedId={selectedVendorId}
-                      disabled={readOnly}
-                      hasError={Boolean(err("vendor"))}
-                      onSelect={(v) => void onVendorSelect(v)}
-                      onClear={onVendorClear}
-                    />
+                    <>
+                      <VendorSearchField
+                        vendorName={vendorName}
+                        selectedId={selectedVendorId}
+                        disabled={readOnly}
+                        hasError={Boolean(err("vendor") || vendorNdaMessage)}
+                        onSelect={(v) => void onVendorSelect(v)}
+                        onClear={onVendorClear}
+                      />
+                      {vendorNdaMessage ? (
+                        <p className="text-xs text-[#A00000] font-medium mt-1">{vendorNdaMessage}</p>
+                      ) : null}
+                    </>
                   ) : (
                     <QuotationTextField
                       id="po-details-vendor-locked"

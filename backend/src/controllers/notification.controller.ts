@@ -146,6 +146,14 @@ function computeNotificationUrl(
     return `/app/chat`;
   }
 
+  const vendorId = meta.vendorId != null ? Number(meta.vendorId) : null;
+  if (vendorId != null && Number.isFinite(vendorId) && vendorId > 0) {
+    if (n.type === "vendor_nda" && meta.action === "nda_submitted") {
+      return `/app/vendors/edit/${vendorId}/nda-review`;
+    }
+    return `/app/vendors/edit/${vendorId}`;
+  }
+
   return null;
 }
 

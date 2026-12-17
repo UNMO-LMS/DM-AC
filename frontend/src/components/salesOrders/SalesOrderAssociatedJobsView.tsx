@@ -1,34 +1,9 @@
 import React from "react";
-import type { SalesOrderJob, SalesOrderJobShopFloorTone } from "../../types/salesOrder.types";
-import runningJobIcon from "../../assets/SalesOrder/running-Job.svg";
-import completedJobIcon from "../../assets/SalesOrder/completed-Job.svg";
-import pauseJobIcon from "../../assets/SalesOrder/pause-Job.svg";
-import { Tick02Icon } from "./Tick02Icon"; /* change55 */
-
-type JobTone = "running" | "completed" | "paused";
-
-function jobTone(job: Pick<SalesOrderJob, "status" | "shop_floor_tone">): JobTone {
-  const fromApi = job.shop_floor_tone;
-  if (fromApi === "running" || fromApi === "paused" || fromApi === "completed") {
-    return fromApi;
-  }
-  const s = String(job.status || "").toLowerCase();
-  if (s.includes("complet") || s.includes("deliver")) return "completed";
-  if (s.includes("pause") || s.includes("hold") || s.includes("cancel")) return "paused";
-  return "paused";
-}
-
-const toneLabels: Record<SalesOrderJobShopFloorTone, string> = {
-  running: "Running on shop floor",
-  paused: "Not running",
-  completed: "Completed",
-};
-
-const toneIcons: Record<JobTone, string> = {
-  running: runningJobIcon,
-  completed: completedJobIcon,
-  paused: pauseJobIcon,
-};
+import type { SalesOrderJob } from "../../types/salesOrder.types";
+import {
+  associatedJobsRowToneFromIconKey,
+  resolveSalesOrderJobStatusIcon,
+} from "../../lib/jobStatusIcon";
 
 function formatShortDate(raw?: string | null): string {
   if (!raw) return "—";
@@ -95,7 +70,8 @@ export const SalesOrderAssociatedJobsView: React.FC<Props> = ({
         ) : (
           <div className="so-associated-jobs__rows">
             {jobs.map((job) => {
-              const tone = jobTone(job);
+              const statusIcon = resolveSalesOrderJobStatusIcon(job);
+              const rowTone = associatedJobsRowToneFromIconKey(statusIcon.key);
               const ordered =
                 Number(job.display_ordered_qty) ||
                 Number(job.ordered_qty) ||
@@ -122,10 +98,10 @@ export const SalesOrderAssociatedJobsView: React.FC<Props> = ({
                   key={job.id}
                   role={jobHref ? "link" : undefined}
                   tabIndex={jobHref ? 0 : undefined}
-                  className={`so-associated-jobs__row so-associated-jobs__row--${tone}${
+                  className={`so-associated-jobs__row so-associated-jobs__row--${rowTone}${
                     jobHref ? " so-associated-jobs__row--clickable" : ""
                   }`}
-                  data-tone={tone}
+                  data-tone={rowTone}
                   title={jobHref ? "Open job in new tab" : undefined}
                   onClick={jobHref ? openJob : undefined}
                   onKeyDown={
@@ -140,25 +116,14 @@ export const SalesOrderAssociatedJobsView: React.FC<Props> = ({
                   }
                 >
                   <div className="so-associated-jobs__cell so-associated-jobs__cell--status">
-                    {tone === "completed" ? (
-                      <span title={toneLabels[tone]}>
-                        <Tick02Icon
-                          size={20}
-                          role="img"
-                          aria-label={toneLabels[tone]}
-                          className="so-associated-jobs__icon text-[#0EA5E9]"
-                        />
-                      </span>
-                    ) : (
-                      <img
-                        src={toneIcons[tone]}
-                        alt={toneLabels[tone]}
-                        title={toneLabels[tone]}
-                        width={20}
-                        height={20}
-                        className="so-associated-jobs__icon"
-                      />
-                    )}
+                    <img
+                      src={statusIcon.src}
+                      alt={statusIcon.label}
+                      title={statusIcon.label}
+                      width={18}
+                      height={18}
+                      className="so-associated-jobs__icon"
+                    />
                   </div>
                   <div className="so-associated-jobs__cell so-associated-jobs__cell--job">
                     <span className="so-associated-jobs__job-no">

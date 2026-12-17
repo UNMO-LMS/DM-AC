@@ -342,6 +342,20 @@ export function getCatalogItemPreview(
   });
 }
 
+/** Storage path for opening catalog cover (image or PDF) in a new tab. */
+export function getCatalogCoverOpenPath(
+  item?: {
+    itemImage?: string | null;
+    attachments?: Array<string | { name?: string; path?: string; filePath?: string }> | string | null;
+    v2GradeHub?: { gradeCoverImage?: string | null };
+  } | null
+): string | null {
+  const preview = getCatalogItemPreview(item);
+  if (preview?.path) return preview.path;
+  const legacy = getItemPreviewSource(item);
+  return legacy ? normalizeUploadPath(legacy) : null;
+}
+
 /** Circular list / PO / BOM avatar — photos only (not PDF drawings). */
 export function getCatalogAvatarSource(
   item?: {

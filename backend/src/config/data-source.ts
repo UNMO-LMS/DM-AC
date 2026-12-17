@@ -6,10 +6,15 @@ import { UserRoleHistory } from "../entity/UserRoleHistory";
 import { Customer } from "../entity/Customer";
 import { CustomerComment } from "../entity/CustomerComment";
 import { VendorComment } from "../entity/VendorComment";
+import { ContractComment } from "../entity/ContractComment";
 import { Quotation } from "../entity/Quotation";
 import { QuotationComment } from "../entity/QuotationComment";
 import { QuotationItem } from "../entity/QuotationItem";
 import { Vendor } from "../entity/Vendor";
+import { VendorNdaDocumentVersion } from "../entity/VendorNdaDocumentVersion";
+import { VendorNdaRequest } from "../entity/VendorNdaRequest";
+import { VendorNdaSubmission } from "../entity/VendorNdaSubmission";
+import { VendorNdaEvent } from "../entity/VendorNdaEvent";
 import { PurchaseOrder } from "../entity/PurchaseOrder";
 import { PurchaseOrderItem } from "../entity/PurchaseOrderItem";
 import { PurchaseComment } from "../entity/PurchaseComment";
@@ -117,6 +122,7 @@ import { EmailTypeSetting } from "../entity/EmailTypeSetting";
 import { EmailTypeRecipient } from "../entity/EmailTypeRecipient";
 import { EmailLog } from "../entity/EmailLog";
 import { EmailSendDedupe } from "../entity/EmailSendDedupe";
+import { EmailEventDedupe } from "../entity/EmailEventDedupe";
 import { AppLicense } from "../entity/AppLicense";
 import { UserProfileHistory } from "../entity/UserProfileHistory";
 import { UserSignatureTemplate } from "../entity/UserSignatureTemplate";
@@ -195,7 +201,12 @@ export const AppDataSource = new DataSource({
     DespatchNoteLine,
     CertificateOfConformity,
     Vendor,
+    VendorNdaDocumentVersion,
+    VendorNdaRequest,
+    VendorNdaSubmission,
+    VendorNdaEvent,
     VendorComment,
+    ContractComment,
     PurchaseOrder,
     PurchaseOrderItem,
     PurchaseComment,
@@ -279,6 +290,7 @@ export const AppDataSource = new DataSource({
     EmailTypeRecipient,
     EmailLog,
     EmailSendDedupe,
+    EmailEventDedupe,
     AppLicense,
     UserProfileHistory,
     UserSignatureTemplate,

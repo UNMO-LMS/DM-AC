@@ -14,7 +14,8 @@ const CommentBody = ({ content, mentionNames }: { content: string; mentionNames?
   const displayContent = prepareCommentForDisplay(content);
   if (looksLikeHtml(displayContent)) {
     return (
-      <p
+      <div
+        className="comment-rich-body"
         style={{ fontSize: 13, color: "#374151", margin: 0, lineHeight: 1.5, wordBreak: "break-word" }}
         dangerouslySetInnerHTML={{ __html: sanitizeCommentHtml(displayContent) }}
       />
@@ -118,6 +119,7 @@ interface CommentThreadProps {
   /** Full names of mentionable users, used to highlight @mentions. */
   mentionNames?: string[];
   enableReplies?: boolean;
+  enableReactions?: boolean;
   /** change5: apne comment ko delete karna (undefined ho to delete button nahi dikhega) */
   onDelete?: (commentId: string | number) => void | Promise<void>;
 }
@@ -145,6 +147,7 @@ const CommentItem = ({
   onReply,
   mentionNames,
   enableReplies = true,
+  enableReactions = true,
   onDelete,
 }: {
   comment: CommentNode;
@@ -152,9 +155,10 @@ const CommentItem = ({
   onReply: (commentId: string | number) => void;
   mentionNames?: string[];
   enableReplies?: boolean;
+  enableReactions?: boolean;
   onDelete?: (commentId: string | number) => void | Promise<void>;
 }) => {
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   // change5: delete ke liye inline confirm (window.confirm nahi)
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -217,7 +221,7 @@ const CommentItem = ({
           <CommentAttachmentView path={comment.attachmentPath} name={comment.attachmentName} />
         )}
 
-        {/* Action row: icon-only thumbs, reply, collapse toggle */}
+        {/* Action row: thumbs (optional), reply, collapse toggle */}
         <div
           style={{
             position: "relative",
@@ -229,23 +233,37 @@ const CommentItem = ({
             flexWrap: "wrap",
           }}
         >
-          <button
-            type="button"
-            title="Like"
-            onClick={() => onReact(comment.id, THUMB_UP)}
-            style={iconBtnStyle(!!up?.reactedByMe)}
-          >
-            <ThumbsUp size={14} /> {up?.count ?? 0}
-          </button>
+          {enableReactions && (
+            <>
+              <button
+                type="button"
+                title="Like"
+                onClick={() => onReact(comment.id, THUMB_UP)}
+                style={iconBtnStyle(!!up?.reactedByMe)}
+              >
+                <ThumbsUp
+                  size={14}
+                  fill={up?.reactedByMe ? "currentColor" : "none"}
+                  strokeWidth={up?.reactedByMe ? 2.25 : 2}
+                />{" "}
+                {up?.count ?? 0}
+              </button>
 
-          <button
-            type="button"
-            title="Dislike"
-            onClick={() => onReact(comment.id, THUMB_DOWN)}
-            style={iconBtnStyle(!!down?.reactedByMe)}
-          >
-            <ThumbsDown size={14} /> {down?.count ?? 0}
-          </button>
+              <button
+                type="button"
+                title="Dislike"
+                onClick={() => onReact(comment.id, THUMB_DOWN)}
+                style={iconBtnStyle(!!down?.reactedByMe)}
+              >
+                <ThumbsDown
+                  size={14}
+                  fill={down?.reactedByMe ? "currentColor" : "none"}
+                  strokeWidth={down?.reactedByMe ? 2.25 : 2}
+                />{" "}
+                {down?.count ?? 0}
+              </button>
+            </>
+          )}
 
           {enableReplies && (
             <button
@@ -405,6 +423,7 @@ const CommentItem = ({
                     onReply={onReply}
                     mentionNames={mentionNames}
                     enableReplies={enableReplies}
+                    enableReactions={enableReactions}
                     onDelete={onDelete}
                   />
                 ))}
@@ -417,7 +436,15 @@ const CommentItem = ({
   );
 };
 
-export const CommentThread = ({ comments, onReact, onReply, mentionNames, enableReplies = true, onDelete }: CommentThreadProps) => (
+export const CommentThread = ({
+  comments,
+  onReact,
+  onReply,
+  mentionNames,
+  enableReplies = true,
+  enableReactions = true,
+  onDelete,
+}: CommentThreadProps) => (
   <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
     {comments.map((comment) => (
       <CommentItem
@@ -427,6 +454,7 @@ export const CommentThread = ({ comments, onReact, onReply, mentionNames, enable
         onReply={onReply}
         mentionNames={mentionNames}
         enableReplies={enableReplies}
+        enableReactions={enableReactions}
         onDelete={onDelete}
       />
     ))}

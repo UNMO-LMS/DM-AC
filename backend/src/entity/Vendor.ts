@@ -55,6 +55,18 @@ export class Vendor {
   @Column({ length: 50, nullable: true })
   status!: string | null;
 
+  @Column({ name: "nda_grandfathered", type: "tinyint", width: 1, default: 1 })
+  ndaGrandfathered!: boolean;
+
+  @Column({ name: "nda_status", type: "varchar", length: 32, nullable: true })
+  ndaStatus!: string | null;
+
+  @Column({ name: "nda_approved_at", type: "datetime", nullable: true })
+  ndaApprovedAt!: Date | null;
+
+  @Column({ name: "nda_signed_pdf_path", type: "varchar", length: 512, nullable: true })
+  ndaSignedPdfPath!: string | null;
+
   @Column({ type: "text", nullable: true })
   speciality!: string | null;
 

@@ -61,8 +61,8 @@ export const VendorDetailsCard: React.FC<VendorDetailsProps> = ({
   notes,
   vendorTags,
   allTags,
-  recentShippingMethods = [],
-  recentPaymentTerms = [],
+  recentShippingMethods: _recentShippingMethods = [],
+  recentPaymentTerms: _recentPaymentTerms = [],
   errors = {},
   disabled = false,
   onVendorNameChange,
@@ -330,39 +330,23 @@ export const VendorDetailsCard: React.FC<VendorDetailsProps> = ({
                   id="vp-shipping-method"
                   label="Shipping Method"
                   required
-                  list="vp-shipping-method-list"
                   value={shippingMethod}
                   disabled={disabled}
                   error={errors.shippingMethod}
                   placeholder="Select shipping method"
                   onChange={onShippingMethodChange}
                 />
-                {recentShippingMethods.length > 0 ? (
-                  <datalist id="vp-shipping-method-list">
-                    {recentShippingMethods.map((tag) => (
-                      <option key={tag} value={tag} />
-                    ))}
-                  </datalist>
-                ) : null}
               </div>
 
               <div data-tutorial="entity-payment-terms">
                 <QInput
                   id="vp-payment-terms"
                   label="Payment Terms"
-                  list="vp-payment-terms-list"
                   value={paymentTerms}
                   disabled={disabled}
                   placeholder="Select payment terms"
                   onChange={onPaymentTermsChange}
                 />
-                {recentPaymentTerms.length > 0 ? (
-                  <datalist id="vp-payment-terms-list">
-                    {recentPaymentTerms.map((tag) => (
-                      <option key={tag} value={tag} />
-                    ))}
-                  </datalist>
-                ) : null}
               </div>
 
               <div>

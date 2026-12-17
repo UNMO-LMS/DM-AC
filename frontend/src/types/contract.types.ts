@@ -119,6 +119,9 @@ export interface Contract {
   contractNo: string;
   customerName: string;
   partNo?: string | null;
+  /** Catalog cover path (image or PDF) for Part No column. */
+  partCoverPath?: string | null;
+  partCatalogItemId?: number | null;
   orderNo?: string | null;
   quotationId?: number | null;
   quotation_id?: number | null;

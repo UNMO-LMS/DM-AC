@@ -11,6 +11,7 @@ import { DashboardInsightsTriggerRow } from "../../components/dashboard/Dashboar
 import { calculateTrendData } from "../../lib/trendUtils";
 import { DataTable, type ColumnDef } from "../../components/ui/DataTable";
 import { useContracts, isContractCancelled, normalizeContractStatus as normalizeContractListStatus } from "../../hooks/useContracts";
+import { useContractPartCoverFallback } from "../../hooks/useContractPartCoverFallback";
 import { useCurrentUser } from "../../hooks/useCurrentUser";
 import { contractService } from "../../api/contractService";
 import { exportToCsv } from "../../lib/exportCsv";
@@ -18,6 +19,7 @@ import { showConfirmModal } from "../../components/ui/ConfirmModal";
 import { showSuccessToast } from "../../components/ui/CustomToast";
 import type { Contract } from "../../types/contract.types";
 import { ContractStatusProgressDropdown } from "../../components/contracts/ContractStatusProgressDropdown";
+import { ContractPartNoCell } from "../../components/contracts/ContractPartNoCell";
 
 const fmtDate = (d?: string | null) =>
   d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—";
@@ -27,6 +29,7 @@ const fmtDate = (d?: string | null) =>
 export const ContractList: React.FC = () => {
   const navigate = useNavigate();
   const { loading, error, contracts, stats, refetch } = useContracts();
+  const partCoverFallback = useContractPartCoverFallback(contracts);
   const { user } = useCurrentUser();
   const [activeFilter, setActiveFilter] = useState("all");
   const [activeSort, setActiveSort] = useState("recent");
@@ -185,7 +188,11 @@ export const ContractList: React.FC = () => {
     {
       header: "Part No",
       className: "whitespace-nowrap min-w-[120px] px-6",
-      cell: (row) => <span className="text-gray-600 whitespace-nowrap">{row.partNo || "—"}</span>,
+      cell: (row) => {
+        const partKey = String(row.partNo || "").trim().toLowerCase();
+        const coverPath = row.partCoverPath || (partKey ? partCoverFallback[partKey] : undefined);
+        return <ContractPartNoCell partNo={row.partNo} partCoverPath={coverPath} />;
+      },
     },
     {
       header: "Order No",

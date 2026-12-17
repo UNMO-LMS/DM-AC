@@ -44,9 +44,13 @@ export type BallooningWorkspaceProps = {
   onAddRow: () => void;
   onDeleteRow: (id: number) => void;
   onMoveRow: (idx: number, delta: -1 | 1) => void;
+  onRenumberRef?: (rowId: number, newRef: number) => void;
   updateLocalRow: (id: number, patch: Partial<DimensionalPlanRow>) => void;
   selectedBalloonRef: number | null;
   onSelectBalloonRef: (ref: number) => void;
+  onRowsLocalPatch?: (rows: DimensionalPlanRow[]) => void;
+  onPersistBalloonMeta?: (rows: DimensionalPlanRow[]) => void;
+  onAddBalloonAtPdf?: (pdfX: number, pdfY: number, page: number) => void;
 };
 
 export const BallooningWorkspace: React.FC<BallooningWorkspaceProps> = (props) => {
@@ -103,9 +107,13 @@ export const BallooningWorkspace: React.FC<BallooningWorkspaceProps> = (props) =
         onAddRow={props.onAddRow}
         onDeleteRow={props.onDeleteRow}
         onMoveRow={props.onMoveRow}
+        onRenumberRef={props.onRenumberRef}
         updateLocalRow={props.updateLocalRow}
         selectedBalloonRef={props.selectedBalloonRef}
         onSelectBalloonRef={props.onSelectBalloonRef}
+        onRowsLocalPatch={props.onRowsLocalPatch}
+        onPersistBalloonMeta={props.onPersistBalloonMeta}
+        onAddBalloonAtPdf={props.onAddBalloonAtPdf}
       />
     </div>
   );

@@ -57,8 +57,8 @@ export const CustomerDetailsCard: React.FC<CustomerDetailsProps> = ({
   shippingMethod,
   status,
   notes,
-  recentShippingMethods = [],
-  recentPaymentTerms = [],
+  recentShippingMethods: _recentShippingMethods = [],
+  recentPaymentTerms: _recentPaymentTerms = [],
   errors = {},
   disabled = false,
   onCustomerNameChange,
@@ -380,19 +380,11 @@ export const CustomerDetailsCard: React.FC<CustomerDetailsProps> = ({
                 <QInput
                   id="cp-payment-terms"
                   label="Payment Terms"
-                  list="cp-payment-terms-list"
                   value={paymentTerms}
                   disabled={disabled}
                   placeholder="e.g. Net 30 Days"
                   onChange={onPaymentTermsChange}
                 />
-                {recentPaymentTerms.length > 0 ? (
-                  <datalist id="cp-payment-terms-list">
-                    {recentPaymentTerms.map((tag) => (
-                      <option key={tag} value={tag} />
-                    ))}
-                  </datalist>
-                ) : null}
               </div>
 
               <div data-tutorial="entity-shipping-method">
@@ -400,20 +392,12 @@ export const CustomerDetailsCard: React.FC<CustomerDetailsProps> = ({
                   id="cp-shipping-method"
                   label="Shipping Method"
                   required
-                  list="cp-shipping-method-list"
                   value={shippingMethod}
                   disabled={disabled}
                   error={errors.shippingMethod}
                   placeholder="Select shipping method"
                   onChange={onShippingMethodChange}
                 />
-                {recentShippingMethods.length > 0 ? (
-                  <datalist id="cp-shipping-method-list">
-                    {recentShippingMethods.map((tag) => (
-                      <option key={tag} value={tag} />
-                    ))}
-                  </datalist>
-                ) : null}
               </div>
 
               <div>

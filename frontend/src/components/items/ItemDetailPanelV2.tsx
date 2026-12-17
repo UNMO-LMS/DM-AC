@@ -26,20 +26,14 @@ import {
   X,
 } from "lucide-react";
 import { itemService } from "../../api/itemService";
-import {
-  getCatalogAvatarSource,
-  getCatalogItemPreview,
-  getItemImageSrc,
-  isImagePathNormalized,
-  graphMonthLabel,
-} from "../../lib/itemDetailUtils";
+import { getCatalogItemPreview, getItemImageSrc, graphMonthLabel } from "../../lib/itemDetailUtils";
 import { PdfThumbnail } from "../shared/PdfThumbnail";
+import { CatalogItemCoverEmblem } from "./CatalogItemCoverEmblem";
 import { isBuyItem, isMakeItem, itemDisplayName } from "../../lib/itemFilters";
 import basicInfoIcon from "../../assets/inventory/basic-info.svg";
 import calendarSectionIcon from "../../assets/inventory/calendar.svg";
 import supplySummaryIcon from "../../assets/inventory/summary.svg";
 import {
-  CatalogV2DetailAvatar,
   CatalogV2DetailInfoCard,
   CatalogV2DetailTabBar,
   CatalogV2SupplyEmptyState,
@@ -231,11 +225,6 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
 
   const panelTitle = itemDisplayName(item);
   const itemPreview = inventoryLike ? null : getCatalogItemPreview(item);
-  const catalogAvatarPath = getCatalogAvatarSource(item);
-  const catalogAvatarSrc =
-    catalogAvatarPath && isImagePathNormalized(catalogAvatarPath)
-      ? getItemImageSrc(catalogAvatarPath)
-      : null;
 
   const createdOnLabel = item.createdAt
     ? new Date(item.createdAt).toLocaleDateString("en-GB", {
@@ -278,11 +267,11 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
               <X className="h-5 w-5" strokeWidth={2} />
             </button>
             <div className="flex items-center gap-3 min-w-0 flex-1 pr-8">
-              <CatalogV2DetailAvatar
+              <CatalogItemCoverEmblem
+                item={item}
                 label={panelTitle}
-                imageSrc={inventoryLike ? null : catalogAvatarSrc}
-                preview={itemPreview}
-                cadThumbnailUrl={!inventoryLike ? item.cadThumbnailUrl : null}
+                inventoryLike={inventoryLike}
+                interactive={!inventoryLike}
               />
               <div className="min-w-0 flex-1 flex flex-col justify-center">
                 <h2 className="text-[18px] font-bold leading-tight text-black truncate">{panelTitle}</h2>

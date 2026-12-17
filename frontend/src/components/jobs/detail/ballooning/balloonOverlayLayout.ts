@@ -1,4 +1,11 @@
 import type { DimensionalPlanRow } from "../../../../api/jobDimensionalInspectionApi";
+import {
+  asBalloonCircle,
+  computeGeneratedBalloonCircle,
+  rowUserBbox,
+  shouldWhiteoutPrintedBalloon,
+  type BalloonCircle,
+} from "../../../../lib/balloonPlacement";
 import type { BalloonViewport } from "./useBalloonViewport";
 
 export type OverlayBalloon = {
@@ -11,88 +18,68 @@ export type OverlayBalloon = {
   anchorY: number;
   generated: boolean;
   printed: boolean;
+  /** Cover original printed balloon when renumbered/moved. */
+  whiteout?: { cx: number; cy: number; radius: number } | null;
 };
-
-type UserBbox = { x0: number; y0: number; x1: number; y1: number };
-
-function rowUserBbox(row: DimensionalPlanRow): UserBbox | null {
-  const meta = row.extractionMetaJson;
-  if (!meta) return null;
-  const b = meta.bbox as UserBbox | undefined;
-  if (b && [b.x0, b.y0, b.x1, b.y1].every((n) => typeof n === "number")) return b;
-  const items = meta.items as { x?: number; y?: number; width?: number; height?: number }[] | undefined;
-  if (items?.length) {
-    const xs = items.map((i) => i.x ?? 0);
-    const ys = items.map((i) => i.y ?? 0);
-    const ws = items.map((i) => i.width ?? 0);
-    const hs = items.map((i) => i.height ?? 0);
-    return {
-      x0: Math.min(...xs),
-      y0: Math.min(...ys),
-      x1: Math.max(...xs.map((x, idx) => x + (ws[idx] ?? 0))),
-      y1: Math.max(...ys.map((y, idx) => y + (hs[idx] ?? 0))),
-    };
-  }
-  return null;
-}
 
 function circlesOverlap(a: { cx: number; cy: number; r: number }, b: { cx: number; cy: number; r: number }, pad = 4): boolean {
   const dx = a.cx - b.cx;
   const dy = a.cy - b.cy;
-  const dist = Math.hypot(dx, dy);
-  return dist < a.r + b.r + pad;
+  return Math.hypot(dx, dy) < a.r + b.r + pad;
 }
 
+function circleToRaster(circle: BalloonCircle, viewport: BalloonViewport) {
+  const p = viewport.pdfToRaster(circle.centerX, circle.centerY);
+  const radius = Math.max(10, (circle.radius ?? 12) * viewport.vp.scale * 0.85);
+  return { cx: p.x, cy: p.y, radius };
+}
+
+/**
+ * Build overlay balloons for every row that has a stored circle or a derivable dimension position.
+ * Prefer persisted `balloonCircle` (generated or user-moved) so reload matches the last save.
+ */
 export function buildOverlayBalloons(
   rows: DimensionalPlanRow[],
   viewport: BalloonViewport,
-  versionHasPrintedBalloons: boolean
+  _versionHasPrintedBalloons?: boolean
 ): OverlayBalloon[] {
   const out: OverlayBalloon[] = [];
   const placed: { cx: number; cy: number; r: number }[] = [];
 
-  const toRaster = (x: number, y: number) => viewport.pdfToRaster(x, y);
-
   for (const row of rows) {
     const ref = row.ref;
-    const meta = row.extractionMetaJson ?? {};
-    const circle = meta.balloonCircle as
-      | { centerX?: number; centerY?: number; radius?: number }
-      | undefined;
-    const userBbox = rowUserBbox(row);
+    const meta = (row.extractionMetaJson ?? {}) as Record<string, unknown>;
+    const stored = asBalloonCircle(meta.balloonCircle);
+    const userBbox = rowUserBbox(meta);
 
-    let cx: number;
-    let cy: number;
-    let radius = 14;
-    let anchorX: number;
-    let anchorY: number;
-    let generated = false;
-    let printed = Boolean(meta.balloonRef != null && circle?.centerX != null);
+    let circle: BalloonCircle | null = stored;
+    let generated = meta.balloonGenerated === true;
+    let printed = Boolean(
+      meta.balloonRef != null && stored && meta.balloonGenerated !== true && meta.balloonUserMoved !== true
+    );
 
-    if (circle?.centerX != null && circle?.centerY != null) {
-      const p = toRaster(circle.centerX, circle.centerY);
-      cx = p.x;
-      cy = p.y;
-      radius = Math.max(10, (circle.radius ?? 12) * viewport.vp.scale * 0.85);
-      printed = true;
-    } else if (!versionHasPrintedBalloons && userBbox) {
-      const midY = (userBbox.y0 + userBbox.y1) / 2;
-      const leftX = userBbox.x0 - 24;
-      const p = toRaster(leftX, midY);
-      cx = p.x;
-      cy = p.y;
+    if (!circle && userBbox) {
+      circle = computeGeneratedBalloonCircle(userBbox);
       generated = true;
+      printed = false;
+    }
+    if (!circle) continue;
+
+    let { cx, cy, radius } = circleToRaster(circle, viewport);
+
+    if (generated && !stored) {
       let nudge = 0;
+      const baseCy = cy;
       while (placed.some((q) => circlesOverlap({ cx, cy, r: radius }, q)) && nudge < 8) {
         nudge += 1;
-        cy = p.y - nudge * (radius * 2 + 6);
+        cy = baseCy - nudge * (radius * 2 + 6);
       }
-    } else {
-      continue;
     }
 
+    let anchorX: number;
+    let anchorY: number;
     if (userBbox) {
-      const a = toRaster((userBbox.x0 + userBbox.x1) / 2, (userBbox.y0 + userBbox.y1) / 2);
+      const a = viewport.pdfToRaster((userBbox.x0 + userBbox.x1) / 2, (userBbox.y0 + userBbox.y1) / 2);
       anchorX = a.x;
       anchorY = a.y;
     } else {
@@ -103,7 +90,27 @@ export function buildOverlayBalloons(
     cx = Math.max(radius, Math.min(viewport.meta.width - radius, cx));
     cy = Math.max(radius, Math.min(viewport.meta.height - radius, cy));
 
-    out.push({ ref, rowId: row.id, cx, cy, radius, anchorX, anchorY, generated, printed });
+    let whiteout: OverlayBalloon["whiteout"] = null;
+    if (shouldWhiteoutPrintedBalloon(meta, ref)) {
+      const printedCircle = asBalloonCircle(meta.balloonCirclePrinted);
+      if (printedCircle) {
+        const w = circleToRaster(printedCircle, viewport);
+        whiteout = { cx: w.cx, cy: w.cy, radius: w.radius + 2 };
+      }
+    }
+
+    out.push({
+      ref,
+      rowId: row.id,
+      cx,
+      cy,
+      radius,
+      anchorX,
+      anchorY,
+      generated,
+      printed,
+      whiteout,
+    });
     placed.push({ cx, cy, r: radius });
   }
 

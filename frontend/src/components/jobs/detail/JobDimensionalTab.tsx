@@ -40,6 +40,10 @@ import { logBallooning, logBallooningWarn } from "./ballooning/ballooningDebug";
 import { resolveNewDrawingAction } from "./ballooning/ballooningNewDrawing";
 import type { UnifiedJobAttachment } from "./JobAttachmentsTab";
 import { useExtractionRunPoll } from "../../../hooks/useExtractionRunPoll";
+import {
+  preservePrintedCircleSnapshot,
+  renumberRowsInsertShift,
+} from "../../../lib/balloonPlacement";
 
 const MAX_PDF_BYTES = 25 * 1024 * 1024;
 
@@ -300,7 +304,8 @@ export const JobDimensionalTab: React.FC<Props> = ({
   const persistRowPayloads = async (
     nextRows: DimensionalPlanRow[],
     extraEditedIds?: Iterable<number>,
-    forceManualIds?: Set<number>
+    forceManualIds?: Set<number>,
+    opts?: { includeRefs?: boolean; silent?: boolean }
   ): Promise<boolean> => {
     const draft = detail?.status === "draft" ? detail : await ensureDraftForEdit();
     if (!draft || draft.status !== "draft") return false;
@@ -308,19 +313,21 @@ export const JobDimensionalTab: React.FC<Props> = ({
     if (extraEditedIds) {
       for (const id of extraEditedIds) mergedEdited.add(id);
     }
-    setBusy(true);
+    if (!opts?.silent) setBusy(true);
     try {
       const payload = nextRows.map((r, idx) => {
         const userEdited = mergedEdited.has(r.id) || (forceManualIds?.has(r.id) ?? false);
         return {
           id: r.id,
-          sortIndex: idx,
+          ...(opts?.includeRefs ? { ref: r.ref } : {}),
+          sortIndex: opts?.includeRefs ? r.sortIndex ?? idx : idx,
           dimensionText: r.dimensionText,
           minValue: r.minValue === "" ? null : r.minValue,
           maxValue: r.maxValue === "" ? null : r.maxValue,
           source: r.source,
           confidence: r.confidence,
           locked: r.locked,
+          extractionMetaJson: r.extractionMetaJson ?? null,
           ...(userEdited ? { userEdited: true } : {}),
         };
       });
@@ -331,7 +338,7 @@ export const JobDimensionalTab: React.FC<Props> = ({
       toast.error(apiErrorMessage(err, "Failed to save rows"));
       return false;
     } finally {
-      setBusy(false);
+      if (!opts?.silent) setBusy(false);
     }
   };
 
@@ -674,7 +681,75 @@ export const JobDimensionalTab: React.FC<Props> = ({
     const copy = [...rows];
     const [item] = copy.splice(index, 1);
     copy.splice(target, 0, item);
-    await persistRowPayloads(copy);
+    const renumbered = copy.map((r, idx) => ({ ...r, ref: idx + 1, sortIndex: idx }));
+    await persistRowPayloads(renumbered, undefined, undefined, { includeRefs: true });
+  };
+
+  const handleRenumberRef = async (rowId: number, newRef: number) => {
+    const draft = await ensureDraftForEdit();
+    if (!draft) return;
+    if (rowsDirtyRef.current) {
+      const saved = await flushIfDirty();
+      if (!saved) return;
+    }
+    try {
+      const shifted = renumberRowsInsertShift(rows, rowId, newRef);
+      const next = shifted.map((r) => {
+        const meta = preservePrintedCircleSnapshot(
+          (r.extractionMetaJson ?? {}) as Record<string, unknown>
+        );
+        return { ...r, extractionMetaJson: meta };
+      });
+      setSelectedBalloonRef(Math.max(1, Math.min(rows.length, Math.floor(newRef))));
+      await persistRowPayloads(next, [rowId], new Set([rowId]), { includeRefs: true });
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "Failed to renumber balloon"));
+    }
+  };
+
+  const handleRowsLocalPatch = (next: DimensionalPlanRow[]) => {
+    setRows(next);
+    setRowsDirty(true);
+  };
+
+  const handlePersistBalloonMeta = async (nextRows: DimensionalPlanRow[]) => {
+    // Meta-only save — keep existing refs (printed balloons may be non-contiguous until renumber).
+    await persistRowPayloads(nextRows, nextRows.map((r) => r.id), undefined, { silent: true });
+  };
+
+  const handleAddBalloonAtPdf = async (pdfX: number, pdfY: number, pageNo: number) => {
+    const draft = await ensureDraftForEdit();
+    if (!draft) return;
+    if (rowsDirtyRef.current) {
+      const saved = await flushIfDirty();
+      if (!saved) return;
+    }
+    setBusy(true);
+    try {
+      const meta: Record<string, unknown> = {
+        page: pageNo,
+        balloonGenerated: true,
+        balloonCircle: { centerX: pdfX, centerY: pdfY, radius: 12 },
+      };
+      const updated = await jobDimensionalInspectionApi.postRow(jobId, draft.id, {
+        dimensionText: "",
+        minValue: null,
+        maxValue: null,
+        source: "manual",
+        confidence: "manual",
+        locked: true,
+        userEdited: true,
+        extractionMetaJson: meta,
+      });
+      applyVersionDetail(updated);
+      const maxRef = Math.max(0, ...(updated.rows ?? []).map((r) => r.ref));
+      setSelectedBalloonRef(maxRef || null);
+      setWorkspaceTab("measurements");
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "Failed to add balloon"));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleAddRow = async () => {
@@ -714,6 +789,7 @@ export const JobDimensionalTab: React.FC<Props> = ({
     try {
       const updated = await jobDimensionalInspectionApi.deleteRow(jobId, draft.id, rowId);
       applyVersionDetail(updated);
+      setSelectedBalloonRef(null);
     } catch (err) {
       toast.error(apiErrorMessage(err, "Failed to delete row"));
     } finally {
@@ -1054,12 +1130,16 @@ export const JobDimensionalTab: React.FC<Props> = ({
         onAddRow={() => void handleAddRow()}
         onDeleteRow={(id) => void handleDeleteRow(id)}
         onMoveRow={(i, d) => void handleMoveRow(i, d)}
+        onRenumberRef={(id, n) => void handleRenumberRef(id, n)}
         updateLocalRow={updateLocalRow}
         selectedBalloonRef={selectedBalloonRef}
         onSelectBalloonRef={(ref) => {
           setSelectedBalloonRef(ref);
           setWorkspaceTab("measurements");
         }}
+        onRowsLocalPatch={handleRowsLocalPatch}
+        onPersistBalloonMeta={(next) => void handlePersistBalloonMeta(next)}
+        onAddBalloonAtPdf={(x, y, p) => void handleAddBalloonAtPdf(x, y, p)}
       />
     </div>
   );

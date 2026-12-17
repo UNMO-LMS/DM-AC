@@ -27,6 +27,8 @@ type Props = {
   isMachineBroken?: boolean;
   machineIssueTitle?: string | null;
   isFirstInColumn?: boolean;
+  jobStatusIconSrc?: string;
+  jobStatusIconLabel?: string;
 };
 
 export const FigmaScheduleQueueCard: React.FC<Props> = ({
@@ -42,6 +44,8 @@ export const FigmaScheduleQueueCard: React.FC<Props> = ({
   isMachineBroken = false,
   machineIssueTitle: _machineIssueTitle,
   isFirstInColumn = false,
+  jobStatusIconSrc,
+  jobStatusIconLabel,
 }) => {
   const navigate = useNavigate();
   const [detailAssignmentId, setDetailAssignmentId] = useState<number | null>(null);
@@ -216,9 +220,20 @@ export const FigmaScheduleQueueCard: React.FC<Props> = ({
       >
         {/* Line 1: Job Number, Flow button & Expand Toggle */}
         <div className="flex items-center justify-between gap-1.5 mb-1.5">
-          <h4 className="text-[13px] font-bold text-gray-900 tracking-tight leading-tight truncate">
-            {jobLabel}
-          </h4>
+          <div className="flex items-center gap-1.5 min-w-0">
+            {jobStatusIconSrc ? (
+              <img
+                src={jobStatusIconSrc}
+                alt=""
+                title={jobStatusIconLabel || "Job status"}
+                className="w-[18px] h-[18px] shrink-0 object-contain"
+                draggable={false}
+              />
+            ) : null}
+            <h4 className="text-[13px] font-bold text-gray-900 tracking-tight leading-tight truncate">
+              {jobLabel}
+            </h4>
+          </div>
 
           <div className="flex items-center gap-1 shrink-0">
             {hasMultipleOps && (

@@ -4,7 +4,14 @@ import { ChatProvider } from "../../contexts/ChatContext";
 import { ChatFloatingWidget } from "./ChatFloatingWidget";
 import { AiAssistantWidget } from "../ai/AiAssistantWidget";
 
-const AUTH_ROUTES = ["/login", "/signup", "/forgot-password", "/reset-password", "/kiosk"];
+const AUTH_ROUTES = [
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+  "/kiosk",
+  "/vendor-nda",
+];
 
 export const ChatAppWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const location = useLocation();

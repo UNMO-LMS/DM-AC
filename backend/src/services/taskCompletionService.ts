@@ -1006,49 +1006,14 @@ export class TaskCompletionService {
   }
 
   /**
-   * Qty 1 (zero run pieces): setup is the only production — auto start/finish labor when allowed.
+   * Auto-finishing zero-run labor is disabled: even for qty = 1 (or 0 planned runtime),
+   * setup only credits the setup piece and runtime must be started and stopped manually.
    */
   static async tryAutoFinishZeroRunLabor(
-    assignmentId: number,
-    userId?: number
+    _assignmentId: number,
+    _userId?: number
   ): Promise<boolean> {
-    const assignmentRepo = AppDataSource.getRepository(JobScheduleAssignment);
-    const assignment = await assignmentRepo.findOne({
-      where: { id: assignmentId },
-      relations: ["job", "machine", "job.item"],
-    });
-    if (!assignment) return false;
-
-    const { isZeroRunShopFloorAssignment } = await import("./operationTimePlan");
-    if (!isZeroRunShopFloorAssignment(assignment)) return false;
-    if (!isSetupCompleteOnAssignment(assignment)) return false;
-
-    const fo = resolveAssignmentFirstOff({
-      firstOffRequired: assignment.firstOffRequired,
-      firstOffDurationMinutes: assignment.firstOffDurationMinutes,
-      firstOffCost: assignment.firstOffCost,
-      firstOffStatus: assignment.firstOffStatus,
-      schedulingStatus: assignment.schedulingStatus,
-      job: assignment.job,
-    });
-    if (fo.required && fo.status !== "approved") return false;
-
-    if (assignment.schedulingStatus === "completed") return true;
-
-    if (
-      assignment.schedulingStatus === "running" &&
-      TaskTimerService.hasPlannedRuntimeElapsed(assignment)
-    ) {
-      await this.completeTask(assignmentId, userId);
-      return true;
-    }
-
-    if (assignment.schedulingStatus !== "setup_ready" || assignment.actualOperationStartTime) {
-      return false;
-    }
-
-    await this.finishSetupAndStartRuntime(assignmentId, userId);
-    return true;
+    return false;
   }
 
   /**
@@ -1165,21 +1130,12 @@ export class TaskCompletionService {
       console.warn("[TaskCompletion] finishSetup sync non-fatal error:", e);
     }
 
-    // Zero planned runtime: do not leave the machine running continuously
-    const afterStart = await assignmentRepo.findOne({
+    // Runtime must remain active until manually stopped/completed by the machinist,
+    // even when planned/remaining runtime is 0 (e.g., qty = 1 under FO_RUN_PIECE_RULE).
+    const assignment = await assignmentRepo.findOne({
       where: { id: assignmentId },
       relations: ["job", "machine", "job.item"],
     });
-    if (afterStart && TaskTimerService.hasPlannedRuntimeElapsed(afterStart)) {
-      await this.completeTask(assignmentId);
-      console.log(
-        `[TaskCompletion] Task ${assignmentId} auto-completed immediately (planned runtime is 0)`
-      );
-      return;
-    }
-
-    // Notify users about runtime started
-    const assignment = afterStart;
     if (assignment?.machine?.id) {
       await JobStatusNotificationService.broadcastJobStatusChange(assignment, "running", {
         message: `Job #${assignment.job?.id ?? ""} status changed to Runtime Running on ${assignment.machine?.name || "Machine"}.`,

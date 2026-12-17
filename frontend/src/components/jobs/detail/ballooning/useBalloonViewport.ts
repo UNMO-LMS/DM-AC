@@ -1,12 +1,18 @@
 import { useMemo } from "react";
 import type { DimensionalRasterViewportMeta } from "../../../../api/jobDimensionalInspectionApi";
-import { createPdfViewport, pdfPointToViewport, type ComputedPdfViewport } from "../../../../lib/pdfUserSpace";
+import {
+  createPdfViewport,
+  pdfPointToViewport,
+  viewportPointToPdf,
+  type ComputedPdfViewport,
+} from "../../../../lib/pdfUserSpace";
 import type { PdfUserSpaceRect } from "../../../../lib/pdfTypes";
 
 export type BalloonViewport = {
   vp: ComputedPdfViewport;
   meta: DimensionalRasterViewportMeta;
   pdfToRaster: (x: number, y: number) => { x: number; y: number };
+  rasterToPdf: (x: number, y: number) => { x: number; y: number };
   userRectToRaster: (rect: PdfUserSpaceRect) => { x: number; y: number; width: number; height: number };
   pageUserWidth: number;
   pageUserHeight: number;
@@ -25,6 +31,7 @@ export function useBalloonViewport(meta: DimensionalRasterViewportMeta | null): 
     const pageUserHeight = meta.viewBox[3] - meta.viewBox[1];
 
     const pdfToRaster = (x: number, y: number) => pdfPointToViewport(x, y, vp);
+    const rasterToPdf = (x: number, y: number) => viewportPointToPdf(x, y, vp);
 
     const userRectToRaster = (rect: PdfUserSpaceRect) => {
       const p1 = pdfPointToViewport(rect.x, rect.y, vp);
@@ -37,6 +44,6 @@ export function useBalloonViewport(meta: DimensionalRasterViewportMeta | null): 
       };
     };
 
-    return { vp, meta, pdfToRaster, userRectToRaster, pageUserWidth, pageUserHeight };
+    return { vp, meta, pdfToRaster, rasterToPdf, userRectToRaster, pageUserWidth, pageUserHeight };
   }, [meta]);
 }

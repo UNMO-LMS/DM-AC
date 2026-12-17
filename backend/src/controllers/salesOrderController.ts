@@ -17,6 +17,10 @@ import {
   isSchedulingOperationJob,
   shopFloorToneForParentJob,
 } from "../shared/resolveProductionJobShopFloorTone";
+import {
+  buildAssignmentsByOpJobId,
+  jobStatusIconKeyForParentJob,
+} from "../shared/resolveJobStatusIconKey";
 import { PurchaseOrder } from "../entity/PurchaseOrder";
 import { Notification } from "../entity/Notification";
 import { ItemInventory } from "../entity/ItemInventory";
@@ -1616,12 +1620,14 @@ export const getSalesOrderById = async (req: Request, res: Response) => {
       }
       const opIdsForTone = allJobs.filter(isSchedulingOperationJob).map((j: SalesOrderItemJob) => j.id);
       let schedByOpId = new Map<number, string>();
+      let assignmentsByOpId = new Map<number, JobScheduleAssignment[]>();
       if (opIdsForTone.length > 0) {
         const assignments = await AppDataSource.getRepository(JobScheduleAssignment)
           .createQueryBuilder("a")
           .where("a.job_id IN (:...opIds)", { opIds: opIdsForTone })
           .getMany();
         schedByOpId = buildSchedulingStatusByOpJobId(assignments);
+        assignmentsByOpId = buildAssignmentsByOpJobId(assignments);
       }
 
       linkedJobs = jobs.map((j: any) => {
@@ -1656,6 +1662,7 @@ export const getSalesOrderById = async (req: Request, res: Response) => {
         ).length;
         const remainingOps = Math.max(0, totalOps - completedOps);
         const shop_floor_tone = shopFloorToneForParentJob(j, allJobs, schedByOpId);
+        const job_status_icon = jobStatusIconKeyForParentJob(j, allJobs, assignmentsByOpId);
 
         return {
           id: j.id,
@@ -1664,6 +1671,7 @@ export const getSalesOrderById = async (req: Request, res: Response) => {
           created_at: j.created_at ?? null,
           updated_at: j.updated_at ?? null,
           shop_floor_tone,
+          job_status_icon,
           sales_order_item_id: j.item?.id ?? null,
           item_id: j.item?.itemId ?? null,
           item_title: j.item?.itemTitle || null,

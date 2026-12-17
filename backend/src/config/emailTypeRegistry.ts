@@ -21,8 +21,14 @@ export type EmailTypeKey =
   | "job"
   | "workflow"
   | "other_feedback"
+  | "customer_feedback"
+  | "despatch_note_raised"
   | "other_rfq"
   | "free_issue_tool"
+  | "vendor_nda_request"
+  | "vendor_nda_submitted_admin"
+  | "vendor_nda_confirmation_vendor"
+  | "vendor_nda_reminder"
   | "unclassified";
 
 export type RecipientMode = "fixed" | "fixed_with_cc" | "event_with_recipients" | "dynamic";
@@ -230,6 +236,26 @@ export const EMAIL_TYPE_REGISTRY: EmailTypeDef[] = [
     envFlagDefault: true,
   },
   {
+    key: "customer_feedback",
+    name: "Customer feedback request",
+    description: "Feedback form link emailed to the customer after order completion.",
+    trigger: "event",
+    triggerDetail: "Sales order feedback dispatch",
+    recipientMode: "dynamic",
+    envFlag: "ENABLE_CUSTOMER_FEEDBACK_EMAIL",
+    envFlagDefault: false,
+  },
+  {
+    key: "despatch_note_raised",
+    name: "Despatch note raised",
+    description: "Internal notification with PDF when a despatch note is raised.",
+    trigger: "event",
+    triggerDetail: "Despatch note created",
+    recipientMode: "fixed",
+    envFlag: "SEND_SALES_ORDER_EMAILS",
+    envFlagDefault: true,
+  },
+  {
     key: "other_rfq",
     name: "RFQ to vendors",
     description: "RFQ emails BCC'd to selected vendors.",
@@ -250,6 +276,46 @@ export const EMAIL_TYPE_REGISTRY: EmailTypeDef[] = [
     envFlag: "SEND_OTHER_EMAILS",
     envFlagDefault: true,
     supportsCc: true,
+  },
+  {
+    key: "vendor_nda_request",
+    name: "Supplier Assessment Form request",
+    description: "Secure link emailed to a vendor to complete the Supplier Assessment Form and NDA.",
+    trigger: "event",
+    triggerDetail: "Admin sends form from vendor profile",
+    recipientMode: "dynamic",
+    envFlag: "SEND_OTHER_EMAILS",
+    envFlagDefault: true,
+  },
+  {
+    key: "vendor_nda_submitted_admin",
+    name: "Supplier Assessment Form submitted (admin)",
+    description: "Notifies admins/directors when a vendor submits the Supplier Assessment Form.",
+    trigger: "event",
+    triggerDetail: "Vendor public form submit",
+    recipientMode: "fixed",
+    envFlag: "SEND_OTHER_EMAILS",
+    envFlagDefault: true,
+  },
+  {
+    key: "vendor_nda_confirmation_vendor",
+    name: "Supplier Assessment Form vendor notices",
+    description: "Confirmation and outcome emails to the vendor signatory.",
+    trigger: "event",
+    triggerDetail: "Form submit / accept / reject",
+    recipientMode: "dynamic",
+    envFlag: "SEND_OTHER_EMAILS",
+    envFlagDefault: true,
+  },
+  {
+    key: "vendor_nda_reminder",
+    name: "Supplier Assessment Form reminder",
+    description: "One reminder per request if the link was not opened before the reminder day.",
+    trigger: "cron",
+    triggerDetail: "Vendor NDA expiry cron (daily)",
+    recipientMode: "dynamic",
+    envFlag: "SEND_OTHER_EMAILS",
+    envFlagDefault: true,
   },
   {
     key: "unclassified",

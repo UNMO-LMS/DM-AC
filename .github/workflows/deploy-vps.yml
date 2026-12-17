@@ -47,6 +47,8 @@ jobs:
 
             echo "==> Backing up database before migrating"
             mkdir -p backups
+            # Vendor NDA signed PDFs (when feature enabled) live outside the repo — back up separately on a schedule:
+            #   sudo tar -czf backups/vendor-nda_$(date +%Y%m%d).tar.gz -C /var/lib/ampracore vendor-nda
             # Reads DB creds from the repo-root .env
             set -a; . ./.env; set +a
             mysqldump -h "${DB_HOST:-127.0.0.1}" -P "${DB_PORT:-3306}" \

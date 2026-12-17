@@ -6,12 +6,18 @@ import {
   getLastSentByType,
   setTypeRecipients,
   updateMasterEnabled,
+  updateSandboxRedirect,
   updateTypeEnabled,
   validateEmailOrThrow,
 } from "../services/emailPolicy.service";
+import { getLastMailError, sendMailSafe } from "../config/mailer";
+import { getScheduleForEmailType, runDigestNow } from "../services/emailSchedule.service";
 import { findEmailType, isListBackedType, normalizeEmailTypeKey } from "../config/emailTypeRegistry";
 import { AppDataSource } from "../config/data-source";
 import { EmailLog } from "../entity/EmailLog";
+import { SecurityAuditLog } from "../entity/SecurityAuditLog";
+import { User } from "../entity/User";
+import { In } from "typeorm";
 
 function actorId(req: Request): number | null {
   const actor = (req as any).emailSettingsActor;
@@ -38,6 +44,8 @@ export async function getEmailPolicy(req: Request, res: Response) {
       policy: {
         emailsEnabled: snap.emailsEnabled,
         emailsEnabledDb: snap.emailsEnabledDb,
+        sandboxRedirectEnabled: snap.sandboxRedirectEnabled,
+        sandboxRedirectEmail: snap.sandboxRedirectEmail,
         envForcedOff: snap.envForcedOff,
         seeded: snap.seeded,
         seededAt: snap.seededAt,
@@ -63,6 +71,7 @@ export async function getEmailPolicy(req: Request, res: Response) {
         enabledCcCount: t.enabledCcCount,
         emptyListWarning: t.emptyListWarning,
         lastSent: lastSent[t.key] || null,
+        schedule: getScheduleForEmailType(t.key),
       })),
       unclassifiedCount,
     });
@@ -79,6 +88,22 @@ export async function putEmailPolicy(req: Request, res: Response) {
 
     if (typeof body.emailsEnabled === "boolean") {
       await updateMasterEnabled(body.emailsEnabled, actor);
+    }
+
+    if (
+      typeof body.sandboxRedirectEnabled === "boolean" ||
+      body.sandboxRedirectEmail !== undefined
+    ) {
+      const current = await getEmailPolicySnapshot();
+      const nextEnabled =
+        typeof body.sandboxRedirectEnabled === "boolean"
+          ? body.sandboxRedirectEnabled
+          : current.sandboxRedirectEnabled;
+      const nextEmail =
+        body.sandboxRedirectEmail !== undefined
+          ? body.sandboxRedirectEmail
+          : current.sandboxRedirectEmail;
+      await updateSandboxRedirect(nextEnabled, nextEmail, actor);
     }
 
     if (body.typeKey && typeof body.enabled === "boolean") {
@@ -165,15 +190,51 @@ export async function postImportConfirm(req: Request, res: Response) {
 export async function getEmailLogRecent(req: Request, res: Response) {
   try {
     const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 50));
-    const typeKey = req.query.typeKey ? String(req.query.typeKey) : null;
-    const qb = AppDataSource.getRepository(EmailLog)
+    const offset = Math.max(0, Number(req.query.offset) || 0);
+    const typeKey = req.query.typeKey ? String(req.query.typeKey).trim() : null;
+    const status = req.query.status ? String(req.query.status).trim() : null;
+    const search = req.query.search ? String(req.query.search).trim().toLowerCase() : null;
+
+    const repo = AppDataSource.getRepository(EmailLog);
+    const qb = repo
       .createQueryBuilder("log")
       .orderBy("log.createdAt", "DESC")
+      .skip(offset)
       .take(limit);
+
     if (typeKey) qb.andWhere("log.typeKey = :typeKey", { typeKey });
-    const rows = await qb.getMany();
+    if (status && ["sent", "skipped", "failed", "already_sent"].includes(status)) {
+      qb.andWhere("log.status = :status", { status });
+    }
+    if (search) {
+      qb.andWhere(
+        "(LOWER(COALESCE(log.subject, '')) LIKE :q OR LOWER(log.typeKey) LIKE :q OR LOWER(COALESCE(log.skipReason, '')) LIKE :q OR LOWER(CAST(log.recipientsJson AS CHAR)) LIKE :q)",
+        { q: `%${search}%` }
+      );
+    }
+
+    const [rows, total] = await qb.getManyAndCount();
+
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const summaryRows = await repo
+      .createQueryBuilder("log")
+      .select("log.status", "status")
+      .addSelect("COUNT(*)", "cnt")
+      .where("log.createdAt >= :since", { since })
+      .groupBy("log.status")
+      .getRawMany<{ status: string; cnt: string }>();
+
+    const summary24h = { sent: 0, skipped: 0, already_sent: 0, failed: 0 };
+    for (const r of summaryRows) {
+      if (r.status in summary24h) {
+        (summary24h as any)[r.status] = Number(r.cnt) || 0;
+      }
+    }
+
     res.json({
       ok: true,
+      total,
+      summary24h,
       logs: rows.map((r) => ({
         id: r.id,
         typeKey: r.typeKey,
@@ -187,5 +248,116 @@ export async function getEmailLogRecent(req: Request, res: Response) {
   } catch (err) {
     console.error("[EmailPolicy] log list failed:", err);
     res.status(500).json({ ok: false, message: "Unable to load email log" });
+  }
+}
+
+export async function getEmailPolicyAudit(req: Request, res: Response) {
+  try {
+    const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 50));
+    const offset = Math.max(0, Number(req.query.offset) || 0);
+    const repo = AppDataSource.getRepository(SecurityAuditLog);
+
+    const [rows, total] = await repo
+      .createQueryBuilder("a")
+      .where("a.action LIKE :prefix", { prefix: "email_%" })
+      .orderBy("a.createdAt", "DESC")
+      .skip(offset)
+      .take(limit)
+      .getManyAndCount();
+
+    const actorIds = Array.from(
+      new Set(rows.map((r) => r.actorUserId).filter((id): id is number => id != null))
+    );
+    const actorMap = new Map<number, { fullName: string; email: string }>();
+    if (actorIds.length > 0) {
+      const users = await AppDataSource.getRepository(User).find({
+        where: { id: In(actorIds) },
+        select: ["id", "fullName", "email"],
+      });
+      for (const u of users) {
+        actorMap.set(u.id, { fullName: u.fullName, email: u.email });
+      }
+    }
+
+    res.json({
+      ok: true,
+      total,
+      audits: rows.map((r) => {
+        const actor = r.actorUserId ? actorMap.get(r.actorUserId) : null;
+        return {
+          id: r.id,
+          action: r.action,
+          message: r.message,
+          meta: r.meta,
+          actorUserId: r.actorUserId,
+          actorName: actor?.fullName || null,
+          actorEmail: actor?.email || null,
+          createdAt: r.createdAt,
+        };
+      }),
+    });
+  } catch (err) {
+    console.error("[EmailPolicy] audit list failed:", err);
+    res.status(500).json({ ok: false, message: "Unable to load policy change history" });
+  }
+}
+
+export async function postTestEmail(req: Request, res: Response) {
+  try {
+    let to: string;
+    try {
+      to = validateEmailOrThrow(req.body?.to);
+    } catch (e: any) {
+      res.status(400).json({ ok: false, message: e?.message || "Valid recipient email is required" });
+      return;
+    }
+
+    const requestedType = req.body?.typeKey ? normalizeEmailTypeKey(req.body.typeKey) : "auth_user";
+    const typeDef = findEmailType(requestedType);
+    const label = typeDef ? `${typeDef.name} (${typeDef.key})` : requestedType;
+
+    const ok = await sendMailSafe(
+      {
+        to,
+        subject: `[TEST] Email Control Center Verification — ${label}`,
+        text: `This is a test email triggered from Email Settings.\nType reference: ${label}\nTime: ${new Date().toISOString()}`,
+        html: `<div style="font-family:sans-serif;padding:16px"><h3>Email Control Center — Test Email</h3><p>This test confirms outbound mail delivery is working.</p><p><strong>Type reference:</strong> ${label}<br/><strong>Sent at:</strong> ${new Date().toISOString()}</p></div>`,
+        allowDuplicate: true,
+      },
+      typeDef ? typeDef.key : "unclassified"
+    );
+
+    if (!ok) {
+      res.status(400).json({
+        ok: false,
+        message: getLastMailError() || "Test email was skipped or failed to send",
+      });
+      return;
+    }
+
+    res.json({ ok: true, message: `Test email sent to ${to}` });
+  } catch (err: any) {
+    console.error("[EmailPolicy] test send failed:", err);
+    res.status(500).json({ ok: false, message: err?.message || "Test send failed" });
+  }
+}
+
+export async function postRunDigest(req: Request, res: Response) {
+  try {
+    const rawKey = req.body?.typeKey ? String(req.body.typeKey) : "";
+    if (!rawKey) {
+      res.status(400).json({ ok: false, message: "typeKey is required" });
+      return;
+    }
+    const typeKey = normalizeEmailTypeKey(rawKey);
+    const result = await runDigestNow(typeKey, actorId(req));
+    if (!result.ok) {
+      res.status(400).json(result);
+      return;
+    }
+    res.json(result);
+  } catch (err: any) {
+    console.error("[EmailPolicy] run digest failed:", err);
+    res.status(500).json({ ok: false, message: err?.message || "Failed to run digest" });
   }
 }

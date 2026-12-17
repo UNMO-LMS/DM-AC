@@ -5,7 +5,7 @@ import {
   type DimensionalPlanRow,
   type DimensionalRasterViewportMeta,
 } from "../../../../api/jobDimensionalInspectionApi";
-import { versionHasPrintedBalloons } from "../../../../lib/dimensionalBalloonDetect";
+import { asBalloonCircle, markBalloonMoved } from "../../../../lib/balloonPlacement";
 import { BallooningSvgOverlay } from "./BallooningSvgOverlay";
 import { buildOverlayBalloons } from "./balloonOverlayLayout";
 import { useBalloonViewport } from "./useBalloonViewport";
@@ -24,6 +24,10 @@ type Props = {
   rows: DimensionalPlanRow[];
   selectedBalloonRef: number | null;
   onSelectBalloonRef: (ref: number) => void;
+  readOnly?: boolean;
+  onRowsLocalPatch?: (rows: DimensionalPlanRow[]) => void;
+  onPersistBalloonMeta?: (rows: DimensionalPlanRow[]) => void;
+  onAddBalloonAtPdf?: (pdfX: number, pdfY: number, page: number) => void;
 };
 
 export const BallooningDrawingViewport: React.FC<Props> = ({
@@ -34,6 +38,10 @@ export const BallooningDrawingViewport: React.FC<Props> = ({
   rows,
   selectedBalloonRef,
   onSelectBalloonRef,
+  readOnly = false,
+  onRowsLocalPatch,
+  onPersistBalloonMeta,
+  onAddBalloonAtPdf,
 }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -43,9 +51,18 @@ export const BallooningDrawingViewport: React.FC<Props> = ({
   const [fitWidth, setFitWidth] = useState(true);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const scrollRef = useRef<HTMLDivElement>(null);
-  const dragRef = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
+  const dragRef = useRef<{ x: number; y: number; px: number; py: number; moved: boolean } | null>(null);
   const viewport = useBalloonViewport(meta);
   const [reloadToken, setReloadToken] = useState(0);
+  const persistTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+  /** Live drag raster override so pointer capture survives React row patches. */
+  const [dragOverride, setDragOverride] = useState<{
+    rowId: number;
+    cx: number;
+    cy: number;
+  } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -56,8 +73,7 @@ export const BallooningDrawingViewport: React.FC<Props> = ({
     logBallooning("viewport_load_start", { jobId, versionId, page, rasterUrl });
     try {
       const m = await jobDimensionalInspectionApi.getRasterMeta(jobId, versionId, page);
-      const loadUrl =
-        reloadToken > 0 ? withRasterRefreshQuery(rasterUrl) : rasterUrl;
+      const loadUrl = reloadToken > 0 ? withRasterRefreshQuery(rasterUrl) : rasterUrl;
       let objectUrl: string | null = null;
       let rasterSource: "server" | "client" = "server";
       try {
@@ -107,19 +123,74 @@ export const BallooningDrawingViewport: React.FC<Props> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
 
-  const hasPrinted = versionHasPrintedBalloons(rows);
-  const balloons = viewport && meta ? buildOverlayBalloons(rows, viewport, hasPrinted) : [];
+  useEffect(() => {
+    return () => {
+      if (persistTimer.current) clearTimeout(persistTimer.current);
+    };
+  }, []);
+
+  const balloons = viewport && meta ? buildOverlayBalloons(rows, viewport) : [];
+  const displayBalloons = dragOverride
+    ? balloons.map((b) =>
+        b.rowId === dragOverride.rowId ? { ...b, cx: dragOverride.cx, cy: dragOverride.cy } : b
+      )
+    : balloons;
+
+  const schedulePersist = (nextRows: DimensionalPlanRow[]) => {
+    if (!onPersistBalloonMeta) return;
+    if (persistTimer.current) clearTimeout(persistTimer.current);
+    persistTimer.current = setTimeout(() => {
+      onPersistBalloonMeta(nextRows);
+      setDragOverride(null);
+    }, 400);
+  };
+
+  const onBalloonMoved = (rowId: number, rasterX: number, rasterY: number) => {
+    if (!viewport || readOnly) return;
+    setDragOverride({ rowId, cx: rasterX, cy: rasterY });
+    const pdf = viewport.rasterToPdf(rasterX, rasterY);
+    const nextRows = rowsRef.current.map((r) => {
+      if (r.id !== rowId) return r;
+      const prev = (r.extractionMetaJson ?? {}) as Record<string, unknown>;
+      const prevCircle = asBalloonCircle(prev.balloonCircle);
+      const radius = prevCircle?.radius ?? 12;
+      const meta = markBalloonMoved(prev, {
+        centerX: pdf.x,
+        centerY: pdf.y,
+        radius,
+      });
+      return { ...r, extractionMetaJson: meta };
+    });
+    rowsRef.current = nextRows;
+    onRowsLocalPatch?.(nextRows);
+    schedulePersist(nextRows);
+  };
+
+  const onCanvasClick = (rasterX: number, rasterY: number) => {
+    if (readOnly || !viewport || !onAddBalloonAtPdf) return;
+    if (dragRef.current?.moved) return;
+    const pdf = viewport.rasterToPdf(rasterX, rasterY);
+    onAddBalloonAtPdf(pdf.x, pdf.y, page);
+  };
 
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
-    dragRef.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
+    const t = e.target as Element;
+    if (t.closest("[data-balloon-ref]") || t.closest("[data-testid='ballooning-svg-overlay']")) {
+      // Overlay handles balloon / add-click; only pan when grabbing the image chrome.
+      if (t.closest("[data-balloon-ref]")) return;
+    }
+    dragRef.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y, moved: false };
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
     const d = dragRef.current;
     if (!d) return;
-    setPan({ x: d.px + (e.clientX - d.x), y: d.py + (e.clientY - d.y) });
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    if (Math.hypot(dx, dy) > 4) d.moved = true;
+    setPan({ x: d.px + dx, y: d.py + dy });
     setFitWidth(false);
   };
 
@@ -219,9 +290,12 @@ export const BallooningDrawingViewport: React.FC<Props> = ({
               <BallooningSvgOverlay
                 width={meta.width}
                 height={meta.height}
-                balloons={balloons}
+                balloons={displayBalloons}
                 selectedRef={selectedBalloonRef}
                 onSelectRef={onSelectBalloonRef}
+                readOnly={readOnly}
+                onBalloonMoved={onBalloonMoved}
+                onCanvasClick={onCanvasClick}
               />
             </div>
           </div>

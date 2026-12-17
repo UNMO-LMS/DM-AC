@@ -2,6 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
+.comment-rich-body p,
+.comment-rich-body div {
+  margin: 0;
+  padding: 0;
+}
+
 /* Hide native number input spinner arrows globally — stepper buttons handle this */
 /* Wheel changes on focused number fields are blocked in lib/numberInputWheelGuard.ts */
 input[type="number"]::-webkit-outer-spin-button,

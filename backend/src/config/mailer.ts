@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import * as crypto from "crypto";
 import * as fs from "fs";
 import { loadEnv } from "./loadEnv";
 import { isEmailsEnabled } from "./emailConfig";
@@ -449,17 +450,18 @@ export function logEmailTestRedirectWarningIfActive(): void {
  * Claim send-once slots for each recipient. Returns emails that were newly claimed.
  * Already-claimed recipients are omitted (duplicate for type_key + London date).
  */
-export async function claimEmailSendOnce(
+export async function claimEmailSendOnceDetailed(
   typeKey: string,
   recipientEmails: string[],
   localDate = londonLocalDate()
-): Promise<string[]> {
+): Promise<{ claimed: string[]; unavailable: boolean }> {
   const claimed: string[] = [];
+  let hadInfraError = false;
   try {
     const { AppDataSource } = await import("./data-source");
     if (!AppDataSource.isInitialized) {
-      // Without DB, cannot enforce dedupe — allow send (dev/test without DS).
-      return recipientEmails.map((e) => e.trim().toLowerCase()).filter(Boolean);
+      console.warn("[Mail] send-once DB not initialized — failing closed");
+      return { claimed: [], unavailable: true };
     }
     const { EmailSendDedupe } = await import("../entity/EmailSendDedupe");
     const repo = AppDataSource.getRepository(EmailSendDedupe);
@@ -475,15 +477,97 @@ export async function claimEmailSendOnce(
         claimed.push(email);
       } catch (err: any) {
         const code = err?.code || err?.driverError?.code;
-        // MySQL duplicate / unique violation
+        // MySQL / Postgres duplicate / unique violation
         if (code === "ER_DUP_ENTRY" || code === "23505") continue;
-        console.warn("[Mail] send-once claim failed:", err?.message || err);
-        // Fail open for that recipient so legitimate mail is not blocked by infra glitches
+        hadInfraError = true;
+        console.warn("[Mail] send-once claim failed (failing closed):", err?.message || err);
+      }
+    }
+  } catch (err) {
+    console.warn("[Mail] send-once unavailable (failing closed):", err);
+    return { claimed: [], unavailable: true };
+  }
+  return { claimed, unavailable: claimed.length === 0 && hadInfraError };
+}
+
+export async function claimEmailSendOnce(
+  typeKey: string,
+  recipientEmails: string[],
+  localDate = londonLocalDate()
+): Promise<string[]> {
+  const { claimed } = await claimEmailSendOnceDetailed(typeKey, recipientEmails, localDate);
+  return claimed;
+}
+
+const DEFAULT_EVENT_DEDUPE_COOLDOWN_MS = Number(
+  process.env.EMAIL_EVENT_DEDUPE_COOLDOWN_MS || 60_000
+);
+
+export type SendMailSafeOptions = nodemailer.SendMailOptions & {
+  dedupeKey?: string;
+  allowDuplicate?: boolean;
+  cooldownMs?: number;
+};
+
+export function computeEventFingerprint(
+  typeKey: string,
+  options: Pick<SendMailSafeOptions, "dedupeKey" | "subject" | "text" | "html">
+): string {
+  const raw = options.dedupeKey
+    ? `key:${String(options.dedupeKey).trim()}`
+    : [
+        `type:${typeKey}`,
+        `sub:${String(options.subject ?? "").trim()}`,
+        `txt:${String(options.text ?? "").trim()}`,
+        `html:${String(options.html ?? "").trim()}`,
+      ].join("\n");
+  return crypto.createHash("sha256").update(raw).digest("hex");
+}
+
+/**
+ * Claim a short-window cooldown slot for event-driven emails.
+ * Returns only the recipients not already claimed in the current cooldown bucket.
+ */
+export async function claimEventSendCooldown(
+  typeKey: string,
+  recipientEmails: string[],
+  fingerprintHash: string,
+  cooldownMs = DEFAULT_EVENT_DEDUPE_COOLDOWN_MS,
+  nowMs = Date.now()
+): Promise<string[]> {
+  if (!Number.isFinite(cooldownMs) || cooldownMs <= 0) {
+    return recipientEmails.map((e) => e.trim().toLowerCase()).filter(Boolean);
+  }
+  const claimed: string[] = [];
+  const windowBucket = String(Math.floor(nowMs / cooldownMs));
+  try {
+    const { AppDataSource } = await import("./data-source");
+    if (!AppDataSource.isInitialized) {
+      return recipientEmails.map((e) => e.trim().toLowerCase()).filter(Boolean);
+    }
+    const { EmailEventDedupe } = await import("../entity/EmailEventDedupe");
+    const repo = AppDataSource.getRepository(EmailEventDedupe);
+    for (const raw of recipientEmails) {
+      const email = String(raw || "").trim().toLowerCase();
+      if (!email) continue;
+      try {
+        await repo.insert({
+          typeKey,
+          recipientEmail: email,
+          fingerprintHash,
+          windowBucket,
+        });
+        claimed.push(email);
+      } catch (err: any) {
+        const code = err?.code || err?.driverError?.code;
+        if (code === "ER_DUP_ENTRY" || code === "23505") continue;
+        console.warn("[Mail] event cooldown claim failed:", err?.message || err);
+        // Fail open for event emails on unexpected DB errors
         claimed.push(email);
       }
     }
   } catch (err) {
-    console.warn("[Mail] send-once unavailable:", err);
+    console.warn("[Mail] event cooldown unavailable:", err);
     return recipientEmails.map((e) => e.trim().toLowerCase()).filter(Boolean);
   }
   return claimed;
@@ -498,9 +582,10 @@ export async function claimEmailSendOnce(
  * keep that list and do not receive policy merges.
  */
 export async function sendMailSafe(
-  options: nodemailer.SendMailOptions,
+  rawOptions: SendMailSafeOptions,
   typeKeyInput: EmailTypeKey | string
 ): Promise<boolean> {
+  const { dedupeKey, allowDuplicate, cooldownMs, ...options } = rawOptions;
   const typeKey = normalizeEmailTypeKey(typeKeyInput);
   if (String(typeKeyInput || "").trim() !== typeKey || typeKey === "unclassified") {
     if (String(typeKeyInput || "").trim() !== "unclassified") {
@@ -567,20 +652,56 @@ export async function sendMailSafe(
     return false;
   }
 
-  // Send-once on intended recipients (before test redirect) for digest types only.
+  // Send-once on intended recipients (before test redirect) for digest types,
+  // and 1-minute cooldown deduplication for event-driven types.
   const intendedTo = [...to];
   if (isSendOnceEmailType(typeKey)) {
-    const claimed = await claimEmailSendOnce(typeKey, intendedTo);
+    const { claimed, unavailable } = await claimEmailSendOnceDetailed(typeKey, intendedTo);
     if (claimed.length === 0) {
-      lastMailError = "Email skipped (already_sent)";
-      console.log(`ℹ Email skipped (already_sent) type=${typeKey} to=${intendedTo.join(", ")}`);
+      const skipReason = unavailable ? "dedupe_unavailable" : "already_sent";
+      const status = unavailable ? "skipped" : "already_sent";
+      lastMailError = `Email skipped (${skipReason})`;
+      console.log(`ℹ Email skipped (${skipReason}) type=${typeKey} to=${intendedTo.join(", ")}`);
+      await writeEmailLog({
+        typeKey,
+        to: intendedTo,
+        cc,
+        bcc,
+        status,
+        skipReason,
+        subject,
+      });
+      return false;
+    }
+    if (claimed.length !== intendedTo.length) {
+      to.length = 0;
+      to.push(...claimed);
+      options.to = claimed.join(", ");
+    }
+  } else if (!allowDuplicate) {
+    const effectiveCooldownMs = cooldownMs ?? DEFAULT_EVENT_DEDUPE_COOLDOWN_MS;
+    const fingerprint = computeEventFingerprint(typeKey, {
+      dedupeKey,
+      subject: options.subject,
+      text: options.text,
+      html: options.html,
+    });
+    const claimed = await claimEventSendCooldown(
+      typeKey,
+      intendedTo,
+      fingerprint,
+      effectiveCooldownMs
+    );
+    if (claimed.length === 0) {
+      lastMailError = "Email skipped (event_cooldown)";
+      console.log(`ℹ Email skipped (event_cooldown) type=${typeKey} to=${intendedTo.join(", ")}`);
       await writeEmailLog({
         typeKey,
         to: intendedTo,
         cc,
         bcc,
         status: "already_sent",
-        skipReason: "already_sent",
+        skipReason: "event_cooldown",
         subject,
       });
       return false;
@@ -609,9 +730,36 @@ export async function sendMailSafe(
     cc.length = 0;
     bcc.length = 0;
   } else {
-    options.to = to.join(", ");
-    if (cc.length) options.cc = cc.join(", ");
-    if (bcc.length) options.bcc = bcc.join(", ");
+    let sandboxTo: string | null = null;
+    try {
+      const { getSandboxRedirectConfig } = await import("../services/emailPolicy.service");
+      if (typeof getSandboxRedirectConfig === "function") {
+        const sb = await getSandboxRedirectConfig();
+        if (sb?.enabled && sb?.email) sandboxTo = sb.email;
+      }
+    } catch {
+      /* ignore if unavailable */
+    }
+
+    if (sandboxTo) {
+      const intendedLabel = intendedTo.join(", ");
+      console.log(
+        `[Mail] SANDBOX REDIRECT type=${typeKey} intendedTo=[${intendedLabel}] → ${sandboxTo}`
+      );
+      subject = `[SANDBOX intended: ${intendedLabel}] ${subject || ""}`.trim().slice(0, 512);
+      options.subject = subject;
+      options.to = sandboxTo;
+      options.cc = undefined;
+      options.bcc = undefined;
+      to.length = 0;
+      to.push(sandboxTo);
+      cc.length = 0;
+      bcc.length = 0;
+    } else {
+      options.to = to.join(", ");
+      if (cc.length) options.cc = cc.join(", ");
+      if (bcc.length) options.bcc = bcc.join(", ");
+    }
   }
 
   if (!options.from) {

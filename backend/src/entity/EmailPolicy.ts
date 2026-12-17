@@ -8,6 +8,12 @@ export class EmailPolicy {
   @Column({ name: "emails_enabled", type: "tinyint", width: 1, default: 1 })
   emailsEnabled!: boolean;
 
+  @Column({ name: "sandbox_redirect_enabled", type: "tinyint", width: 1, default: 0 })
+  sandboxRedirectEnabled!: boolean;
+
+  @Column({ name: "sandbox_redirect_email", type: "varchar", length: 255, nullable: true })
+  sandboxRedirectEmail!: string | null;
+
   @Column({ name: "seeded_at", type: "datetime", nullable: true })
   seededAt!: Date | null;
 

@@ -13,6 +13,9 @@ type Props = {
   readOnly?: boolean;
   selectedBalloonRef: number | null;
   onSelectBalloonRef: (ref: number) => void;
+  onRowsLocalPatch?: (rows: DimensionalPlanRow[]) => void;
+  onPersistBalloonMeta?: (rows: DimensionalPlanRow[]) => void;
+  onAddBalloonAtPdf?: (pdfX: number, pdfY: number, page: number) => void;
 };
 
 export const BallooningDrawingPane: React.FC<Props> = ({
@@ -26,6 +29,9 @@ export const BallooningDrawingPane: React.FC<Props> = ({
   readOnly,
   selectedBalloonRef,
   onSelectBalloonRef,
+  onRowsLocalPatch,
+  onPersistBalloonMeta,
+  onAddBalloonAtPdf,
 }) => {
   if (!hasDrawing) {
     return (
@@ -57,6 +63,10 @@ export const BallooningDrawingPane: React.FC<Props> = ({
         rows={rows}
         selectedBalloonRef={selectedBalloonRef}
         onSelectBalloonRef={onSelectBalloonRef}
+        readOnly={readOnly}
+        onRowsLocalPatch={onRowsLocalPatch}
+        onPersistBalloonMeta={onPersistBalloonMeta}
+        onAddBalloonAtPdf={onAddBalloonAtPdf}
       />
     </div>
   );

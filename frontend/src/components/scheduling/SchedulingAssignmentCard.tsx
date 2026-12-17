@@ -5,6 +5,7 @@ import { isSetupAwaitingLaborAssignment } from "../../lib/schedulingUtils";
 import { computeScheduleLaborProgressPercent } from "../../lib/schedulingCardProgress";
 import { isAssignmentDraggable, isAssignmentQueuePinned } from "../../lib/schedulingDragUtils";
 import { findNextQueuedOperation } from "../../lib/schedulingBoardFilters";
+import { resolveJobStatusIcon } from "../../lib/jobStatusIcon";
 import { FigmaScheduleQueueCard } from "./FigmaScheduleQueueCard";
 import { registerDropZone } from "./useDragDrop";
 
@@ -75,6 +76,11 @@ export const SchedulingAssignmentCard: React.FC<Props> = ({
     return findNextQueuedOperation(assignment, allAssignments);
   }, [assignment, allAssignments]);
 
+  const jobStatusIcon = useMemo(() => {
+    if (!allAssignments?.length) return resolveJobStatusIcon([assignment], assignment);
+    return resolveJobStatusIcon(allAssignments, assignment);
+  }, [allAssignments, assignment]);
+
   // Register this card as a drop zone (drop BEFORE this card)
   const cardRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -144,6 +150,8 @@ export const SchedulingAssignmentCard: React.FC<Props> = ({
         isMachineBroken={isMachineBroken}
         machineIssueTitle={machineIssueTitle}
         isFirstInColumn={isFirstInColumn}
+        jobStatusIconSrc={jobStatusIcon.src}
+        jobStatusIconLabel={jobStatusIcon.label}
       />
     </div>
   );

@@ -50,6 +50,11 @@ import {
   isSchedulingOperationJob,
   shopFloorToneForParentJob,
 } from "../shared/resolveProductionJobShopFloorTone";
+import {
+  buildAssignmentsByOpJobId,
+  jobStatusIconKeyForParentJob,
+  type JobStatusIconKey,
+} from "../shared/resolveJobStatusIconKey";
 import { parseFreeIssueComponentIds } from "../services/jobPurchasableMaterialService";
 
 /** Catalog id for FG stock checks: SO line itemId or title match to items.itemName */
@@ -113,6 +118,7 @@ const formatJobResponse = (
     stock_available_for_direct_ship?: boolean;
     hasLinkedPo?: boolean;
     shop_floor_tone?: "running" | "paused" | "completed";
+    job_status_icon?: JobStatusIconKey;
   }
 ) => {
   const item = job.item;
@@ -184,6 +190,7 @@ const formatJobResponse = (
     inventory_reserved_at: job.inventory_reserved_at || null,
     is_blank_so: !!item?.salesOrder?.is_blank_so,
     shop_floor_tone: extra?.shop_floor_tone,
+    job_status_icon: extra?.job_status_icon,
   };
 };
 
@@ -344,21 +351,25 @@ export const salesOrderItemJobController = {
 
       const opIds = allJobs.filter(isSchedulingOperationJob).map((j) => j.id);
       let schedByOpId = new Map<number, string>();
+      let assignmentsByOpId = new Map<number, JobScheduleAssignment[]>();
       if (opIds.length > 0) {
         const assignments = await AppDataSource.getRepository(JobScheduleAssignment)
           .createQueryBuilder("a")
           .where("a.job_id IN (:...opIds)", { opIds })
           .getMany();
         schedByOpId = buildSchedulingStatusByOpJobId(assignments);
+        assignmentsByOpId = buildAssignmentsByOpJobId(assignments);
       }
 
       const enriched = await Promise.all(jobs.map(async (job) => {
         const extra = await enrichJobStockFlags(job);
         const shop_floor_tone = shopFloorToneForParentJob(job, allJobs, schedByOpId);
+        const job_status_icon = jobStatusIconKeyForParentJob(job, allJobs, assignmentsByOpId);
         return formatJobResponse(job, {
           ...extra,
           hasLinkedPo: linkedPoJobIds.has(job.id),
           shop_floor_tone,
+          job_status_icon,
         });
       }));
 

@@ -10,6 +10,7 @@ import { SalesOrderItemJob } from "../entity/SalesOrderItemJob";
 import { Item } from "../entity/Item";
 import { Like, In } from "typeorm";
 import { logRecordHistory, broadcastDeletionNotification } from "../services/recordHistoryService";
+import { vendorNdaFieldsForManualVendorCreate } from "../services/vendorNdaInsertDefaults.service";
 import { syncVendorProfileToSubcontractorMachine } from "../services/subcontractorMachineSync";
 import { changedKeys, runWorkflowAfterSave } from "../services/workflow/runWorkflowAfterSave";
 import { vendorWorkflowFieldSnapshot } from "../services/workflow/entityWorkflowLoader";
@@ -344,6 +345,7 @@ export const addVendor = async (req: Request, res: Response) => {
             ...(savedAddressesStr != null && { savedAddresses: savedAddressesStr }),
             ...(phoneNumbersStr != null && { phoneNumbers: phoneNumbersStr }),
             ...(attachmentsStr !== undefined && { attachments: attachmentsStr }),
+            ...vendorNdaFieldsForManualVendorCreate(),
         });
 
         await vendorRepo.save(vendor);
@@ -603,6 +605,7 @@ export const importVendors = async (req: Request, res: Response) => {
                             const lead = pick(row, ["Lead Time", "Lead Time Days", "lead_time_days"]);
                             newVendor.lead_time_days = lead && Number.isFinite(Number(lead)) ? Number(lead) : null;
                             newVendor.status = "Pending";
+                            Object.assign(newVendor, vendorNdaFieldsForManualVendorCreate());
 
                             await vendorRepo.save(newVendor);
                             successCount++;

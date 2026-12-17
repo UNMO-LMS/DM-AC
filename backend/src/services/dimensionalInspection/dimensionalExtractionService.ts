@@ -20,6 +20,10 @@ import {
 } from "./dimensionalExtractionEngine";
 import { persistVersionRows } from "./balloonRowPersist";
 import {
+  ensureBalloonCircleOnMeta,
+  nudgeOverlappingGeneratedCircles,
+} from "./balloonPlacement";
+import {
   persistRowsWithAssignedRefs,
   persistRowsWithContiguousRefs,
 } from "./dimensionalInspectionPlanService";
@@ -358,7 +362,18 @@ export async function applyExtractionToDraftVersion(
 
     const balloonMode = proposalsHaveVectorBalloonLinks(proposalsToInsert);
 
+    const withPlacementMeta = (raw: Record<string, unknown>) =>
+      ensureBalloonCircleOnMeta(raw);
+
     if (!balloonMode) {
+      const metaList = nudgeOverlappingGeneratedCircles(
+        proposalsToInsert.map((p) =>
+          withPlacementMeta({
+            ...p.extractionMetaJson,
+            proposalKey: p.key,
+          })
+        )
+      );
       const newEntities = proposalsToInsert.map((p, idx) =>
         rowRepo.create({
           planVersionId: versionId,
@@ -370,10 +385,7 @@ export async function applyExtractionToDraftVersion(
           source: p.source,
           confidence: p.confidence,
           locked: false,
-          extractionMetaJson: {
-            ...p.extractionMetaJson,
-            proposalKey: p.key,
-          },
+          extractionMetaJson: metaList[idx],
         })
       );
       const combined = [...lockedKept, ...newEntities];
@@ -384,7 +396,16 @@ export async function applyExtractionToDraftVersion(
     } else {
       const refPlans = planBalloonAwareRowRefs(proposalsToInsert, lockedKept)!;
       const planByKey = new Map(refPlans.map((pl) => [pl.proposalKey, pl]));
-      const newEntities = proposalsToInsert.map((p) => {
+      const metaList = nudgeOverlappingGeneratedCircles(
+        proposalsToInsert.map((p) => {
+          const pl = planByKey.get(p.key)!;
+          return withPlacementMeta({
+            ...pl.extractionMetaJson,
+            proposalKey: p.key,
+          });
+        })
+      );
+      const newEntities = proposalsToInsert.map((p, idx) => {
         const pl = planByKey.get(p.key)!;
         return rowRepo.create({
           planVersionId: versionId,
@@ -396,10 +417,7 @@ export async function applyExtractionToDraftVersion(
           source: p.source,
           confidence: p.confidence,
           locked: false,
-          extractionMetaJson: {
-            ...p.extractionMetaJson,
-            proposalKey: p.key,
-          },
+          extractionMetaJson: metaList[idx],
         });
       });
       const combined = [...lockedKept, ...newEntities];

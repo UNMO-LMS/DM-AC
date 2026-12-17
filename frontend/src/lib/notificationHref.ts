@@ -181,6 +181,16 @@ export function resolveNotificationHref(
     return isDeleted ? "/app/customers" : (cId ? `/app/customers/edit/${encodeURIComponent(String(cId))}` : "/app/customers");
   }
 
+  if (entityType.includes("vendor_nda") || notif.type === "vendor_nda" || meta.vendorId != null) {
+    const vId = meta.vendorId ?? meta.entityId;
+    if (vId != null && Number.isFinite(Number(vId))) {
+      if (meta.action === "nda_submitted") {
+        return `/app/vendors/edit/${encodeURIComponent(String(vId))}/nda-review`;
+      }
+      return `/app/vendors/edit/${encodeURIComponent(String(vId))}`;
+    }
+  }
+
   if (entityType.includes("contract") || meta.contractId != null) {
     const ctId = meta.contractId || meta.entityId;
     return isDeleted ? "/app/contracts" : (ctId ? `/app/contracts/view/${encodeURIComponent(String(ctId))}` : "/app/contracts");
@@ -271,6 +281,19 @@ export function resolveNotificationHref(
   }
   if (msg.includes("customer")) {
     return "/app/customers";
+  }
+
+  const vendorId = meta.vendorId != null ? Number(meta.vendorId) : null;
+  if (
+    (notif.type === "vendor_nda" || msg.includes("nda submitted") || msg.includes("nda for")) &&
+    vendorId != null &&
+    Number.isFinite(vendorId) &&
+    vendorId > 0
+  ) {
+    if (meta.action === "nda_submitted") {
+      return `/app/vendors/edit/${vendorId}/nda-review`;
+    }
+    return `/app/vendors/edit/${vendorId}`;
   }
   if (
     msg.includes("holiday") ||

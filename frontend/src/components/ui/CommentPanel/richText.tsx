@@ -82,7 +82,10 @@ export function sanitizeCommentHtml(html: string): string {
       if (tag === "SPAN" && el.classList.contains("mention")) {
         out += `<span style="color:#A00000;font-weight:600">${inner}</span>`;
       } else if (tag === "DIV" || tag === "P") {
-        out += inner + "<br>";
+        const blockInner = inner.replace(/^(<br>)+|(<br>)+$/g, "").trim();
+        if (!blockInner) return;
+        if (out.length > 0) out += "<br>";
+        out += blockInner;
       } else if (ALLOWED_TAGS.has(tag)) {
         const t = tag.toLowerCase();
         out += `<${t}>${inner}</${t}>`;
@@ -93,7 +96,7 @@ export function sanitizeCommentHtml(html: string): string {
     return out;
   };
 
-  return walk(doc.body).replace(/(<br>)+$/g, "");
+  return walk(doc.body).replace(/^(<br>)+/g, "").replace(/(<br>)+$/g, "");
 }
 
 export function renderRichText(text: string, mentionNames: string[] = []): React.ReactNode[] {
