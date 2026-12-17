@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, FilePlus, Package, Paperclip, Pencil, Plus, Search, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { api } from "../../lib/api";
+import { dropDuplicateFiles } from "../../lib/attachmentGuard";
 import { itemService } from "../../api/itemService";
 import { normalizeUploadPath } from "../../lib/itemDetailUtils";
 import { useFileDropzone } from "../../hooks/useFileDropzone";
@@ -91,7 +92,7 @@ export const RfqItemDrawingsPanel: React.FC<Props> = ({
 
   const uploadDrawing = async (fileList: FileList | File[]) => {
     if (!selected || uploadingRef.current) return;
-    const incoming = Array.from(fileList);
+    const incoming = dropDuplicateFiles(Array.from(fileList), rfqItemFiles(selected));
     if (!incoming.length) return;
     uploadingRef.current = true;
     setUploading(true);

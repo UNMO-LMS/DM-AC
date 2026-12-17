@@ -23,6 +23,7 @@ import {
 import type { Vendor } from "../../types/vendor.types";
 import { showSuccessToast } from "../ui/CustomToast";
 import { documentAlreadyAttached } from "../../lib/lineDocuments";
+import { dropDuplicateFiles } from "../../lib/attachmentGuard";
 
 const STATUSES = ["Active", "Draft", "Archived"];
 
@@ -199,6 +200,7 @@ export const CreateItemModal: React.FC<Props> = ({ open, mode, onClose, onCreate
 
   const handleFilesAdded = (newFiles: File[]) => {
     if (!newFiles.length) return;
+    newFiles = dropDuplicateFiles(newFiles, files);
     const existingForDup = files.map((f) => ({ name: f.name, path: f.name }));
     const accepted: File[] = [];
     let duplicateCount = 0;

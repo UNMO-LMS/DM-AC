@@ -5,6 +5,7 @@ import { AnimatedTrash } from "../ui/animated-icons/AnimatedTrash";
 import type { LineDocumentFile } from "../../lib/lineDocuments";
 import { isImagePathNormalized, isPdfPathNormalized, normalizeUploadPath } from "../../lib/itemDetailUtils";
 import { AttachmentPreview } from "../shared/AttachmentPreview";
+import { dropDuplicateFiles } from "../../lib/attachmentGuard";
 import { PdfBlobViewer } from "../shared/PdfBlobViewer";
 import { AuthenticatedImagePreview } from "../shared/AuthenticatedImagePreview";
 import { ProgressBar } from "../ui/progress-bar";
@@ -84,6 +85,13 @@ export const QuotationItemAttachmentsField: React.FC<Props> = ({
       isPdfPathNormalized(selected?.name) ||
       /\.pdf$/i.test(selected?.name || ""));
 
+  const addFiles = (fileList: FileList) => {
+    // Upload chal raha ho to naya drop ignore karo, warna same file do baar lag sakti hai
+    if (readOnly || uploading) return;
+    const fresh = dropDuplicateFiles(Array.from(fileList), files);
+    if (fresh.length) void onUpload(fresh);
+  };
+
   const pickFiles = () => {
     if (readOnly || uploading) return;
     fileInputRef.current?.click();
@@ -92,7 +100,7 @@ export const QuotationItemAttachmentsField: React.FC<Props> = ({
   const onDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
-    if (e.dataTransfer.files?.length) void onUpload(e.dataTransfer.files);
+    if (e.dataTransfer.files?.length) addFiles(e.dataTransfer.files);
   };
 
   return (
@@ -303,7 +311,7 @@ export const QuotationItemAttachmentsField: React.FC<Props> = ({
         multiple
         className="hidden"
         onChange={(e) => {
-          if (e.target.files?.length) void onUpload(e.target.files);
+          if (e.target.files?.length) addFiles(e.target.files);
           e.target.value = "";
         }}
       />

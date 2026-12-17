@@ -13499,3 +13499,13 @@ body:has(.q-bom-routing-overlay) {
 .job-detail-page .job-chats-ops .ant-tag { font-size: 11px; line-height: 16px; color: #777; background: transparent; border: 0; padding: 0; }
 .job-detail-page .job-chats-thread { display: flex; flex-direction: column; }
 .job-detail-page .job-chats-thread > div { flex: 1 1 auto; min-height: 0; border-radius: 7px; box-shadow: none; }
+
+/* change3-temp-tag:begin */
+html body .q-catalog-item-card .q-cat-header .q-temp-item-header-tag {
+  color: #a00000 !important;
+  background: rgba(160, 0, 0, 0.08) !important;
+  border: 1px solid rgba(160, 0, 0, 0.3) !important;
+  font-size: 10px !important;
+  line-height: 14px !important;
+}
+/* change3-temp-tag:end */

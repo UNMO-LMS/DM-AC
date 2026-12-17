@@ -8,6 +8,7 @@ import type { QuotationFile } from "../quotations/QuotationDocuments";
 import { TRANSACTION_ATTACHMENT_ACCEPT } from "../../lib/transactionAttachmentTypes";
 import { CommentInput } from "../../components/ui/CommentPanel/CommentInput";
 import { api } from "../../lib/api";
+import { dropDuplicateFiles } from "../../lib/attachmentGuard";
 import { normalizeUploadPath } from "../../lib/itemDetailUtils";
 import "../quotations/quotationEmailFigma.css";
 
@@ -100,7 +101,7 @@ export const SalesOrderEmailScreen: React.FC<SalesOrderEmailScreenProps> = ({
   }, [selectedPaths, extraFiles]);
 
   const uploadExtra = async (fileList: FileList | File[]) => {
-    const arr = Array.from(fileList);
+    const arr = dropDuplicateFiles(Array.from(fileList), extraFiles);
     if (!arr.length) return;
     setUploading(true);
     try {
