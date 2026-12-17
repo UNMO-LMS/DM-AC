@@ -101,6 +101,19 @@ export const BallooningRunChatPanel: React.FC<Props> = ({
         />
       </div>
 
+      {!isDraft ? (
+        <div
+          className="shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-2.5 dark:border-amber-900/40 dark:bg-amber-950/25"
+          role="status"
+        >
+          <p className="text-xs font-semibold text-amber-950 dark:text-amber-100">Tools locked</p>
+          <p className="mt-0.5 text-[11px] leading-snug text-amber-900 dark:text-amber-200/90">
+            Finalized when you downloaded the inspection report. Balloon tools are read-only on this
+            version — start <span className="font-semibold">New drawing</span> to edit.
+          </p>
+        </div>
+      ) : null}
+
       <BallooningRunFeed messages={feedMessages} onRetry={onRetryExtraction} retryBusy={retryBusy} />
 
       <BallooningChatComposer

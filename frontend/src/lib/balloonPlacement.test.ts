@@ -16,7 +16,7 @@ describe("balloonPlacement", () => {
     const meta = ensureBalloonCircleOnMeta({ x: 100, y: 200, page: 1 });
     expect(meta?.balloonGenerated).toBe(true);
     expect(meta?.balloonCircle).toMatchObject({
-      centerX: 100 - 24,
+      centerX: 100 - 14 - 12,
       centerY: 205,
     });
   });

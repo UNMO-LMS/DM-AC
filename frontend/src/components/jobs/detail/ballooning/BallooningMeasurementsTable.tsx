@@ -7,6 +7,7 @@ import {
   formatDimensionalNumber,
 } from "../../../../lib/dimensionalDisplay";
 import { rowHasBalloonMeta } from "../../../../lib/dimensionalBalloonDetect";
+import { rowNeedsMeasurementRerun } from "../../../../lib/balloonPlacement";
 
 function formatMinMaxInput(value: string | null, readOnly: boolean, draftTrim: boolean): string {
   if (readOnly || draftTrim) return formatDimensionalNumber(value);
@@ -26,6 +27,7 @@ type Props = {
   showNoBalloonMarkers?: boolean;
   selectedBalloonRef?: number | null;
   onSelectBalloonRef?: (ref: number) => void;
+  changeHistoryByRowId?: Record<number, Array<{ id: number; summary: string; at: string }>>;
 };
 
 export const BallooningMeasurementsTable: React.FC<Props> = ({
@@ -41,6 +43,7 @@ export const BallooningMeasurementsTable: React.FC<Props> = ({
   showNoBalloonMarkers = false,
   selectedBalloonRef = null,
   onSelectBalloonRef,
+  changeHistoryByRowId,
 }) => {
   const disabled = readOnly || busy || extractionInProgress;
   const selectedRowRef = useRef<HTMLTableRowElement | null>(null);
@@ -57,7 +60,7 @@ export const BallooningMeasurementsTable: React.FC<Props> = ({
         <table className="hidden w-full border-collapse text-sm md:table">
           <thead>
             <tr className="border-b border-[#e6e1dd] dark:border-[#332e2c]">
-              {["#", "Dimension", "Min", "Max", "Source", ""].map((h, i) => (
+              {["#", "Dimension", "Min", "Max", "Source", "History", ""].map((h, i) => (
                 <th
                   key={h || i}
                   className="px-2 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-[#756f6b] dark:text-[#a39a95]"
@@ -74,14 +77,19 @@ export const BallooningMeasurementsTable: React.FC<Props> = ({
               const cellDisabled = disabled || locked;
               const balloonRef = row.ref;
               const selected = selectedBalloonRef === balloonRef;
+              const needsRerun = rowNeedsMeasurementRerun(
+                (row.extractionMetaJson ?? {}) as Record<string, unknown>
+              );
+              const hist = changeHistoryByRowId?.[row.id] ?? [];
               return (
                 <tr
                   key={row.id}
                   ref={selected ? selectedRowRef : undefined}
                   data-row-ref={balloonRef}
                   className={[
-                    "border-b border-[#e6e1dd] dark:border-[#332e2c]",
-                    selected ? "bg-[#fff5f5] dark:bg-[#2a1f1f]" : "",
+                    "border-b border-[#e6e1dd] dark:border-[#332e2c] cursor-pointer",
+                    selected ? "bg-[#fff5f5] ring-1 ring-inset ring-[#A00000]/40 dark:bg-[#2a1f1f]" : "",
+                    needsRerun ? "bg-amber-50/80 dark:bg-amber-950/20" : "",
                   ].join(" ")}
                   onClick={() => onSelectBalloonRef?.(balloonRef)}
                 >
@@ -151,6 +159,24 @@ export const BallooningMeasurementsTable: React.FC<Props> = ({
                     {showNoBalloonMarkers && !rowHasBalloonMeta(row.extractionMetaJson) ? (
                       <span className="ml-1 text-[11px] text-[#b26a00] dark:text-[#e0a040]">no balloon</span>
                     ) : null}
+                    {needsRerun ? (
+                      <span className="ml-1 text-[11px] font-semibold text-amber-800 dark:text-amber-200">
+                        needs re-run
+                      </span>
+                    ) : null}
+                  </td>
+                  <td className="max-w-[10rem] px-1 py-1 text-[10px] text-[#756f6b] dark:text-[#a39a95]">
+                    {hist.length === 0 ? (
+                      <span>—</span>
+                    ) : (
+                      <ul className="space-y-0.5">
+                        {hist.slice(0, 3).map((h) => (
+                          <li key={h.id} title={h.at}>
+                            {h.summary}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </td>
                   <td className="w-20 px-1 py-1 text-right">
                     {!readOnly ? (

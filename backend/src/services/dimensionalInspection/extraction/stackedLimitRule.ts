@@ -1,6 +1,7 @@
 import type { DimensionalRowProposal } from "../dimensionalExtractionEngine";
 import type { DimensionalRowConfidence, DimensionalRowSource } from "../../../entity/dimensionalInspection.types";
 import type { PdfTextItem } from "../../../shared/pdf/types";
+import { isNearTitleBlockAnchor, unionItemsBboxMeta } from "./titleBlockExclusion";
 
 /** Frozen R0 — stacked limit pairs (horizontal & ~90° rotated). Do not change matching logic without explicit approval. */
 export const STACKED_LIMIT_FORMAT_RULE = "stacked_limit" as const;
@@ -76,6 +77,7 @@ export function extractStackedLimitProposals(items: PdfTextItem[]): StackedLimit
 
   for (const pair of candidatePairs) {
     if (usedItems.has(pair.a) || usedItems.has(pair.b)) continue;
+    if (isNearTitleBlockAnchor(pair.a, items) || isNearTitleBlockAnchor(pair.b, items)) continue;
     const valA = parseDecimalToken(pair.a.str)!;
     const valB = parseDecimalToken(pair.b.str)!;
     if (valA === valB) continue;
@@ -107,9 +109,10 @@ export function extractStackedLimitProposals(items: PdfTextItem[]): StackedLimit
         formatRule: STACKED_LIMIT_FORMAT_RULE,
         page: pair.a.page,
         rotationDeg: pair.a.rotationDeg,
+        bbox: unionItemsBboxMeta([pair.a, pair.b]),
         items: [
-          { str: pair.a.str, x: pair.a.x, y: pair.a.y, rotationDeg: pair.a.rotationDeg },
-          { str: pair.b.str, x: pair.b.x, y: pair.b.y, rotationDeg: pair.b.rotationDeg },
+          { str: pair.a.str, x: pair.a.x, y: pair.a.y, width: pair.a.width, height: pair.a.height, rotationDeg: pair.a.rotationDeg },
+          { str: pair.b.str, x: pair.b.x, y: pair.b.y, width: pair.b.width, height: pair.b.height, rotationDeg: pair.b.rotationDeg },
         ],
       },
     };

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { DimensionalPlanRow } from "../../../../api/jobDimensionalInspectionApi";
 import type { DimensionalRasterViewportMeta } from "../../../../api/jobDimensionalInspectionApi";
-import { buildOverlayBalloons } from "./balloonOverlayLayout";
+import { buildOverlayBalloons, leaderAnchorOnUserBbox } from "./balloonOverlayLayout";
 import type { BalloonViewport } from "./useBalloonViewport";
-import { createPdfViewport } from "../../../../lib/pdfUserSpace";
+import { createPdfViewport, viewportPointToPdf } from "../../../../lib/pdfUserSpace";
 
 const MOCK_META: DimensionalRasterViewportMeta = {
   page: 1,
@@ -31,6 +31,7 @@ function mockViewport(): BalloonViewport {
       const m = vp.transform;
       return { x: x * m[0] + y * m[2] + m[4], y: x * m[1] + y * m[3] + m[5] };
     },
+    rasterToPdf: (x, y) => viewportPointToPdf(x, y, vp),
     userRectToRaster: () => ({ x: 0, y: 0, width: 10, height: 10 }),
     pageUserWidth: 612,
     pageUserHeight: 792,
@@ -38,6 +39,15 @@ function mockViewport(): BalloonViewport {
 }
 
 describe("balloonOverlayLayout", () => {
+  it("anchors leader on measurement block center (fixed pivot)", () => {
+    const bbox = { x0: 300, y0: 400, x1: 360, y1: 420 };
+    const pivot = { x: 330, y: 410 };
+    expect(leaderAnchorOnUserBbox(100, 410, bbox)).toEqual(pivot);
+    expect(leaderAnchorOnUserBbox(100, 600, bbox)).toEqual(pivot);
+    expect(leaderAnchorOnUserBbox(330, 350, bbox)).toEqual(pivot);
+    expect(leaderAnchorOnUserBbox(330, 500, bbox)).toEqual(pivot);
+  });
+
   it("renders printed balloon at vector circle center", () => {
     const rows: DimensionalPlanRow[] = [
       {

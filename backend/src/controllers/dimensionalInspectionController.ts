@@ -25,6 +25,15 @@ import {
   ensureDimensionalReportPdf,
   suggestedDimensionalReportFilenameForVersion,
 } from "../services/dimensionalInspection/dimensionalReportPdfService";
+import { buildBalloonedDrawingPdf } from "../services/dimensionalInspection/balloonedDrawingPdfService";
+import {
+  extractRegionMeasurement,
+  reextractMarkedRow,
+} from "../services/dimensionalInspection/regionExtractService";
+import {
+  applyMeasurementLinks,
+  listRowChangeHistory,
+} from "../services/dimensionalInspection/rowChangeHistoryService";
 
 function userId(req: Request): number | null {
   const id = Number((req as any).userId);
@@ -274,6 +283,81 @@ export const dimensionalInspectionController = {
       res.setHeader("Content-Type", "application/pdf");
       res.setHeader("Content-Disposition", `inline; filename="${downloadName}"`);
       return res.sendFile(absolutePath);
+    } catch (err) {
+      return handleError(res, err);
+    }
+  },
+
+  async getBalloonedDrawingPdf(req: Request, res: Response) {
+    try {
+      const jobId = jobIdFromRequest(req);
+      const versionId = Number(req.params.versionId);
+      const { buffer, filename } = await buildBalloonedDrawingPdf(jobId, versionId);
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+      return res.send(buffer);
+    } catch (err) {
+      return handleError(res, err);
+    }
+  },
+
+  async extractRegion(req: Request, res: Response) {
+    try {
+      const jobId = jobIdFromRequest(req);
+      const versionId = Number(req.params.versionId);
+      const body = req.body || {};
+      const data = await extractRegionMeasurement(jobId, versionId, {
+        x: Number(body.x),
+        y: Number(body.y),
+        width: Number(body.width),
+        height: Number(body.height),
+        page: Number(body.page) || 1,
+      });
+      return res.json({ ok: true, data });
+    } catch (err) {
+      return handleError(res, err);
+    }
+  },
+
+  async reextractMarkedRows(req: Request, res: Response) {
+    try {
+      const jobId = jobIdFromRequest(req);
+      const versionId = Number(req.params.versionId);
+      const rowIds = Array.isArray(req.body?.rowIds)
+        ? (req.body.rowIds as unknown[]).map((n) => Number(n)).filter((n) => Number.isFinite(n))
+        : [];
+      if (!rowIds.length) {
+        throw new DimensionalInspectionError("rowIds required", 400);
+      }
+      const data = [];
+      for (const rowId of rowIds) {
+        data.push(await reextractMarkedRow(jobId, versionId, rowId));
+      }
+      return res.json({ ok: true, data });
+    } catch (err) {
+      return handleError(res, err);
+    }
+  },
+
+  async applyLinks(req: Request, res: Response) {
+    try {
+      const jobId = jobIdFromRequest(req);
+      const versionId = Number(req.params.versionId);
+      const entries = Array.isArray(req.body?.entries) ? req.body.entries : [];
+      const data = await applyMeasurementLinks(jobId, versionId, userId(req), entries);
+      return res.json({ ok: true, data });
+    } catch (err) {
+      return handleError(res, err);
+    }
+  },
+
+  async listChangeHistory(req: Request, res: Response) {
+    try {
+      const jobId = jobIdFromRequest(req);
+      const versionId = Number(req.params.versionId);
+      const rowId = req.query.rowId != null ? Number(req.query.rowId) : undefined;
+      const data = await listRowChangeHistory(jobId, versionId, rowId);
+      return res.json({ ok: true, data });
     } catch (err) {
       return handleError(res, err);
     }

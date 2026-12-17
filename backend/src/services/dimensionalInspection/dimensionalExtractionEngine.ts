@@ -23,6 +23,12 @@ import {
   isRotatedText,
   parseDecimalToken,
 } from "./extraction/stackedLimitRule";
+import {
+  filterTitleBlockProposals,
+  isNearTitleBlockAnchor,
+  isTitleBlockNoiseText,
+} from "./extraction/titleBlockExclusion";
+import { textItemUserSpaceBbox } from "./extraction/textItemUserSpaceBbox";
 import { extractSymmetricPmProposals } from "./extraction/symmetricPmRule";
 import { extractBilateralProposals } from "./extraction/bilateralRule";
 import { extractPageGraphics } from "../../shared/pdf/extractPageGraphics";
@@ -138,6 +144,7 @@ export function extractProposalsFromTextItems(
 
   const decimalItems = items.filter((item) => {
     if (TITLE_BLOCK_IGNORE.test(item.str)) return false;
+    if (isNearTitleBlockAnchor(item, items)) return false;
     return parseDecimalToken(item.str) !== null;
   });
 
@@ -164,6 +171,10 @@ export function extractProposalsFromTextItems(
           x: item.x,
           y: item.y,
           rotationDeg: item.rotationDeg,
+          bbox: (() => {
+            const b = textItemUserSpaceBbox(item);
+            return { x0: b.x, y0: b.y, x1: b.x + b.width, y1: b.y + b.height };
+          })(),
           generalToleranceHint: header.generalTolerances.angular ?? null,
         },
       });
@@ -210,6 +221,10 @@ export function extractProposalsFromTextItems(
         x: item.x,
         y: item.y,
         rotationDeg: item.rotationDeg,
+        bbox: (() => {
+          const b = textItemUserSpaceBbox(item);
+          return { x0: b.x, y0: b.y, x1: b.x + b.width, y1: b.y + b.height };
+        })(),
         generalToleranceHint: tolHint ?? null,
       },
     });
@@ -262,7 +277,11 @@ export function extractProposalsFromTextItems(
     return true;
   });
 
-  return { header, proposals: deduped };
+  const filtered = filterTitleBlockProposals(deduped, items).filter(
+    (p) => !isTitleBlockNoiseText(p.dimensionText)
+  );
+
+  return { header, proposals: filtered };
 }
 
 /**

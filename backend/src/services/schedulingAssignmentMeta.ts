@@ -196,7 +196,9 @@ function applyFoRunPieceSetupCreditBaselineFloor(
     actualOperationStartTime?: Date | string | null;
     isSetupBroken?: boolean | null;
     notes?: string | null;
+    machine?: { category?: string | null } | null;
     job?: {
+      ordered_qty?: number | null;
       first_off_required?: boolean | null;
       is_fully_subcontracted?: boolean | null;
     } | null;
@@ -211,7 +213,11 @@ function applyFoRunPieceSetupCreditBaselineFloor(
   if (!isFoRunPieceRuleEnabled()) return baseline;
   if (assignment.job?.is_fully_subcontracted) return baseline;
 
-  const { isProcessWorkcenter, readSetupPieceCredited } = require("./operationTimePlan") as typeof import("./operationTimePlan");
+  const {
+    isProcessWorkcenter,
+    readSetupPieceCredited,
+    isZeroRunShopFloorAssignment,
+  } = require("./operationTimePlan") as typeof import("./operationTimePlan");
   if (isProcessWorkcenter((assignment as any).machine)) return baseline;
   const foRequired = Boolean(assignment.firstOffRequired || assignment.job?.first_off_required);
   const foStatus = String(assignment.firstOffStatus ?? "").toLowerCase();
@@ -222,6 +228,12 @@ function applyFoRunPieceSetupCreditBaselineFloor(
     (!foRequired && isSetupCompleteOnAssignment(assignment));
 
   if (!setupCredited) return baseline;
+
+  // Qty=1 (zero planned run): do not treat the setup piece as produced until labor starts.
+  if (isZeroRunShopFloorAssignment(assignment) && !laborStartedForSetupCreditSwitch(assignment)) {
+    return baseline;
+  }
+
   return Math.min(assigned, Math.max(baseline, 1));
 }
 

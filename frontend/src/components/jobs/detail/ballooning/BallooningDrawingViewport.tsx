@@ -5,7 +5,15 @@ import {
   type DimensionalPlanRow,
   type DimensionalRasterViewportMeta,
 } from "../../../../api/jobDimensionalInspectionApi";
-import { asBalloonCircle, markBalloonMoved } from "../../../../lib/balloonPlacement";
+import {
+  asBalloonCircle,
+  evaluateBalloonDropNeedsRerun,
+} from "../../../../lib/balloonPlacement";
+import {
+  leaderTipOnMeasurementBlock,
+  resolveLeaderMeasurementBlock,
+  resolveMeasurementBlockFromMeta,
+} from "@shared/balloonLeaderGeometry";
 import { BallooningSvgOverlay } from "./BallooningSvgOverlay";
 import { buildOverlayBalloons } from "./balloonOverlayLayout";
 import { useBalloonViewport } from "./useBalloonViewport";
@@ -22,12 +30,30 @@ type Props = {
   page: number;
   rasterUrl: string;
   rows: DimensionalPlanRow[];
+  showBalloons?: boolean;
+  variant?: "attachment" | "ballooning";
   selectedBalloonRef: number | null;
   onSelectBalloonRef: (ref: number) => void;
+  onOpenBalloonInMeasurements?: (ref: number) => void;
   readOnly?: boolean;
   onRowsLocalPatch?: (rows: DimensionalPlanRow[]) => void;
   onPersistBalloonMeta?: (rows: DimensionalPlanRow[]) => void;
   onAddBalloonAtPdf?: (pdfX: number, pdfY: number, page: number) => void;
+  drawingMode?: "select" | "link" | "add";
+  onRegionDrawn?: (rect: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    page: number;
+  }) => void;
+  pendingOverlays?: Array<{
+    key: string;
+    ref: number;
+    bbox?: { x0: number; y0: number; x1: number; y1: number } | null;
+    balloonCircle?: { centerX: number; centerY: number; radius: number } | null;
+    rect?: { x: number; y: number; width: number; height: number } | null;
+  }>;
 };
 
 export const BallooningDrawingViewport: React.FC<Props> = ({
@@ -36,12 +62,18 @@ export const BallooningDrawingViewport: React.FC<Props> = ({
   page,
   rasterUrl,
   rows,
+  showBalloons = true,
+  variant = "ballooning",
   selectedBalloonRef,
   onSelectBalloonRef,
+  onOpenBalloonInMeasurements,
   readOnly = false,
   onRowsLocalPatch,
   onPersistBalloonMeta,
   onAddBalloonAtPdf,
+  drawingMode = "select",
+  onRegionDrawn,
+  pendingOverlays = [],
 }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -131,9 +163,21 @@ export const BallooningDrawingViewport: React.FC<Props> = ({
 
   const balloons = viewport && meta ? buildOverlayBalloons(rows, viewport) : [];
   const displayBalloons = dragOverride
-    ? balloons.map((b) =>
-        b.rowId === dragOverride.rowId ? { ...b, cx: dragOverride.cx, cy: dragOverride.cy } : b
-      )
+    ? balloons.map((b) => {
+        if (b.rowId !== dragOverride.rowId) return b;
+        const cx = dragOverride.cx;
+        const cy = dragOverride.cy;
+        const row = rows.find((r) => r.id === b.rowId);
+        const meta = row ? ((row.extractionMetaJson ?? {}) as Record<string, unknown>) : null;
+        if (!viewport || !meta) return { ...b, cx, cy };
+        const block =
+          resolveLeaderMeasurementBlock(meta) || resolveMeasurementBlockFromMeta(meta);
+        if (!block) return { ...b, cx, cy };
+        const pdf = viewport.rasterToPdf(cx, cy);
+        const tip = leaderTipOnMeasurementBlock(pdf.x, pdf.y, block);
+        const anchor = viewport.pdfToRaster(tip.x, tip.y);
+        return { ...b, cx, cy, anchorX: anchor.x, anchorY: anchor.y };
+      })
     : balloons;
 
   const schedulePersist = (nextRows: DimensionalPlanRow[]) => {
@@ -146,7 +190,7 @@ export const BallooningDrawingViewport: React.FC<Props> = ({
   };
 
   const onBalloonMoved = (rowId: number, rasterX: number, rasterY: number) => {
-    if (!viewport || readOnly) return;
+    if (!viewport || readOnly || drawingMode !== "select") return;
     setDragOverride({ rowId, cx: rasterX, cy: rasterY });
     const pdf = viewport.rasterToPdf(rasterX, rasterY);
     const nextRows = rowsRef.current.map((r) => {
@@ -154,11 +198,11 @@ export const BallooningDrawingViewport: React.FC<Props> = ({
       const prev = (r.extractionMetaJson ?? {}) as Record<string, unknown>;
       const prevCircle = asBalloonCircle(prev.balloonCircle);
       const radius = prevCircle?.radius ?? 12;
-      const meta = markBalloonMoved(prev, {
-        centerX: pdf.x,
-        centerY: pdf.y,
-        radius,
-      });
+      const newCircle = { centerX: pdf.x, centerY: pdf.y, radius };
+      const others = rowsRef.current
+        .filter((o) => o.id !== rowId)
+        .map((o) => ({ meta: (o.extractionMetaJson ?? {}) as Record<string, unknown> }));
+      const meta = evaluateBalloonDropNeedsRerun(prev, newCircle, prevCircle, others);
       return { ...r, extractionMetaJson: meta };
     });
     rowsRef.current = nextRows;
@@ -167,11 +211,72 @@ export const BallooningDrawingViewport: React.FC<Props> = ({
   };
 
   const onCanvasClick = (rasterX: number, rasterY: number) => {
-    if (readOnly || !viewport || !onAddBalloonAtPdf) return;
+    if (!showBalloons || readOnly || !viewport) return;
+    if (drawingMode !== "select") return;
     if (dragRef.current?.moved) return;
+    if (!onAddBalloonAtPdf) return;
     const pdf = viewport.rasterToPdf(rasterX, rasterY);
     onAddBalloonAtPdf(pdf.x, pdf.y, page);
   };
+
+  const onOverlayRegionDrawn = (rect: { x: number; y: number; width: number; height: number }) => {
+    if (!viewport || !onRegionDrawn || readOnly) return;
+    const p0 = viewport.rasterToPdf(rect.x, rect.y);
+    const p1 = viewport.rasterToPdf(rect.x + rect.width, rect.y + rect.height);
+    onRegionDrawn({
+      x: Math.min(p0.x, p1.x),
+      y: Math.min(p0.y, p1.y),
+      width: Math.abs(p1.x - p0.x),
+      height: Math.abs(p1.y - p0.y),
+      page,
+    });
+  };
+
+  const regionMode = drawingMode === "link" || drawingMode === "add";
+
+  const pendingBalloons =
+    viewport && meta
+      ? pendingOverlays
+          .map((p) => {
+            const bbox =
+              p.bbox ||
+              (p.rect
+                ? {
+                    x0: p.rect.x,
+                    y0: p.rect.y,
+                    x1: p.rect.x + p.rect.width,
+                    y1: p.rect.y + p.rect.height,
+                  }
+                : null);
+            const circle =
+              p.balloonCircle ||
+              (bbox
+                ? {
+                    centerX: bbox.x0 - 22,
+                    centerY: (bbox.y0 + bbox.y1) / 2,
+                    radius: 12,
+                  }
+                : null);
+            if (!circle) return null;
+            const c = viewport.pdfToRaster(circle.centerX, circle.centerY);
+            const radius = Math.max(10, (circle.radius ?? 12) * viewport.vp.scale * 0.85);
+            let anchor = c;
+            if (bbox) {
+              const aim = leaderTipOnMeasurementBlock(circle.centerX, circle.centerY, bbox);
+              anchor = viewport.pdfToRaster(aim.x, aim.y);
+            }
+            return {
+              key: p.key,
+              ref: p.ref,
+              cx: c.x,
+              cy: c.y,
+              radius,
+              anchorX: anchor.x,
+              anchorY: anchor.y,
+            };
+          })
+          .filter((x): x is NonNullable<typeof x> => x != null)
+      : [];
 
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
@@ -205,7 +310,7 @@ export const BallooningDrawingViewport: React.FC<Props> = ({
     >
       <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[#E5E7EB] bg-[#F5F6F7] px-3">
         <div className="flex items-center gap-2">
-          <p className="text-[11px] font-semibold text-[#202124]">Drawing Preview</p>
+          <p className="text-[11px] font-semibold text-[#202124]">{variant === "attachment" ? "Attachment Preview" : "Drawing Preview"}</p>
           <span className="rounded-full bg-white px-1.5 py-0.5 text-[9px] font-medium text-[#555] ring-1 ring-[#E5E7EB]">
             p.{page}
           </span>
@@ -266,12 +371,15 @@ export const BallooningDrawingViewport: React.FC<Props> = ({
           </div>
         ) : src && meta && viewport ? (
           <div
-            className="flex min-h-full cursor-grab items-start justify-center p-4 active:cursor-grabbing"
+            className={[
+              "flex min-h-full items-start justify-center p-4",
+              regionMode ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing",
+            ].join(" ")}
             style={{ transform: `translate(${pan.x}px, ${pan.y}px)` }}
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onPointerLeave={onPointerUp}
+            onPointerDown={regionMode ? undefined : onPointerDown}
+            onPointerMove={regionMode ? undefined : onPointerMove}
+            onPointerUp={regionMode ? undefined : onPointerUp}
+            onPointerLeave={regionMode ? undefined : onPointerUp}
           >
             <div
               className="relative inline-block max-w-full"
@@ -287,16 +395,24 @@ export const BallooningDrawingViewport: React.FC<Props> = ({
                 className="max-w-full rounded-[5px] border border-[#E5E7EB] bg-white shadow-sm select-none"
                 style={{ width: fitWidth ? "100%" : "auto" }}
               />
-              <BallooningSvgOverlay
-                width={meta.width}
-                height={meta.height}
-                balloons={displayBalloons}
-                selectedRef={selectedBalloonRef}
-                onSelectRef={onSelectBalloonRef}
-                readOnly={readOnly}
-                onBalloonMoved={onBalloonMoved}
-                onCanvasClick={onCanvasClick}
-              />
+              {showBalloons ? (
+                <BallooningSvgOverlay
+                  width={meta.width}
+                  height={meta.height}
+                  balloons={displayBalloons}
+                  selectedRef={selectedBalloonRef}
+                  onSelectRef={onSelectBalloonRef}
+                  onOpenMeasurements={onOpenBalloonInMeasurements}
+                  readOnly={readOnly}
+                  disableDrag={regionMode}
+                  disableCanvasAdd={regionMode}
+                  regionMode={regionMode}
+                  onRegionDrawn={onOverlayRegionDrawn}
+                  onBalloonMoved={onBalloonMoved}
+                  onCanvasClick={drawingMode === "select" ? onCanvasClick : undefined}
+                  pendingBalloons={pendingBalloons}
+                />
+              ) : null}
             </div>
           </div>
         ) : null}

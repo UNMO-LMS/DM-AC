@@ -471,7 +471,7 @@ export const JobDimensionalWorkspaceLayout: React.FC<WorkspaceLayoutProps> = (p)
                   className="inline-flex flex-1 sm:flex-none items-center justify-center gap-1 rounded-xl border border-[#e8e8ea] px-3 py-2 sm:py-1.5 text-xs font-semibold text-[#1c1c1e] hover:bg-[#f5f5f5] disabled:opacity-50"
                 >
                   {p.reportPdfBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                  Download PDF
+                  Download Inspection Reports
                 </button>
                 <button
                   type="button"

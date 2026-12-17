@@ -1,10 +1,16 @@
 /** Balloon placement helpers — keep in sync with frontend/src/lib/balloonPlacement.ts */
 
+import { computeBesideMeasurementBlock } from "../../shared/balloonLeaderGeometry";
+
 export type BalloonCircle = { centerX: number; centerY: number; radius: number };
 export type UserBbox = { x0: number; y0: number; x1: number; y1: number };
 
 const DEFAULT_RADIUS = 12;
-const GENERATED_OFFSET_X = 24;
+
+/** Place balloon circle wholly clear of the dimension callout block. */
+export function computeBesideBlockBalloonCircle(bbox: UserBbox, radius = DEFAULT_RADIUS): BalloonCircle {
+  return computeBesideMeasurementBlock(bbox, radius);
+}
 
 export function asBalloonCircle(raw: unknown): BalloonCircle | null {
   if (!raw || typeof raw !== "object") return null;
@@ -60,11 +66,7 @@ export function rowUserBbox(meta: Record<string, unknown> | null | undefined): U
 }
 
 export function computeGeneratedBalloonCircle(bbox: UserBbox, radius = DEFAULT_RADIUS): BalloonCircle {
-  return {
-    centerX: bbox.x0 - GENERATED_OFFSET_X,
-    centerY: (bbox.y0 + bbox.y1) / 2,
-    radius,
-  };
+  return computeBesideMeasurementBlock(bbox, radius);
 }
 
 /**
@@ -91,8 +93,96 @@ export function ensureBalloonCircleOnMeta(
 
   base.balloonCircle = computeGeneratedBalloonCircle(bbox);
   base.balloonGenerated = true;
+  base.balloonPlacementVersion = 2;
   if (!base.bbox) base.bbox = bbox;
   return base;
+}
+
+/** Resolve circle for overlay/export: user-moved or printed win; else beside-block for generated. */
+export function resolveDisplayBalloonCircle(
+  meta: Record<string, unknown> | null | undefined
+): BalloonCircle | null {
+  if (!meta) return null;
+  const stored = asBalloonCircle(meta.balloonCircle);
+  const userBbox = rowUserBbox(meta);
+  const userMoved = meta.balloonUserMoved === true;
+  if (stored && (userMoved || meta.balloonGenerated !== true)) return stored;
+  if (userBbox) return computeGeneratedBalloonCircle(userBbox);
+  return stored;
+}
+
+export function shouldWhiteoutPrintedBalloon(
+  meta: Record<string, unknown> | null | undefined,
+  rowRef: number
+): boolean {
+  if (!meta) return false;
+  const printed = asBalloonCircle(meta.balloonCirclePrinted);
+  if (!printed) return false;
+  if (meta.balloonUserMoved === true) return true;
+  const printedRef = Number(meta.balloonPrintedRef ?? meta.balloonRef);
+  if (Number.isFinite(printedRef) && printedRef !== rowRef) return true;
+  const current = asBalloonCircle(meta.balloonCircle);
+  if (!current) return true;
+  const dx = current.centerX - printed.centerX;
+  const dy = current.centerY - printed.centerY;
+  return Math.hypot(dx, dy) > 0.5;
+}
+
+/** Distance under this is a nudge — never marks needsMeasurementRerun. */
+export const BALLOON_NUDGE_MAX_PT = 14;
+/** How close to another dimension bbox counts as "near a different dimension". */
+export const BALLOON_NEAR_OTHER_PAD_PT = 28;
+
+function distToBbox(cx: number, cy: number, bbox: UserBbox): number {
+  const nearestX = Math.max(bbox.x0, Math.min(cx, bbox.x1));
+  const nearestY = Math.max(bbox.y0, Math.min(cy, bbox.y1));
+  return Math.hypot(cx - nearestX, cy - nearestY);
+}
+
+/**
+ * After a drag drop: mark needsMeasurementRerun when the balloon was moved beyond a nudge
+ * and landed near a different row's dimension block (closer than its own).
+ * Never mutates dimension values — only the meta flag.
+ */
+export function evaluateBalloonDropNeedsRerun(
+  movedMeta: Record<string, unknown>,
+  newCircle: BalloonCircle,
+  previousCircle: BalloonCircle | null,
+  otherRows: Array<{ meta: Record<string, unknown> }>
+): Record<string, unknown> {
+  const next: Record<string, unknown> = {
+    ...movedMeta,
+    balloonCircle: newCircle,
+    balloonUserMoved: true,
+  };
+  const moveDist = previousCircle
+    ? Math.hypot(newCircle.centerX - previousCircle.centerX, newCircle.centerY - previousCircle.centerY)
+    : Infinity;
+  if (moveDist < BALLOON_NUDGE_MAX_PT) {
+    return next;
+  }
+
+  const ownBbox = rowUserBbox(movedMeta);
+  const ownDist = ownBbox ? distToBbox(newCircle.centerX, newCircle.centerY, ownBbox) : Infinity;
+
+  for (const other of otherRows) {
+    const ob = rowUserBbox(other.meta);
+    if (!ob) continue;
+    const d = distToBbox(newCircle.centerX, newCircle.centerY, ob);
+    if (d <= BALLOON_NEAR_OTHER_PAD_PT && d + 4 < ownDist) {
+      next.needsMeasurementRerun = true;
+      next.needsMeasurementRerunReason = "dropped_near_other_dimension";
+      return next;
+    }
+  }
+  return next;
+}
+
+export function clearNeedsMeasurementRerun(meta: Record<string, unknown>): Record<string, unknown> {
+  const next = { ...meta };
+  delete next.needsMeasurementRerun;
+  delete next.needsMeasurementRerunReason;
+  return next;
 }
 
 export function nudgeOverlappingGeneratedCircles(

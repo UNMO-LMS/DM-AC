@@ -9,7 +9,7 @@ describe("balloonPlacement", () => {
     const meta = ensureBalloonCircleOnMeta({ x: 50, y: 80, page: 1, method: "text_layer" });
     expect(meta.balloonGenerated).toBe(true);
     expect(meta.balloonCircle).toEqual({
-      centerX: 26,
+      centerX: 50 - 10 - 12,
       centerY: 85,
       radius: 12,
     });

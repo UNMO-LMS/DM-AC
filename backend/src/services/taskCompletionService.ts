@@ -160,6 +160,7 @@ import {
   assertFreeIssueJobProgressReady,
   isFreeIssueAssignmentJob,
 } from "./freeIssueMaterialService";
+import { assertResourcesAllocatedForShopFloor } from "./assertResourcesAllocatedForShopFloor";
 
 /** Check if target machine is already occupied by another active job (running or in setup). */
 export async function assertMachineNotOccupiedByOtherJob(
@@ -347,6 +348,7 @@ export class TaskCompletionService {
       }
 
       await assertFreeIssueMaterialReadyForOperation(transactionalEntityManager, assignment, "setup");
+      await assertResourcesAllocatedForShopFloor(transactionalEntityManager, assignment, "complete");
 
       const toolBlock = getActiveToolBreakageBlock(assignment.notes);
       if (toolBlock?.isBlocked) {
@@ -355,6 +357,12 @@ export class TaskCompletionService {
         );
       }
       await assertNoHaltingMachineIssue(assignment, "complete");
+
+      if (!assignment.actualOperationStartTime) {
+        throw new Error(
+          "Cannot complete: Run Time must be started (even briefly) before completing the operation. Completing Setup alone is not enough."
+        );
+      }
 
       if (userId) {
         const inLabor = Boolean(assignment.actualOperationStartTime);
@@ -666,6 +674,7 @@ export class TaskCompletionService {
       throw new Error(`Operation is locked due to broken tool (${toolBlock.toolName || "Tool"}). A replacement tool must be assigned by Admin before resuming.`);
     }
     await assertNoHaltingMachineIssue(precheck, "start setup");
+    await assertResourcesAllocatedForShopFloor(AppDataSource.manager, precheck, "setup");
 
     if (
       precheck.schedulingStatus !== "setup_ready" &&
@@ -698,6 +707,7 @@ export class TaskCompletionService {
       }
 
       await assertFreeIssueMaterialReadyForOperation(transactionalEntityManager, assignment, "setup");
+      await assertResourcesAllocatedForShopFloor(transactionalEntityManager, assignment, "setup");
 
       // Only allow starting if status is setup_ready or pending
       if (
@@ -778,6 +788,21 @@ export class TaskCompletionService {
         assignment.estimatedCompletionTime = completionTime;
       }
 
+      if (startPhase === "labor" && assignment.job?.id) {
+        const job =
+          assignment.job ??
+          (await transactionalEntityManager.findOne(SalesOrderItemJob, {
+            where: { id: assignment.job.id },
+          }));
+        if (job) {
+          const { applySetupPieceCreditOnce } = await import("./foRunPieceCreditService");
+          const { isZeroRunShopFloorAssignment } = await import("./operationTimePlan");
+          if (isZeroRunShopFloorAssignment(assignment) && applySetupPieceCreditOnce(assignment, job)) {
+            await transactionalEntityManager.save(job);
+          }
+        }
+      }
+
       await transactionalEntityManager.save(assignment);
       startedAssignment = assignment;
 
@@ -847,6 +872,7 @@ export class TaskCompletionService {
     }
 
     await assertFreeIssueMaterialReadyForOperation(AppDataSource.manager, assignment, "setup");
+    await assertResourcesAllocatedForShopFloor(AppDataSource.manager, assignment, "setup");
 
     if (assignment.schedulingStatus !== "setup_ready") {
       throw new Error(
@@ -965,8 +991,13 @@ export class TaskCompletionService {
           : await jobRepo.findOne({ where: { id: assignment.job.id } });
       if (job && !fo.required) {
         const { applySetupPieceCreditOnce } = await import("./foRunPieceCreditService");
-        if (applySetupPieceCreditOnce(assignment, job)) {
-          await jobRepo.save(job);
+        const { isZeroRunShopFloorAssignment } = await import("./operationTimePlan");
+        // Qty=1 (zero planned run pieces): do not credit produced_qty on setup alone —
+        // credit when labor/runtime starts so the op is not marked complete early.
+        if (!isZeroRunShopFloorAssignment(assignment)) {
+          if (applySetupPieceCreditOnce(assignment, job)) {
+            await jobRepo.save(job);
+          }
         }
       }
     }
@@ -1034,6 +1065,7 @@ export class TaskCompletionService {
       }
 
       await assertFreeIssueMaterialReadyForOperation(transactionalEntityManager, assignment, "runtime");
+      await assertResourcesAllocatedForShopFloor(transactionalEntityManager, assignment, "runtime");
 
       await assertUserCanOperateAssignment(userId, assignment, { phase: "labor" });
 
@@ -1107,6 +1139,21 @@ export class TaskCompletionService {
       const completionTime = TaskTimerService.calculateTaskCompletionTime(assignment);
       if (completionTime) {
         assignment.estimatedCompletionTime = completionTime;
+      }
+
+      if (assignment.job?.id) {
+        const job =
+          assignment.job ??
+          (await transactionalEntityManager.findOne(SalesOrderItemJob, {
+            where: { id: assignment.job.id },
+          }));
+        if (job) {
+          const { applySetupPieceCreditOnce } = await import("./foRunPieceCreditService");
+          const { isZeroRunShopFloorAssignment } = await import("./operationTimePlan");
+          if (isZeroRunShopFloorAssignment(assignment) && applySetupPieceCreditOnce(assignment, job)) {
+            await transactionalEntityManager.save(job);
+          }
+        }
       }
 
       await transactionalEntityManager.save(assignment);
@@ -1266,6 +1313,7 @@ export class TaskCompletionService {
       throw new Error(`Operation is locked due to broken tool (${toolBlock.toolName || "Tool"}). A replacement tool must be assigned by Admin before resuming.`);
     }
     await assertNoHaltingMachineIssue(assignment, "resume");
+    await assertResourcesAllocatedForShopFloor(AppDataSource.manager, assignment, "resume");
 
     if (assignment.machine?.id) {
       const queue = await TaskQueueService.buildMachineQueue(assignment.machine.id);
@@ -1785,6 +1833,13 @@ export class TaskCompletionService {
       );
     }
     await assertNoHaltingMachineIssue(assignment, "complete");
+    await assertResourcesAllocatedForShopFloor(AppDataSource.manager, assignment, "complete");
+
+    if (!assignment.actualOperationStartTime) {
+      throw new Error(
+        "Cannot complete: Run Time must be started (even briefly) before completing the operation. Completing Setup alone is not enough."
+      );
+    }
 
     if (userId) {
       const inLabor = Boolean(assignment.actualOperationStartTime);

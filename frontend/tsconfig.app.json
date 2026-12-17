@@ -21,6 +21,7 @@
 
     "paths": {
       "@/*": ["./src/*"],
+      "@shared/*": ["../shared/*"],
       "react-hot-toast": ["./src/lib/ampraHotToast.tsx"],
       "react-hot-toast-original": ["../node_modules/react-hot-toast"]
     }

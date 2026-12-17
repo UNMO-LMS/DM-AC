@@ -1,10 +1,12 @@
 import React, { useCallback } from "react";
 import type { DimensionalPlanRow } from "../../../../api/jobDimensionalInspectionApi";
 import { versionHasPrintedBalloons } from "../../../../lib/dimensionalBalloonDetect";
+import { rowNeedsMeasurementRerun } from "../../../../lib/balloonPlacement";
 import { BallooningDrawingPane } from "./BallooningDrawingPane";
 import { BallooningMeasurementsTable } from "./BallooningMeasurementsTable";
 import { BallooningTabBar, type BallooningTab } from "./BallooningTabBar";
 import { BallooningToolbar } from "./BallooningToolbar";
+import { BallooningLinkToolbar, type BallooningDrawingMode } from "./BallooningLinkToolbar";
 import type { BallooningWorkspaceMode } from "./ballooningTypes";
 
 type Props = {
@@ -25,7 +27,30 @@ type Props = {
   onUnitsChange: (v: string) => void;
   onDownload: () => void;
   downloadBusy?: boolean;
+  onDownloadBallooned?: () => void;
+  balloonedDownloadBusy?: boolean;
   busy?: boolean;
+  drawingMode?: BallooningDrawingMode;
+  onDrawingMode?: (m: BallooningDrawingMode) => void;
+  pendingCount?: number;
+  onRerunMeasurements?: () => void;
+  onOpenPending?: () => void;
+  rerunBusy?: boolean;
+  onRegionDrawn?: (rect: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    page: number;
+  }) => void;
+  changeHistoryByRowId?: Record<number, Array<{ id: number; summary: string; at: string }>>;
+  pendingOverlays?: Array<{
+    key: string;
+    ref: number;
+    bbox?: { x0: number; y0: number; x1: number; y1: number } | null;
+    balloonCircle?: { centerX: number; centerY: number; radius: number } | null;
+    rect?: { x: number; y: number; width: number; height: number } | null;
+  }>;
   hasDrawing: boolean;
   rasterUrl: string;
   page: number;
@@ -38,6 +63,7 @@ type Props = {
   updateLocalRow: (id: number, patch: Partial<DimensionalPlanRow>) => void;
   selectedBalloonRef: number | null;
   onSelectBalloonRef: (ref: number) => void;
+  onOpenBalloonInMeasurements?: (ref: number) => void;
   onRowsLocalPatch?: (rows: DimensionalPlanRow[]) => void;
   onPersistBalloonMeta?: (rows: DimensionalPlanRow[]) => void;
   onAddBalloonAtPdf?: (pdfX: number, pdfY: number, page: number) => void;
@@ -61,7 +87,18 @@ export const BallooningWorkPane: React.FC<Props> = ({
   onUnitsChange,
   onDownload,
   downloadBusy,
+  onDownloadBallooned,
+  balloonedDownloadBusy,
   busy,
+  drawingMode = "select",
+  onDrawingMode,
+  pendingCount = 0,
+  onRerunMeasurements,
+  onOpenPending,
+  rerunBusy,
+  onRegionDrawn,
+  changeHistoryByRowId,
+  pendingOverlays,
   hasDrawing,
   rasterUrl,
   page,
@@ -74,6 +111,7 @@ export const BallooningWorkPane: React.FC<Props> = ({
   updateLocalRow,
   selectedBalloonRef,
   onSelectBalloonRef,
+  onOpenBalloonInMeasurements,
   onRowsLocalPatch,
   onPersistBalloonMeta,
   onAddBalloonAtPdf,
@@ -88,6 +126,11 @@ export const BallooningWorkPane: React.FC<Props> = ({
     !extractionInProgress;
   const canDownloadFinal = !isDraft && rows.length > 0;
   const canDownload = canDownloadDraft || canDownloadFinal;
+  const needsRerunCount = rows.filter((r) =>
+    rowNeedsMeasurementRerun((r.extractionMetaJson ?? {}) as Record<string, unknown>)
+  ).length;
+  // Don't disable on transient `busy` — that blocked Link/Add after every region read.
+  const linkToolsDisabled = !isDraft || extractionInProgress || !hasDrawing;
 
   const triggerAttach = () => onAttachRequest();
 
@@ -143,12 +186,38 @@ export const BallooningWorkPane: React.FC<Props> = ({
         onDownload={onDownload}
         downloadDisabled={!canDownload || busy}
         downloadBusy={downloadBusy}
+        onDownloadBallooned={onDownloadBallooned}
+        balloonedDownloadDisabled={!hasDrawing || !versionId || busy}
+        balloonedDownloadBusy={balloonedDownloadBusy}
         onNewDrawing={onNewDrawing}
         newDrawingDisabled={extractionInProgress || attachBusy}
       />
       <BallooningTabBar tab={tab} onTab={onTab} />
+      {/* Keep Tools pinned above the scrollable drawing (final = read-only, draft = editable). */}
+      {tab === "ballooning" && hasDrawing ? (
+        <div className="shrink-0 border-b border-[#e6e1dd] px-4 pt-3 pb-0 dark:border-[#332e2c]">
+          <BallooningLinkToolbar
+            mode={drawingMode}
+            onMode={(m) => onDrawingMode?.(m)}
+            disabled={linkToolsDisabled}
+            toolsLockedFinalized={!isDraft}
+            needsRerunCount={isDraft ? needsRerunCount : 0}
+            pendingCount={isDraft ? pendingCount : 0}
+            onRerun={() => onRerunMeasurements?.()}
+            onOpenPending={() => onOpenPending?.()}
+            rerunBusy={rerunBusy}
+          />
+          {!isDraft ? (
+            <p className="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] font-medium text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100">
+              <span className="font-semibold">Finalized — tools locked.</span> Download Inspection Reports
+              saved this as a permanent record. Select, Link, and Add are disabled here. Use{" "}
+              <span className="font-semibold">New drawing</span> to make changes.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
-        {tab === "drawing" ? (
+        {tab === "attachment" || tab === "ballooning" ? (
           <BallooningDrawingPane
             hasDrawing={hasDrawing}
             onAttachClick={triggerAttach}
@@ -157,17 +226,23 @@ export const BallooningWorkPane: React.FC<Props> = ({
             rasterUrl={rasterUrl}
             page={page}
             rows={rows}
-            readOnly={readOnlyTable}
+            showBalloons={tab === "ballooning"}
+            variant={tab === "attachment" ? "attachment" : "ballooning"}
+            readOnly={!isDraft || Boolean(extractionInProgress)}
             selectedBalloonRef={selectedBalloonRef}
             onSelectBalloonRef={onSelectBalloonRef}
+            onOpenBalloonInMeasurements={onOpenBalloonInMeasurements}
             onRowsLocalPatch={onRowsLocalPatch}
             onPersistBalloonMeta={onPersistBalloonMeta}
             onAddBalloonAtPdf={onAddBalloonAtPdf}
+            drawingMode={tab === "ballooning" ? drawingMode : "select"}
+            onRegionDrawn={onRegionDrawn}
+            pendingOverlays={pendingOverlays}
           />
         ) : (
           <BallooningMeasurementsTable
             rows={rows}
-            readOnly={readOnlyTable}
+            readOnly={readOnlyTable || !isDraft}
             busy={busy}
             extractionInProgress={extractionInProgress}
             showNoBalloonMarkers={versionHasPrintedBalloons(rows)}
@@ -178,6 +253,7 @@ export const BallooningWorkPane: React.FC<Props> = ({
             onMoveRow={onMoveRow}
             onRenumberRef={onRenumberRef}
             updateLocalRow={updateLocalRow}
+            changeHistoryByRowId={changeHistoryByRowId}
           />
         )}
       </div>

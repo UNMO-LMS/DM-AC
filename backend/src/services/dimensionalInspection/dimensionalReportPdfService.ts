@@ -149,15 +149,15 @@ export async function buildDimensionalReportModel(
       ? ((version.headerSnapshotJson as Record<string, unknown>).extractedHeader as Record<string, unknown>)
       : {};
 
+  // Part Number = catalog part name (not itemId / IT#…). Part Description = item description.
   const partNumber =
-    strField(catalogItem?.itemId, "") ||
     strField(catalogItem?.itemName, "") ||
     strField(item?.itemTitle, "—");
 
   const partDescription =
-    strField(extracted.title, "") ||
-    strField(item?.itemTitle, "") ||
-    strField(catalogItem?.description, "—");
+    catalogItem?.description == null
+      ? ""
+      : String(catalogItem.description).trim();
 
   const qty = Math.max(1, Math.round(Number(item?.quantity) || 1));
 
@@ -224,6 +224,21 @@ export async function renderDimensionalReportPdfBuffer(
   });
 }
 
+/**
+ * Bump when inspection-report header/body mapping changes so on-disk finals
+ * are regenerated on next download instead of serving a stale cached PDF.
+ */
+export const DIMENSIONAL_REPORT_RENDER_REV = 3;
+
+function reportRenderRevOf(version: JobDimensionalPlanVersion): number {
+  const snap =
+    version.headerSnapshotJson && typeof version.headerSnapshotJson === "object"
+      ? (version.headerSnapshotJson as Record<string, unknown>)
+      : {};
+  const n = Number(snap.reportRenderRev);
+  return Number.isFinite(n) ? n : 0;
+}
+
 async function writeCachedPdf(
   version: JobDimensionalPlanVersion,
   jobId: number,
@@ -235,6 +250,12 @@ async function writeCachedPdf(
   await fs.promises.writeFile(abs, buffer);
   version.pdfPath = rel;
   version.pdfGeneratedAt = new Date();
+  const prev =
+    version.headerSnapshotJson && typeof version.headerSnapshotJson === "object"
+      ? { ...(version.headerSnapshotJson as Record<string, unknown>) }
+      : {};
+  prev.reportRenderRev = DIMENSIONAL_REPORT_RENDER_REV;
+  version.headerSnapshotJson = prev;
   await AppDataSource.getRepository(JobDimensionalPlanVersion).save(version);
   return rel;
 }
@@ -246,7 +267,8 @@ export async function ensureDimensionalReportPdf(jobId: number, versionId: numbe
   cached: boolean;
 }> {
   const version = await loadFinalVersion(jobId, versionId);
-  if (version.pdfPath?.trim()) {
+  const cacheFresh = reportRenderRevOf(version) >= DIMENSIONAL_REPORT_RENDER_REV;
+  if (cacheFresh && version.pdfPath?.trim()) {
     const abs = absolutePdfPath(version.pdfPath);
     if (fs.existsSync(abs)) {
       const buffer = await fs.promises.readFile(abs);
@@ -298,8 +320,8 @@ export async function suggestedDimensionalReportFilenameForVersion(
   if (catalogItemId) {
     const catalogItem = await AppDataSource.getRepository(Item).findOne({ where: { id: catalogItemId } });
     itemCode =
-      catalogItem?.itemId?.trim() ||
       catalogItem?.itemName?.trim() ||
+      catalogItem?.itemId?.trim() ||
       "";
   }
   if (!itemCode) itemCode = job.item?.itemTitle?.trim() || "Item";

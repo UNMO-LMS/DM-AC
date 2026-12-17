@@ -106,6 +106,18 @@ describe("buildBallooningRunFeedMessages", () => {
     expect(messages[0]?.text).toBe("Switched to flange.pdf");
   });
 
+  it("shows tools locked message on finalized report", () => {
+    const messages = buildBallooningRunFeedMessages({
+      activeRun: null,
+      lastRun: run({ status: "completed" }),
+      rows: [row({})],
+      hasDrawing: true,
+      viewingFinalizedReport: true,
+    });
+    expect(messages.some((m) => m.id === "final-locked")).toBe(true);
+    expect(messages.some((m) => m.id === "ready")).toBe(false);
+  });
+
   it("warns when extraction completed with zero dimensions", () => {
     const messages = buildBallooningRunFeedMessages({
       attachedFileName: "empty.pdf",

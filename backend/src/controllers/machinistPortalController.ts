@@ -115,6 +115,7 @@ import {
   isFreeIssueAssignmentJob,
   resolveMaterialJobIdForAssignment,
 } from "../services/freeIssueMaterialService";
+import { getResourcesAllocationBlockForAssignment } from "../services/assertResourcesAllocatedForShopFloor";
 import { generateCustomerFreeIssueGrnNumber } from "../services/freeIssueGrnService";
 import {
   buildMachineBreakdownFromIssue,
@@ -918,7 +919,23 @@ export const machinistPortalController = {
             combinedReason = setupPendingReasonForAssignee(setupResponsibleUser?.fullName);
           }
 
-          const effectiveCanStart = isSubcontracted ? false : (queueAccess.can_start && isUserAuthorized);
+          let resourcesBlockRow: string | null = null;
+          try {
+            resourcesBlockRow = await getResourcesAllocationBlockForAssignment(
+              AppDataSource.manager,
+              assignment
+            );
+          } catch {
+            resourcesBlockRow = null;
+          }
+          if (resourcesBlockRow) {
+            combinedLocked = true;
+            combinedReason = resourcesBlockRow;
+          }
+
+          const effectiveCanStart = isSubcontracted
+            ? false
+            : queueAccess.can_start && isUserAuthorized && !resourcesBlockRow;
 
           let componentAvailability: {
             allComponentsAvailable: boolean;
@@ -1943,9 +1960,26 @@ export const machinistPortalController = {
         detailLocked = true;
         detailLockedReason = setupPendingReasonForAssignee(responsibleUserName);
       }
+      let resourcesBlock: string | null = null;
+      try {
+        resourcesBlock = await getResourcesAllocationBlockForAssignment(
+          AppDataSource.manager,
+          assignment
+        );
+      } catch {
+        resourcesBlock = null;
+      }
+      if (resourcesBlock) {
+        detailLocked = true;
+        detailLockedReason = resourcesBlock;
+      }
       const detailCanStart = isSubcontracted
         ? false
-        : !effectiveRoutingLocked && queueAccess.can_start && setupAuthorized;
+        : !resourcesBlock &&
+          !effectiveRoutingLocked &&
+          !queueAccess.is_queue_locked &&
+          queueAccess.can_start &&
+          setupAuthorized;
 
       let recommended_terminal_assignment_id: number | null = null;
       let recommended_terminal_job_label: string | null = null;

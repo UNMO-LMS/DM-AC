@@ -19,6 +19,7 @@ import {
   resolveJobDrawingAttachment,
   sha256FromStoredUploadLogicalPath,
 } from "./dimensionalDrawingResolution";
+import { enrichVersionMeasurementBlocks } from "./measurementBlockEnrichment";
 
 export { DimensionalInspectionError };
 
@@ -277,9 +278,14 @@ function assertDraftMutable(version: JobDimensionalPlanVersion): void {
 
 export async function getVersionDetail(jobId: number, versionId: number) {
   const { version } = await loadVersionForJob(jobId, versionId, ["rows"]);
-  const rows = [...(version.rows || [])]
+  let rows = [...(version.rows || [])]
     .filter((r): r is JobDimensionalPlanRow => r != null && typeof r.id === "number")
     .sort((a, b) => a.sortIndex - b.sortIndex);
+  try {
+    rows = await enrichVersionMeasurementBlocks(version, jobId, rows);
+  } catch {
+    // Leaders still work from bbox/items if text-layer heal fails.
+  }
   return {
     ...summarizeVersion(version),
     drawingAttachmentRef: version.drawingAttachmentRef,

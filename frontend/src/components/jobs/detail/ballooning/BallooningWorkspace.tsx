@@ -35,7 +35,30 @@ export type BallooningWorkspaceProps = {
   onUnitsChange: (v: string) => void;
   onDownload: () => void;
   downloadBusy?: boolean;
+  onDownloadBallooned?: () => void;
+  balloonedDownloadBusy?: boolean;
   busy?: boolean;
+  drawingMode?: import("./BallooningLinkToolbar").BallooningDrawingMode;
+  onDrawingMode?: (m: import("./BallooningLinkToolbar").BallooningDrawingMode) => void;
+  pendingCount?: number;
+  onRerunMeasurements?: () => void;
+  onOpenPending?: () => void;
+  rerunBusy?: boolean;
+  onRegionDrawn?: (rect: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    page: number;
+  }) => void;
+  changeHistoryByRowId?: Record<number, Array<{ id: number; summary: string; at: string }>>;
+  pendingOverlays?: Array<{
+    key: string;
+    ref: number;
+    bbox?: { x0: number; y0: number; x1: number; y1: number } | null;
+    balloonCircle?: { centerX: number; centerY: number; radius: number } | null;
+    rect?: { x: number; y: number; width: number; height: number } | null;
+  }>;
   hasDrawing: boolean;
   rasterUrl: string;
   page: number;
@@ -48,6 +71,7 @@ export type BallooningWorkspaceProps = {
   updateLocalRow: (id: number, patch: Partial<DimensionalPlanRow>) => void;
   selectedBalloonRef: number | null;
   onSelectBalloonRef: (ref: number) => void;
+  onOpenBalloonInMeasurements?: (ref: number) => void;
   onRowsLocalPatch?: (rows: DimensionalPlanRow[]) => void;
   onPersistBalloonMeta?: (rows: DimensionalPlanRow[]) => void;
   onAddBalloonAtPdf?: (pdfX: number, pdfY: number, page: number) => void;
@@ -98,7 +122,18 @@ export const BallooningWorkspace: React.FC<BallooningWorkspaceProps> = (props) =
         onUnitsChange={props.onUnitsChange}
         onDownload={props.onDownload}
         downloadBusy={props.downloadBusy}
+        onDownloadBallooned={props.onDownloadBallooned}
+        balloonedDownloadBusy={props.balloonedDownloadBusy}
         busy={props.busy}
+        drawingMode={props.drawingMode}
+        onDrawingMode={props.onDrawingMode}
+        pendingCount={props.pendingCount}
+        onRerunMeasurements={props.onRerunMeasurements}
+        onOpenPending={props.onOpenPending}
+        rerunBusy={props.rerunBusy}
+        onRegionDrawn={props.onRegionDrawn}
+        changeHistoryByRowId={props.changeHistoryByRowId}
+        pendingOverlays={props.pendingOverlays}
         hasDrawing={props.hasDrawing}
         rasterUrl={props.rasterUrl}
         page={props.page}
@@ -111,6 +146,7 @@ export const BallooningWorkspace: React.FC<BallooningWorkspaceProps> = (props) =
         updateLocalRow={props.updateLocalRow}
         selectedBalloonRef={props.selectedBalloonRef}
         onSelectBalloonRef={props.onSelectBalloonRef}
+        onOpenBalloonInMeasurements={props.onOpenBalloonInMeasurements}
         onRowsLocalPatch={props.onRowsLocalPatch}
         onPersistBalloonMeta={props.onPersistBalloonMeta}
         onAddBalloonAtPdf={props.onAddBalloonAtPdf}

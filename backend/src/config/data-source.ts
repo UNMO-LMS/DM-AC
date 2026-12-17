@@ -136,6 +136,7 @@ import { JobDimensionalPlanVersion } from "../entity/JobDimensionalPlanVersion";
 import { JobDimensionalPlanRow } from "../entity/JobDimensionalPlanRow";
 import { JobDimensionalClickRegion } from "../entity/JobDimensionalClickRegion";
 import { JobDimensionalExtractionRun } from "../entity/JobDimensionalExtractionRun";
+import { JobDimensionalRowChangeHistory } from "../entity/JobDimensionalRowChangeHistory";
 
 import { loadEnv } from "./loadEnv";
 import dotenv from "dotenv";
@@ -302,6 +303,7 @@ export const AppDataSource = new DataSource({
     JobDimensionalPlanRow,
     JobDimensionalClickRegion,
     JobDimensionalExtractionRun,
+    JobDimensionalRowChangeHistory,
   ],
   subscribers: [SalesOrderItemJobSubconAuditSubscriber],
 });

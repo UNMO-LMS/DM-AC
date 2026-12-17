@@ -94,6 +94,7 @@ export default defineConfig({
     dedupe: ['react', 'react-dom', 'react/jsx-runtime'],
     alias: {
       '@': path.resolve(__dirname, './src'),
+      '@shared': path.resolve(__dirname, '../shared'),
       'react-hot-toast': path.resolve(__dirname, './src/lib/ampraHotToast.tsx'),
       'react-hot-toast-original': path.resolve(__dirname, '../node_modules/react-hot-toast/dist/index.mjs'),
     },

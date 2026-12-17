@@ -1,6 +1,6 @@
 import React from "react";
 
-export type BallooningTab = "drawing" | "measurements";
+export type BallooningTab = "attachment" | "ballooning" | "measurements";
 
 type Props = {
   tab: BallooningTab;
@@ -31,7 +31,8 @@ export const BallooningTabBar: React.FC<Props> = ({ tab, onTab }) => {
       role="tablist"
       data-testid="ballooning-tabs"
     >
-      {btn("drawing", "Drawing")}
+      {btn("attachment", "Attachment")}
+      {btn("ballooning", "Ballooning")}
       {btn("measurements", "Measurements")}
     </div>
   );

@@ -49,6 +49,8 @@ export function buildBallooningRunFeedMessages(input: {
   rejectReason?: string | null;
   hasDrawing: boolean;
   extractionComplete?: boolean;
+  /** True when the selected version is final (post-download); balloon tools are locked. */
+  viewingFinalizedReport?: boolean;
 }): RunFeedMessage[] {
   const messages: RunFeedMessage[] = [];
   const pushAgent = (m: Omit<RunFeedMessage, "id" | "role">, id: string) =>
@@ -62,6 +64,17 @@ export function buildBallooningRunFeedMessages(input: {
 
   if (input.switchedToLabel) {
     pushAgent({ text: `Switched to ${input.switchedToLabel}`, kind: "ok" }, "switched");
+  }
+
+  if (input.viewingFinalizedReport) {
+    pushAgent(
+      {
+        text: "Finalized inspection report — balloon tools are locked.",
+        kind: "warn",
+        sub: "This version was saved when you used Download Inspection Reports. Use New drawing to edit balloons again.",
+      },
+      "final-locked"
+    );
   }
 
   if (!input.hasDrawing && !input.attachedFileName && !input.switchedToLabel) {
@@ -150,14 +163,16 @@ export function buildBallooningRunFeedMessages(input: {
         "no-balloons"
       );
     }
-    pushAgent(
-      {
-        text: "Ready. Edit anything you need, then download the PDF.",
-        kind: "ok",
-        sub: "Download saves a permanent record.",
-      },
-      "ready"
-    );
+    if (!input.viewingFinalizedReport) {
+      pushAgent(
+        {
+          text: "Ready. Edit anything you need, then download the inspection report.",
+          kind: "ok",
+          sub: "Download Inspection Reports finalizes this draft and locks balloon tools on this version.",
+        },
+        "ready"
+      );
+    }
   }
 
   return messages;

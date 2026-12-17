@@ -1,11 +1,12 @@
 /** Balloon placement helpers for Phase 2 (extractionMetaJson only). */
 
+import { computeBesideMeasurementBlock } from "@shared/balloonLeaderGeometry";
+
 export type BalloonCircle = { centerX: number; centerY: number; radius: number };
 
 export type UserBbox = { x0: number; y0: number; x1: number; y1: number };
 
 const DEFAULT_RADIUS = 12;
-const GENERATED_OFFSET_X = 24;
 
 export function asBalloonCircle(raw: unknown): BalloonCircle | null {
   if (!raw || typeof raw !== "object") return null;
@@ -60,12 +61,25 @@ export function rowUserBbox(meta: Record<string, unknown> | null | undefined): U
   return null;
 }
 
+export function computeBesideBlockBalloonCircle(bbox: UserBbox, radius = DEFAULT_RADIUS): BalloonCircle {
+  return computeBesideMeasurementBlock(bbox, radius);
+}
+
 export function computeGeneratedBalloonCircle(bbox: UserBbox, radius = DEFAULT_RADIUS): BalloonCircle {
-  return {
-    centerX: bbox.x0 - GENERATED_OFFSET_X,
-    centerY: (bbox.y0 + bbox.y1) / 2,
-    radius,
-  };
+  return computeBesideMeasurementBlock(bbox, radius);
+}
+
+/** Resolve circle for overlay: user-moved or printed circles win; else beside-block for generated. */
+export function resolveDisplayBalloonCircle(
+  meta: Record<string, unknown> | null | undefined
+): BalloonCircle | null {
+  if (!meta) return null;
+  const stored = asBalloonCircle(meta.balloonCircle);
+  const userBbox = rowUserBbox(meta);
+  const userMoved = meta.balloonUserMoved === true;
+  if (stored && (userMoved || meta.balloonGenerated !== true)) return stored;
+  if (userBbox) return computeGeneratedBalloonCircle(userBbox);
+  return stored;
 }
 
 export function ensureBalloonCircleOnMeta(
@@ -101,13 +115,69 @@ export function preservePrintedCircleSnapshot(meta: Record<string, unknown>): Re
 
 export function markBalloonMoved(
   meta: Record<string, unknown> | null | undefined,
-  circle: BalloonCircle
+  circle: BalloonCircle,
+  _previousCircle?: BalloonCircle | null
 ): Record<string, unknown> {
   const next = preservePrintedCircleSnapshot(meta && typeof meta === "object" ? meta : {});
   next.balloonCircle = circle;
   next.balloonUserMoved = true;
   next.balloonGenerated = next.balloonGenerated === true && next.balloonCirclePrinted == null;
+  // Leaders use measurementBlock (or bbox/items); never persist tip points.
+  delete next.leaderTipPdf;
   return next;
+}
+
+/** Distance under this is a nudge — never marks needsMeasurementRerun. */
+export const BALLOON_NUDGE_MAX_PT = 14;
+export const BALLOON_NEAR_OTHER_PAD_PT = 28;
+
+function distToBbox(cx: number, cy: number, bbox: UserBbox): number {
+  const nearestX = Math.max(bbox.x0, Math.min(cx, bbox.x1));
+  const nearestY = Math.max(bbox.y0, Math.min(cy, bbox.y1));
+  return Math.hypot(cx - nearestX, cy - nearestY);
+}
+
+/**
+ * After drag drop: mark needsMeasurementRerun when moved beyond a nudge and
+ * landed nearer another row's dimension block than its own. Never changes values.
+ */
+export function evaluateBalloonDropNeedsRerun(
+  movedMeta: Record<string, unknown>,
+  newCircle: BalloonCircle,
+  previousCircle: BalloonCircle | null,
+  otherRows: Array<{ meta: Record<string, unknown> }>
+): Record<string, unknown> {
+  const next = markBalloonMoved(movedMeta, newCircle, previousCircle);
+  const moveDist = previousCircle
+    ? Math.hypot(newCircle.centerX - previousCircle.centerX, newCircle.centerY - previousCircle.centerY)
+    : Infinity;
+  if (moveDist < BALLOON_NUDGE_MAX_PT) return next;
+
+  const ownBbox = rowUserBbox(movedMeta);
+  const ownDist = ownBbox ? distToBbox(newCircle.centerX, newCircle.centerY, ownBbox) : Infinity;
+
+  for (const other of otherRows) {
+    const ob = rowUserBbox(other.meta);
+    if (!ob) continue;
+    const d = distToBbox(newCircle.centerX, newCircle.centerY, ob);
+    if (d <= BALLOON_NEAR_OTHER_PAD_PT && d + 4 < ownDist) {
+      next.needsMeasurementRerun = true;
+      next.needsMeasurementRerunReason = "dropped_near_other_dimension";
+      return next;
+    }
+  }
+  return next;
+}
+
+export function clearNeedsMeasurementRerun(meta: Record<string, unknown>): Record<string, unknown> {
+  const next = { ...meta };
+  delete next.needsMeasurementRerun;
+  delete next.needsMeasurementRerunReason;
+  return next;
+}
+
+export function rowNeedsMeasurementRerun(meta: Record<string, unknown> | null | undefined): boolean {
+  return meta?.needsMeasurementRerun === true;
 }
 
 export function shouldWhiteoutPrintedBalloon(

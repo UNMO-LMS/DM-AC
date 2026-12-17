@@ -48,6 +48,55 @@ export interface DimensionalPlanRow {
   extractionMetaJson: Record<string, unknown> | null;
 }
 
+export type RegionExtractStatus = "ok" | "ambiguous" | "empty";
+
+export interface RegionExtractResult {
+  status: RegionExtractStatus;
+  method: "text_layer" | "ocr" | null;
+  dimensionText: string;
+  minValue: string | null;
+  maxValue: string | null;
+  confidence: DimensionalRowConfidence;
+  bbox: { x0: number; y0: number; x1: number; y1: number } | null;
+  measurementBlock?: { x0: number; y0: number; x1: number; y1: number } | null;
+  balloonCircle: { centerX: number; centerY: number; radius: number } | null;
+  rawText: string;
+  proposalCount: number;
+  candidates?: Array<{ dimensionText: string; minValue: string | null; maxValue: string | null }>;
+}
+
+export type ApplyLinkEntry = {
+  action: "link" | "add" | "rerun";
+  rowId?: number;
+  balloonRef?: number;
+  dimensionText: string;
+  minValue: string | null;
+  maxValue: string | null;
+  method: "text_layer" | "ocr" | "manual";
+  bbox?: { x0: number; y0: number; x1: number; y1: number } | null;
+  measurementBlock?: { x0: number; y0: number; x1: number; y1: number } | null;
+  balloonCircle?: { centerX: number; centerY: number; radius: number } | null;
+  page?: number;
+  rect?: { x: number; y: number; width: number; height: number } | null;
+  clearConfirmed?: boolean;
+};
+
+export interface DimensionalRowChangeHistoryEntry {
+  id: number;
+  planRowId: number;
+  balloonRef: number;
+  oldDimensionText: string | null;
+  newDimensionText: string | null;
+  oldMinValue: string | null;
+  oldMaxValue: string | null;
+  newMinValue: string | null;
+  newMaxValue: string | null;
+  method: "text_layer" | "ocr" | "manual";
+  userId: number | null;
+  note: string | null;
+  createdAt: string;
+}
+
 export interface DimensionalVersionDetail extends DimensionalVersionSummary {
   drawingAttachmentRef: DimensionalDrawingAttachmentRef | null;
   headerSnapshotJson: Record<string, unknown> | null;
@@ -295,6 +344,67 @@ export const jobDimensionalInspectionApi = {
     a.download = filename;
     a.click();
     URL.revokeObjectURL(url);
+  },
+
+  async downloadBalloonedDrawing(jobId: number, versionId: number, filename?: string): Promise<void> {
+    const res = await api.get(`${base(jobId)}/versions/${versionId}/ballooned-drawing`, {
+      responseType: "blob",
+    });
+    const blob = res.data instanceof Blob ? res.data : new Blob([res.data], { type: "application/pdf" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename || `ballooned-job-${jobId}-v${versionId}.pdf`;
+    a.click();
+    URL.revokeObjectURL(url);
+  },
+
+  async extractRegion(
+    jobId: number,
+    versionId: number,
+    rect: { x: number; y: number; width: number; height: number; page: number }
+  ): Promise<RegionExtractResult> {
+    const res = await api.post<{ ok: boolean; data: RegionExtractResult }>(
+      `${base(jobId)}/versions/${versionId}/regions/extract`,
+      rect
+    );
+    return res.data.data;
+  },
+
+  async reextractMarkedRows(
+    jobId: number,
+    versionId: number,
+    rowIds: number[]
+  ): Promise<Array<RegionExtractResult & { rowId: number; balloonRef: number }>> {
+    const res = await api.post<{
+      ok: boolean;
+      data: Array<RegionExtractResult & { rowId: number; balloonRef: number }>;
+    }>(`${base(jobId)}/versions/${versionId}/regions/reextract`, { rowIds });
+    return res.data.data;
+  },
+
+  async applyRegionLinks(
+    jobId: number,
+    versionId: number,
+    entries: ApplyLinkEntry[]
+  ): Promise<DimensionalVersionDetail> {
+    const res = await api.post<{ ok: boolean; data: DimensionalVersionDetail }>(
+      `${base(jobId)}/versions/${versionId}/regions/apply`,
+      { entries }
+    );
+    return res.data.data;
+  },
+
+  async listChangeHistory(
+    jobId: number,
+    versionId: number,
+    rowId?: number
+  ): Promise<DimensionalRowChangeHistoryEntry[]> {
+    const res = await api.get<{ ok: boolean; data: DimensionalRowChangeHistoryEntry[] }>(
+      `${base(jobId)}/versions/${versionId}/change-history`,
+      { params: rowId != null ? { rowId } : undefined }
+    );
+    return res.data.data;
   },
 
   async attachPdfToJob(

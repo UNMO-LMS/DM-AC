@@ -1,6 +1,7 @@
 import {
   applyFoRejectedRework,
   applySetupPieceCreditOnce,
+  healSetupPieceCreditIfDue,
   plannedSetupMinutesTotal,
   reverseSetupPieceCreditIfPresent,
 } from "../services/foRunPieceCreditService";
@@ -233,5 +234,33 @@ describe("FO run-piece credit", () => {
     expect(applySetupPieceCreditOnce(a, j)).toBe(false);
     expect(j.produced_qty).toBe(0);
     expect(applyFoRejectedRework(a, j)).toBe(false);
+  });
+
+  it("qty=1 zero-run does not heal/credit produced until labor starts", async () => {
+    process.env.FO_RUN_PIECE_RULE = "true";
+    const j = job({ ordered_qty: 1, produced_qty: 0 });
+    const a = assignment({
+      assignedQuantity: 1,
+      estimatedRuntimeMinutes: 0,
+      schedulingStatus: "setup_ready",
+      notes: JSON.stringify({ _setupCompletedAt: new Date().toISOString() }),
+    });
+    expect(await healSetupPieceCreditIfDue(a, j)).toBe(false);
+    expect(j.produced_qty).toBe(0);
+    expect(
+      getBaselineProducedQty({
+        assignedQuantity: 1,
+        schedulingStatus: "setup_ready",
+        firstOffRequired: false,
+        firstOffStatus: "not_required",
+        job: j,
+        notes: a.notes,
+      })
+    ).toBe(0);
+
+    a.actualOperationStartTime = new Date();
+    a.schedulingStatus = "running";
+    expect(await healSetupPieceCreditIfDue(a, j)).toBe(true);
+    expect(j.produced_qty).toBe(1);
   });
 });

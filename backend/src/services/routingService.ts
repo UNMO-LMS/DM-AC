@@ -190,11 +190,13 @@ export class RoutingService {
     const receivedEnough = stockJob
       ? true
       : Number(soItem!.received_qty || 0) >= Math.max(1, coverQty || Number(soItem!.quantity || 0));
+    // Do not unlock scheduling onto machines from SO received_qty alone — Allocate Resources
+    // (resourcesAllocated) is required for standard manufacture with BOM demand.
     const materialUnlocked =
       !!options?.forceStatus ||
       !!parentJob?.resourcesAllocated ||
       !!parentJob?.freeIssueReceivedDate ||
-      receivedEnough ||
+      (receivedEnough && !!parentJob?.item?.free_issue) ||
       stockJob;
 
     if (existingOperationJobs.length > 0) {

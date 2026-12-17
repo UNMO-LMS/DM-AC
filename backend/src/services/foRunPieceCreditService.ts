@@ -71,6 +71,15 @@ export async function healSetupPieceCreditIfDue(
     (fo.required && String(assignment.firstOffStatus || "").toLowerCase() === "approved") ||
     (!fo.required && isSetupCompleteOnAssignment(assignment));
   if (!earned) return false;
+
+  // Qty=1 / zero planned run: wait until labor/runtime has started so setup alone
+  // does not mark the only unit as produced.
+  const { isZeroRunShopFloorAssignment } = require("./operationTimePlan") as typeof import("./operationTimePlan");
+  const { laborStartedForSetupCreditSwitch } = require("./schedulingAssignmentMeta") as typeof import("./schedulingAssignmentMeta");
+  if (isZeroRunShopFloorAssignment(assignment) && !laborStartedForSetupCreditSwitch(assignment)) {
+    return false;
+  }
+
   return applySetupPieceCreditOnce(assignment, job);
 }
 

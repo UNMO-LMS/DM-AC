@@ -57,6 +57,31 @@ router.get("/versions/:versionId/extraction-runs/:runId", directorAdmin, dimensi
 router.get("/versions/:versionId/raster/meta", directorAdmin, dimensionalInspectionController.getRasterMeta);
 router.get("/versions/:versionId/raster", directorAdmin, dimensionalInspectionController.getRaster);
 router.get("/versions/:versionId/drawing", directorAdmin, dimensionalInspectionController.getVersionDrawing);
+router.get(
+  "/versions/:versionId/ballooned-drawing",
+  directorAdmin,
+  dimensionalInspectionController.getBalloonedDrawingPdf
+);
+router.post(
+  "/versions/:versionId/regions/extract",
+  directorAdmin,
+  dimensionalInspectionController.extractRegion
+);
+router.post(
+  "/versions/:versionId/regions/reextract",
+  directorAdmin,
+  dimensionalInspectionController.reextractMarkedRows
+);
+router.post(
+  "/versions/:versionId/regions/apply",
+  directorAdmin,
+  dimensionalInspectionController.applyLinks
+);
+router.get(
+  "/versions/:versionId/change-history",
+  directorAdmin,
+  dimensionalInspectionController.listChangeHistory
+);
 router.get("/versions/:versionId/pdf", directorAdmin, dimensionalInspectionController.getVersionPdf);
 router.post(
   "/versions/:versionId/pdf/attach-to-job",

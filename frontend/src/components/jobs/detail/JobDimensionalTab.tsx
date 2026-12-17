@@ -5,12 +5,18 @@ import { api } from "../../../lib/api";
 import { showConfirmModal } from "../../ui/ConfirmModal";
 import {
   jobDimensionalInspectionApi,
+  type ApplyLinkEntry,
   type DimensionalDrawingAttachmentRef,
   type DimensionalExtractionRun,
   type DimensionalPlanRow,
   type DimensionalPlanSummaryResponse,
+  type DimensionalRowChangeHistoryEntry,
   type DimensionalVersionDetail,
+  type RegionExtractResult,
 } from "../../../api/jobDimensionalInspectionApi";
+import { BallooningPendingApplyPanel, type PendingLinkPreview } from "./ballooning/BallooningPendingApplyPanel";
+import type { BallooningDrawingMode } from "./ballooning/BallooningLinkToolbar";
+import { rowNeedsMeasurementRerun } from "../../../lib/balloonPlacement";
 import { rowMissingMinMax } from "../../../lib/dimensionalDisplay";
 import { isPdfUploadFile } from "../../../lib/itemUploadFormData";
 import { DimensionalInspectionWorkspaceModal } from "./DimensionalInspectionWorkspaceModal";
@@ -144,8 +150,26 @@ export const JobDimensionalTab: React.FC<Props> = ({
   const [lastExtractionRun, setLastExtractionRun] = useState<DimensionalExtractionRun | null>(null);
   const [uploadingDrawing, setUploadingDrawing] = useState(false);
   const [reportPdfBusy, setReportPdfBusy] = useState(false);
-  const [workspaceTab, setWorkspaceTab] = useState<BallooningTab>("drawing");
+  const [workspaceTab, setWorkspaceTab] = useState<BallooningTab>("ballooning");
   const [selectedBalloonRef, setSelectedBalloonRef] = useState<number | null>(null);
+  const [drawingMode, setDrawingMode] = useState<BallooningDrawingMode>("select");
+  const [pendingLinks, setPendingLinks] = useState<
+    Array<
+      PendingLinkPreview & {
+        bbox?: RegionExtractResult["bbox"];
+        measurementBlock?: RegionExtractResult["measurementBlock"];
+        balloonCircle?: RegionExtractResult["balloonCircle"];
+        page?: number;
+        rect?: { x: number; y: number; width: number; height: number } | null;
+      }
+    >
+  >([]);
+  const [pendingPanelOpen, setPendingPanelOpen] = useState(false);
+  const [pendingApplyBusy, setPendingApplyBusy] = useState(false);
+  const [rerunBusy, setRerunBusy] = useState(false);
+  const [balloonedDownloadBusy, setBalloonedDownloadBusy] = useState(false);
+  const [changeHistory, setChangeHistory] = useState<DimensionalRowChangeHistoryEntry[]>([]);
+  const boxForPendingKeyRef = useRef<string | null>(null);
   const [sessionAttachFileName, setSessionAttachFileName] = useState<string | null>(null);
   const [switchedToLabel, setSwitchedToLabel] = useState<string | null>(null);
   const [feedRejectReason, setFeedRejectReason] = useState<string | null>(null);
@@ -415,7 +439,7 @@ export const JobDimensionalTab: React.FC<Props> = ({
     setAttachSheetOpen(true);
     if (reason === "new_drawing_on_draft") {
       toast(
-        "Pick a PDF to use on this draft. History gets a new entry after you Download PDF (finalize).",
+        "Pick a PDF to use on this draft. History gets a new entry after you Download Inspection Reports (finalize).",
         { duration: 5000 }
       );
     }
@@ -569,6 +593,7 @@ export const JobDimensionalTab: React.FC<Props> = ({
       if (run.status === "completed") {
         const v = await jobDimensionalInspectionApi.getVersion(jobId, draftId);
         applyVersionDetail(v);
+        setWorkspaceTab("ballooning");
       } else if (run.status === "failed") {
         toast.error(extractionRunErrorMessage(run) ?? "Extraction failed");
       } else if (runId) {
@@ -618,6 +643,7 @@ export const JobDimensionalTab: React.FC<Props> = ({
       if (!detail?.id) return;
       const v = await jobDimensionalInspectionApi.getVersion(jobId, detail.id);
       applyVersionDetail(v);
+      setWorkspaceTab("ballooning");
     },
     [applyVersionDetail, detail?.id, jobId]
   );
@@ -717,6 +743,312 @@ export const JobDimensionalTab: React.FC<Props> = ({
     await persistRowPayloads(nextRows, nextRows.map((r) => r.id), undefined, { silent: true });
   };
 
+  const refreshChangeHistory = useCallback(async (versionId: number) => {
+    try {
+      const hist = await jobDimensionalInspectionApi.listChangeHistory(jobId, versionId);
+      setChangeHistory(hist);
+    } catch {
+      /* non-fatal */
+    }
+  }, [jobId]);
+
+  useEffect(() => {
+    if (detail?.id) void refreshChangeHistory(detail.id);
+  }, [detail?.id, refreshChangeHistory, rows.length]);
+
+  const changeHistoryByRowId = useMemo(() => {
+    const map: Record<number, Array<{ id: number; summary: string; at: string }>> = {};
+    for (const h of changeHistory) {
+      const list = map[h.planRowId] ?? [];
+      const at = typeof h.createdAt === "string" ? h.createdAt : String(h.createdAt);
+      list.push({
+        id: h.id,
+        summary: `#${h.balloonRef}: ${h.oldDimensionText || "—"} → ${h.newDimensionText || "—"} (${h.method})`,
+        at,
+      });
+      map[h.planRowId] = list;
+    }
+    return map;
+  }, [changeHistory]);
+
+  const handleDownloadBallooned = async () => {
+    const versionId = detail?.id ?? selectedVersionId;
+    if (!versionId) return;
+    setBalloonedDownloadBusy(true);
+    try {
+      await jobDimensionalInspectionApi.downloadBalloonedDrawing(
+        jobId,
+        versionId,
+        `ballooned-${jobNumber || jobId}-v${detail?.versionNo ?? versionId}.pdf`
+      );
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "Could not download ballooned drawing"));
+    } finally {
+      setBalloonedDownloadBusy(false);
+    }
+  };
+
+  const pushPendingFromExtract = (
+    action: "link" | "add" | "rerun",
+    extract: RegionExtractResult,
+    opts: {
+      rowId?: number;
+      balloonRef: number;
+      oldDimensionText: string;
+      oldMin: string | null;
+      oldMax: string | null;
+      rect?: { x: number; y: number; width: number; height: number } | null;
+      page?: number;
+    }
+  ) => {
+    const key = `${action}-${opts.rowId ?? "new"}-${Date.now()}`;
+    const rect = opts.rect ?? null;
+    const bbox =
+      extract.bbox ||
+      (rect
+        ? {
+            x0: rect.x,
+            y0: rect.y,
+            x1: rect.x + rect.width,
+            y1: rect.y + rect.height,
+          }
+        : null);
+    // Empty read still creates a pending row (notes / manual entry). Ambiguous needs a tighter box.
+    // Link with empty OCR keeps the existing value so Apply still moves the balloon.
+    const emptyOk = extract.status === "empty" && (action === "add" || action === "link");
+    const method =
+      extract.method === "ocr"
+        ? "ocr"
+        : extract.method === "text_layer"
+          ? "text_layer"
+          : "manual";
+    const keepOldOnEmptyLink = emptyOk && action === "link" && Boolean(opts.oldDimensionText?.trim());
+    const newDimensionText = keepOldOnEmptyLink
+      ? opts.oldDimensionText || ""
+      : extract.dimensionText || "";
+    const newMin = keepOldOnEmptyLink ? opts.oldMin ?? null : extract.minValue;
+    const newMax = keepOldOnEmptyLink ? opts.oldMax ?? null : extract.maxValue;
+    setPendingLinks((prev) => [
+      ...prev.filter((p) => !(action !== "add" && p.rowId === opts.rowId)),
+      {
+        key,
+        action,
+        rowId: opts.rowId,
+        balloonRef: opts.balloonRef,
+        oldDimensionText: opts.oldDimensionText,
+        oldMin: opts.oldMin,
+        oldMax: opts.oldMax,
+        newDimensionText,
+        newMin,
+        newMax,
+        method: emptyOk ? "manual" : method,
+        status: emptyOk ? "ok" : extract.status,
+        needsBox: extract.status === "ambiguous",
+        bbox,
+        measurementBlock: extract.measurementBlock || bbox,
+        balloonCircle: extract.balloonCircle,
+        page: opts.page,
+        rect,
+        clearConfirmed: !opts.oldDimensionText && opts.oldMin == null && opts.oldMax == null,
+      },
+    ]);
+    setPendingPanelOpen(true);
+  };
+
+  const handleRegionDrawn = async (rect: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    page: number;
+  }) => {
+    const draft = await ensureDraftForEdit();
+    if (!draft) return;
+
+    const boxKey = boxForPendingKeyRef.current;
+    if (boxKey) {
+      boxForPendingKeyRef.current = null;
+      setBusy(true);
+      try {
+        const extract = await jobDimensionalInspectionApi.extractRegion(jobId, draft.id, rect);
+        setPendingLinks((prev) =>
+          prev.map((p) => {
+            if (p.key !== boxKey) return p;
+            return {
+              ...p,
+              newDimensionText: extract.dimensionText || p.newDimensionText,
+              newMin: extract.minValue,
+              newMax: extract.maxValue,
+              method:
+                extract.method === "ocr"
+                  ? "ocr"
+                  : extract.method === "text_layer"
+                    ? "text_layer"
+                    : "manual",
+              status: extract.status,
+              needsBox: extract.status !== "ok",
+              bbox: extract.bbox,
+              measurementBlock: extract.measurementBlock || extract.bbox,
+              balloonCircle: extract.balloonCircle,
+              page: rect.page,
+              rect,
+            };
+          })
+        );
+        setPendingPanelOpen(true);
+        setDrawingMode("select");
+      } catch (err) {
+        toast.error(apiErrorMessage(err, "Could not read region"));
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
+    if (drawingMode === "link") {
+      if (selectedBalloonRef == null) {
+        toast.error("Select a balloon first, then draw the box.");
+        return;
+      }
+      const row = rows.find((r) => r.ref === selectedBalloonRef);
+      if (!row) {
+        toast.error("Selected balloon row not found.");
+        return;
+      }
+      setBusy(true);
+      try {
+        const extract = await jobDimensionalInspectionApi.extractRegion(jobId, draft.id, rect);
+        pushPendingFromExtract("link", extract, {
+          rowId: row.id,
+          balloonRef: row.ref,
+          oldDimensionText: row.dimensionText,
+          oldMin: row.minValue,
+          oldMax: row.maxValue,
+          rect,
+          page: rect.page,
+        });
+        setDrawingMode("select");
+      } catch (err) {
+        toast.error(apiErrorMessage(err, "Could not read region"));
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
+    if (drawingMode === "add") {
+      setBusy(true);
+      try {
+        const extract = await jobDimensionalInspectionApi.extractRegion(jobId, draft.id, rect);
+        const nextRef = Math.max(0, ...rows.map((r) => r.ref)) + 1;
+        pushPendingFromExtract("add", extract, {
+          balloonRef: nextRef,
+          oldDimensionText: "",
+          oldMin: null,
+          oldMax: null,
+          rect,
+          page: rect.page,
+        });
+        setDrawingMode("select");
+      } catch (err) {
+        toast.error(apiErrorMessage(err, "Could not read region"));
+      } finally {
+        setBusy(false);
+      }
+    }
+  };
+
+  const handleRerunMeasurements = async () => {
+    const draft = await ensureDraftForEdit();
+    if (!draft) return;
+    const marked = rows.filter((r) =>
+      rowNeedsMeasurementRerun((r.extractionMetaJson ?? {}) as Record<string, unknown>)
+    );
+    if (!marked.length) {
+      toast.error("No balloons marked for re-run.");
+      return;
+    }
+    setRerunBusy(true);
+    try {
+      const results = await jobDimensionalInspectionApi.reextractMarkedRows(
+        jobId,
+        draft.id,
+        marked.map((r) => r.id)
+      );
+      for (const result of results) {
+        const row = marked.find((r) => r.id === result.rowId);
+        if (!row) continue;
+        pushPendingFromExtract("rerun", result, {
+          rowId: row.id,
+          balloonRef: result.balloonRef || row.ref,
+          oldDimensionText: row.dimensionText,
+          oldMin: row.minValue,
+          oldMax: row.maxValue,
+          page: Number((row.extractionMetaJson as Record<string, unknown> | null)?.page) || draft.drawingPage || 1,
+        });
+      }
+      setPendingPanelOpen(true);
+      setWorkspaceTab("ballooning");
+      toast.success(`Re-run ready — review ${results.length} balloon(s) then Apply.`);
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "Re-run failed"));
+    } finally {
+      setRerunBusy(false);
+    }
+  };
+
+  const handleApplyPending = async () => {
+    const draft = await ensureDraftForEdit();
+    if (!draft) return;
+    for (const p of pendingLinks) {
+      if (p.needsBox || p.status === "ambiguous") {
+        toast.error(`Balloon #${p.balloonRef} is ambiguous — draw a tighter box or type the value.`);
+        return;
+      }
+      if (p.action !== "add" && !p.newDimensionText?.trim() && p.status !== "ok") {
+        toast.error(`Balloon #${p.balloonRef} still needs a value.`);
+        return;
+      }
+      if (
+        p.oldDimensionText &&
+        p.newDimensionText &&
+        p.oldDimensionText !== p.newDimensionText &&
+        !p.clearConfirmed
+      ) {
+        toast.error(`Confirm replacing values for balloon #${p.balloonRef}.`);
+        return;
+      }
+    }
+    setPendingApplyBusy(true);
+    try {
+      const entries: ApplyLinkEntry[] = pendingLinks.map((p) => ({
+        action: p.action,
+        rowId: p.rowId,
+        balloonRef: p.balloonRef,
+        dimensionText: p.newDimensionText,
+        minValue: p.newMin,
+        maxValue: p.newMax,
+        method: p.method,
+        bbox: p.bbox,
+        measurementBlock: p.measurementBlock || p.bbox,
+        balloonCircle: p.balloonCircle,
+        page: p.page,
+        rect: p.rect,
+        clearConfirmed: p.clearConfirmed || !p.oldDimensionText,
+      }));
+      const updated = await jobDimensionalInspectionApi.applyRegionLinks(jobId, draft.id, entries);
+      applyVersionDetail(updated);
+      setPendingLinks([]);
+      setPendingPanelOpen(false);
+      await refreshChangeHistory(draft.id);
+      toast.success("Measurements updated");
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "Could not apply measurement links"));
+    } finally {
+      setPendingApplyBusy(false);
+    }
+  };
+
   const handleAddBalloonAtPdf = async (pdfX: number, pdfY: number, pageNo: number) => {
     const draft = await ensureDraftForEdit();
     if (!draft) return;
@@ -744,7 +1076,7 @@ export const JobDimensionalTab: React.FC<Props> = ({
       applyVersionDetail(updated);
       const maxRef = Math.max(0, ...(updated.rows ?? []).map((r) => r.ref));
       setSelectedBalloonRef(maxRef || null);
-      setWorkspaceTab("measurements");
+      setWorkspaceTab("ballooning");
     } catch (err) {
       toast.error(apiErrorMessage(err, "Failed to add balloon"));
     } finally {
@@ -870,6 +1202,7 @@ export const JobDimensionalTab: React.FC<Props> = ({
       setSummary(sum);
       setSessionAttachFileName(displayName);
       setFeedRejectReason(null);
+      setWorkspaceTab("ballooning");
       await runExtractionAfterAttach(draftVersionId);
     } finally {
       setBusy(false);
@@ -954,11 +1287,18 @@ export const JobDimensionalTab: React.FC<Props> = ({
     summary?.versions,
   ]);
 
-  const handleDownloadReportPdf = async (versionId: number) => {
+  const handleDownloadReportPdf = async (
+    versionId: number,
+    opts?: { justFinalized?: boolean }
+  ) => {
     setReportPdfBusy(true);
     try {
       await jobDimensionalInspectionApi.downloadPdf(jobId, versionId, reportPdfFilename);
-      toast.success("Report downloaded");
+      toast.success(
+        opts?.justFinalized
+          ? "Report downloaded. This version is finalized — balloon tools are locked."
+          : "Report downloaded"
+      );
     } catch (err) {
       toast.error(apiErrorMessage(err, "Could not generate report PDF"));
     } finally {
@@ -974,14 +1314,14 @@ export const JobDimensionalTab: React.FC<Props> = ({
     }
     const missing = rows.filter(rowMissingMinMax).length;
     const permanent =
-      "Download saves a permanent quality record. This version is finalized and cannot be edited until you start a new draft.";
+      "Download finalizes this draft and saves a permanent quality record. Balloon tools (Select, Link, Add) will be locked on this version. Start New drawing to edit again.";
     const message = missing > 0 ? `${missing} row(s) have no min/max. ${permanent}` : permanent;
     if (!detail.units?.trim()) {
       toast.error("Choose units (MM or IN) before download.");
       return;
     }
     showConfirmModal({
-      title: "Download PDF?",
+      title: "Download Inspection Reports?",
       message,
       confirmText: "Download",
       cancelText: "Cancel",
@@ -989,7 +1329,7 @@ export const JobDimensionalTab: React.FC<Props> = ({
       onConfirm: () => {
         void (async () => {
           const finalId = await executeFinalize();
-          if (finalId) await handleDownloadReportPdf(finalId);
+          if (finalId) await handleDownloadReportPdf(finalId, { justFinalized: true });
         })();
       },
     });
@@ -1066,6 +1406,7 @@ export const JobDimensionalTab: React.FC<Props> = ({
         rejectReason: feedRejectReason,
         hasDrawing,
         extractionComplete: lastExtractionRun?.status === "completed",
+        viewingFinalizedReport: !isDraft,
       }),
     [
       activeExtractionRun,
@@ -1074,6 +1415,7 @@ export const JobDimensionalTab: React.FC<Props> = ({
       lastExtractionRun?.status,
       lastExtractionRun,
       rows,
+      isDraft,
       sessionAttachFileName,
       switchedToLabel,
     ]
@@ -1121,6 +1463,8 @@ export const JobDimensionalTab: React.FC<Props> = ({
         onUnitsChange={(v) => void handlePatchUnits(v)}
         onDownload={handleDownloadClick}
         downloadBusy={reportPdfBusy}
+        onDownloadBallooned={() => void handleDownloadBallooned()}
+        balloonedDownloadBusy={balloonedDownloadBusy}
         busy={busy}
         hasDrawing={hasDrawing}
         rasterUrl={rasterPreviewUrl}
@@ -1133,13 +1477,40 @@ export const JobDimensionalTab: React.FC<Props> = ({
         onRenumberRef={(id, n) => void handleRenumberRef(id, n)}
         updateLocalRow={updateLocalRow}
         selectedBalloonRef={selectedBalloonRef}
-        onSelectBalloonRef={(ref) => {
+        onSelectBalloonRef={setSelectedBalloonRef}
+        onOpenBalloonInMeasurements={(ref) => {
           setSelectedBalloonRef(ref);
           setWorkspaceTab("measurements");
         }}
         onRowsLocalPatch={handleRowsLocalPatch}
         onPersistBalloonMeta={(next) => void handlePersistBalloonMeta(next)}
         onAddBalloonAtPdf={(x, y, p) => void handleAddBalloonAtPdf(x, y, p)}
+        drawingMode={drawingMode}
+        onDrawingMode={(m) => {
+          setDrawingMode(m);
+          if (m === "link") {
+            toast(
+              selectedBalloonRef != null
+                ? `Balloon #${selectedBalloonRef} selected — drag a box around its dimension.`
+                : "Select a balloon, then drag a box around its dimension."
+            );
+          } else if (m === "add") {
+            toast("Drag a box around a missed dimension to add a balloon.");
+          }
+        }}
+        pendingCount={pendingLinks.length}
+        onRerunMeasurements={() => void handleRerunMeasurements()}
+        onOpenPending={() => setPendingPanelOpen(true)}
+        rerunBusy={rerunBusy}
+        onRegionDrawn={(rect) => void handleRegionDrawn(rect)}
+        changeHistoryByRowId={changeHistoryByRowId}
+        pendingOverlays={pendingLinks.map((p) => ({
+          key: p.key,
+          ref: p.balloonRef,
+          bbox: p.bbox,
+          balloonCircle: p.balloonCircle,
+          rect: p.rect,
+        }))}
       />
     </div>
   );
@@ -1160,6 +1531,29 @@ export const JobDimensionalTab: React.FC<Props> = ({
       onClose={() => setAttachSheetOpen(false)}
       onUploadNew={triggerUploadNewPdf}
       onPickJobFile={(att) => void handlePickJobFile(att)}
+    />
+    <BallooningPendingApplyPanel
+      open={pendingPanelOpen}
+      pending={pendingLinks}
+      busy={pendingApplyBusy}
+      onClose={() => setPendingPanelOpen(false)}
+      onCancelAll={() => {
+        setPendingLinks([]);
+        setPendingPanelOpen(false);
+        boxForPendingKeyRef.current = null;
+      }}
+      onApply={() => void handleApplyPending()}
+      onPatch={(key, patch) => {
+        setPendingLinks((prev) => prev.map((p) => (p.key === key ? { ...p, ...patch } : p)));
+      }}
+      onRemove={(key) => setPendingLinks((prev) => prev.filter((p) => p.key !== key))}
+      onDrawBoxFor={(key) => {
+        boxForPendingKeyRef.current = key;
+        setPendingPanelOpen(false);
+        setWorkspaceTab("ballooning");
+        setDrawingMode("link");
+        toast("Draw a box on the drawing for that balloon.");
+      }}
     />
   </>
   );

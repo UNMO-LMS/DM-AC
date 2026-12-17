@@ -769,10 +769,22 @@ export const MachinistJobOperation: React.FC = () => {
       ? Math.max(producedForUi, Number(timer?.estimated_produced ?? producedForUi))
       : producedForUi;
   const cardQty = Math.max(0, Number(totalQty) || 0);
-  const alreadyOnCard = Math.min(cardQty, Math.max(0, producedForUi));
+  // Qty=1 / zero planned run still credits the setup piece in produced_qty, but that must not
+  // look "done" or unlock Complete Job until labor/runtime has actually been started.
+  const runtimeHasStarted = Boolean(
+    assignment?.actual_operation_start_time ||
+      isRunning ||
+      (isPaused && phase === "runtime")
+  );
+  const producedForProgress =
+    zeroRunLabor && !runtimeHasStarted && !isAssignmentAlreadyCompleted && status !== "completed"
+      ? Math.max(0, producedForUi - 1)
+      : producedForUi;
+  const alreadyOnCard = Math.min(cardQty, Math.max(0, producedForProgress));
   const zeroRunReadyToComplete =
     zeroRunLabor &&
     laborUnlocked &&
+    runtimeHasStarted &&
     !isSubcontracted &&
     status !== "completed" &&
     cardQty > 0 &&
@@ -788,8 +800,8 @@ export const MachinistJobOperation: React.FC = () => {
       : Math.min(stillToMake, Math.floor(runtimeElapsed / perUnitSec));
   const liveQtyDisplay =
     (status === "running" || isPaused) && !laborTimePendingLm && runtimePerUnitMin > 0 && runQty > 0
-      ? Math.max(liveQty, Math.min(cardQty, alreadyOnCard + clockUnits))
-      : liveQty;
+      ? Math.max(producedForProgress, Math.min(cardQty, alreadyOnCard + clockUnits))
+      : producedForProgress;
   const operationFullyComplete = !isSubcontracted && status === "completed" && Number(liveQty) >= Number(totalQty);
   const progressSub =
     switchedOutQty > 0
@@ -1231,6 +1243,10 @@ export const MachinistJobOperation: React.FC = () => {
           ? "Complete Job is locked until the Machine Down issue is resolved and the machine is operational again."
           : "Complete Job is locked until Admin provides a replacement tool."
       );
+      return;
+    }
+    if (!laborTimerActive) {
+      toast.error("Start Run Time before completing the job. Completing Setup alone is not enough.");
       return;
     }
     if (cannotControlLabor) {
@@ -2348,14 +2364,14 @@ export const MachinistJobOperation: React.FC = () => {
                         acting ||
                         !canOperate ||
                         cannotControlLabor ||
-                        (!laborTimerActive && !zeroRunReadyToComplete) ||
+                        !laborTimerActive ||
                         isOpHalted ||
                         status === "completed"
                       }
                       onClick={handleCompleteJob}
                       title={
-                        zeroRunReadyToComplete && !laborTimerActive
-                          ? "No run time for this qty — complete the job when setup (and First-Off, if required) is done"
+                        !laborTimerActive && laborUnlocked
+                          ? "Start Run Time (even briefly) before completing the job"
                           : isMachineHalted
                           ? "Complete Job is locked until the Machine Down issue is resolved and the machine is operational again"
                           : isToolBlocked
