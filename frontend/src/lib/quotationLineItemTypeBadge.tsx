@@ -1,3 +1,4 @@
+import { isPromotedTemporaryLine } from "./promotedTemporaryLine";
 import React from "react";
 import type { QuotationLineItem } from "../types/quotation.types";
 
@@ -30,5 +31,5 @@ export function QuotationLineItemTypeBadge({
   ) {
     return <span className="q-line-badge q-line-badge--temporary">Temporary Item</span>;
   }
-  return <span className="q-line-badge q-line-badge--catalog">Catalog</span>;
+  return isPromotedTemporaryLine(item as any) ? (<span className="q-line-badge q-line-badge--catalog">Material</span>) : (<span className="q-line-badge q-line-badge--catalog">Catalog</span>);
 }

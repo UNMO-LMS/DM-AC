@@ -1,3 +1,4 @@
+import { isPromotedTemporaryLine } from "../../lib/promotedTemporaryLine";
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import { QuotationDesignContext } from "./design/designContext";
 import { QuotationTextField } from "./design/QuotationTextField";
@@ -484,7 +485,7 @@ export const QuotationCatalogItemInspector: React.FC<Props> = ({
                       : "q-item-inspector__badge q-item-inspector__badge--catalog"
                   }
                 >
-                  {isManualLine ? <ManualItemBadgeLabel key={item.key} /> : "Catalog"}
+                  {isManualLine ? <ManualItemBadgeLabel key={item.key} /> : isPromotedTemporaryLine(item as any) ? "Material" : "Catalog"}
                 </span>
               )}
               {linkedJobLabel ? (

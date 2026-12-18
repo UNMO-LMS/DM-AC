@@ -1,3 +1,4 @@
+import { isPromotedTemporaryLine } from "../../lib/promotedTemporaryLine";
 import { SegmentedControl } from "../ui/segmented-control";
 import { ShineBorder } from "../ui/honest-shine-border";
 import React, { useRef, useState } from "react";
@@ -223,7 +224,7 @@ export const QuotationSummaryCard: React.FC<Props> = ({
     ) {
       return <span className="q-line-badge q-line-badge--temporary">Temporary Item</span>;
     }
-    return <span className="q-line-badge q-line-badge--catalog">Catalog</span>;
+    return isPromotedTemporaryLine(it as any) ? (<span className="q-line-badge q-line-badge--catalog">Material</span>) : (<span className="q-line-badge q-line-badge--catalog">Catalog</span>);
   };
 
   return (
