@@ -77,6 +77,42 @@ type JobTab =
   | "certificates"
   | "dimensional";
 
+/* change1: eased smooth scroll (rAF) - chat icon click par jhatke ke bajaye animation se scroll */
+function findScrollParent(el: HTMLElement | null): HTMLElement | Window {
+  let p = el?.parentElement || null;
+  while (p) {
+    const oy = window.getComputedStyle(p).overflowY;
+    if ((oy === "auto" || oy === "scroll") && p.scrollHeight > p.clientHeight) return p;
+    p = p.parentElement;
+  }
+  return window;
+}
+
+function animateScrollToElement(target: HTMLElement, offset: number, duration = 650): () => void {
+  const scroller = findScrollParent(target);
+  const isWin = scroller === window;
+  const startTop = isWin ? window.scrollY : (scroller as HTMLElement).scrollTop;
+  const scrollerTop = isWin ? 0 : (scroller as HTMLElement).getBoundingClientRect().top;
+  const targetTop = startTop + (target.getBoundingClientRect().top - scrollerTop) - offset;
+  const dist = targetTop - startTop;
+  if (Math.abs(dist) < 2) return () => {};
+  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const set = (v: number) => (isWin ? window.scrollTo(0, v) : ((scroller as HTMLElement).scrollTop = v));
+  if (reduce) { set(targetTop); return () => {}; }
+  let raf = 0;
+  let cancelled = false;
+  const t0 = performance.now();
+  const step = (now: number) => {
+    if (cancelled) return;
+    const t = Math.min(1, (now - t0) / duration);
+    set(startTop + dist * ease(t));
+    if (t < 1) raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+  return () => { cancelled = true; cancelAnimationFrame(raf); };
+}
+
 const BASE_TABS: { id: JobTab; label: string }[] = [
   { id: "attachments", label: "Attachments" },
   { id: "chats", label: "Chats" },
@@ -98,6 +134,7 @@ export const JobDetail: React.FC = () => {
   const [job, setJob] = useState<JobDetailData | null>(null);
   const [form, setForm] = useState<JobFormState | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
+  const [chatScrollNonce, setChatScrollNonce] = useState(0);
   const [allocationHistoryOpen, setAllocationHistoryOpen] = useState(false);
   const [grnDetailsOpen, setGrnDetailsOpen] = useState(false);
   const [grnDetailsInitialComponentId, setGrnDetailsInitialComponentId] = useState<number | null>(null);
@@ -140,15 +177,13 @@ export const JobDetail: React.FC = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  /** Operations list ke chat icon se: Chats tab + us operation ki chat select + scroll */
+  /** Operations list ke chat icon se: Chats tab + us operation ki chat select (scroll animation effect me hota hai) */
   const openOperationChat = (opId: number | string) => {
     const next = new URLSearchParams(searchParams);
     next.set("tab", "chats");
     next.set("chatOp", String(opId));
     setSearchParams(next, { replace: true });
-    window.setTimeout(() => {
-      document.querySelector(".jc-layout")?.scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" });
-    }, 250);
+    setChatScrollNonce((n) => n + 1);
   };
 
   const rawTabParam = searchParams.get("tab") || "attachments";
@@ -471,38 +506,34 @@ export const JobDetail: React.FC = () => {
     if (tabParam === "routing" && !loading) document.getElementById("job-ops-section")?.scrollIntoView({ behavior: "smooth" });
   }, [tabParam, loading]);
 
-  /* change107: chats tab khulte hi poora right card (tabs + chat) header ke neeche upar se dikhao */
+  /* change1: chats tab / chat icon click par right card ko header ke neeche smooth animation se laao */
   useEffect(() => {
     if (tabParam !== "chats" || loading) return;
     const HEADER = 112; // sticky header ki unchai + thora gap
-    let userMoved = false;
-    const stop = () => { userMoved = true; };
+    let cancelAnim: () => void = () => {};
+    const stop = () => cancelAnim();
     const getRow = (): HTMLElement | null => {
       const chat = document.querySelector(".jc-layout");
       const card = (chat?.closest(".job-right-card") || document.querySelector(".job-right-card")) as HTMLElement | null;
       // card sticky hai, isliye uska parent row target banate hain
       return (card?.parentElement as HTMLElement | null) || card;
     };
-    const align = (smooth: boolean) => {
-      const row = getRow();
-      if (!row || userMoved) return;
-      if (!smooth && Math.abs(row.getBoundingClientRect().top - HEADER) <= 8) return;
-      row.style.scrollMarginTop = HEADER + "px";
-      row.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
-    };
     window.addEventListener("wheel", stop, { passive: true });
     window.addEventListener("touchmove", stop, { passive: true });
     window.addEventListener("keydown", stop);
-    const t1 = window.setTimeout(() => align(true), 120);
-    const t2 = window.setTimeout(() => align(false), 800);
+    // tab content mount hone ke baad (layout settle) ek hi baar animate
+    const t1 = window.setTimeout(() => {
+      const row = getRow();
+      if (row) cancelAnim = animateScrollToElement(row, HEADER, 650);
+    }, 280);
     return () => {
       window.clearTimeout(t1);
-      window.clearTimeout(t2);
+      cancelAnim();
       window.removeEventListener("wheel", stop);
       window.removeEventListener("touchmove", stop);
       window.removeEventListener("keydown", stop);
     };
-  }, [tabParam, loading, searchParams.get("chatOp")]);
+  }, [tabParam, loading, searchParams.get("chatOp"), chatScrollNonce]);
 
   const freeIssuePendingBlankPoLines = useMemo(() => {
     if (!job) return [];
