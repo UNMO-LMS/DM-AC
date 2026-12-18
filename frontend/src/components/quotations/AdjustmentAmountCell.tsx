@@ -30,9 +30,20 @@ export const AdjustmentAmountCell: React.FC<Props> = ({
   const wrapRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const draftRef = useRef(draft);
+  // change86: Escape / start-value tracking for live commit
+  const escapedRef = useRef(false);
+  const startValueRef = useRef(Number(value) || 0);
   const moneySym = getCurrencySymbol(currencyCode);
 
   draftRef.current = draft;
+
+  // change86: typing ke dauran value parent state mein bhejo (edit mode band kiye baghair)
+  const pushLive = (text: string) => {
+    const n = Number(text);
+    if (text.trim() === "" || !Number.isFinite(n) || n < 0) return;
+    if (maxValue != null && n > maxValue) return;
+    onChange(n);
+  };
 
   const commit = useCallback(() => {
     const raw = Number(draftRef.current);
@@ -86,7 +97,11 @@ export const AdjustmentAmountCell: React.FC<Props> = ({
       <button
         type="button"
         className="q-adjustment-amount-display q-adjustment-amount-display--editable"
-        onClick={() => setEditing(true)}
+        onClick={() => {
+          escapedRef.current = false;
+          startValueRef.current = Number(value) || 0;
+          setEditing(true);
+        }}
         aria-label={`Edit ${ariaLabel}`}
       >
         {display}
@@ -109,7 +124,16 @@ export const AdjustmentAmountCell: React.FC<Props> = ({
         step={isPercent ? 1 : 0.01}
         className="q-adjustment-amount-input"
         value={draft}
-        onChange={(e) => setDraft(e.target.value)}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          pushLive(e.target.value);
+        }}
+        onBlur={(e) => {
+          if (escapedRef.current) return;
+          const next = e.relatedTarget as Node | null;
+          if (next && wrapRef.current?.contains(next)) return;
+          commit();
+        }}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
             e.preventDefault();
@@ -117,6 +141,8 @@ export const AdjustmentAmountCell: React.FC<Props> = ({
           }
           if (e.key === "Escape") {
             e.preventDefault();
+            escapedRef.current = true;
+            if ((Number(value) || 0) !== startValueRef.current) onChange(startValueRef.current);
             setDraft(String(value || 0));
             setEditing(false);
           }

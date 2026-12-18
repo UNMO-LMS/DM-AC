@@ -1,58 +1,48 @@
-# change1.ps1 (fixed) - Sales Order: "Make permanent" ke baad Temporary tag "Manual Item" na ban-ne (frontend only)
-# Run repo root se:  .\change1.ps1      Undo:  .\change1.ps1 -Undo
-param([switch]$Undo)
-$ErrorActionPreference = "Stop"
-$utf8 = New-Object System.Text.UTF8Encoding($false)
-
-$plan = @(
-  @{
-    File   = "frontend\src\components\quotations\QuotationSummaryCard.tsx"
-    Marker = "change85"
-    Edits  = @(
-      @{
-        Old   = '    if (it.pricingMode === "manual" || (it as any).isManual) {'
-        New   = '    /* change85: temporary line SO me permanent hui to "Manual Item" nahi, Catalog dikhao */
-    const promotedFromTemp =
-      Boolean(it.itemId) &&
-      String((it as any).notes ?? (it as any).item_notes ?? "").includes("Promoted from temporary line");
-    if (!promotedFromTemp && (it.pricingMode === "manual" || (it as any).isManual)) {'
-        Count = 1
-      }
-    )
-  },
-  @{
-    File   = "frontend\src\components\salesOrders\SalesOrderMaterializeLinePanel.tsx"
-    Marker = "permanent catalog item</strong>"
-    Edits  = @(
-      @{ Old = 'toast.success("Line promoted to a manual item.");'
-         New = 'toast.success("Line promoted to a permanent catalog item.");'
-         Count = 1 },
-      @{ Old = 'promotes this line to a <strong>manual item</strong> with a linked catalog'
-         New = 'promotes this line to a <strong>permanent catalog item</strong> with a linked catalog'
-         Count = 2 }
-    )
-  }
-)
-
-foreach ($p in $plan) {
-  $file = Join-Path $PSScriptRoot $p.File
-  $bak  = "$file.change85.bak"
-  if (-not (Test-Path $file)) { throw "File nahi mili: $file (script repo root mein rakho)" }
-  if ($Undo) {
-    if (Test-Path $bak) { Move-Item $bak $file -Force; Write-Host "Undo: $($p.File)" -ForegroundColor Yellow }
-    continue
-  }
-  $text = [IO.File]::ReadAllText($file, $utf8)
-  if ($text.Contains($p.Marker)) { Write-Host "Pehle se applied: $($p.File)" -ForegroundColor Yellow; continue }
-  $nl = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
-  foreach ($e in $p.Edits) {
-    $new   = ($e.New -replace "`r`n", "`n") -replace "`n", $nl
-    $count = ([regex]::Matches($text, [regex]::Escape($e.Old))).Count
-    if ($count -ne $e.Count) { throw "Expected $($e.Count) match, mila $count in $($p.File) : $($e.Old)  (is file mein change nahi hui)" }
-    $text = $text.Replace($e.Old, $new)
-  }
-  Copy-Item $file $bak -Force
-  [IO.File]::WriteAllText($file, $text, $utf8)
-  Write-Host "Patched: $($p.File)" -ForegroundColor Green
+<#
+ change87.ps1  -  Catalogue item dropdown: colored gallery placeholder ki jagah simple grey box icon
+ Sirf frontend: frontend\src\components\quotations\CatalogSearchResultRow.tsx
+ (Quotation, Sales Order aur PO ke item search dropdown, sab isi component se aate hain)
+ Chalane ka tareeqa: project folder (Code2) se  .\change87.ps1
+ Backup nahi banata. Dobara chalane par kuch nahi badalta.
+#>
+$ErrorActionPreference = 'Stop'
+$file = Join-Path (Get-Location).Path 'frontend\src\components\quotations\CatalogSearchResultRow.tsx'
+if (-not (Test-Path -LiteralPath $file)) {
+    Write-Host "File nahi mili: $file" -ForegroundColor Red
+    Write-Host "Script project folder (jahan frontend folder hai) se chalayein." -ForegroundColor Red
+    exit 1
 }
-if (-not $Undo) { Write-Host "Done. Browser hard refresh (Ctrl+F5) karo." -ForegroundColor Green }
+
+$raw  = [System.IO.File]::ReadAllText($file)
+$crlf = $raw.Contains("`r`n")
+$t    = $raw.Replace("`r`n", "`n")
+
+if ($t.Contains('change87')) { Write-Host "change87 pehle se laga hua hai. Kuch nahi badla." -ForegroundColor Yellow; exit 0 }
+
+$pattern = '(?s)const PLACEHOLDER_IMG =\s*"data:image/svg\+xml;utf8,"\s*\+\s*encodeURIComponent\(.*?\n  \);'
+$m = [regex]::Matches($t, $pattern)
+if ($m.Count -ne 1) {
+    Write-Host "PLACEHOLDER_IMG ka block $($m.Count) dafa mila (1 hona chahiye). File aap ke code se alag hai, kuch nahi badla." -ForegroundColor Red
+    exit 1
+}
+
+$new = @'
+// change87: simple grey box icon (colored gallery placeholder hata diya)
+const PLACEHOLDER_IMG =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
+      '<rect width="64" height="64" rx="12" fill="#f3f4f6"/>' +
+      '<g fill="none" stroke="#9aa0a6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">' +
+      '<path d="M32 14 49 23.5v17L32 50 15 40.5v-17Z"/><path d="M15 23.5 32 33l17-9.5M32 33v17"/></g></svg>'
+  );
+'@
+$new = $new.Replace("`r`n", "`n").TrimEnd("`n")
+
+$mm = $m[0]
+$t = $t.Substring(0, $mm.Index) + $new + $t.Substring($mm.Index + $mm.Length)
+
+if ($crlf) { $t = $t.Replace("`n", "`r`n") }
+[System.IO.File]::WriteAllText($file, $t, (New-Object System.Text.UTF8Encoding($false)))
+Write-Host "Done: CatalogSearchResultRow.tsx update ho gayi." -ForegroundColor Green
+Write-Host "Ab frontend reload karke Add Item dropdown dekhein." -ForegroundColor Cyan
