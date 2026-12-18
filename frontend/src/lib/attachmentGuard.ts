@@ -23,3 +23,25 @@ export function dropDuplicateFiles(
     return new File([file], name, { type: file.type, lastModified: file.lastModified });
   });
 }
+
+/**
+ * dup-block-104: same file dobara attach na ho.
+ * Duplicate ko upload se pehle hi rok deta hai aur toast dikhata hai.
+ * Batch ke andar ki duplicates bhi block hoti hain.
+ */
+export function blockDuplicateFiles(
+  incoming: File[],
+  existing: Array<{ name?: string | null; path?: string | null }>
+): File[] {
+  const seen = [...existing];
+  const fresh: File[] = [];
+  for (const file of incoming) {
+    if (documentAlreadyAttached(seen, file.name)) {
+      toast.error(`"${file.name}" is already attached. Duplicate files are not allowed.`);
+      continue;
+    }
+    seen.push({ name: file.name });
+    fresh.push(file);
+  }
+  return fresh;
+}

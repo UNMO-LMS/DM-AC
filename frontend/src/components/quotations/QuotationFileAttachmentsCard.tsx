@@ -3,6 +3,7 @@ import { AlertCircle } from "lucide-react";
 import { QuotationCollapsibleCardHeader } from "./QuotationCollapsibleCardHeader";
 import toast from "react-hot-toast";
 import { api } from "../../lib/api";
+import { blockDuplicateFiles } from "../../lib/attachmentGuard";
 import type { LineDocumentFile } from "../../lib/lineDocuments";
 import { QuotationItemAttachmentsField, type UploadProgressInfo } from "./QuotationItemAttachmentsField";
 
@@ -66,7 +67,7 @@ export const QuotationFileAttachmentsCard: React.FC<Props> = ({
 
   const handleFileUpload = async (fileList: FileList | File[]) => {
     if (readOnly) return;
-    const list = Array.from(fileList);
+    const list = blockDuplicateFiles(Array.from(fileList), files); // dup-block-104
     if (!list.length) return;
 
     let nextFiles = [...files];

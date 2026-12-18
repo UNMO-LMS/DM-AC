@@ -5,7 +5,7 @@ import { AnimatedTrash } from "../ui/animated-icons/AnimatedTrash";
 import type { LineDocumentFile } from "../../lib/lineDocuments";
 import { isImagePathNormalized, isPdfPathNormalized, normalizeUploadPath } from "../../lib/itemDetailUtils";
 import { AttachmentPreview } from "../shared/AttachmentPreview";
-import { dropDuplicateFiles } from "../../lib/attachmentGuard";
+import { blockDuplicateFiles } from "../../lib/attachmentGuard";
 import { PdfBlobViewer } from "../shared/PdfBlobViewer";
 import { AuthenticatedImagePreview } from "../shared/AuthenticatedImagePreview";
 import { ProgressBar } from "../ui/progress-bar";
@@ -88,7 +88,7 @@ export const QuotationItemAttachmentsField: React.FC<Props> = ({
   const addFiles = (fileList: FileList) => {
     // Upload chal raha ho to naya drop ignore karo, warna same file do baar lag sakti hai
     if (readOnly || uploading) return;
-    const fresh = dropDuplicateFiles(Array.from(fileList), files);
+    const fresh = blockDuplicateFiles(Array.from(fileList), files); // dup-block-104
     if (fresh.length) void onUpload(fresh);
   };
 

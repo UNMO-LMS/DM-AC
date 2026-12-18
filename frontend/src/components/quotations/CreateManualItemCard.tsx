@@ -836,6 +836,11 @@ export const CreateManualItemCard: React.FC<Props> = ({
       }
     }
 
+    if (isTemporaryMode && !leadTime.trim()) {
+      toast.error("Lead Time is required.");
+      return;
+    }
+
     if ((isManualMode || isTemporaryMode) && unitPrice <= 0) {
       toast.error("Unit Price must be greater than zero.");
       return;
@@ -1052,7 +1057,7 @@ export const CreateManualItemCard: React.FC<Props> = ({
     cardExiting ||
     (usesListPickLayout && !isEditing && !listPickCanAdd) ||
     (isTemporaryMode &&
-      (!itemNumber.trim() || tempNameExists || checkingTempName || unitPrice <= 0));
+      (!itemNumber.trim() || tempNameExists || checkingTempName || unitPrice <= 0 || !leadTime.trim())); // change1-leadtime
 
   return (
     <div
@@ -1481,7 +1486,7 @@ export const CreateManualItemCard: React.FC<Props> = ({
               </div>
 
               <QuotationFieldSelect
-                label="Lead Time"
+                label={<>Lead Time <span className="text-red-500">*</span></>}
                 value={leadTime}
                 options={LEAD_TIME_OPTIONS.map((opt) => ({ value: opt, label: opt }))}
                 onChange={setLeadTime}
