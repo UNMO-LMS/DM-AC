@@ -1,121 +1,88 @@
 <#
- change2.ps1 - Ticket #104: Duplicate file attachment block (Quotation + Sales Order)
+ change108.ps1 - Ticket #108: PO Goods Receive - Accepted / Rejected auto-calculation
  Sirf FRONTEND (backend / mariadb / mariadb-data ko haath nahi lagta)
 
- Masla: dropDuplicateFiles() same file ko block nahi karta, naam badal kar "file_2.pdf" bana deta hai,
-        is liye "already attached" wale checks kabhi chalte hi nahi.
- Fix  : naya blockDuplicateFiles() - duplicate ko upload hone se pehle rok kar toast.error deta hai.
+ Masla : Received 18 me Accepted 9 likho to Rejected 0 hi rehta hai (user ko khud 9 likhna parta hai).
+         Rejected likho to Accepted auto nahi badalta. Number box me "0" ke baad 1 likho to "01" dikhta hai.
+ Logic : Received = Accepted + Rejected (hamesha).
+         - Accepted change  -> Rejected = Received - Accepted   (auto)
+         - Rejected change  -> Accepted = Received - Rejected   (auto)
+         - Pending / Expected By ka purana logic waisa hi (rejected qty replacement ke liye pending rehti hai)
 
- MODULE 1 (shared helper)       : frontend\src\lib\attachmentGuard.ts
-    STEP 1  blockDuplicateFiles() add (dropDuplicateFiles ko haath nahi lagta -> Email/Items/RFQ waise hi)
- MODULE 2 (Item Attachments)    : frontend\src\components\quotations\QuotationItemAttachmentsField.tsx
-    STEP 2  import badlo
-    STEP 3  addFiles() me blockDuplicateFiles use karo
-            (Quotation item, Sales Order item, Create Item card - teeno isi field se upload karte hain)
- MODULE 3 (File Attachments card): frontend\src\components\quotations\QuotationFileAttachmentsCard.tsx
-    STEP 4  import add
-    STEP 5  upload se pehle duplicate block (Quotation / Sales Order ka right-side File Attachments panel)
+ MODULE 1 (GRN items editor) : frontend\src\components\goodsReceived\GrnItemsEditor.tsx
+    STEP 1  helper parseQtyInput() add (sirf digits, leading zero khatam)
+    STEP 2  Accepted onChange (cards + table, 2 jagah)  -> Rejected auto
+    STEP 3  Rejected onChange (cards + table, 2 jagah)  -> Accepted auto
+    STEP 4  Accepted / Rejected inputs (4 jagah) type="text" inputMode="numeric" ("01" bug fix)
 
- Chalane ka tareeqa (Code2 folder me):  .\change2.ps1
- Idempotent hai. Har file ka backup: <file>.bak_change2
+ Chalane ka tareeqa (Code2 folder me):  .\change108.ps1
+ Idempotent hai. File ka backup: <file>.bak_change108
 #>
 $ErrorActionPreference = 'Stop'
 $root = (Get-Location).Path
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 
-function Replace-Once([string]$text, [string]$old, [string]$new, [string]$name) {
-    $c = ([regex]::Matches($text, [regex]::Escape($old))).Count
-    if ($c -ne 1) { throw "Anchor '$name' $c baar mila (1 chahiye). Repo version alag hai - mujhe batayen." }
-    return $text.Replace($old, $new)
-}
-function Read-Target([string]$rel) {
-    $p = Join-Path $root $rel
-    if (-not (Test-Path -LiteralPath $p)) { throw "File nahi mili: $rel (script Code2 folder se chalayen)" }
-    return $p
-}
+$rel = 'frontend\src\components\goodsReceived\GrnItemsEditor.tsx'
+$path = Join-Path $root $rel
+if (-not (Test-Path -LiteralPath $path)) { throw "File nahi mili: $rel (script Code2 folder se chalayen)" }
 
-# ---------- pehle sab files padh kar anchors check (kuch bhi likhne se pehle) ----------
-$relGuard = 'frontend\src\lib\attachmentGuard.ts'
-$relField = 'frontend\src\components\quotations\QuotationItemAttachmentsField.tsx'
-$relCard  = 'frontend\src\components\quotations\QuotationFileAttachmentsCard.tsx'
-$pGuard = Read-Target $relGuard
-$pField = Read-Target $relField
-$pCard  = Read-Target $relCard
+$text = [System.IO.File]::ReadAllText($path)
 
-$tGuard = [System.IO.File]::ReadAllText($pGuard, $utf8)
-$tField = [System.IO.File]::ReadAllText($pField, $utf8)
-$tCard  = [System.IO.File]::ReadAllText($pCard,  $utf8)
-
-if ($tGuard.Contains('blockDuplicateFiles')) {
-    Write-Host "SKIP: change2 pehle se apply hai" -ForegroundColor Yellow
-    exit 0
+if ($text.Contains('parseQtyInput')) {
+    Write-Host "Already applied (parseQtyInput mojood hai) - kuch change nahi kiya." -ForegroundColor Yellow
+    return
 }
 
-$nlG = if ($tGuard.Contains("`r`n")) { "`r`n" } else { "`n" }
-$nlC = if ($tCard.Contains("`r`n"))  { "`r`n" } else { "`n" }
+# ---------- patterns ----------
+$pClamp = 'const clamp = \(value: number, min: number, max: number\) => Math\.min\(Math\.max\(value, min\), max\);'
+$pAcc   = 'const accepted = clamp\(Number\(e\.target\.value\) \|\| 0, 0, item\.receivedQty\);\s*const rejected = Math\.min\(\s*Math\.max\(0, item\.rejectedQty \|\| 0\),\s*Math\.max\(0, item\.receivedQty - accepted\)\s*\);'
+$pRej   = 'const rejected = clamp\(Number\(e\.target\.value\) \|\| 0, 0, item\.receivedQty\);\s*const accepted = Math\.min\(\s*Math\.max\(0, item\.acceptedQty \|\| 0\),\s*Math\.max\(0, item\.receivedQty - rejected\)\s*\);'
+$pType  = 'type="number"(?<a>\s*)min=\{0\}(?<b>\s*)max=\{item\.receivedQty\}'
 
-Write-Host "== MODULE 1: Shared helper (attachmentGuard.ts) ==" -ForegroundColor Cyan
-Write-Host "STEP 1: blockDuplicateFiles() add ..." -ForegroundColor Cyan
-$helper = @(
-'',
-'/**',
-' * dup-block-104: same file dobara attach na ho.',
-' * Duplicate ko upload se pehle hi rok deta hai aur toast dikhata hai.',
-' * Batch ke andar ki duplicates bhi block hoti hain.',
-' */',
-'export function blockDuplicateFiles(',
-'  incoming: File[],',
-'  existing: Array<{ name?: string | null; path?: string | null }>',
-'): File[] {',
-'  const seen = [...existing];',
-'  const fresh: File[] = [];',
-'  for (const file of incoming) {',
-'    if (documentAlreadyAttached(seen, file.name)) {',
-'      toast.error(`"${file.name}" is already attached. Duplicate files are not allowed.`);',
-'      continue;',
-'    }',
-'    seen.push({ name: file.name });',
-'    fresh.push(file);',
-'  }',
-'  return fresh;',
-'}',
-''
-) -join $nlG
-$tGuard = $tGuard.TrimEnd() + $nlG + $helper
-
-Write-Host "== MODULE 2: Item Attachments (Quotation item + Sales Order item) ==" -ForegroundColor Cyan
-Write-Host "STEP 2: import badal raha hoon ..." -ForegroundColor Cyan
-$tField = Replace-Once $tField `
-    'import { dropDuplicateFiles } from "../../lib/attachmentGuard";' `
-    'import { blockDuplicateFiles } from "../../lib/attachmentGuard";' `
-    'field-import'
-Write-Host "STEP 3: addFiles() me duplicate block ..." -ForegroundColor Cyan
-$tField = Replace-Once $tField `
-    'const fresh = dropDuplicateFiles(Array.from(fileList), files);' `
-    'const fresh = blockDuplicateFiles(Array.from(fileList), files); // dup-block-104' `
-    'field-addFiles'
-
-Write-Host "== MODULE 3: File Attachments card (Quotation / Sales Order panel) ==" -ForegroundColor Cyan
-Write-Host "STEP 4: import add ..." -ForegroundColor Cyan
-$tCard = Replace-Once $tCard `
-    'import { api } from "../../lib/api";' `
-    ('import { api } from "../../lib/api";' + $nlC + 'import { blockDuplicateFiles } from "../../lib/attachmentGuard";') `
-    'card-import'
-Write-Host "STEP 5: upload se pehle duplicate block ..." -ForegroundColor Cyan
-$tCard = Replace-Once $tCard `
-    'const list = Array.from(fileList);' `
-    'const list = blockDuplicateFiles(Array.from(fileList), files); // dup-block-104' `
-    'card-list'
-
-# ---------- sab anchors theek: ab backup + write ----------
-foreach ($pair in @(@($pGuard,$tGuard,$relGuard), @($pField,$tField,$relField), @($pCard,$tCard,$relCard))) {
-    Copy-Item -LiteralPath $pair[0] -Destination ($pair[0] + '.bak_change2') -Force
-    [System.IO.File]::WriteAllText($pair[0], $pair[1], $utf8)
-    Write-Host "OK  $($pair[2])" -ForegroundColor Green
+# ---------- pehle anchors check (kuch bhi likhne se pehle) ----------
+function Assert-Count([string]$pattern, [int]$expected, [string]$name) {
+    $c = [regex]::Matches($text, $pattern).Count
+    if ($c -ne $expected) { throw "Anchor '$name' $c baar mila ($expected chahiye). Repo version alag hai - mujhe batayen." }
 }
+Assert-Count $pClamp 1 'clamp helper'
+Assert-Count $pAcc   2 'Accepted onChange'
+Assert-Count $pRej   2 'Rejected onChange'
+Assert-Count $pType  4 'Accepted/Rejected input type'
+
+# ---------- backup ----------
+Copy-Item -LiteralPath $path -Destination ($path + '.bak_change108') -Force
+
+# ---------- STEP 1: helper ----------
+$helper = @'
+const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
+  /** Sirf digits lo; "01" -> 1, khali -> 0 */
+  const parseQtyInput = (raw: string): number => Number(String(raw ?? "").replace(/\D/g, "")) || 0;
+'@
+$text = [regex]::Replace($text, $pClamp, { param($m) $helper })
+
+# ---------- STEP 2: Accepted -> Rejected auto ----------
+$newAcc = @'
+const accepted = clamp(parseQtyInput(e.target.value), 0, item.receivedQty);
+                        const rejected = Math.max(0, item.receivedQty - accepted);
+'@
+$text = [regex]::Replace($text, $pAcc, { param($m) $newAcc.TrimEnd() })
+
+# ---------- STEP 3: Rejected -> Accepted auto ----------
+$newRej = @'
+const rejected = clamp(parseQtyInput(e.target.value), 0, item.receivedQty);
+                        const accepted = Math.max(0, item.receivedQty - rejected);
+'@
+$text = [regex]::Replace($text, $pRej, { param($m) $newRej.TrimEnd() })
+
+# ---------- STEP 4: "01" bug - number input ki jagah numeric text input ----------
+$text = [regex]::Replace($text, $pType, { param($m) 'type="text"' + $m.Groups['a'].Value + 'inputMode="numeric"' + $m.Groups['a'].Value + 'min={0}' + $m.Groups['b'].Value + 'max={item.receivedQty}' })
+
+[System.IO.File]::WriteAllText($path, $text, $utf8)
 
 Write-Host ""
-Write-Host "change2 apply ho gaya (Ticket #104)." -ForegroundColor Cyan
-Write-Host "Check: Quotation / Sales Order > item select > Item Attachments me wohi file dobara dalein" -ForegroundColor Cyan
-Write-Host "-> upload nahi hogi, toast: ""<file>"" is already attached. Duplicate files are not allowed." -ForegroundColor Cyan
-Write-Host "Right-side 'File Attachments' panel me bhi yehi rule lagta hai." -ForegroundColor Cyan
+Write-Host "change108 apply ho gaya:" -ForegroundColor Green
+Write-Host "  $rel"
+Write-Host "  Backup: $rel.bak_change108"
+Write-Host ""
+Write-Host "Test: PO#0094 -> Receive Goods -> Received 18, Accepted 9 likho -> Rejected auto 9 hona chahiye." -ForegroundColor Cyan
+Write-Host "      Rejected 5 likho -> Accepted auto 13. Rejected me 0 ke baad 1 likho -> '1' dikhna chahiye ('01' nahi)."

@@ -30,6 +30,8 @@ export const GrnItemsEditor: React.FC<Props> = ({
     : items.some((it) => Number(it.receivedQty) > 0);
 
   const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
+  /** Sirf digits lo; "01" -> 1, khali -> 0 */
+  const parseQtyInput = (raw: string): number => Number(String(raw ?? "").replace(/\D/g, "")) || 0;
 
   const updateItem = (idx: number, patch: Partial<GrnItemDraft>) => {
     // View mode can still edit Expected By when allowExpectedDateEdit is set.
@@ -173,16 +175,14 @@ export const GrnItemsEditor: React.FC<Props> = ({
                   <span className="block text-[9px] font-bold uppercase text-gray-500">Accepted</span>
                   {!readOnly && Number(item.receivedQty) > 0 ? (
                     <input
-                      type="number"
+                      type="text"
+                      inputMode="numeric"
                       min={0}
                       max={item.receivedQty}
                       value={item.acceptedQty ?? 0}
                       onChange={(e) => {
-                        const accepted = clamp(Number(e.target.value) || 0, 0, item.receivedQty);
-                        const rejected = Math.min(
-                          Math.max(0, item.rejectedQty || 0),
-                          Math.max(0, item.receivedQty - accepted)
-                        );
+                        const accepted = clamp(parseQtyInput(e.target.value), 0, item.receivedQty);
+                        const rejected = Math.max(0, item.receivedQty - accepted);
                         updateItem(idx, {
                           acceptedQty: accepted,
                           rejectedQty: rejected,
@@ -203,16 +203,14 @@ export const GrnItemsEditor: React.FC<Props> = ({
                   <span className="block text-[9px] font-bold uppercase text-gray-500">Rejected</span>
                   {!readOnly && Number(item.receivedQty) > 0 ? (
                     <input
-                      type="number"
+                      type="text"
+                      inputMode="numeric"
                       min={0}
                       max={item.receivedQty}
                       value={item.rejectedQty ?? 0}
                       onChange={(e) => {
-                        const rejected = clamp(Number(e.target.value) || 0, 0, item.receivedQty);
-                        const accepted = Math.min(
-                          Math.max(0, item.acceptedQty || 0),
-                          Math.max(0, item.receivedQty - rejected)
-                        );
+                        const rejected = clamp(parseQtyInput(e.target.value), 0, item.receivedQty);
+                        const accepted = Math.max(0, item.receivedQty - rejected);
                         updateItem(idx, {
                           rejectedQty: rejected,
                           acceptedQty: accepted,
@@ -359,7 +357,8 @@ export const GrnItemsEditor: React.FC<Props> = ({
                       >
                         {showAcceptReject ? (
                           <input
-                            type="number"
+                            type="text"
+                            inputMode="numeric"
                             min={0}
                             max={item.receivedQty}
                             disabled={readOnly}
@@ -370,11 +369,8 @@ export const GrnItemsEditor: React.FC<Props> = ({
                             )}
                             value={item.acceptedQty}
                             onChange={(e) => {
-                              const accepted = clamp(Number(e.target.value) || 0, 0, item.receivedQty);
-                              const rejected = Math.min(
-                                Math.max(0, item.rejectedQty || 0),
-                                Math.max(0, item.receivedQty - accepted)
-                              );
+                              const accepted = clamp(parseQtyInput(e.target.value), 0, item.receivedQty);
+                        const rejected = Math.max(0, item.receivedQty - accepted);
                               updateItem(idx, {
                                 acceptedQty: accepted,
                                 rejectedQty: rejected,
@@ -399,7 +395,8 @@ export const GrnItemsEditor: React.FC<Props> = ({
                       >
                         {showAcceptReject ? (
                           <input
-                            type="number"
+                            type="text"
+                            inputMode="numeric"
                             min={0}
                             max={item.receivedQty}
                             disabled={readOnly}
@@ -410,11 +407,8 @@ export const GrnItemsEditor: React.FC<Props> = ({
                             )}
                             value={readOnly ? displayRejected : item.rejectedQty}
                             onChange={(e) => {
-                              const rejected = clamp(Number(e.target.value) || 0, 0, item.receivedQty);
-                              const accepted = Math.min(
-                                Math.max(0, item.acceptedQty || 0),
-                                Math.max(0, item.receivedQty - rejected)
-                              );
+                              const rejected = clamp(parseQtyInput(e.target.value), 0, item.receivedQty);
+                        const accepted = Math.max(0, item.receivedQty - rejected);
                               updateItem(idx, {
                                 rejectedQty: rejected,
                                 acceptedQty: accepted,
