@@ -140,6 +140,17 @@ export const JobDetail: React.FC = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  /** Operations list ke chat icon se: Chats tab + us operation ki chat select + scroll */
+  const openOperationChat = (opId: number | string) => {
+    const next = new URLSearchParams(searchParams);
+    next.set("tab", "chats");
+    next.set("chatOp", String(opId));
+    setSearchParams(next, { replace: true });
+    window.setTimeout(() => {
+      document.querySelector(".jc-layout")?.scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" });
+    }, 250);
+  };
+
   const rawTabParam = searchParams.get("tab") || "attachments";
   /** URL alias: ?tab=dimensional (legacy) and ?tab=ballooning both open the ballooning workspace. */
   const tabParam = (
@@ -150,6 +161,7 @@ export const JobDetail: React.FC = () => {
     const applyTab = () => {
       setDimensionalDirty(false);
       const next = new URLSearchParams(searchParams);
+      next.delete("chatOp");
       if (tab === "attachments") next.delete("tab");
       else next.set("tab", tab === "dimensional" ? "ballooning" : tab);
       setSearchParams(next, { replace: true });
@@ -458,6 +470,39 @@ export const JobDetail: React.FC = () => {
     if (tabParam === "bom" && !loading) document.getElementById("job-bom-section")?.scrollIntoView({ behavior: "smooth" });
     if (tabParam === "routing" && !loading) document.getElementById("job-ops-section")?.scrollIntoView({ behavior: "smooth" });
   }, [tabParam, loading]);
+
+  /* change107: chats tab khulte hi poora right card (tabs + chat) header ke neeche upar se dikhao */
+  useEffect(() => {
+    if (tabParam !== "chats" || loading) return;
+    const HEADER = 112; // sticky header ki unchai + thora gap
+    let userMoved = false;
+    const stop = () => { userMoved = true; };
+    const getRow = (): HTMLElement | null => {
+      const chat = document.querySelector(".jc-layout");
+      const card = (chat?.closest(".job-right-card") || document.querySelector(".job-right-card")) as HTMLElement | null;
+      // card sticky hai, isliye uska parent row target banate hain
+      return (card?.parentElement as HTMLElement | null) || card;
+    };
+    const align = (smooth: boolean) => {
+      const row = getRow();
+      if (!row || userMoved) return;
+      if (!smooth && Math.abs(row.getBoundingClientRect().top - HEADER) <= 8) return;
+      row.style.scrollMarginTop = HEADER + "px";
+      row.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+    };
+    window.addEventListener("wheel", stop, { passive: true });
+    window.addEventListener("touchmove", stop, { passive: true });
+    window.addEventListener("keydown", stop);
+    const t1 = window.setTimeout(() => align(true), 120);
+    const t2 = window.setTimeout(() => align(false), 800);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.removeEventListener("wheel", stop);
+      window.removeEventListener("touchmove", stop);
+      window.removeEventListener("keydown", stop);
+    };
+  }, [tabParam, loading, searchParams.get("chatOp")]);
 
   const freeIssuePendingBlankPoLines = useMemo(() => {
     if (!job) return [];
@@ -2056,7 +2101,7 @@ export const JobDetail: React.FC = () => {
             <div key={activeTab} className="ui-fade-up">
               
               {activeTab === "chats" && (
-                <JobChatsTab jobId={job.id} operations={job.operation_jobs || []} itemName={job.item_title || ""} paused={chatOpen} />
+                <JobChatsTab jobId={job.id} operations={job.operation_jobs || []} itemName={job.item_title || ""} paused={chatOpen} initialOpId={searchParams.get("chatOp")} />
               )}
               {activeTab === "cad" && <JobCadTab jobId={job.id} catalogItemId={job.catalog_item_id} />}
               {activeTab === "attachments" && (
@@ -2142,6 +2187,7 @@ export const JobDetail: React.FC = () => {
                   vendorId={job.vendor_id}
                   onJobsRefresh={load}
                   onOpenGrnDetails={() => openGrnDetails()}
+                  onOpenChat={openOperationChat}
                 />
           </div>
               )}

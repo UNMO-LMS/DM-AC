@@ -46,6 +46,8 @@ interface Props {
   vendorId?: number | null;
   onJobsRefresh?: () => void;
   onOpenGrnDetails?: () => void;
+  /** Operation row ka chat icon: Chats tab kholo (us operation ki chat select) */
+  onOpenChat?: (opId: JobOperationJob["id"]) => void;
 }
 
 const isComplete = (op: JobOperationJob) => {
@@ -124,6 +126,7 @@ export const JobRoutingTab: React.FC<Props> = ({
   itemTitle,
   vendorId,
   onOpenGrnDetails,
+  onOpenChat,
 }) => {
   const [toolModalOpen, setToolModalOpen] = useState(false);
   const [opsOpen, setOpsOpen] = useState(true);
@@ -355,7 +358,8 @@ export const JobRoutingTab: React.FC<Props> = ({
                       type="button"
                       className={`jm-note ${o.latest_comment ? "has-note" : ""}`}
                       aria-label={`Comments: ${o.operation_name || "Operation"}`}
-                      title={o.latest_comment ? "Comment mojood hai" : "Koi comment nahi"}
+                      title={o.latest_comment ? "Open chat (Comment available)" : "Open chat"}
+                      onClick={(e) => { e.stopPropagation(); onOpenChat?.(o.id); }}
                     >
                       <MessageSquare size={13} />
                     </button>

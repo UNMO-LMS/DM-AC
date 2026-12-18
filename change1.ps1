@@ -1,88 +1,90 @@
 <#
- change108.ps1 - Ticket #108: PO Goods Receive - Accepted / Rejected auto-calculation
+ change107.ps1 - Ticket #105 (part 2): message icon click par chat wala POORA card dikhe (upar se)
  Sirf FRONTEND (backend / mariadb / mariadb-data ko haath nahi lagta)
 
- Masla : Received 18 me Accepted 9 likho to Rejected 0 hi rehta hai (user ko khud 9 likhna parta hai).
-         Rejected likho to Accepted auto nahi badalta. Number box me "0" ke baad 1 likho to "01" dikhta hai.
- Logic : Received = Accepted + Rejected (hamesha).
-         - Accepted change  -> Rejected = Received - Accepted   (auto)
-         - Rejected change  -> Accepted = Received - Rejected   (auto)
-         - Pending / Expected By ka purana logic waisa hi (rejected qty replacement ke liye pending rehti hai)
+ Masla : Icon click par page chat card ke neeche tak scroll ho jata hai, card ka upar wala hissa
+         (GRN Details buttons + tabs) sticky header ke peeche chhup jata hai.
+ Wajah : .job-right-card "sticky top-4" hai, isliye card ko khud scroll-target banane se woh header
+         ke neeche atak jata tha. Ab card ke PARENT row ko header ke neeche align karte hain.
+ Fix   : - target = card ka parent row (dono cards upar se nazar aate hain)
+         - pehli baar smooth scroll, phir 700ms baad agar thoda hata ho to instant re-align
+           (jab tak user khud scroll / touch / key na kare)
 
- MODULE 1 (GRN items editor) : frontend\src\components\goodsReceived\GrnItemsEditor.tsx
-    STEP 1  helper parseQtyInput() add (sirf digits, leading zero khatam)
-    STEP 2  Accepted onChange (cards + table, 2 jagah)  -> Rejected auto
-    STEP 3  Rejected onChange (cards + table, 2 jagah)  -> Accepted auto
-    STEP 4  Accepted / Rejected inputs (4 jagah) type="text" inputMode="numeric" ("01" bug fix)
+ MODULE 1 (Job Detail page) : frontend\src\pages\jobs\JobDetail.tsx
+    STEP 1  change105 wala effect ho to usay naye (change107) effect se badal do,
+            warna naya effect add kar do.
 
- Chalane ka tareeqa (Code2 folder me):  .\change108.ps1
- Idempotent hai. File ka backup: <file>.bak_change108
+ Chalane ka tareeqa (Code2 folder me):  .\change107.ps1
+ Idempotent hai. Koi backup nahi banta.
 #>
 $ErrorActionPreference = 'Stop'
 $root = (Get-Location).Path
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 
-$rel = 'frontend\src\components\goodsReceived\GrnItemsEditor.tsx'
+$rel  = 'frontend\src\pages\jobs\JobDetail.tsx'
 $path = Join-Path $root $rel
 if (-not (Test-Path -LiteralPath $path)) { throw "File nahi mili: $rel (script Code2 folder se chalayen)" }
 
 $text = [System.IO.File]::ReadAllText($path)
 
-if ($text.Contains('parseQtyInput')) {
-    Write-Host "Already applied (parseQtyInput mojood hai) - kuch change nahi kiya." -ForegroundColor Yellow
+if ($text.Contains('change107: chats tab')) {
+    Write-Host "[SKIP] change107 pehle se laga hua hai." -ForegroundColor Yellow
     return
 }
 
-# ---------- patterns ----------
-$pClamp = 'const clamp = \(value: number, min: number, max: number\) => Math\.min\(Math\.max\(value, min\), max\);'
-$pAcc   = 'const accepted = clamp\(Number\(e\.target\.value\) \|\| 0, 0, item\.receivedQty\);\s*const rejected = Math\.min\(\s*Math\.max\(0, item\.rejectedQty \|\| 0\),\s*Math\.max\(0, item\.receivedQty - accepted\)\s*\);'
-$pRej   = 'const rejected = clamp\(Number\(e\.target\.value\) \|\| 0, 0, item\.receivedQty\);\s*const accepted = Math\.min\(\s*Math\.max\(0, item\.acceptedQty \|\| 0\),\s*Math\.max\(0, item\.receivedQty - rejected\)\s*\);'
-$pType  = 'type="number"(?<a>\s*)min=\{0\}(?<b>\s*)max=\{item\.receivedQty\}'
+$nl = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
 
-# ---------- pehle anchors check (kuch bhi likhne se pehle) ----------
-function Assert-Count([string]$pattern, [int]$expected, [string]$name) {
-    $c = [regex]::Matches($text, $pattern).Count
-    if ($c -ne $expected) { throw "Anchor '$name' $c baar mila ($expected chahiye). Repo version alag hai - mujhe batayen." }
+$block = @(
+    '  /* change107: chats tab khulte hi poora right card (tabs + chat) header ke neeche upar se dikhao */',
+    '  useEffect(() => {',
+    '    if (tabParam !== "chats" || loading) return;',
+    '    const HEADER = 112; // sticky header ki unchai + thora gap',
+    '    let userMoved = false;',
+    '    const stop = () => { userMoved = true; };',
+    '    const getRow = (): HTMLElement | null => {',
+    '      const chat = document.querySelector(".jc-layout");',
+    '      const card = (chat?.closest(".job-right-card") || document.querySelector(".job-right-card")) as HTMLElement | null;',
+    '      // card sticky hai, isliye uska parent row target banate hain',
+    '      return (card?.parentElement as HTMLElement | null) || card;',
+    '    };',
+    '    const align = (smooth: boolean) => {',
+    '      const row = getRow();',
+    '      if (!row || userMoved) return;',
+    '      if (!smooth && Math.abs(row.getBoundingClientRect().top - HEADER) <= 8) return;',
+    '      row.style.scrollMarginTop = HEADER + "px";',
+    '      row.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });',
+    '    };',
+    '    window.addEventListener("wheel", stop, { passive: true });',
+    '    window.addEventListener("touchmove", stop, { passive: true });',
+    '    window.addEventListener("keydown", stop);',
+    '    const t1 = window.setTimeout(() => align(true), 120);',
+    '    const t2 = window.setTimeout(() => align(false), 800);',
+    '    return () => {',
+    '      window.clearTimeout(t1);',
+    '      window.clearTimeout(t2);',
+    '      window.removeEventListener("wheel", stop);',
+    '      window.removeEventListener("touchmove", stop);',
+    '      window.removeEventListener("keydown", stop);',
+    '    };',
+    '  }, [tabParam, loading, searchParams.get("chatOp")]);'
+) -join $nl
+
+# Case A: change105 wala purana effect maujood hai -> replace
+$rx = [regex]::new('(?s)[ \t]*/\* change105: chats tab.*?\[tabParam, loading, searchParams\.get\("chatOp"\)\]\);')
+if ($rx.IsMatch($text)) {
+    $text = $rx.Replace($text, [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $block })
+    [System.IO.File]::WriteAllText($path, $text, $utf8)
+    Write-Host "[OK] STEP 1: purana change105 effect naye change107 effect se badal diya." -ForegroundColor Green
 }
-Assert-Count $pClamp 1 'clamp helper'
-Assert-Count $pAcc   2 'Accepted onChange'
-Assert-Count $pRej   2 'Rejected onChange'
-Assert-Count $pType  4 'Accepted/Rejected input type'
-
-# ---------- backup ----------
-Copy-Item -LiteralPath $path -Destination ($path + '.bak_change108') -Force
-
-# ---------- STEP 1: helper ----------
-$helper = @'
-const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
-  /** Sirf digits lo; "01" -> 1, khali -> 0 */
-  const parseQtyInput = (raw: string): number => Number(String(raw ?? "").replace(/\D/g, "")) || 0;
-'@
-$text = [regex]::Replace($text, $pClamp, { param($m) $helper })
-
-# ---------- STEP 2: Accepted -> Rejected auto ----------
-$newAcc = @'
-const accepted = clamp(parseQtyInput(e.target.value), 0, item.receivedQty);
-                        const rejected = Math.max(0, item.receivedQty - accepted);
-'@
-$text = [regex]::Replace($text, $pAcc, { param($m) $newAcc.TrimEnd() })
-
-# ---------- STEP 3: Rejected -> Accepted auto ----------
-$newRej = @'
-const rejected = clamp(parseQtyInput(e.target.value), 0, item.receivedQty);
-                        const accepted = Math.max(0, item.receivedQty - rejected);
-'@
-$text = [regex]::Replace($text, $pRej, { param($m) $newRej.TrimEnd() })
-
-# ---------- STEP 4: "01" bug - number input ki jagah numeric text input ----------
-$text = [regex]::Replace($text, $pType, { param($m) 'type="text"' + $m.Groups['a'].Value + 'inputMode="numeric"' + $m.Groups['a'].Value + 'min={0}' + $m.Groups['b'].Value + 'max={item.receivedQty}' })
-
-[System.IO.File]::WriteAllText($path, $text, $utf8)
+else {
+    # Case B: change105 laga hi nahi tha -> naya effect add
+    $anchor = '}, [tabParam, loading]);'
+    $count = ([regex]::Matches($text, [regex]::Escape($anchor))).Count
+    if ($count -ne 1) { throw "STEP 1: anchor '$anchor' $count baar mila (1 chahiye). JobDetail.tsx badli hui hai - mujhe local JobDetail.tsx bhejein." }
+    $text = $text.Replace($anchor, $anchor + $nl + $nl + $block)
+    [System.IO.File]::WriteAllText($path, $text, $utf8)
+    Write-Host "[OK] STEP 1: JobDetail.tsx me naya change107 effect add ho gaya." -ForegroundColor Green
+}
 
 Write-Host ""
-Write-Host "change108 apply ho gaya:" -ForegroundColor Green
-Write-Host "  $rel"
-Write-Host "  Backup: $rel.bak_change108"
-Write-Host ""
-Write-Host "Test: PO#0094 -> Receive Goods -> Received 18, Accepted 9 likho -> Rejected auto 9 hona chahiye." -ForegroundColor Cyan
-Write-Host "      Rejected 5 likho -> Accepted auto 13. Rejected me 0 ke baad 1 likho -> '1' dikhna chahiye ('01' nahi)."
+Write-Host "change107 complete. Browser refresh karke message icon click karke dekhein." -ForegroundColor Cyan

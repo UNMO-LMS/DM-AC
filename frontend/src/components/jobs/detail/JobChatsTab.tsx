@@ -13,6 +13,8 @@ interface Props {
   itemName?: string;
   /** true jab header wala chat popup khula ho (dono ek hi chat context use karte hain) */
   paused: boolean;
+  /** Operation row ke chat icon se aane par us operation ki chat pehle se select */
+  initialOpId?: number | string | null;
 }
 
 const formatTime = (iso: string) =>
@@ -33,7 +35,7 @@ function groupBySender(messages: ChatMessage[]): ChatMessage[][] {
   return groups;
 }
 
-const ChatWorkspace: React.FC<Omit<Props, "paused">> = ({ jobId, operations, itemName }) => {
+const ChatWorkspace: React.FC<Omit<Props, "paused">> = ({ jobId, operations, itemName, initialOpId }) => {
   const {
     allConversations, messages, currentUserId, selectConversation, sendMessage,
     pendingAttachments, addAttachment, removeAttachment, clearAttachments,
@@ -45,7 +47,11 @@ const ChatWorkspace: React.FC<Omit<Props, "paused">> = ({ jobId, operations, ite
     ...operations.map((op) => ({ key: `${jobKey}:op:${op.id}`, name: op.operation_name || "Operation", opId: op.id })),
   ];
 
-  const [activeKey, setActiveKey] = useState(jobKey);
+  const [activeKey, setActiveKey] = useState(
+    initialOpId != null && operations.some((op) => String(op.id) === String(initialOpId))
+      ? `${jobKey}:op:${initialOpId}`
+      : jobKey
+  );
   const [room, setRoom] = useState<{ key: string; id: string } | null>(null);
   const [failed, setFailed] = useState(false);
   const [text, setText] = useState("");
