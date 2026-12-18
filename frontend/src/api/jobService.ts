@@ -10,7 +10,9 @@ export const jobService = {
     if (origin) params.set("origin", origin);
     const qs = params.toString() ? `?${params.toString()}` : "";
     const res = await api.get(`/api/jobs/all${qs}`);
-    return res.data?.jobs ?? [];
+    // change88: null/invalid rows hata do (Operations tab crash fix)
+    const rows = Array.isArray(res.data?.jobs) ? res.data.jobs : [];
+    return rows.filter((j: any) => j && typeof j === "object");
   },
 
   searchStockAssemblies: async (term: string) => {

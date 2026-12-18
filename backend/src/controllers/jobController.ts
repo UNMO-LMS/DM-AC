@@ -382,7 +382,7 @@ export const jobController = {
               ? productionJobByItemId.get(opJob.item.id) || null
               : await repo.findOne({
                   where: {
-                    item: { id: opJob.item.id },
+                    item: { id: opJob.item?.id ?? -1 }, // change89: stock job ka item null ho sakta hai
                     job_type: "Production",
                   },
                   order: { created_at: "ASC" },
