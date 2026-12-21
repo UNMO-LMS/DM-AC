@@ -1,4 +1,4 @@
-# change1.ps1 - Items page: theme (laal) hover, selected row, buttons, attachment icon. Summary cards pehle jaise. Sirf frontend.
+# change1.ps1 - Items page: theme (laal) hover, selected row, buttons, attachment icon aur card amounts. Sirf frontend.
 # Chalayein (Code2 folder se):  powershell -ExecutionPolicy Bypass -File .\change1.ps1
 # Wapas lene ke liye:           powershell -ExecutionPolicy Bypass -File .\change1.ps1 -Undo
 param([switch]$Undo)
@@ -9,7 +9,7 @@ if (-not (Test-Path -LiteralPath $pCss)) { throw "File nahi mili: $pCss (Code2 f
 $css = [IO.File]::ReadAllText($pCss, $utf8)
 if (-not $css.Contains('/* items-table:begin */')) { throw 'index.css mein Items page ki styles nahi milin. Pehle latest code pull karein.' }
 
-# ---------- Summary cards (TSX): pehle jaisa karna ----------
+# ---------- Summary cards (TSX): sirf amount add karna ----------
 $pCards  = Join-Path (Get-Location).Path 'frontend/src/components/items/ItemsSummaryCards.tsx'
 $pLayout = Join-Path (Get-Location).Path 'frontend/src/components/items/ItemsCatalogLayoutV2.tsx'
 $out = @{}
@@ -22,8 +22,10 @@ function Edit([string]$path, [string]$old, [string]$new) {
     $eol = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
     $old = $old.Replace("`r`n", "`n").Replace("`n", $eol)
     $new = $new.Replace("`r`n", "`n").Replace("`n", $eol)
-    # Cards wali change revert: agar lagi hui hai to hata do
-    if ($text.Contains($new)) { $out[$path] = $text.Replace($new, $old) }
+    if ($Undo) { if ($text.Contains($new)) { $out[$path] = $text.Replace($new, $old) }; return }
+    if ($text.Contains($new)) { return }
+    if (-not $text.Contains($old)) { throw "Code match nahi hua, kuch change nahi hua: $old" }
+    $out[$path] = $text.Replace($old, $new)
 }
 
 Edit $pCards 'import type { ItemsSummary } from "../../types/item.types";' @'
@@ -118,6 +120,8 @@ a[data-items="add"]:hover { background: #8a0000 !important; box-shadow: 0 4px 12
 .items-fp :is(input, button):focus-visible { outline-color: #a00000; }
 /* Module 6: Images column ki heading mein attachment (paperclip) icon */
 .items-fp .fp-list table thead th:first-child::after { content: ""; float: right; width: 64px; height: 16px; margin-top: 2px; background: #5F6670; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.4 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48'/%3E%3C/svg%3E") center / 16px 16px no-repeat; }
+/* Module 7: Make/Buy/Sell card mein amount (card design wahi) */
+.items-fp .fp-card-amount { align-self: flex-end; flex-shrink: 0; font-size: 13px; font-weight: 400; line-height: 18px; color: #242424; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* items-theme15:end */
 '@
 

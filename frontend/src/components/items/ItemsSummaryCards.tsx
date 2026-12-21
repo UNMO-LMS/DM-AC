@@ -1,6 +1,7 @@
 import React from "react";
 import { Activity, Hammer, ShoppingCart, FileEdit, Archive } from "lucide-react";
 import type { ItemsSummary } from "../../types/item.types";
+import { formatMoney } from "../../lib/quotationMath";
 import hammerIcon from "../../assets/inventory/hammer.svg";
 import buyIcon from "../../assets/inventory/buy.svg";
 import sellIcon from "../../assets/inventory/sell.svg";
@@ -12,6 +13,7 @@ interface Props {
   highlight?: "make" | "buy" | "all";
   /** Inventory 2 — use branded SVG icons from assets/inventory. */
   useInventoryIcons?: boolean;
+  showAmounts?: boolean;
 }
 
 const CARD_BORDER = "1px solid #DCDCDC";
@@ -76,6 +78,7 @@ export const ItemsSummaryCards: React.FC<Props> = ({
   summary,
   highlight = "all",
   useInventoryIcons = false,
+  showAmounts = false,
 }) => (
   <div className="fp-cards grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 w-full min-w-0">
     {CARDS.map(({ key, label, icon: Icon, iconSrc, cardGradient, iconBoxBg, iconColor }) => {
@@ -109,6 +112,9 @@ export const ItemsSummaryCards: React.FC<Props> = ({
             <div className="text-[13px] font-medium text-[#6B7280] mb-0.5">{label}</div>
             <div className="text-lg font-bold text-[#1F192F] leading-none tabular-nums">{count}</div>
           </div>
+          {showAmounts && "value" in data && (
+            <div className="fp-card-amount">{formatMoney(Number(data.value) || 0)}</div>
+          )}
         </div>
       );
     })}

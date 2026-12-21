@@ -441,6 +441,7 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
             summary={summary}
             highlight={summaryHighlight}
             useInventoryIcons={isCatalogV2List}
+            showAmounts={mode === "items-v2"}
           />
         </div>
 

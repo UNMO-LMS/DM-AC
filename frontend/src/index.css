@@ -13993,3 +13993,46 @@ body:has(.items-enter) header h1, body:has(.items-enter) header div.uppercase { 
 .items-fp [data-panel="fp-panel"] .fp-viewbtn a { box-sizing: border-box; height: 40px; border-radius: 8px; background: #292B31; box-shadow: none; font-size: 13px; }
 .items-fp [data-panel="fp-panel"] .fp-viewbtn a:hover { background: #17191D; }
 /* items-invtab14:end */
+
+/* items-theme15:begin */
+
+/* Module 1: Row hover (main table aur panel table) */
+.items-fp .fp-list tbody tr:not([class*="bg-[#FFF8F8]"]):hover,
+.items-fp [data-panel="fp-panel"] tbody tr:hover { background: #fff1f2 !important; }
+.items-fp .fp-list tbody tr:not([class*="bg-[#FFF8F8]"]):hover > td:first-child,
+.items-fp [data-panel="fp-panel"] tbody tr:hover > td:first-child { box-shadow: inset 3px 0 0 #a00000; }
+.items-fp .fp-list tbody tr:not([class*="bg-[#FFF8F8]"]):hover > td:first-child .font-semibold { color: #a00000 !important; }
+.items-fp .fp-list tbody tr:not([class*="bg-[#FFF8F8]"]):active { background: #ffe4e6 !important; }
+
+/* Module 2: Selected row (kaale ki jagah laal) */
+.items-fp .fp-list tbody tr[class*="bg-[#FFF8F8]"] { background: #a00000 !important; }
+.items-fp .fp-list tbody tr[class*="bg-[#FFF8F8]"]:hover { background: #8f0000 !important; }
+.items-fp .fp-list tbody tr[class*="bg-[#FFF8F8]"] > td { border-bottom-color: #a00000; }
+.items-fp .fp-list tbody tr[class*="bg-[#FFF8F8]"] td:first-child [class*="text-[11px]"] { color: #ffd9dc !important; }
+.items-fp .fp-list tbody tr[class*="bg-[#FFF8F8]"] td:last-child svg { color: #fff !important; }
+.items-fp .fp-list tbody tr[class*="bg-[#FFF8F8]"] td span.fp-type { background: #fff; }
+
+/* Module 3: Black buttons -> theme */
+a[data-items="add"] { background: #a00000 !important; }
+a[data-items="add"]:hover { background: #8a0000 !important; box-shadow: 0 4px 12px rgba(160,0,0,.28) !important; }
+.items-fp [data-panel="fp-panel"] .fp-viewbtn a { background: #a00000; }
+.items-fp [data-panel="fp-panel"] .fp-viewbtn a:hover { background: #8a0000; box-shadow: 0 4px 12px rgba(160,0,0,.28); }
+
+/* Module 4: Toolbar, menu aur sorting hover */
+.items-refresh:hover { background: #fff1f2; border-color: #a00000; color: #a00000; }
+.items-fp .order-2 button:hover { background: #fff1f2 !important; border-color: #a00000 !important; color: #a00000 !important; }
+.items-fp .fp-list td:last-child button:hover { background: #ffe4e6; }
+.items-fp .fp-list tbody tr[class*="bg-[#FFF8F8]"] td:last-child button:hover { background: rgba(255,255,255,.18); }
+.items-fp .fp-list table thead th .th-sort:hover,
+.items-fp [data-panel="fp-panel"] thead th .th-sort:hover { color: #a00000; }
+
+/* Module 5: Right panel */
+.items-fp [data-panel="fp-panel"] .fp-invlist > div:hover { background: #fff1f2; box-shadow: inset 3px 0 0 #a00000; }
+.items-fp [data-panel="fp-panel"] [role="tab"]:hover { color: #a00000 !important; }
+.items-fp [data-panel="fp-panel"] [role="tab"][aria-selected="true"] { border-bottom-color: #a00000; }
+.items-fp :is(input, button):focus-visible { outline-color: #a00000; }
+/* Module 6: Images column ki heading mein attachment (paperclip) icon */
+.items-fp .fp-list table thead th:first-child::after { content: ""; float: right; width: 64px; height: 16px; margin-top: 2px; background: #5F6670; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.4 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48'/%3E%3C/svg%3E") center / 16px 16px no-repeat; }
+/* Module 7: Make/Buy/Sell card mein amount (card design wahi) */
+.items-fp .fp-card-amount { align-self: flex-end; flex-shrink: 0; font-size: 13px; font-weight: 400; line-height: 18px; color: #242424; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* items-theme15:end */
