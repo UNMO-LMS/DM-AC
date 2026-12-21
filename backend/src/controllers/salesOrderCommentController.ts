@@ -237,3 +237,25 @@ export const markSalesOrderCommentsAsRead = async (req: Request, res: Response) 
     res.status(500).json({ message: "Server error marking comments as read" });
   }
 };
+
+
+export const deleteSalesOrderComment = async (req: Request, res: Response) => {
+  try {
+    const commentId = Number(req.params.comment_id);
+    if (!commentId) return res.status(400).json({ message: "Valid comment ID is required" });
+    const repo = AppDataSource.getRepository(SalesOrderComment);
+    const existing = await repo.findOne({ where: { id: commentId } });
+    if (!existing) return res.status(404).json({ message: "Note not found" });
+    try {
+      await AppDataSource.query(`DELETE FROM internal_note_reads WHERE note_id = ? AND note_type = 'sales_order'`, [commentId]);
+      await AppDataSource.query(`DELETE FROM internal_note_reactions WHERE note_id = ? AND note_type = 'sales_order'`, [commentId]);
+    } catch {
+      /* optional cleanup */
+    }
+    await repo.remove(existing);
+    return res.json({ ok: true, id: commentId });
+  } catch (err) {
+    console.error("Error deleting sales order comment:", err);
+    return res.status(500).json({ message: "Server error deleting comment" });
+  }
+};

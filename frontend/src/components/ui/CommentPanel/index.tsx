@@ -546,7 +546,11 @@ const tree = useMemo(() => {
       } else if (isPurchaseOrder) {
         await api.post("/api/purchase-comment/add", {
           purchase_order_id: Number(entityId),
-          comment: commentText,
+          comment:
+            richSidebar && parentCommentId != null
+              ? `<span data-reply-to="${parentCommentId}"></span>${commentText}`
+              : commentText,
+          ...(mentionIds.length ? { mentioned_user_ids: mentionIds } : {}),
           ...(attachment ? { attachment_path: attachment.path } : {}),
         });
       } else if (isVendor) {
@@ -650,7 +654,12 @@ const tree = useMemo(() => {
       return;
     }
     try {
-      await api.delete(`/api/quotation-comments/${commentId}`);
+      const deleteUrl = isSalesOrder
+        ? `/api/sales-order-comments/${commentId}`
+        : isPurchaseOrder
+          ? `/api/purchase-comment/${commentId}`
+          : `/api/quotation-comments/${commentId}`;
+      await api.delete(deleteUrl);
       setReactionsMap((prev) => {
         const next = { ...prev };
         delete next[String(commentId)];
@@ -890,7 +899,7 @@ const tree = useMemo(() => {
               mentionNames={mentions.map((m) => m.name)}
               enableReplies={richSidebar || !isQuotation}
               enableReactions={!isContract}
-              onDelete={richSidebar && !readOnly && (isDraft || isQuotation) ? handleDeleteComment : undefined}
+              onDelete={richSidebar && !readOnly && (isDraft || isQuotation || isSalesOrder || isPurchaseOrder) ? handleDeleteComment : undefined}
             />
           </div>
         )}

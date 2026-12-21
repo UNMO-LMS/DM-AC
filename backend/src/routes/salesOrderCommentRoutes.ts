@@ -4,7 +4,7 @@ import path from "path";
 import fs from "fs";
 import { AppDataSource } from "../config/data-source";
 import { SalesOrder } from "../entity/SalesOrder";
-import { addSalesOrderComment, getSalesOrderComments, markSalesOrderCommentsAsRead } from "../controllers/salesOrderCommentController";
+import { addSalesOrderComment, deleteSalesOrderComment, getSalesOrderComments, markSalesOrderCommentsAsRead } from "../controllers/salesOrderCommentController";
 import { getUploadsRoot } from "../utils/uploadsPath";
 // import { requireAuth } from "../middlewares/requireAuth"; 
 
@@ -64,5 +64,6 @@ router.post("/upload", upload.single("file"), async (req, res) => {
 	}
 });
 router.get("/:sales_order_id", getSalesOrderComments);
+router.delete("/:comment_id", deleteSalesOrderComment);
 router.post("/mark-read-bulk", markSalesOrderCommentsAsRead);
 export default router;

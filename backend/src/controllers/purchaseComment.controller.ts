@@ -115,6 +115,30 @@ export const purchaseCommentController = {
     }
   },
 
+  async remove(req: Request, res: Response) {
+    try {
+      const commentId = Number(req.params.comment_id);
+      if (!commentId) {
+        return res.status(400).json({ success: false, message: "Valid comment ID is required" });
+      }
+      const repo = AppDataSource.getRepository(PurchaseComment);
+      const existing = await repo.findOne({ where: { id: commentId } });
+      if (!existing) {
+        return res.status(404).json({ success: false, message: "Note not found" });
+      }
+      try {
+        await AppDataSource.query(`DELETE FROM internal_note_reads WHERE note_id = ? AND note_type = 'purchase_order'`, [commentId]);
+        await AppDataSource.query(`DELETE FROM internal_note_reactions WHERE note_id = ? AND note_type = 'purchase_order'`, [commentId]);
+      } catch {
+        /* optional cleanup */
+      }
+      await repo.remove(existing);
+      return res.json({ ok: true, id: commentId });
+    } catch (err: any) {
+      console.error("Error deleting purchase comment:", err);
+      return res.status(500).json({ success: false, message: "Server error deleting comment" });
+    }
+  },
   async getForPO(req: Request, res: Response) {
     try {
       const repo = AppDataSource.getRepository(PurchaseComment);

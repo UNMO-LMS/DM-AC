@@ -42,5 +42,6 @@ router.post("/upload", upload.single("file"), (req, res) => {
 
 router.post("/add", purchaseCommentController.add);
 router.get("/:po_id", purchaseCommentController.getForPO);
+router.delete("/:comment_id", purchaseCommentController.remove);
 
 export default router;

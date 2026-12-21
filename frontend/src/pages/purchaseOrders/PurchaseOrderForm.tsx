@@ -160,6 +160,8 @@ const PurchaseOrderFormScreen: React.FC = () => {
   const [createdDate, setCreatedDate] = useState("");
   const [notesToVendor, setNotesToVendor] = useState("");
   const [pendingComments, setPendingComments] = useState<string[]>([]);
+  const [pendingReactions, setPendingReactions] = useState<Record<number, string>>({});
+  const [pendingFiles, setPendingFiles] = useState<Record<number, File>>({});
   const [requiredDocumentation, setRequiredDocumentation] = useState<string[]>([]);
   const [shipTo, setShipTo] = useState("");
   const [billTo, setBillTo] = useState("");
@@ -1846,19 +1848,58 @@ const PurchaseOrderFormScreen: React.FC = () => {
         }
         const savedPoId = created?.id;
         if (savedPoId && pendingComments.length > 0) {
-          for (const commentText of pendingComments) {
-            const trimmed = commentText.trim();
+          const draftIdToReal: Record<number, number> = {};
+          for (let ci = 0; ci < pendingComments.length; ci++) {
+            let trimmed = pendingComments[ci].trim();
             if (!trimmed) continue;
             try {
-              await api.post("/api/purchase-comment/add", {
-                purchase_order_id: Number(savedPoId),
-                comment: trimmed,
-              });
+              const mentionMatch = /<span data-mention-ids="([\d,]*)"><\/span>/.exec(trimmed);
+              const mentionIds = mentionMatch
+                ? mentionMatch[1].split(",").map(Number).filter((n) => n > 0)
+                : [];
+              trimmed = trimmed.replace(/<span data-mention-ids="[\d,]*"><\/span>/g, "");
+              trimmed = trimmed.replace(/data-reply-to="draft-(\d+)"/, (whole, n) =>
+                draftIdToReal[Number(n)] ? `data-reply-to="${draftIdToReal[Number(n)]}"` : whole
+              );
+              let attachmentPath: string | undefined;
+              const draftFile = pendingFiles[ci];
+              if (draftFile) {
+                try {
+                  const fd = new FormData();
+                  fd.append("purchase_order_id", String(savedPoId));
+                  fd.append("file", draftFile);
+                  const up = await api.post("/api/purchase-comment/upload", fd);
+                  if (up?.data?.ok && up.data.filePath) attachmentPath = up.data.filePath;
+                } catch {
+                  toast.error("Comment file upload failed");
+                }
+              }
+              const addRes: any = (
+                await api.post("/api/purchase-comment/add", {
+                  purchase_order_id: Number(savedPoId),
+                  comment: trimmed,
+                  ...(attachmentPath ? { attachment_path: attachmentPath } : {}),
+                  ...(mentionIds.length ? { mentioned_user_ids: mentionIds } : {}),
+                })
+              ).data;
+              const newCommentId = addRes?.comment?.id ?? addRes?.data?.id;
+              if (newCommentId) draftIdToReal[ci] = Number(newCommentId);
+              setCommentCount((c) => c + 1);
+              const draftEmoji = pendingReactions[ci];
+              if (newCommentId && draftEmoji) {
+                await api.post("/api/internal-note-reactions/add", {
+                  note_id: Number(newCommentId),
+                  note_type: "purchase_order",
+                  emoji: draftEmoji,
+                });
+              }
             } catch {
               /* non-blocking */
             }
           }
           setPendingComments([]);
+          setPendingReactions({});
+          setPendingFiles({});
         }
         if (savedPoId) createdPoIdRef.current = savedPoId;
         savedPoFingerprintRef.current = JSON.stringify(payload);
@@ -2568,6 +2609,10 @@ const PurchaseOrderFormScreen: React.FC = () => {
                         readOnly={isPoLocked}
                         pendingComments={pendingComments}
                         onPendingCommentsChange={setPendingComments}
+                        pendingReactions={pendingReactions}
+                        onPendingReactionsChange={setPendingReactions}
+                        pendingFiles={pendingFiles}
+                        onPendingFilesChange={setPendingFiles}
                         onCountChange={setCommentCount}
                       />
 
