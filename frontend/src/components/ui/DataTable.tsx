@@ -1,3 +1,4 @@
+import { BoxedPager } from "./pagination";
 import React, { useState, useMemo, useRef } from "react";
 import { AppAnchoredPanel } from "./anchored-select";
 import { Search, ChevronDown, Upload, CheckSquare, Trash2, Tag, Info, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
@@ -71,6 +72,7 @@ export interface DataTableProps<T> {
   activeRowId?: string | number | null;
   /** Optional extra classes for each body row (e.g. low-stock tint). */
   getRowClassName?: (item: T) => string;
+  boxedPagination?: boolean;
 
   renderExpandedRow?: (item: T) => React.ReactNode;
 
@@ -126,6 +128,7 @@ export function DataTable<T>({
   onRowClick,
   activeRowId,
   getRowClassName,
+  boxedPagination = false,
   renderExpandedRow,
   extraToolbarActions,
   customActions,
@@ -1061,6 +1064,9 @@ export function DataTable<T>({
             Showing {totalItems === 0 ? 0 : startIndex + 1}-{endIndex} of {totalItems} records
           </span>
         </div>
+        {boxedPagination ? (
+          <BoxedPager page={currentPage} total={totalPages} items={getPageNumbers()} onPage={setCurrentPage} />
+        ) : (
         <div className="flex flex-wrap items-center justify-center gap-2">
           <button
             onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
@@ -1100,6 +1106,7 @@ export function DataTable<T>({
             Next
           </button>
         </div>
+        )}
       </div>
 
       {onExport && !disableCsvDatePrompt && (

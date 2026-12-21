@@ -682,7 +682,7 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
                       <tbody>
                         {sourceTableWithExpected.length > 0 ? (
                           sourceTableWithExpected
-                          .filter((s) => `${s.source} ${s.status}`.toLowerCase().includes(sourceQuery.toLowerCase()))
+                          .filter((s) => `${s.source} ${s.status} ${String(s.status).replace(/_/g, " ")}`.toLowerCase().includes(sourceQuery.toLowerCase()))
                           .sort(compareSources)
                           .map((src, idx) => (
                             <tr
@@ -708,7 +708,7 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
                                 </span>
                               </td>
                               <td className={catalogV2Chrome ? "px-3 py-2.5" : "px-4 py-3 whitespace-nowrap"}>
-                                <span className={`fp-st ${/progress/i.test(src.status) ? "fp-st-prog" : /sched/i.test(src.status) ? "fp-st-sched" : ""}`}>{src.status}</span>
+                                <span className={`fp-st ${/progress/i.test(src.status) ? "fp-st-prog" : /sched/i.test(src.status) ? "fp-st-sched" : ""}`}>{String(src.status || "").replace(/_/g, " ")}</span>
                               </td>
                               <td
                                 className={

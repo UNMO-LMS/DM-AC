@@ -479,7 +479,7 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
                   data={items}
                   columns={columns}
                   onRowClick={(item) => toggleItem(item.id)}
-                  activeRowId={selectedId}
+                  activeRowId={selectedId} boxedPagination={mode === "items-v2"}
                   searchPlaceholder="Search by name, description, location, tags, status..."
                   tableLayout="fixed"
                   searchPredicate={(item, term) => itemSearchText(item).includes(term.toLowerCase())}
@@ -558,7 +558,7 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
                   data={items}
                   columns={columns}
                   onRowClick={(item) => setSelectedId((prev) => (prev === item.id ? null : item.id))}
-                  activeRowId={selectedId}
+                  activeRowId={selectedId} boxedPagination={mode === "items-v2"}
                   searchPlaceholder="Search by name, description, location, tags, status..."
                   tableLayout="fixed"
                   searchPredicate={(item, term) => itemSearchText(item).includes(term.toLowerCase())}
@@ -654,7 +654,7 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
               data={items}
               columns={columns}
               onRowClick={(item) => setSelectedId((prev) => (prev === item.id ? null : item.id))}
-              activeRowId={selectedId}
+              activeRowId={selectedId} boxedPagination={mode === "items-v2"}
               searchPlaceholder="Search by name, description, location, tags, status..."
               tableLayout="fixed"
               searchPredicate={(item, term) => itemSearchText(item).includes(term.toLowerCase())}

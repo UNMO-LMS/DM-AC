@@ -315,7 +315,7 @@ const ITEMS_MODULE: HeaderModule = {
   parentCrumb: "Dashboard",
   crumb: "Items",
   title: "Items",
-  addLabel: "Item",
+  addLabel: "Create Item",
   addPath: "/items?create=1",
   previewPath: (id) => `/items/view/${id}`,
   listApi: "/api/items/all-with-inventory",
