@@ -13880,3 +13880,15 @@ a[data-items="add"]::before { content: "+"; margin-right: 6px; font-size: 15px; 
 .items-fp .fp-list th > * { justify-content: flex-start; }
 .items-fp .fp-list table { min-width: 820px !important; }
 /* items-head-cols:end */
+
+/* items-cols3:begin */
+.items-fp .fp-list table th:nth-child(1) { width: 32% !important; }
+.items-fp .fp-list table th:nth-child(2) { width: 10% !important; }
+.items-fp .fp-list table th:nth-child(3) { width: 15% !important; }
+.items-fp .fp-list table th:nth-child(4) { width: 13% !important; }
+.items-fp .fp-list table th:nth-child(5) { width: 14% !important; }
+.items-fp .fp-list table th:nth-child(6) { width: 9% !important; }
+.items-fp .fp-list table th:nth-child(7) { width: 7% !important; }
+.items-fp .fp-list table th { padding: 0 8px !important; font-size: 13px !important; font-weight: 600 !important; color: #3F444C !important; text-align: left !important; white-space: nowrap; vertical-align: middle; }
+.items-fp .fp-list table th > * { justify-content: flex-start; text-align: left; }
+/* items-cols3:end */
