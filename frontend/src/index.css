@@ -13892,3 +13892,22 @@ a[data-items="add"]::before { content: "+"; margin-right: 6px; font-size: 15px; 
 .items-fp .fp-list table th { padding: 0 8px !important; font-size: 13px !important; font-weight: 600 !important; color: #3F444C !important; text-align: left !important; white-space: nowrap; vertical-align: middle; }
 .items-fp .fp-list table th > * { justify-content: flex-start; text-align: left; }
 /* items-cols3:end */
+
+/* items-align6:begin */
+/* Item Name left; baaqi columns ki heading aur data center */
+.items-fp .fp-list table thead th:nth-child(n+2),
+.items-fp .fp-list table tbody td:nth-child(n+2) { text-align: center !important; }
+.items-fp .fp-list table tbody td:nth-child(n+2) > div { justify-content: center !important; align-items: center !important; text-align: center !important; margin-left: auto !important; margin-right: auto !important; }
+/* items-align6:end */
+
+/* items-shadow7:begin */
+.items-fp .fp-card { box-shadow: 0 1px 3px rgba(30,35,45,.08), 0 6px 16px rgba(30,35,45,.10) !important; }
+/* items-shadow7:end */
+
+/* items-sort8:begin */
+.items-fp .fp-list table thead,
+.items-fp .fp-list table thead tr,
+.items-fp .fp-list table thead th { background: #E6F0FA !important; }
+.items-fp .fp-list table thead th .th-sort { display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.items-fp .fp-list table thead th .th-sort:hover { color: #1D5FA7; }
+/* items-sort8:end */

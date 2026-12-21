@@ -34,6 +34,7 @@ export function buildItemsV2CatalogColumns({
   return [
     {
       header: "Item Name",
+      sortValue: (item) => itemDisplayName(item),
       className: "w-[220px] max-w-[260px] text-left",
       truncateCell: false,
       cell: (item) => {
@@ -95,6 +96,7 @@ export function buildItemsV2CatalogColumns({
     },
     {
       header: "Revision",
+      sortValue: (item) => item.revision || "",
       className: "w-[80px] text-center",
       cell: (item) => (
         <span className="font-[Poppins,Inter,sans-serif] text-[13px] text-gray-700">
@@ -104,6 +106,7 @@ export function buildItemsV2CatalogColumns({
     },
     {
       header: "Type",
+      sortValue: (item) => String(item.item_type || ""),
       className: "w-[110px] text-center",
       cell: (item) => (
         <div className="flex flex-wrap justify-center gap-1">
@@ -119,6 +122,7 @@ export function buildItemsV2CatalogColumns({
     },
     {
       header: "Inventory",
+      sortValue: (item) => catalogItemOnHandTotal(item),
       className: "w-[130px] text-center",
       cell: (item) => {
         const reserved = Number(item.inventory?.quantityReserved ?? 0);
@@ -140,6 +144,7 @@ export function buildItemsV2CatalogColumns({
     },
     {
       header: "Expected Supply",
+      sortValue: (item) => expectedSupplyDelta(item),
       className: "w-[110px] text-center",
       cell: (item) => {
         const delta = expectedSupplyDelta(item);
@@ -154,6 +159,7 @@ export function buildItemsV2CatalogColumns({
     },
     {
       header: "Tags",
+      sortValue: (item) => (item.tags || []).join(", "),
       className: "w-[120px] text-center",
       cell: (item) => (
         <div className="flex flex-wrap gap-1 justify-center max-w-[120px] mx-auto">

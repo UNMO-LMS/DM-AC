@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef } from "react";
 import { AppAnchoredPanel } from "./anchored-select";
-import { Search, ChevronDown, Upload, CheckSquare, Trash2, Tag, Info, ArrowUpDown } from "lucide-react";
+import { Search, ChevronDown, Upload, CheckSquare, Trash2, Tag, Info, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { Card } from "./Card";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
@@ -16,6 +16,8 @@ import {
 
 export interface ColumnDef<T> {
   header: string;
+  /** Ho to heading click par sorting hoti hai. */
+  sortValue?: (item: T) => string | number;
   cell: (item: T) => React.ReactNode;
   className?: string;
   /** When false, skip `truncate` on the cell (for icon + ellipsis rows). Default: truncate in fixed layout. */
@@ -150,6 +152,14 @@ export function DataTable<T>({
   const [csvBusy, setCsvBusy] = useState(false);
   const [expandedRows, setExpandedRows] = useState<Set<string | number>>(new Set());
   const [currentPage, setCurrentPage] = useState(1);
+  const [columnSort, setColumnSort] = useState<{ header: string; dir: "asc" | "desc" } | null>(null);
+  // Click: ascending -> descending -> normal order
+  const toggleColumnSort = (header: string) => {
+    setColumnSort((prev) =>
+      prev?.header !== header ? { header, dir: "asc" } : prev.dir === "asc" ? { header, dir: "desc" } : null
+    );
+    setCurrentPage(1);
+  };
   const itemsPerPage = isCatalogV2 ? 12 : 7;
 
   // Controlled vs internal state fallbacks
@@ -161,6 +171,7 @@ export function DataTable<T>({
 
   const effectiveActiveSort = activeSort !== undefined ? activeSort : internalSort;
   const handleSortChange = (val: string) => {
+    setColumnSort(null);
     if (onSortChange) onSortChange(val);
     setInternalSort(val);
   };
@@ -375,7 +386,21 @@ export function DataTable<T>({
   const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = Math.min(startIndex + itemsPerPage, totalItems);
-  const currentItems = filteredData.slice(startIndex, endIndex);
+  const sortGetter = columns.find((col) => col.header === columnSort?.header)?.sortValue;
+  const orderedData =
+    columnSort && sortGetter
+      ? [...filteredData].sort((a, b) => {
+          const x = sortGetter(a);
+          const y = sortGetter(b);
+          if (x === "" || y === "") return x === y ? 0 : x === "" ? 1 : -1; // khali values aakhir mein
+          const diff =
+            typeof x === "number" && typeof y === "number"
+              ? x - y
+              : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: "base" });
+          return columnSort.dir === "asc" ? diff : -diff;
+        })
+      : filteredData;
+  const currentItems = orderedData.slice(startIndex, endIndex);
 
   const getPageNumbers = () => {
     const pages: Array<{ label: string | number; isEllipsis?: boolean; targetPage?: number }> = [];
@@ -896,7 +921,20 @@ export function DataTable<T>({
                         : `px-5 sm:px-6 py-4 text-center border-r-2 border-white last:border-r-0 whitespace-nowrap ${col.className || ""} ${isLast ? "rounded-r-full" : ""} ${isFirst ? "rounded-l-full" : ""}`
                     }
                   >
-                    {col.header}
+                    {col.sortValue ? (
+                      <button type="button" className="th-sort" onClick={() => toggleColumnSort(col.header)}>
+                        {col.header}
+                        {columnSort?.header !== col.header ? (
+                          <ArrowUpDown size={13} className="opacity-40" />
+                        ) : columnSort.dir === "asc" ? (
+                          <ArrowUp size={14} />
+                        ) : (
+                          <ArrowDown size={14} />
+                        )}
+                      </button>
+                    ) : (
+                      col.header
+                    )}
                   </th>
                 );
               })}
