@@ -16,12 +16,13 @@ const MemoHeader = React.memo(Header);
 interface DashboardLayoutProps {
   children: React.ReactNode;
   hideHeader?: boolean;
+  hideHeaderDesktop?: boolean;
   disableScroll?: boolean;
   /** @deprecated ignored: sidebar ab hamesha content ko push/resize karta hai */
   overlaySidebar?: boolean;
 }
 
-export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, hideHeader, disableScroll }) => {
+export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, hideHeader, hideHeaderDesktop, disableScroll }) => {
   useActivityHeartbeat();
   const showBg = !hideHeader;
   const [isSupportOpen, setIsSupportOpen] = useState(false);
@@ -62,7 +63,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, hide
           showBg ? "bg-transparent" : ""
         } ${isFullScreen ? "dash-content--fs" : ""}`}
       >
-        {!hideHeader && <MemoHeader />}
+        {!hideHeader && (hideHeaderDesktop ? <div className="contents lg:hidden"><MemoHeader /></div> : <MemoHeader />)}
         <main className={`flex-1 w-full relative ${showBg ? "bg-transparent" : "bg-[#F8FAFC]"}`}>
           {children}
         </main>

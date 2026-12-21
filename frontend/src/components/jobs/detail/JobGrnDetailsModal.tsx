@@ -287,12 +287,58 @@ function componentInventoryCategoryLabel(c: JobComponentBreakdown): string {
   return legacy || "—";
 }
 
+const GD_CSS = `
+.gd-overlay{animation:gd-fade .22s ease-out both}
+.gd-panel{animation:gd-pop .32s cubic-bezier(.22,1,.36,1) both}
+.gd-closing{animation:gd-out .22s ease-in forwards;pointer-events:none}
+.gd-closing .gd-panel{animation:gd-pop-out .22s ease-in forwards}
+.gd-head{padding:18px 24px!important;align-items:center!important}
+.gd-head h2{margin:0;font-size:20px!important;line-height:28px!important;font-weight:600!important;animation:gd-up .35s .06s ease-out both}
+.gd-head h2+div{margin-top:4px!important;font-size:13px!important;line-height:20px!important;font-weight:500!important;color:rgba(255,255,255,.86)!important;animation:gd-up .35s .12s ease-out both}
+.gd-body{padding:20px 24px!important}
+.gd-body>*{animation:gd-up .38s ease-out both}
+.gd-body>*:nth-child(2){animation-delay:.06s}
+.gd-body>*:nth-child(3){animation-delay:.12s}
+.gd-body>*:nth-child(n+4){animation-delay:.18s}
+.gd-body h3{margin-top:0;font-size:16px!important;line-height:24px!important;font-weight:600!important;color:#1f1f1f!important}
+.gd-body table th{padding-top:10px!important;padding-bottom:10px!important;font-size:12px!important;line-height:18px!important;font-weight:600!important;vertical-align:middle!important}
+.gd-body table td{padding-top:12px!important;padding-bottom:12px!important;font-size:13px!important;line-height:19px!important;vertical-align:middle!important;font-variant-numeric:tabular-nums}
+.gd-body table td>div{font-size:13px!important;line-height:19px!important}
+.gd-body tbody tr{transition:background-color .15s}
+.gd-body tbody tr:hover{background:#fdf7f7}
+.gd-body table button{min-height:32px;border-radius:999px!important;font-size:12px!important}
+.gd-body button,.gd-foot button{transition:transform .15s,box-shadow .15s,background-color .15s,border-color .15s}
+.gd-body button:not(:disabled):active,.gd-foot button:active{transform:scale(.97)}
+.gd-foot{padding:14px 24px!important}
+.gd-foot button{height:38px;border-radius:999px!important;font-size:13px!important}
+.gd-foot button:hover{border-color:#a00000!important;color:#a00000!important}
+.gd-alloc{background:#a00000!important;box-shadow:none!important;border-radius:999px!important}
+.gd-alloc:hover{background:#8a0000!important}
+.gd-alloc[aria-disabled="true"]{opacity:.6}
+.gd-foot button{color:#a00000!important;border-color:#a00000!important;background:#fff!important;min-width:96px}
+.gd-foot button:hover{background:#a00000!important;color:#fff!important}
+.gd-collapse{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .35s ease,opacity .25s ease,visibility .35s}
+.gd-collapse>div{overflow:hidden;min-height:0}
+.gd-collapse.gd-open{grid-template-rows:1fr;opacity:1;visibility:visible}
+.gd-body>.gd-collapse{animation:none}
+.gd-body>.gd-collapse:not(.gd-open){margin-top:0}
+.gd-body[data-loading="true"]>*:not(.gd-skel){display:none}
+.gd-shimmer{border-radius:10px;background:linear-gradient(90deg,#f0f0f0 25%,#fafafa 40%,#f0f0f0 60%);background-size:300% 100%;animation:gd-shine 1.1s linear infinite}
+@keyframes gd-shine{from{background-position:100% 0}to{background-position:0 0}}
+@media (prefers-reduced-motion:reduce){.gd-shimmer{animation:none}.gd-collapse{transition:none}}
+@keyframes gd-fade{from{opacity:0}to{opacity:1}}
+@keyframes gd-out{to{opacity:0}}
+@keyframes gd-pop{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes gd-pop-out{to{opacity:0;transform:translateY(16px) scale(.96)}}
+@keyframes gd-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.gd-overlay,.gd-panel,.gd-head *,.gd-body>*{animation:none!important}}
+`;
+
 export const JobGrnDetailsModal: React.FC<Props> = ({
   job,
   onClose,
   onSuccess,
   onAllocate,
-  initialComponentItemId = null,
 }) => {
   const jobId = job.id;
   const allocations = job.allocations || [];
@@ -362,6 +408,11 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
 
   // View More / View Less toggle for "Taken from customer (Allocated on Job)" section
   const [showTakenFromCustomer, setShowTakenFromCustomer] = useState(false);
+  const [gdReady, setGdReady] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setGdReady(true), 500);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const activeBreakages = useMemo(() => {
     return (job.operation_jobs || []).filter((o) => o.active_tool_breakage_block);
@@ -421,18 +472,15 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
     setAllocateWizardOpen(true);
   };
 
-  useEffect(() => {
-    if (initialComponentItemId == null) return;
-    const comp = components.find((c) => c.componentItemId === initialComponentItemId);
-    if (!comp) return;
-    const isCustomerFreeIssueLine = comp.availabilitySource === "customer_free_issue_grn";
-    if (isFreeIssueJob && isCustomerFreeIssueLine) {
-      setAllocationComp(comp);
-    } else {
-      openStockAssignWizard([comp]);
+  const gdClose = (e: React.MouseEvent<HTMLElement>) => {
+    const overlay = e.currentTarget.closest(".gd-overlay");
+    if (!overlay) {
+      onClose();
+      return;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- open once when launched from BOM row
-  }, [initialComponentItemId, components, isFreeIssueJob, isSubcontractFreeIssueHybrid]);
+    overlay.classList.add("gd-closing");
+    window.setTimeout(onClose, 220);
+  };
 
   const componentLabelByItemId = useMemo(
     () => new Map(components.map((c) => [c.componentItemId, c.componentItemName])),
@@ -1124,13 +1172,13 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
       : "All Components";
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-4 bg-black/20 backdrop-blur-[4px] animate-in fade-in duration-150">
+    <div className="gd-overlay fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-4 bg-black/20 backdrop-blur-[4px]"><style>{GD_CSS}</style>
       <div
-        className={`bg-white rounded-[14px] shadow-xl ring-1 ring-black/5 w-full max-w-[min(100%,920px)] max-h-[90vh] flex flex-col overflow-hidden ${jobAllocPoppins}`}
+        className={`gd-panel bg-white rounded-[14px] shadow-xl ring-1 ring-black/5 w-full max-w-[min(100%,920px)] max-h-[90vh] flex flex-col overflow-hidden ${jobAllocPoppins}`}
       >
         {/* Modal Header */}
         <div
-          className="relative flex items-start justify-between gap-4 px-5 sm:px-6 py-5 bg-[#A00000] shadow-[inset_0_4px_11px_4px_#0000001F] rounded-t-[14px]"
+          className="gd-head relative flex items-start justify-between gap-4 px-5 sm:px-6 py-5 bg-[#A00000] shadow-[inset_0_4px_11px_4px_#0000001F] rounded-t-[14px]"
         >
           <div className="flex items-start gap-3 min-w-0 pr-10">
             <img
@@ -1163,7 +1211,7 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={gdClose}
             className="absolute right-4 top-4 text-white/90 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors"
           >
             <X className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -1171,7 +1219,15 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
         </div>
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-4">
+        <div className="gd-body flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-4" data-loading={!gdReady}>
+          {!gdReady && (
+            <div className="gd-skel space-y-4" aria-hidden="true">
+              <div className="gd-shimmer h-24" />
+              <div className="gd-shimmer h-6 w-44" />
+              <div className="gd-shimmer h-32" />
+              <div className="gd-shimmer h-10" />
+            </div>
+          )}
           {isClosedForMaterialActions && (
             <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 flex items-start gap-2.5 text-emerald-900">
               <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
@@ -1565,7 +1621,7 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
             >
               {showTakenFromCustomer ? "View Less" : "View More"}
               <ChevronDown
-                className={`w-2.5 h-2.5 text-[#A00000] transition-transform ${showTakenFromCustomer ? "rotate-180" : ""}`}
+                className={`w-3.5 h-3.5 text-[#A00000] transition-transform duration-300 ${showTakenFromCustomer ? "rotate-180" : ""}`}
               />
             </button>
 
@@ -1590,8 +1646,9 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
                     </span>
                     <button
                       type="button"
-                      disabled
-                      className={jobAllocAllocateBtn}
+                      aria-disabled="true"
+                      onClick={() => toast.error("Full required qty must be on the job and the halt cleared")}
+                      className={`${jobAllocAllocateBtn} gd-alloc`}
                       title="Full required qty must be on the job and the halt cleared"
                     >
                       Allocate Resources
@@ -1613,8 +1670,9 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
                   </span>
                   <button
                     type="button"
-                    disabled
-                    className={jobAllocAllocateBtn}
+                    aria-disabled="true"
+                    onClick={() => toast.error("Full required qty must be on the job and the halt cleared")}
+                    className={`${jobAllocAllocateBtn} gd-alloc`}
                     title="Full required qty must be on the job and the halt cleared"
                   >
                     Allocate Resources
@@ -1627,8 +1685,9 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
                   </span>
                   <button
                     type="button"
-                    disabled
-                    className={jobAllocAllocateBtn}
+                    aria-disabled="true"
+                    onClick={() => toast.error("Assign all required materials above to enable resource allocation")}
+                    className={`${jobAllocAllocateBtn} gd-alloc`}
                     title="Assign all required materials above to enable resource allocation"
                   >
                     Allocate Resources
@@ -1651,9 +1710,17 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
                   </button>
                   <button
                     type="button"
-                    onClick={handleLockResources}
-                    disabled={allocatingAll || showResourcesAllocatedBadge || !allCompleted}
-                    className={jobAllocAllocateBtn}
+                    onClick={(e) => {
+                      if (!allCompleted) {
+                        toast.error("Assign full required qty on every BOM line first");
+                        return;
+                      }
+                      e.currentTarget.blur();
+                      void handleLockResources();
+                    }}
+                    aria-disabled={!allCompleted}
+                    disabled={allocatingAll || showResourcesAllocatedBadge}
+                    className={`${jobAllocAllocateBtn} gd-alloc`}
                     title={
                       allCompleted
                         ? "Lock assignments and mark the job ready for production"
@@ -1671,8 +1738,9 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
           {showTakenFromCustomer && <div className={jobAllocSectionDivider} />}
 
           {/* Collapsible Section: Taken from customer (Allocated on Job) */}
-          {showTakenFromCustomer && (
-            <section className="pt-1 animate-in fade-in duration-200">
+          <div className={`gd-collapse ${showTakenFromCustomer ? "gd-open" : ""}`}>
+            <div>
+            <section className="pt-1">
               <h3 className={`${jobAllocSectionTitle} mb-1`}>
                 {isFreeIssueJob ? "Taken from customer (Allocated on Job)" : "Allocated on Job"}
               </h3>
@@ -1749,14 +1817,15 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
                 </table>
               </div>
             </section>
-          )}
+            </div>
+          </div>
         </div>
 
         {/* Modal Footer */}
-        <div className="px-4 sm:px-6 py-3 border-t border-[#F0F0F0] flex items-center justify-end gap-3 bg-white">
+        <div className="gd-foot px-4 sm:px-6 py-3 border-t border-[#F0F0F0] flex items-center justify-end gap-3 bg-white">
           <button
             type="button"
-            onClick={onClose}
+            onClick={gdClose}
             className={`${jobAllocPoppins} px-5 py-2 text-sm font-semibold text-[#474747] bg-white border border-[#DEDEDE] rounded-[12px] hover:bg-[#FAFAFA] transition-colors`}
           >
             Close

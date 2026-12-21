@@ -4501,10 +4501,12 @@ const QuotationFormScreen: React.FC = () => {
                   )}
                 </div>
 
+              </div>
+                {/* save-button-below-grid */}
                 {/* Bottom Actions Row: Save Quotation (only when editing) */}
                 {isEdit ? (
                   /* change48: Save Quotation ke upar ki bareek line (border-t) hata di */
-                  <div className="lg:col-span-2 flex items-center justify-end pt-6 mt-6 relative z-[70] pointer-events-none">
+                  <div className="lg:col-span-2 flex items-center justify-end pt-4 relative z-[70] pointer-events-none">
                     <button
                       type="submit"
                       disabled={saving || isRestricted}
@@ -4515,7 +4517,6 @@ const QuotationFormScreen: React.FC = () => {
                     </button>
                   </div>
                 ) : null}
-              </div>
             </>
           ) : null}
         </div>

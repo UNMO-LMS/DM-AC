@@ -191,6 +191,28 @@ function clampQtyInput(raw: string, max: number): string {
   return raw.replace(/^0+(\d)/, "$1");
 }
 
+const CC_ANIM_CSS = `
+.cc-overlay{animation:cc-fade .22s ease-out both}
+.cc-panel{animation:cc-pop .32s cubic-bezier(.22,1,.36,1) both}
+.cc-body>*:not(.cc-skel){animation:cc-up .38s ease-out both}
+.cc-body>*:nth-child(3){animation-delay:.06s}
+.cc-body>*:nth-child(4){animation-delay:.12s}
+.cc-body>*:nth-child(5){animation-delay:.18s}
+.cc-body>*:nth-child(6){animation-delay:.24s}
+.cc-title{animation:cc-up .4s .08s ease-out both}
+.cc-body[data-loading="true"]>*:not(.cc-skel){display:none}
+.cc-shimmer{border-radius:10px;background:linear-gradient(90deg,#f0f0f0 25%,#fafafa 40%,#f0f0f0 60%);background-size:300% 100%;animation:cc-shine 1.1s linear infinite}
+.cc-overlay.cc-closing{animation:cc-fade-out .22s ease-in forwards;pointer-events:none}
+.cc-closing .cc-panel{animation:cc-pop-out .22s ease-in forwards}
+@keyframes cc-fade-out{to{opacity:0}}
+@keyframes cc-pop-out{to{opacity:0;transform:translateY(16px) scale(.96)}}
+@keyframes cc-fade{from{opacity:0}to{opacity:1}}
+@keyframes cc-pop{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes cc-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes cc-shine{from{background-position:100% 0}to{background-position:0 0}}
+@media (prefers-reduced-motion:reduce){.cc-overlay,.cc-panel,.cc-title,.cc-shimmer,.cc-body>*{animation:none!important}}
+`;
+
 export const JobComponentConditionModal: React.FC<Props> = ({
   job,
   onClose,
@@ -283,6 +305,21 @@ export const JobComponentConditionModal: React.FC<Props> = ({
   const [saving, setSaving] = useState(false);
   const [destroyDecisionOpen, setDestroyDecisionOpen] = useState(false);
   const [pendingDestroyed, setPendingDestroyed] = useState<DestroyPayloadRow[]>([]);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setReady(true), 450);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const requestClose = (e: React.MouseEvent<HTMLElement>) => {
+    const overlay = e.currentTarget.closest(".cc-overlay");
+    if (!overlay) {
+      onClose();
+      return;
+    }
+    overlay.classList.add("cc-closing");
+    window.setTimeout(onClose, 220);
+  };
 
   const handleSkip = async () => {
     if (!allowSkip) return;
@@ -516,15 +553,16 @@ export const JobComponentConditionModal: React.FC<Props> = ({
 
   return (
     <div className="flex flex-col min-h-0 flex-1 bg-white">
+      <style>{CC_ANIM_CSS}</style>
       {/* Figma red header */}
-      <div className="shrink-0 bg-[#A00000] px-5 py-4 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-[18px] font-bold text-white leading-tight">Component Condition</h2>
-          <p className="text-[13px] text-white/85 mt-1">{headerSubtitle}</p>
+      <div className="shrink-0 bg-[#A00000] px-6 py-5 flex items-start justify-between gap-3">
+        <div className="cc-title min-w-0">
+          <h2 className="m-0 text-[18px] font-semibold text-white leading-6 tracking-tight">Component Condition</h2>
+          <p className="m-0 mt-1 text-[13px] leading-5 text-white/80">{headerSubtitle}</p>
         </div>
         <button
           type="button"
-          onClick={onClose}
+          onClick={requestClose}
           className="text-white/90 hover:text-white p-1 rounded-lg hover:bg-white/10 shrink-0"
           aria-label="Close"
         >
@@ -532,7 +570,18 @@ export const JobComponentConditionModal: React.FC<Props> = ({
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+      <div className="cc-body flex-1 overflow-y-auto px-6 py-5 space-y-4" data-loading={!ready}>
+        {!ready && (
+          <div className="cc-skel space-y-4" aria-hidden="true">
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="cc-shimmer h-[52px]" />
+              <div className="cc-shimmer h-[52px]" />
+            </div>
+            <div className="cc-shimmer h-16" />
+            <div className="cc-shimmer h-20" />
+            <div className="cc-shimmer h-28" />
+          </div>
+        )}
         {/* Mode tabs */}
         <div className={`grid gap-2.5 ${hasDestructionEligible ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"}`}>
           <button
@@ -544,7 +593,7 @@ export const JobComponentConditionModal: React.FC<Props> = ({
               }
               setMode("reusable");
             }}
-            className={`px-3 py-3 rounded-[12px] text-[13px] font-semibold border text-center transition-all ${
+            className={`min-h-[52px] flex items-center justify-center gap-1 px-4 py-2 rounded-[10px] text-[13px] leading-5 font-semibold border text-center transition-colors ${
               mode === "reusable"
                 ? "bg-[#ecfdf5] border-[#86efac] text-[#047857]"
                 : "bg-[#f5f5f5] border-[#e5e5e7] text-[#6b6b70] hover:bg-[#efefef]"
@@ -563,7 +612,7 @@ export const JobComponentConditionModal: React.FC<Props> = ({
                 }
                 setMode("destroyed");
               }}
-              className={`px-3 py-3 rounded-[12px] text-[13px] font-semibold border text-center transition-all ${
+              className={`min-h-[52px] flex items-center justify-center gap-1 px-4 py-2 rounded-[10px] text-[13px] leading-5 font-semibold border text-center transition-colors ${
                 mode === "destroyed"
                   ? "bg-[#fdecec] border-[#A00000] text-[#A00000]"
                   : "bg-[#f5f5f5] border-[#e5e5e7] text-[#6b6b70] hover:bg-[#efefef]"
@@ -589,14 +638,14 @@ export const JobComponentConditionModal: React.FC<Props> = ({
         )}
 
         {totalDestroyed > 0 && (onOpenGrnDetails || onNavigateToRouting) && (
-          <div className="p-3.5 bg-[#fdecec] border border-[#f5c2c2] rounded-[12px] flex items-center justify-between gap-3">
+          <div className="px-4 py-3 bg-[#fdf3f3] border border-[#f1cccc] rounded-[10px] flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <AlertTriangle className="w-4 h-4 text-[#A00000] shrink-0" />
               <div>
-                <p className="text-[12px] font-bold text-[#7a1a1a]">
+                <p className="m-0 text-[13px] leading-5 font-semibold text-[#7a1a1a]">
                   {totalDestroyed} destroyed component{totalDestroyed > 1 ? "s" : ""} recorded
                 </p>
-                <p className="text-[11px] text-[#9f1239]">
+                <p className="m-0 text-[12px] leading-4 text-[#8a4b4b]">
                   Assign replacement stock and resolve the operation from View GRN details.
                 </p>
               </div>
@@ -604,7 +653,7 @@ export const JobComponentConditionModal: React.FC<Props> = ({
             <button
               type="button"
               onClick={onOpenGrnDetails || onNavigateToRouting}
-              className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#A00000] text-white text-xs font-bold rounded-[10px] hover:bg-[#8A0E1A]"
+              className="shrink-0 inline-flex items-center gap-1.5 h-9 px-4 bg-[#A00000] text-white text-[13px] font-semibold rounded-full hover:bg-[#8A0E1A]"
             >
               View GRN details →
             </button>
@@ -622,32 +671,32 @@ export const JobComponentConditionModal: React.FC<Props> = ({
                   : "No allocated components found for this job. Allocate resources first to manage component condition."}
           </div>
         ) : (
-          <div className="rounded-[12px] border border-dashed border-[#d1d1d6] bg-[#f7f7f8] p-3 space-y-2.5 max-h-[42vh] overflow-y-auto">
+          <div className="space-y-2.5 max-h-[42vh] overflow-y-auto">
             {rows.map((row) => {
               const badge = categoryBadgeLabel(row.inventoryCategory);
               const reusableMax = reusableReturnMax(row);
               return (
                 <div
                   key={row.componentItemId}
-                  className="bg-white border border-[#e8e8ea] rounded-[12px] px-3.5 py-3 flex flex-col sm:flex-row sm:items-center gap-3"
+                  className="bg-white border border-[#e8e8e8] rounded-[10px] px-4 py-3.5 shadow-sm flex flex-col sm:flex-row sm:items-center gap-3"
                 >
                   <div className="flex items-start gap-3 min-w-0 flex-1">
-                    <div className="w-10 h-10 rounded-[10px] bg-[#ececee] flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-[10px] bg-[#f4f4f5] flex items-center justify-center shrink-0">
                       <Package className="w-5 h-5 text-[#6b6b70]" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <p className="font-bold text-[#1c1c1e] text-[14px] truncate">
+                        <p className="m-0 text-[14px] leading-5 font-semibold text-[#1c1c1e] truncate">
                           {row.componentItemName}
                         </p>
                         {badge ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#fdecec] text-[#A00000]">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] leading-4 font-semibold bg-[#fdecec] text-[#A00000]">
                             <span className="w-1.5 h-1.5 rounded-full bg-[#A00000]" />
                             {badge}
                           </span>
                         ) : null}
                       </div>
-                      <p className="text-[12px] text-[#8a8a90] mt-1">
+                      <p className="m-0 mt-1.5 text-[12px] leading-4 tabular-nums text-[#71717a]">
                         On job: <strong className="text-[#1c1c1e]">{row.remainingOnJob}</strong>
                         {row.requiredOnJob > 0 ? (
                           <>
@@ -677,7 +726,7 @@ export const JobComponentConditionModal: React.FC<Props> = ({
                     </div>
                   </div>
 
-                  <div className="sm:border-l sm:border-[#ececee] sm:pl-4 shrink-0 w-full sm:w-[180px]">
+                  <div className="sm:border-l sm:border-[#ececee] sm:pl-4 sm:self-stretch flex flex-col justify-center shrink-0 w-full sm:w-[180px]">
                     {mode === "reusable" ? (
                       reusableMax > 0 ? (
                         <div>
@@ -694,7 +743,7 @@ export const JobComponentConditionModal: React.FC<Props> = ({
                                 [row.componentItemId]: clampQtyInput(e.target.value, reusableMax),
                               }))
                             }
-                            className="w-full rounded-[10px] border border-[#ebebeb] bg-[#f5f5f5] px-3 py-2 text-[13px] text-[#1c1c1e] focus:outline-none focus:ring-2 focus:ring-[#A00000]/20"
+                            className="w-full rounded-[10px] border border-[#d9d9d9] bg-white px-3 py-2 text-[13px] tabular-nums text-[#1c1c1e] focus:outline-none focus:ring-2 focus:ring-[#A00000]/20"
                             placeholder="0"
                           />
                         </div>
@@ -704,10 +753,10 @@ export const JobComponentConditionModal: React.FC<Props> = ({
                           {row.returnedReusable} returned
                         </div>
                       ) : (
-                        <p className="text-[12px] text-[#8a8a90]">Nothing left to return</p>
+                        <p className="m-0 text-[12px] text-center text-[#8a8a90]">Nothing left to return</p>
                       )
                     ) : row.remainingOnJob <= 0 ? (
-                      <p className="text-[12px] text-[#8a8a90]">Nothing left to destroy</p>
+                      <p className="m-0 text-[12px] text-center text-[#8a8a90]">Nothing left to destroy</p>
                     ) : (
                       <div>
                         <p className="text-[12px] font-semibold text-[#1c1c1e]">Destroyed quantity</p>
@@ -723,7 +772,7 @@ export const JobComponentConditionModal: React.FC<Props> = ({
                               [row.componentItemId]: clampQtyInput(e.target.value, row.remainingOnJob),
                             }))
                           }
-                          className="w-full rounded-[10px] border border-[#ebebeb] bg-[#f5f5f5] px-3 py-2 text-[13px] text-[#1c1c1e] focus:outline-none focus:ring-2 focus:ring-[#A00000]/20"
+                          className="w-full rounded-[10px] border border-[#d9d9d9] bg-white px-3 py-2 text-[13px] tabular-nums text-[#1c1c1e] focus:outline-none focus:ring-2 focus:ring-[#A00000]/20"
                           placeholder="0"
                         />
                       </div>
@@ -736,22 +785,22 @@ export const JobComponentConditionModal: React.FC<Props> = ({
         )}
 
         {history.length > 0 ? (
-          <div className="rounded-[12px] border border-[#e8e8ea] bg-[#fafafa] overflow-hidden">
-            <div className="flex items-center gap-2 px-4 py-3 border-b border-[#ececee] bg-white">
+          <div className="rounded-[10px] border border-[#e8e8e8] bg-white overflow-hidden">
+            <div className="flex items-center gap-2 px-4 py-2.5 border-b border-[#f0f0f0] bg-[#fafafa]">
               <History className="w-4 h-4 text-[#6b6b70]" />
-              <p className="text-[13px] font-semibold text-[#1c1c1e]">History</p>
+              <p className="m-0 text-[13px] font-semibold text-[#1c1c1e]">History</p>
             </div>
             <div className="max-h-[160px] overflow-y-auto divide-y divide-[#f0f0f2]">
               {history.map((entry: JobComponentConditionHistoryEntry) => (
-                <div key={entry.id} className="px-4 py-2.5 text-sm flex items-start justify-between gap-3">
+                <div key={entry.id} className="px-4 py-3 flex items-center justify-between gap-3">
                   <div>
-                    <p className="font-medium text-[#1c1c1e]">
+                    <p className="m-0 text-[13px] leading-5 font-medium text-[#1c1c1e]">
                       {entry.quantity} × {entry.itemName}
                     </p>
-                    <p className="text-[11px] text-[#8a8a90] mt-0.5">{formatHistoryDate(entry.createdAt)}</p>
+                    <p className="m-0 text-[12px] leading-4 text-[#8a8a90]">{formatHistoryDate(entry.createdAt)}</p>
                   </div>
                   <span
-                    className={`shrink-0 inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                    className={`shrink-0 inline-flex px-2 py-0.5 rounded-full text-[11px] leading-4 font-semibold uppercase tracking-wide ${
                       entry.conditionType === "reusable"
                         ? "bg-[#ecfdf5] text-[#047857]"
                         : "bg-[#fdecec] text-[#A00000]"
@@ -766,19 +815,7 @@ export const JobComponentConditionModal: React.FC<Props> = ({
         ) : null}
       </div>
 
-      <div className="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-t border-[#ececee] bg-white">
-        {totalDestroyed > 0 && (onOpenGrnDetails || onNavigateToRouting) ? (
-          <button
-            type="button"
-            onClick={onOpenGrnDetails || onNavigateToRouting}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#A00000] bg-[#fdecec] hover:bg-[#fbdada] border border-[#f5c2c2] rounded-[10px] transition-colors"
-          >
-            <AlertTriangle className="w-3.5 h-3.5" />
-            View GRN details
-          </button>
-        ) : (
-          <div />
-        )}
+      <div className="shrink-0 flex items-center justify-between gap-3 px-6 py-4 border-t border-[#f0f0f0] bg-white">
 
         <div className="flex items-center gap-2.5 ml-auto">
           {allowSkip && mode === "reusable" ? (
@@ -793,8 +830,8 @@ export const JobComponentConditionModal: React.FC<Props> = ({
           ) : null}
           <button
             type="button"
-            onClick={onClose}
-            className="px-5 py-2.5 text-[13px] font-semibold text-[#6b6b70] bg-[#f5f5f5] hover:bg-[#efefef] rounded-[10px]"
+            onClick={requestClose}
+            className="h-10 px-5 text-[13px] font-semibold text-[#3f3f46] bg-white border border-[#d9d9d9] hover:border-[#A00000] hover:text-[#A00000] rounded-full"
           >
             Cancel
           </button>
@@ -806,7 +843,7 @@ export const JobComponentConditionModal: React.FC<Props> = ({
               rows.length === 0 ||
               (mode === "reusable" && rows.every((r) => r.remainingOnJob <= 0))
             }
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#A00000] text-white text-[13px] font-semibold rounded-[10px] hover:bg-[#8A0E1A] disabled:opacity-50"
+            className="inline-flex items-center gap-2 h-10 px-5 bg-[#A00000] text-white text-[13px] font-semibold rounded-full hover:bg-[#8A0E1A] disabled:opacity-50"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
             {mode === "reusable"

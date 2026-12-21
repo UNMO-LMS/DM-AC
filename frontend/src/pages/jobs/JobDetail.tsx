@@ -509,7 +509,7 @@ export const JobDetail: React.FC = () => {
   /* change1: chats tab / chat icon click par right card ko header ke neeche smooth animation se laao */
   useEffect(() => {
     if (tabParam !== "chats" || loading) return;
-    const HEADER = 112; // sticky header ki unchai + thora gap
+    const HEADER = window.innerWidth >= 1024 ? 16 : 112; // sticky header ki unchai + thora gap
     let cancelAnim: () => void = () => {};
     const stop = () => cancelAnim();
     const getRow = (): HTMLElement | null => {
@@ -959,7 +959,7 @@ export const JobDetail: React.FC = () => {
 
   if (loading) {
     return (
-      <DashboardLayout>
+      <DashboardLayout hideHeaderDesktop>
         <PageSkeleton />
       </DashboardLayout>
     );
@@ -967,7 +967,7 @@ export const JobDetail: React.FC = () => {
 
   if (!job || !form) {
     return (
-      <DashboardLayout>
+      <DashboardLayout hideHeaderDesktop>
         <div className="p-12 text-center text-gray-500">Job not found.</div>
       </DashboardLayout>
     );
@@ -1617,7 +1617,7 @@ export const JobDetail: React.FC = () => {
   };
 
   return (
-    <DashboardLayout>
+    <DashboardLayout hideHeaderDesktop>
       <div className="job-detail-page p-6 w-full min-w-0 max-w-[1440px] mx-auto space-y-4 pb-8">
         {/* change69: Ant Design header + banners */}
         <ConfigProvider theme={{ token: { colorPrimary: "#a00000", colorInfo: "#1677ff" } }}>
@@ -1881,10 +1881,6 @@ export const JobDetail: React.FC = () => {
                   >
                     Open Blank PO {primaryUnreceivedBlankPo.po_number || `#${primaryUnreceivedBlankPo.id}`}
                   </AntButton>
-                ) : !hideComponentCondition ? (
-                  <AntButton htmlType="button" shape="round" size="small" onClick={() => setComponentConditionOpen(true)}>
-                    Component Condition
-                  </AntButton>
                 ) : null}
               </>
             }
@@ -2114,15 +2110,6 @@ export const JobDetail: React.FC = () => {
 
               {/* Dynamic primary status / PO badge */}
               {renderPrimaryActionButton()}
-              {!hideComponentCondition && (
-                <AntButton
-                  htmlType="button" shape="round"
-                  onClick={() => setComponentConditionOpen(true)}
-                  className="job-action-btn"
-                >
-                  <span>Component Condition</span>
-                </AntButton>
-              )}
             </div>
             <AntTabs
               className="job-ant-tabs"
@@ -2255,8 +2242,8 @@ export const JobDetail: React.FC = () => {
       )}
 
       {componentConditionOpen && job && !hideComponentCondition && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
+        <div className="cc-overlay fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+          <div className="cc-panel bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
             <JobComponentConditionModal
               job={job}
               initialMode={reusablePromptActive ? "reusable" : undefined}
