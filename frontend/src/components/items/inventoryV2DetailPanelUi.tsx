@@ -1,3 +1,4 @@
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import React from "react";
 import { RAW_MATERIAL_CATEGORY, type CatalogItem } from "../../types/item.types";
 import { resolveInventoryCategoryLabel } from "../../lib/itemFilters";
@@ -32,7 +33,11 @@ const supplyTableHeadClass = `${inv2DetailPoppins} text-[11px] font-semibold upp
 
 export function CatalogV2SupplyTableHead({
   columns,
+  sort,
+  onSort,
 }: {
+  sort?: { key: string; dir: "asc" | "desc" } | null;
+  onSort?: (key: string) => void;
   columns: { key: string; label: string; className?: string }[];
 }) {
   return (
@@ -49,7 +54,20 @@ export function CatalogV2SupplyTableHead({
               idx === columns.length - 1 ? "rounded-tr-[10px]" : ""
             }`}
           >
-            {col.label}
+            {onSort ? (
+              <button type="button" className="th-sort" onClick={() => onSort(col.key)}>
+                {col.label}
+                {sort?.key !== col.key ? (
+                  <ArrowUpDown size={11} className="opacity-40" />
+                ) : sort.dir === "asc" ? (
+                  <ArrowUp size={12} />
+                ) : (
+                  <ArrowDown size={12} />
+                )}
+              </button>
+            ) : (
+              col.label
+            )}
           </th>
         ))}
       </tr>

@@ -93,6 +93,28 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
   const [supplySubTab, setSupplySubTab] = useState<SupplySubTab>("source");
   const [showGraph, setShowGraph] = useState(true);
   const [sourceQuery, setSourceQuery] = useState("");
+  const [supplySort, setSupplySort] = useState<{ key: string; dir: "asc" | "desc" } | null>(null);
+  // Click: ascending -> descending -> normal order
+  const toggleSupplySort = (key: string) =>
+    setSupplySort((prev) =>
+      prev?.key !== key ? { key, dir: "asc" } : prev.dir === "asc" ? { key, dir: "desc" } : null
+    );
+  const compareSources = (a: SourceRow, b: SourceRow) => {
+    if (!supplySort) return 0;
+    const value = (row: SourceRow): string | number => {
+      if (supplySort.key === "change") return row.change || 0;
+      if (supplySort.key === "expected") return row.expectedOnHand ?? 0;
+      if (supplySort.key === "date") return row.date ? new Date(row.date).getTime() : 0;
+      return String((supplySort.key === "status" ? row.status : row.source) || "");
+    };
+    const x = value(a);
+    const y = value(b);
+    const diff =
+      typeof x === "number" && typeof y === "number"
+        ? x - y
+        : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: "base" });
+    return supplySort.dir === "asc" ? diff : -diff;
+  };
   const [loading, setLoading] = useState(false);
   const [inventory, setInventory] = useState<any>(() => getFallbackInventory(item));
   const [supply, setSupply] = useState<any>(null);
@@ -487,6 +509,26 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
           <div className="space-y-2.5">
             {(() => {
               const inv = inventory ?? getFallbackInventory(item);
+              if (mode === "items-v2") {
+                const rows: [string, React.ReactNode][] = [
+                  ["On Hand", inv.quantityOnHand ?? 0],
+                  ["Available", inv.quantityAvailable ?? 0],
+                  ["Reserved", inv.quantityReserved ?? 0],
+                  ["On Order", inv.quantityIncoming ?? 0],
+                  ["Reorder Level", inv.reorderLevel ?? 0],
+                  ["Restock", inv.restockLevel ?? 0],
+                ];
+                return (
+                  <dl className="fp-invlist">
+                    {rows.map(([label, value]) => (
+                      <div key={label}>
+                        <dt>{label}</dt>
+                        <dd>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                );
+              }
               return (
                 <>
                   <InventoryCard icon={<Home className="w-5 h-5 text-purple-600" />} iconBg="bg-purple-100" label="On Hand" value={inv.quantityOnHand ?? 0} />
@@ -609,6 +651,8 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
                     <table className="w-full min-w-0 text-xs border-collapse">
                       {catalogV2Chrome ? (
                         <CatalogV2SupplyTableHead
+                          sort={supplySort}
+                          onSort={mode === "items-v2" ? toggleSupplySort : undefined}
                           columns={[
                             { key: "source", label: "Source" },
                             { key: "change", label: "Qty Change" },
@@ -639,6 +683,7 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
                         {sourceTableWithExpected.length > 0 ? (
                           sourceTableWithExpected
                           .filter((s) => `${s.source} ${s.status}`.toLowerCase().includes(sourceQuery.toLowerCase()))
+                          .sort(compareSources)
                           .map((src, idx) => (
                             <tr
                               key={idx}
@@ -879,7 +924,7 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
         )}
 
         {catalogV2Chrome && (
-          <div className={`pt-4 mt-2 ${inv2DetailPoppins}`}>
+          <div className={`fp-viewbtn pt-4 mt-2 ${inv2DetailPoppins}`}>
             <CatalogV2ViewDetailsButton href={viewPath} />
           </div>
         )}

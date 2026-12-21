@@ -6,6 +6,8 @@ import { DataTable, type ColumnDef } from "../ui/DataTable";
 import { StatusBadge } from "../ui/StatusBadge";
 import { useItemsCatalog } from "../../hooks/useItems";
 import { ItemsSummaryCards } from "./ItemsSummaryCards";
+import { ThumbHoverPreview } from "./ThumbHoverPreview";
+import { ItemsSkeleton } from "./ItemsSkeleton";
 import { ItemDetailPanelV2 } from "./ItemDetailPanelV2";
 import {
   getCatalogItemPreview,
@@ -57,7 +59,33 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
     window.addEventListener("items:refresh", onRefresh);
     return () => window.removeEventListener("items:refresh", onRefresh);
   }, [refetch]);
+  // Entrance animation sirf pehli dafa; filter/sort/refresh par dobara nahi
+  const [entering, setEntering] = useState(true);
+  const hasData = Boolean(summary);
+  useEffect(() => {
+    if (!hasData) return;
+    const timer = window.setTimeout(() => setEntering(false), 1200);
+    return () => window.clearTimeout(timer);
+  }, [hasData]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [panelAnim, setPanelAnim] = useState<"opening" | "closing" | null>(null);
+  useEffect(() => {
+    if (!panelAnim) return;
+    const timer = window.setTimeout(
+      () => {
+        if (panelAnim === "closing") setSelectedId(null);
+        setPanelAnim(null);
+      },
+      panelAnim === "closing" ? 240 : 340
+    );
+    return () => window.clearTimeout(timer);
+  }, [panelAnim]);
+  const closePanel = () => setPanelAnim("closing");
+  const toggleItem = (id: number) => {
+    if (selectedId === id) return closePanel();
+    setPanelAnim(selectedId == null ? "opening" : null);
+    setSelectedId(id);
+  };
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeFilter, setActiveFilter] = useState(searchParams.get("status") || "all");
   const [activeSort, setActiveSort] = useState("recent");
@@ -353,7 +381,15 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
         ? itemsV2Columns
         : legacyColumns;
 
-  if (loading) {
+  if (loading && mode === "items-v2" && !summary) {
+    return (
+      <DashboardLayout>
+        <ItemsSkeleton />
+      </DashboardLayout>
+    );
+  }
+
+  if (loading && mode !== "items-v2") {
     return (
       <DashboardLayout>
         <div className="flex items-center justify-center h-full p-12">
@@ -399,7 +435,7 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
 
   return (
     <DashboardLayout>
-      <div className={`flex flex-col min-h-0 h-full w-full max-w-[1920px] mx-auto ${mode === "items-v2" ? "items-fp" : ""}`}>
+      <div className={`flex flex-col min-h-0 h-full w-full max-w-[1920px] mx-auto ${mode === "items-v2" ? "items-fp" : ""} ${mode === "items-v2" && entering ? "items-enter" : ""}`}>
         <div className="px-4 sm:px-6 md:px-8 pt-4 sm:pt-6 pb-4 w-full min-w-0 shrink-0">
           <ItemsSummaryCards
             summary={summary}
@@ -419,7 +455,91 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
             isCatalogV2List ? "" : "border-t border-gray-200"
           } ${isCatalogV2List && selectedItem ? "gap-0" : "gap-4"}`}
         >
-          {isCatalogV2List && selectedItem ? (
+          {String(mode) === "items-v2" ? (
+            <div
+              className={
+                selectedItem
+                  ? `fp-split ${panelAnim ? `fp-panel-${panelAnim}` : ""} flex flex-1 min-w-0 min-h-0 w-full border border-[#E8E8E8] rounded-[10px] overflow-hidden bg-white items-stretch`
+                  : "flex flex-1 min-w-0 min-h-0 w-full"
+              }
+            >
+              <ThumbHoverPreview />
+              <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden fp-list">
+                <DataTable
+                  visualVariant="catalog-v2"
+                  compactToolbar={Boolean(selectedItem)}
+                  connectedDetailPanel={Boolean(selectedItem)}
+                  catalogSplitEmbedded={Boolean(selectedItem)}
+                  toolbarAfterExport={piecesToolbar}
+                  title={
+                    mode === "inventory-v2" ? "Inventory List" : "Item List"
+                  }
+                  description={`${items.length} entries`}
+                  data={items}
+                  columns={columns}
+                  onRowClick={(item) => toggleItem(item.id)}
+                  activeRowId={selectedId}
+                  searchPlaceholder="Search by name, description, location, tags, status..."
+                  tableLayout="fixed"
+                  searchPredicate={(item, term) => itemSearchText(item).includes(term.toLowerCase())}
+                  filterOptions={[
+                    { label: "All Statuses", value: "all" },
+                    { label: "Active", value: "active" },
+                    { label: "Draft", value: "draft" },
+                    { label: "Archived", value: "archived" },
+                  ]}
+                  activeFilter={activeFilter}
+                  onFilterChange={setActiveFilter}
+                  filterPredicate={(item, f) => {
+                    if (!f || f === "all") return true;
+                    return (item.status || "active").toLowerCase() === f;
+                  }}
+                  sortOptions={[
+                    { label: "Most Recent", value: "recent" },
+                    { label: "Name A → Z", value: "name" },
+                    { label: "Stock High → Low", value: "stock" },
+                  ]}
+                  activeSort={activeSort}
+                  onSortChange={setActiveSort}
+                  sortPredicate={(a, b, sortValue) => {
+                    if (isInventoryList) {
+                      const lowDiff = Number(isLowStock(b)) - Number(isLowStock(a));
+                      if (lowDiff !== 0) return lowDiff;
+                    }
+                    if (sortValue === "name")
+                      return itemDisplayName(a).localeCompare(itemDisplayName(b));
+                    if (sortValue === "stock")
+                      return (b.inventory?.quantityOnHand ?? 0) - (a.inventory?.quantityOnHand ?? 0);
+                    return b.id - a.id;
+                  }}
+                  getRowClassName={(item) =>
+                    isLowStock(item) ? "bg-red-50/50 hover:bg-red-50/70" : ""
+                  }
+                  onExport={(rows) =>
+                    exportToCsv(`${mode}-${new Date().toISOString().slice(0, 10)}`, rows, [
+                      { header: "Name", value: (i) => itemDisplayName(i) },
+                      { header: "Type", value: (i) => i.item_type || "" },
+                      { header: "Revision", value: (i) => i.revision || "" },
+                      { header: "On Hand", value: (i) => String(i.inventory?.quantityOnHand ?? "") },
+                      { header: "Available", value: (i) => String(i.inventory?.quantityAvailable ?? "") },
+                      { header: "Status", value: (i) => i.status || "" },
+                    ])
+                  }
+                  selectable={false}
+                />
+              </div>
+              {selectedItem && (
+                <ItemDetailPanelV2
+                  key={selectedItem.id}
+                  item={selectedItem}
+                  mode={catalogMode}
+                  catalogV2Chrome
+                  catalogSplitEmbedded
+                  onClose={closePanel}
+                />
+              )}
+            </div>
+          ) : isCatalogV2List && selectedItem ? (
             <div
               className="fp-split flex flex-1 min-w-0 min-h-0 w-full border border-[#E8E8E8] rounded-[10px] overflow-hidden bg-white items-stretch"
             >

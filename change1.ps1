@@ -1,95 +1,71 @@
-# change8.ps1 - Items table: heading click se sorting (arrows) aur heading color #E6F0FA.
-# Run from Code2:  powershell -ExecutionPolicy Bypass -File .\change8.ps1
+# change14.ps1 - Items panel ka Inventory tab: saaf list (bina icons/rang), aligned View Details button.
+# Run from Code2:  powershell -ExecutionPolicy Bypass -File .\change14.ps1
 $ErrorActionPreference = 'Stop'
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $src = Join-Path (Get-Location).Path 'frontend/src'
-$pTable = Join-Path $src 'components/ui/DataTable.tsx'
-$pCols  = Join-Path $src 'components/items/itemsV2CatalogColumns.tsx'
+$pPanel = Join-Path $src 'components/items/ItemDetailPanelV2.tsx'
 $pCss   = Join-Path $src 'index.css'
-foreach ($p in $pTable, $pCols, $pCss) { if (-not (Test-Path -LiteralPath $p)) { throw "File nahi mili: $p (Code2 folder se chalayein)" } }
-
-$t = [IO.File]::ReadAllText($pTable, $utf8).Replace("`r`n", "`n")
-$c = [IO.File]::ReadAllText($pCols, $utf8).Replace("`r`n", "`n")
+foreach ($p in $pPanel, $pCss) { if (-not (Test-Path -LiteralPath $p)) { throw "File nahi mili: $p (Code2 folder se chalayein)" } }
+$t = [IO.File]::ReadAllText($pPanel, $utf8).Replace("`r`n", "`n")
 $css = [IO.File]::ReadAllText($pCss, $utf8)
-if ($t.Contains('columnSort')) { Write-Host 'Pehle se apply hai.' -ForegroundColor Yellow; exit 0 }
-
+if ($t.Contains('fp-invlist')) { Write-Host 'Pehle se apply hai.' -ForegroundColor Yellow; exit 0 }
 function Swap([string]$text, [string]$old, [string]$new) {
     $old = $old.Replace("`r`n", "`n"); $new = $new.Replace("`r`n", "`n")
-    $i = $text.IndexOf($old)
+    $i = $text.IndexOf($old, [StringComparison]::Ordinal)
     if ($i -lt 0) { throw "Code match nahi hua, kuch change nahi hua: $old" }
     return $text.Substring(0, $i) + $new + $text.Substring($i + $old.Length)
 }
 
-# ---------- Module 1: DataTable (sirf un columns par asar jin mein sortValue ho) ----------
-$t = Swap $t 'ArrowUpDown } from "lucide-react";' 'ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";'
-$t = Swap $t "export interface ColumnDef<T> {`n  header: string;" "export interface ColumnDef<T> {`n  header: string;`n  /** Ho to heading click par sorting hoti hai. */`n  sortValue?: (item: T) => string | number;"
-$t = Swap $t '  const [currentPage, setCurrentPage] = useState(1);' @'
-  const [currentPage, setCurrentPage] = useState(1);
-  const [columnSort, setColumnSort] = useState<{ header: string; dir: "asc" | "desc" } | null>(null);
-  // Click: ascending -> descending -> normal order
-  const toggleColumnSort = (header: string) => {
-    setColumnSort((prev) =>
-      prev?.header !== header ? { header, dir: "asc" } : prev.dir === "asc" ? { header, dir: "desc" } : null
-    );
-    setCurrentPage(1);
-  };
-'@
-$t = Swap $t '    if (onSortChange) onSortChange(val);' "    setColumnSort(null);`n    if (onSortChange) onSortChange(val);"
-$t = Swap $t '  const currentItems = filteredData.slice(startIndex, endIndex);' @'
-  const sortGetter = columns.find((col) => col.header === columnSort?.header)?.sortValue;
-  const orderedData =
-    columnSort && sortGetter
-      ? [...filteredData].sort((a, b) => {
-          const x = sortGetter(a);
-          const y = sortGetter(b);
-          if (x === "" || y === "") return x === y ? 0 : x === "" ? 1 : -1; // khali values aakhir mein
-          const diff =
-            typeof x === "number" && typeof y === "number"
-              ? x - y
-              : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: "base" });
-          return columnSort.dir === "asc" ? diff : -diff;
-        })
-      : filteredData;
-  const currentItems = orderedData.slice(startIndex, endIndex);
-'@
-$t = Swap $t '                    {col.header}' @'
-                    {col.sortValue ? (
-                      <button type="button" className="th-sort" onClick={() => toggleColumnSort(col.header)}>
-                        {col.header}
-                        {columnSort?.header !== col.header ? (
-                          <ArrowUpDown size={13} className="opacity-40" />
-                        ) : columnSort.dir === "asc" ? (
-                          <ArrowUp size={14} />
-                        ) : (
-                          <ArrowDown size={14} />
-                        )}
-                      </button>
-                    ) : (
-                      col.header
-                    )}
+# ---------- Module 1: Inventory tab (sirf Items page) ----------
+$t = Swap $t @'
+              const inv = inventory ?? getFallbackInventory(item);
+              return (
+                <>
+                  <InventoryCard 
+'@ @'
+              const inv = inventory ?? getFallbackInventory(item);
+              if (mode === "items-v2") {
+                const rows: [string, React.ReactNode][] = [
+                  ["On Hand", inv.quantityOnHand ?? 0],
+                  ["Available", inv.quantityAvailable ?? 0],
+                  ["Reserved", inv.quantityReserved ?? 0],
+                  ["On Order", inv.quantityIncoming ?? 0],
+                  ["Reorder Level", inv.reorderLevel ?? 0],
+                  ["Restock", inv.restockLevel ?? 0],
+                ];
+                return (
+                  <dl className="fp-invlist">
+                    {rows.map(([label, value]) => (
+                      <div key={label}>
+                        <dt>{label}</dt>
+                        <dd>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                );
+              }
+              return (
+                <>
+                  <InventoryCard 
 '@
 
-# ---------- Module 2: har column ki sort value ----------
-$c = Swap $c 'header: "Item Name",' "header: `"Item Name`",`n      sortValue: (item) => itemDisplayName(item),"
-$c = Swap $c 'header: "Revision",' "header: `"Revision`",`n      sortValue: (item) => item.revision || `"`","
-$c = Swap $c 'header: "Type",' "header: `"Type`",`n      sortValue: (item) => String(item.item_type || `"`"),"
-$c = Swap $c 'header: "Inventory",' "header: `"Inventory`",`n      sortValue: (item) => catalogItemOnHandTotal(item),"
-$c = Swap $c 'header: "Expected Supply",' "header: `"Expected Supply`",`n      sortValue: (item) => expectedSupplyDelta(item),"
-$c = Swap $c 'header: "Tags",' "header: `"Tags`",`n      sortValue: (item) => (item.tags || []).join(`", `"),"
+# ---------- Module 2: View Details button ko class ----------
+$t = Swap $t '<div className={`pt-4 mt-2 ${inv2DetailPoppins}`}>' '<div className={`fp-viewbtn pt-4 mt-2 ${inv2DetailPoppins}`}>'
 
-# ---------- Module 3: heading color ----------
+# ---------- Module 3: CSS ----------
 $add = @'
 
-/* items-sort8:begin */
-.items-fp .fp-list table thead,
-.items-fp .fp-list table thead tr,
-.items-fp .fp-list table thead th { background: #E6F0FA !important; }
-.items-fp .fp-list table thead th .th-sort { display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; padding: 0; font: inherit; color: inherit; cursor: pointer; }
-.items-fp .fp-list table thead th .th-sort:hover { color: #1D5FA7; }
-/* items-sort8:end */
+/* items-invtab14:begin */
+.items-fp [data-panel="fp-panel"] .fp-invlist { margin: 0; border: 1px solid #E5E7EB; border-radius: 10px; background: #fff; overflow: hidden; }
+.items-fp [data-panel="fp-panel"] .fp-invlist > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; padding: 0 16px; }
+.items-fp [data-panel="fp-panel"] .fp-invlist > div + div { border-top: 1px solid #EEF0F2; }
+.items-fp [data-panel="fp-panel"] .fp-invlist > div:hover { background: #F7F9FC; }
+.items-fp [data-panel="fp-panel"] .fp-invlist dt { font-size: 13px; font-weight: 500; color: #5F6670; }
+.items-fp [data-panel="fp-panel"] .fp-invlist dd { margin: 0; font-size: 15px; font-weight: 600; color: #17191D; font-variant-numeric: tabular-nums; }
+.items-fp [data-panel="fp-panel"] .fp-viewbtn a { box-sizing: border-box; height: 40px; border-radius: 8px; background: #292B31; box-shadow: none; font-size: 13px; }
+.items-fp [data-panel="fp-panel"] .fp-viewbtn a:hover { background: #17191D; }
+/* items-invtab14:end */
 '@
-
-[IO.File]::WriteAllText($pTable, $t, $utf8)
-[IO.File]::WriteAllText($pCols, $c, $utf8)
+[IO.File]::WriteAllText($pPanel, $t, $utf8)
 [IO.File]::WriteAllText($pCss, $css.TrimEnd() + "`n" + $add.Replace("`r`n", "`n") + "`n", $utf8)
-Write-Host 'change8 apply ho gaya. Ctrl+Shift+R karein.' -ForegroundColor Green
+Write-Host 'change14 apply ho gaya. Ctrl+Shift+R karein.' -ForegroundColor Green
