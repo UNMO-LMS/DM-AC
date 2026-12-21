@@ -1,4 +1,4 @@
-import { AlertTriangle, Tag } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import type { ColumnDef } from "../ui/DataTable";
 import type { CatalogItem } from "../../types/item.types";
 import {
@@ -13,7 +13,6 @@ import {
   getItemImageSrc,
 } from "../../lib/itemDetailUtils";
 import { PdfThumbnail } from "../shared/PdfThumbnail";
-import { StatusBadge } from "../ui/StatusBadge";
 import { ItemRowMenuV2 } from "./ItemRowMenuV2";
 import {
   InventoryV2QuantityCell,
@@ -47,7 +46,7 @@ export function buildItemsV2CatalogColumns({
         return (
           <div className="flex items-center gap-2.5 min-w-0 text-left">
             <div
-              className="w-[58px] h-9 rounded bg-white border border-[#E7E8E9] flex items-center justify-center text-gray-400 shrink-0 overflow-hidden"
+              className="fp-thumb w-[58px] h-9 rounded bg-white border border-[#E7E8E9] flex items-center justify-center text-gray-400 shrink-0 overflow-hidden"
               aria-hidden
             >
               {resolvedImg ? (
@@ -145,23 +144,13 @@ export function buildItemsV2CatalogColumns({
       cell: (item) => {
         const delta = expectedSupplyDelta(item);
         const color = delta > 0 ? "text-[#1F9852]" : delta < 0 ? "text-[#CF2727]" : "text-[#727272]";
-        const icon = delta > 0 ? "↑ " : delta < 0 ? "↓ " : "= ";
+        const dir = delta > 0 ? "up" : delta < 0 ? "down" : "zero";
         return (
           <span className={`font-[Poppins,Inter,sans-serif] font-medium text-[13px] ${color}`}>
-            {icon}
-            {Math.abs(delta)}
+            <i className={`fp-sup fp-sup-${dir}`} />{delta}
           </span>
         );
       },
-    },
-    {
-      header: "Status",
-      className: "w-[110px] text-center",
-      cell: (item) => (
-        <div className="flex justify-center">
-          <StatusBadge status={item.status || "Active"} fallbackLabel={item.status || "Active"} />
-        </div>
-      ),
     },
     {
       header: "Tags",
@@ -171,9 +160,8 @@ export function buildItemsV2CatalogColumns({
           {(item.tags || []).slice(0, 3).map((tag) => (
             <span
               key={tag}
-              className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#EFEFEF] text-[10px] font-semibold text-[#474747]"
+              className={`fp-tag fp-tag-${String(tag).toLowerCase().replace(/[^a-z]+/g, "-")}`}
             >
-              <Tag className="w-2.5 h-2.5 shrink-0" />
               {tag}
             </span>
           ))}

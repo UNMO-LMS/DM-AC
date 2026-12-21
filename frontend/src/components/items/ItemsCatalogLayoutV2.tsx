@@ -403,6 +403,12 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
           />
         </div>
 
+        {mode === "items-v2" && activeFilter !== "all" && (
+          <div className="fp-chip-row shrink-0">
+            <button type="button" className="fp-chip" onClick={() => setActiveFilter("all")}>{activeFilter} &times;</button>
+          </div>
+        )}
+
         <div
           className={`flex flex-1 min-h-0 px-4 sm:px-6 md:px-8 pb-4 w-full items-stretch ${
             isCatalogV2List ? "" : "border-t border-gray-200"

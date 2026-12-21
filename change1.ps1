@@ -1,301 +1,78 @@
-# change7.ps1 - Item Management: compact + responsive UI. Frontend only, no backups.
-# Run: PS ...\ampracore\Code2> powershell -ExecutionPolicy Bypass -File .\change7.ps1
+# change92.ps1 - Items table (thumbnail, supply indicator, tags, rows) + active filter chip. Frontend only.
+# Run from Code2:  powershell -ExecutionPolicy Bypass -File .\change92.ps1
 $ErrorActionPreference = 'Stop'
-$src = Join-Path (Get-Location).Path 'frontend\src'
-$files = @{
-  layout = Join-Path $src 'components\items\ItemsCatalogLayoutV2.tsx'
-  cards  = Join-Path $src 'components\items\ItemsSummaryCards.tsx'
-  cols   = Join-Path $src 'components\items\itemsV2CatalogColumns.tsx'
-  css    = Join-Path $src 'index.css'
-  panel  = Join-Path $src 'components\items\ItemDetailPanelV2.tsx'
-}
-foreach ($f in $files.Values) { if (-not (Test-Path -LiteralPath $f)) { throw "File nahi mili (Code2 folder se chalayein): $f" } }
 $utf8 = New-Object System.Text.UTF8Encoding($false)
-$text = @{}; $crlf = @{}
-foreach ($k in $files.Keys) {
-  $raw = [IO.File]::ReadAllText($files[$k], $utf8)
-  $crlf[$k] = $raw.Contains("`r`n")
-  $text[$k] = $raw.Replace("`r`n", "`n")
+$base = Join-Path (Get-Location).Path 'frontend\src'
+$paths = @{ cols = "$base\components\items\itemsV2CatalogColumns.tsx"; layout = "$base\components\items\ItemsCatalogLayoutV2.tsx"; css = "$base\index.css" }
+$t = @{}; $crlf = @{}
+foreach ($k in $paths.Keys) {
+  if (-not (Test-Path -LiteralPath $paths[$k])) { throw "File nahi mili (Code2 folder se chalayein): $($paths[$k])" }
+  $raw = [IO.File]::ReadAllText($paths[$k],$utf8); $crlf[$k] = $raw.Contains("`r`n"); $t[$k] = $raw.Replace("`r`n","`n")
 }
-$doList = -not $text.css.Contains('items-fp:begin')
-$doPanel = -not $text.panel.Contains('fp-panel')
-if (-not $doList -and -not $doPanel) { Write-Host 'Pehle se patched hai.' -ForegroundColor Yellow; return }
-function Swap([string]$k, [string]$old, [string]$new) {
-  $old = $old.Replace("`r`n", "`n")
-  $n = ([regex]::Matches($text[$k], [regex]::Escape($old))).Count
-  if ($n -ne 1) { throw "Code match nahi hua ($n) in $k : $old -- koi change save nahi hui." }
-  $text[$k] = $text[$k].Replace($old, $new.Replace("`r`n", "`n"))
+if ($t.css.Contains('items-fp3:begin')) { Write-Host 'Pehle se patched hai.' -ForegroundColor Yellow; return }
+function Edit([string]$k,[string]$pattern,[string]$new) {
+  $n = ([regex]::Matches($t[$k],$pattern)).Count
+  if ($n -ne 1) { throw "Match nahi hua ($n) in $k : $pattern -- koi file change nahi hui." }
+  $t[$k] = [regex]::Replace($t[$k],$pattern,$new.Replace('$','$$').Replace("`r`n","`n"))
 }
 
-if ($doList) {
-# Step 1: Layout
-Swap 'layout' '<div className="flex flex-col min-h-0 h-full w-full max-w-[1920px] mx-auto">' '<div className={`flex flex-col min-h-0 h-full w-full max-w-[1920px] mx-auto ${mode === "items-v2" ? "items-fp" : ""}`}>'
-Swap 'layout' 'className="flex flex-1 min-w-0 min-h-0 w-full border border-[#E8E8E8]' 'className="fp-split flex flex-1 min-w-0 min-h-0 w-full border border-[#E8E8E8]'
+# Module 1: thumbnail after item name
+Edit cols 'w-\[58px\] h-9 rounded bg-white' 'fp-thumb w-[58px] h-9 rounded bg-white'
 
-# Step 2: Summary cards
-Swap 'cards' 'grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-4 w-full min-w-0' 'fp-cards grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 w-full min-w-0'
-Swap 'cards' 'className={`min-h-[77px] ' 'className={`fp-card min-h-[77px] '
-Swap 'cards' '<div className={ICON_BOX_CLASS}' '<div className={`fp-card-icon ${ICON_BOX_CLASS}`}'
+# Module 2: expected supply indicator
+Edit cols 'const icon = delta > 0 \? "[^"]*" : delta < 0 \? "[^"]*" : "= ";' 'const dir = delta > 0 ? "up" : delta < 0 ? "down" : "zero";'
+Edit cols '\{icon\}\s*\{Math\.abs\(delta\)\}' '<i className={`fp-sup fp-sup-${dir}`} />{delta}'
 
-# Step 3: Table columns (thumbnail, type badges, zero supply)
-Swap 'cols' 'w-8 h-8 rounded-full bg-gray-100 border border-[#A00000] ' 'w-[58px] h-9 rounded bg-white border border-[#E7E8E9] '
-Swap 'cols' @'
-className="w-full h-full object-cover" />
-              ) : preview
-'@ @'
-className="w-full h-full object-contain" />
-              ) : preview
+# Module 3: remove Status column (status filter stays), coloured tags
+Edit cols '\{\s*header: "Status",[\s\S]*?(?=\{\s*header: "Tags",)' ''
+Edit cols 'className="inline-flex items-center gap-0\.5 px-2 py-0\.5 rounded-full bg-\[#EFEFEF\][^"]*"' 'className={`fp-tag fp-tag-${String(tag).toLowerCase().replace(/[^a-z]+/g, "-")}`}'
+Edit cols '<Tag className="w-2\.5 h-2\.5 shrink-0" />\s*' ''
+Edit cols 'import \{ AlertTriangle, Tag \}' 'import { AlertTriangle }'
+Edit cols 'import \{ StatusBadge \} from "\.\./ui/StatusBadge";\n' ''
+
+# Module 4: active filter chip above the table
+$chip = @'
+{mode === "items-v2" && activeFilter !== "all" && (
+          <div className="fp-chip-row shrink-0">
+            <button type="button" className="fp-chip" onClick={() => setActiveFilter("all")}>{activeFilter} &times;</button>
+          </div>
+        )}
+
+        <div
+          className={`flex flex-1 min-h-0 px-4
 '@
-Swap 'cols' @'
-width={32}
-                  height={32}
-'@ @'
-width={58}
-                  height={36}
-'@
-Swap 'cols' '<div className="flex justify-center">{inventoryV2TypePill(item.item_type)}</div>' @'
-<div className="flex flex-wrap justify-center gap-1">
-          {(["make", "buy", "sell"] as const).some((w) => String(item.item_type || "").toLowerCase().includes(w))
-            ? (["make", "buy", "sell"] as const)
-                .filter((w) => String(item.item_type || "").toLowerCase().includes(w))
-                .map((w) => (
-                  <span key={w} className={`fp-type fp-type-${w}`}>{w}</span>
-                ))
-            : inventoryV2TypePill(item.item_type)}
-        </div>
-'@
-Swap 'cols' ('delta < 0 ? "' + [char]0x2193 + ' " : "";') ('delta < 0 ? "' + [char]0x2193 + ' " : "= ";')
+Edit layout '<div\s+className=\{`flex flex-1 min-h-0 px-4' $chip.TrimEnd()
 
-# Step 4: Styles
-$text.css += @'
+# Module 5: CSS
+$t.css += @'
 
-/* items-fp:begin (change7) - Item Management */
-.items-fp, .items-fp h3, .items-fp thead, .items-fp td, .items-fp td span, .items-fp input, .items-fp button {
-  font-family: Inter, system-ui, Arial, sans-serif !important;
-  font-variant-numeric: tabular-nums;
+/* items-fp3:begin (change92) */
+.items-fp .fp-chip-row { padding-top: 0; padding-bottom: 8px; }
+.items-fp .fp-chip { background: #24262B; color: #fff; border-radius: 18px; padding: 4px 11px; font-size: 12px; font-weight: 600; text-transform: capitalize; }
+.items-fp .fp-split table th, .items-fp table th { font-size: 12px; }
+.items-fp table tbody td { height: 58px !important; font-size: 13px; border-bottom: 1px solid #E7E8EA; }
+.items-fp table tbody td:first-child > div, .items-fp table tbody td:first-child a > div { justify-content: space-between; }
+.items-fp .fp-thumb { order: 2; width: 72px; height: 42px; background: #F3F3F3; border-color: #E7E7E7; border-radius: 5px; }
+.items-fp .fp-thumb img { object-fit: contain; object-position: center; }
+.items-fp .fp-sup { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-right: 6px; border-radius: 50%; font-style: normal; font-size: 12px; vertical-align: middle; }
+.items-fp .fp-sup-down { background: #FDE9E2; } .items-fp .fp-sup-down::before { content: "\2193"; }
+.items-fp .fp-sup-up { background: #E3F5EC; } .items-fp .fp-sup-up::before { content: "\2191"; }
+.items-fp .fp-sup-zero { background: #EFEFEF; } .items-fp .fp-sup-zero::before { content: "="; }
+.items-fp .fp-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 14px; font-size: 11px; font-weight: 600; background: #EFEFEF; color: #474747; }
+.items-fp .fp-tag-finished-good, .items-fp .fp-tag-subcomponent { background: #A38BE9; color: #fff; }
+.items-fp .fp-tag-build-to-stock { background: #A8A8A8; color: #fff; }
+.items-fp .fp-tag-parts-sales { background: #F09673; color: #fff; }
+/* selected row: badges keep their own colours, thumbnail stays light */
+.items-fp table tbody tr[class*="bg-[#FFF8F8]"] td .fp-type-make { background: #e6f3f6; color: #146f87 !important; }
+.items-fp table tbody tr[class*="bg-[#FFF8F8]"] td .fp-type-buy { background: #ebeaf6; color: #292675 !important; }
+.items-fp table tbody tr[class*="bg-[#FFF8F8]"] td .fp-type-sell { background: #f5e9f8; color: #7e2f95 !important; }
+.items-fp table tbody tr[class*="bg-[#FFF8F8]"] td .fp-sup { background: rgba(255,255,255,.16); }
+.items-fp table tbody tr[class*="bg-[#FFF8F8]"] td .fp-thumb span { color: #555 !important; }
+/* items-fp3:end */
+'@
+
+foreach ($k in $paths.Keys) {
+  $out = $t[$k].Replace("`r`n","`n"); if ($crlf[$k]) { $out = $out.Replace("`n","`r`n") }
+  [IO.File]::WriteAllText($paths[$k],$out,$utf8)
 }
-.items-fp > div { padding-left: 20px; padding-right: 20px; }
-.items-fp > div:first-child { padding-top: 14px; padding-bottom: 8px; }
-.items-fp .fp-cards { gap: 8px; }
-.items-fp .fp-card { background: #fff !important; border: 1px solid #E5E7E9 !important; border-radius: 8px !important; box-shadow: 0 2px 8px rgba(30,35,45,.06); padding: 12px; }
-.items-fp .fp-card-icon { width: 48px; height: 52px; border-radius: 6px; }
-.items-fp .fp-card-icon img { filter: brightness(0) invert(1); }
-.items-fp .fp-card:nth-child(1) .fp-card-icon { background: #1889A5 !important; }
-.items-fp .fp-card:nth-child(2) .fp-card-icon { background: #292675 !important; }
-.items-fp .fp-card:nth-child(3) .fp-card-icon { background: #963CB0 !important; }
-.items-fp .fp-card:nth-child(4) .fp-card-icon { background: #9277DD !important; }
-.items-fp .fp-card:nth-child(5) .fp-card-icon { background: #A5A5A5 !important; }
-.items-fp .fp-card-icon + div > div:first-child { font-size: 14px; font-weight: 600; color: #202026; }
-.items-fp .fp-card-icon + div > div:last-child { font-size: 25px; font-weight: 600; line-height: 30px; }
-.items-fp h3 { font-size: 16px !important; font-weight: 600 !important; }
-.items-fp h3 + p { font-size: 12px !important; margin-top: 4px !important; }
-.items-fp input[type="text"] { height: 36px; border-radius: 7px; font-size: 12px; background: #fff; }
-.items-fp table { min-width: 920px; }
-.items-fp thead { background: #fff !important; font-size: 11px !important; }
-.items-fp thead tr { height: 32px !important; }
-.items-fp th { font-weight: 600; border-right: 0 !important; text-align: left !important; padding: 0 10px !important; }
-.items-fp td { height: 48px !important; padding: 4px 10px !important; font-size: 11px; text-align: left; border-bottom: 1px solid #ECEEEF; }
-.items-fp td .justify-center { justify-content: flex-start; }
-.items-fp td .items-center.text-center { align-items: flex-start; text-align: left; }
-.items-fp .fp-type { font-size: 10px; font-weight: 600; line-height: 14px; padding: 2px 5px; border-radius: 4px; text-transform: capitalize; }
-.items-fp .fp-type-make { color: #146f87; background: #e6f3f6; }
-.items-fp .fp-type-buy { color: #292675; background: #ebeaf6; }
-.items-fp .fp-type-sell { color: #7e2f95; background: #f5e9f8; }
-.items-fp tr[class*="bg-[#FFF8F8]"] { background: #282A30 !important; box-shadow: none !important; }
-.items-fp tr[class*="bg-[#FFF8F8]"] td, .items-fp tr[class*="bg-[#FFF8F8]"] td :not(.fp-type):not(img) { color: #fff !important; }
-.items-fp tr[class*="bg-[#FFF8F8]"] td .fp-type { background: #fff; }
-.items-fp tr[class*="bg-[#FFF8F8]"] td [class*="rounded-full"] { background-color: rgba(255,255,255,.14) !important; }
-@media (max-width: 1279px) {
-  .items-fp .fp-split > :nth-child(2) {
-    position: fixed; top: 0; right: 0; bottom: 0; z-index: 450;
-    width: min(520px, 100vw) !important; max-width: 100vw !important; min-width: 0 !important;
-    overflow-y: auto; background: #fff; box-shadow: -10px 0 30px rgba(0,0,0,.2);
-  }
-}
-@media (max-width: 639px) {
-  .items-fp > div { padding-left: 10px; padding-right: 10px; }
-  .items-fp .fp-card { padding: 8px; }
-  .items-fp .fp-card-icon { width: 38px; height: 40px; }
-  .items-fp .fp-card-icon + div > div:last-child { font-size: 20px; }
-}
-/* items-fp:end */
-'@
-
-
-}
-
-if ($doPanel) {
-# Step 5: Right side detail panel
-Swap 'panel' @'
-          ? "inventory"
-          : "details"
-'@ @'
-          ? mode === "items-v2" ? "supply" : "inventory"
-          : "details"
-'@
-Swap 'panel' @'
-if (!catalogItemsMode) {
-    tabs.push({ id: "details"
-'@ @'
-if (!catalogItemsMode || mode === "items-v2") {
-    tabs.push({ id: "details"
-'@
-Swap 'panel' @'
-{ id: "supply", label: "Supply" }
-'@ @'
-{ id: "supply", label: mode === "items-v2" ? "Expected Supply" : "Supply" }
-'@
-Swap 'panel' @'
-const [supplySubTab, setSupplySubTab] = useState<SupplySubTab>("source");
-'@ @'
-const [supplySubTab, setSupplySubTab] = useState<SupplySubTab>("source");
-  const [showGraph, setShowGraph] = useState(true);
-  const [sourceQuery, setSourceQuery] = useState("");
-'@
-Swap 'panel' @'
-  CartesianGrid,
-
-'@ @'
-  Area,
-  AreaChart,
-  CartesianGrid,
-
-'@
-Swap 'panel' @'
-  Line,
-  LineChart,
-
-'@ @'
-
-'@
-Swap 'panel' @'
-      ref={panelRef}
-      className={
-        catalogSplitEmbedded
-'@ @'
-      ref={panelRef}
-      data-panel={mode === "items-v2" ? "fp-panel" : undefined}
-      className={
-        catalogSplitEmbedded
-'@
-Swap 'panel' @'
-<h3 className="text-sm font-semibold text-[#1F192F] mb-3">Expected On Hand Supply</h3>
-              <Card padding="sm" className="h-[180px] bg-gray-50 flex items-center justify-center">
-'@ @'
-<div className="flex items-center justify-between mb-2">
-                <h3 className="text-sm font-semibold text-[#1F192F]">Expected On Hand Supply</h3>
-                <button type="button" onClick={() => setShowGraph((v) => !v)} className="text-xs font-medium text-gray-500 hover:text-gray-900">
-                  {showGraph ? "Hide Graph" : "Show Graph"}
-                </button>
-              </div>
-              <Card padding="sm" className={showGraph ? "h-[170px] bg-white flex items-center justify-center" : "hidden"}>
-'@
-Swap 'panel' @'
-<LineChart data
-'@ @'
-<AreaChart data
-'@
-Swap 'panel' @'
-</LineChart>
-'@ @'
-</AreaChart>
-'@
-Swap 'panel' @'
-                      <Line
-                        type="monotone"
-                        dataKey="quantity"
-                        stroke="#BF0B1B"
-                        strokeWidth={2}
-                        dot={{ r: 3, fill: "#BF0B1B" }}
-                      />
-'@ @'
-                      <Area
-                        type={mode === "items-v2" ? "stepAfter" : "monotone"}
-                        dataKey="quantity"
-                        stroke={mode === "items-v2" ? "#76C8F4" : "#BF0B1B"}
-                        strokeWidth={2}
-                        fill="#76C8F4"
-                        fillOpacity={mode === "items-v2" ? 0.85 : 0}
-                      />
-'@
-Swap 'panel' @'
-grid grid-cols-1 min-[420px]:grid-cols-3 gap-2.5
-'@ @'
-fp-metrics grid grid-cols-1 min-[420px]:grid-cols-3 gap-2.5
-'@
-Swap 'panel' @'
-                    Expected supply sources
-                  </h3>
-
-'@ @'
-                    Expected supply sources
-                  </h3>
-                  <input
-                    type="text"
-                    value={sourceQuery}
-                    onChange={(e) => setSourceQuery(e.target.value)}
-                    placeholder="Search"
-                    className="w-full h-9 mb-2 px-3 rounded-md border border-[#E5E7E9] text-xs"
-                  />
-
-'@
-Swap 'panel' @'
-{ key: "date", label: "Date" },
-'@ @'
-{ key: "expected", label: "Expected" },
-                            { key: "date", label: "Date" },
-'@
-Swap 'panel' @'
-sourceTableWithExpected.map((src, idx) => (
-'@ @'
-sourceTableWithExpected
-                          .filter((s) => `${s.source} ${s.status}`.toLowerCase().includes(sourceQuery.toLowerCase()))
-                          .map((src, idx) => (
-'@
-Swap 'panel' @'
-<StatusBadge status={src.status} />
-                              </td>
-'@ @'
-<StatusBadge status={src.status} />
-                              </td>
-                              <td className="px-3 py-2.5 text-right font-semibold">{src.expectedOnHand}</td>
-'@
-Swap 'panel' @'
-<td colSpan={4} className="p-0">
-                              {catalogV2Chrome ? (
-                                <CatalogV2SupplyEmptyState
-                                  iconSrc={supplySummaryIcon}
-                                  message={
-                                    isBuyItem
-'@ @'
-<td colSpan={5} className="p-0">
-                              {catalogV2Chrome ? (
-                                <CatalogV2SupplyEmptyState
-                                  iconSrc={supplySummaryIcon}
-                                  message={
-                                    isBuyItem
-'@
-}
-
-# Step 6: Panel styles
-if (-not $text.css.Contains('items-fp-panel:begin')) {
-$text.css += @'
-
-/* items-fp-panel:begin */
-@media (min-width: 1280px) {
-  .items-fp [data-panel="fp-panel"] { width: clamp(420px, 34vw, 525px) !important; max-width: 525px !important; }
-}
-.items-fp [data-panel="fp-panel"] .fp-metrics { grid-template-columns: 1fr 1fr !important; }
-.items-fp [data-panel="fp-panel"] .fp-metrics > :nth-child(3) { grid-column: 1 / -1; }
-.items-fp [data-panel="fp-panel"] td { height: 40px !important; }
-/* items-fp-panel:end */
-'@
-}
-
-# Save (sirf tab jab saare matches sahi hon)
-foreach ($k in $files.Keys) {
-  $out = $text[$k]
-  if ($crlf[$k]) { $out = $out.Replace("`n", "`r`n") }
-  [IO.File]::WriteAllText($files[$k], $out, $utf8)
-}
-Write-Host 'Done: Item Management update ho gayi.' -ForegroundColor Green
+Write-Host 'change92 apply ho gaya.' -ForegroundColor Green

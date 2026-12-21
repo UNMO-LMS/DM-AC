@@ -513,7 +513,7 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
                   {showGraph ? "Hide Graph" : "Show Graph"}
                 </button>
               </div>
-              <Card padding="sm" className={showGraph ? "h-[170px] bg-white flex items-center justify-center" : "hidden"}>
+              <Card padding="sm" className={showGraph ? "fp-graph h-[170px] bg-white flex items-center justify-center" : "hidden"}>
                 {chartData.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
@@ -611,10 +611,10 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
                         <CatalogV2SupplyTableHead
                           columns={[
                             { key: "source", label: "Source" },
-                            { key: "change", label: "Change" },
+                            { key: "change", label: "Qty Change" },
                             { key: "status", label: "Status" },
+                            { key: "date", label: "Order Date" },
                             { key: "expected", label: "Expected" },
-                            { key: "date", label: "Date" },
                           ]}
                         />
                       ) : (
@@ -653,7 +653,7 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
                                   catalogV2Chrome ? inv2DetailPoppins : "px-4 py-3 text-[#1F192F]"
                                 }`}
                               >
-                                {src.source || "N/A"}
+                                <span className="fp-src">{String(src.source || "N/A").split(" / ").map((part, i) => <span key={i}>{part}</span>)}</span>
                               </td>
                               <td className={catalogV2Chrome ? "px-3 py-2.5" : "px-4 py-3 whitespace-nowrap"}>
                                 <span
@@ -663,9 +663,8 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
                                 </span>
                               </td>
                               <td className={catalogV2Chrome ? "px-3 py-2.5" : "px-4 py-3 whitespace-nowrap"}>
-                                <StatusBadge status={src.status} />
+                                <span className={`fp-st ${/progress/i.test(src.status) ? "fp-st-prog" : /sched/i.test(src.status) ? "fp-st-sched" : ""}`}>{src.status}</span>
                               </td>
-                              <td className="px-3 py-2.5 text-right font-semibold">{src.expectedOnHand}</td>
                               <td
                                 className={
                                   catalogV2Chrome
@@ -681,6 +680,7 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
                                     })
                                   : "—"}
                               </td>
+                              <td className="px-3 py-2.5 text-right font-semibold">{src.expectedOnHand}</td>
                             </tr>
                           ))
                         ) : (
@@ -919,7 +919,7 @@ const MetricCard = ({
   sub: string;
   accent?: "green" | "red";
 }) => (
-  <Card padding="sm" className="bg-gray-50">
+  <Card padding="sm" className={`fp-metric fp-metric-${accent ?? "hand"} bg-gray-50`}>
     <div className="text-xs text-gray-500 mb-1.5">
       {accent === "green" && <span className="text-green-600">↑ </span>}
       {accent === "red" && <span className="text-red-500">↓ </span>}
