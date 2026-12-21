@@ -16,9 +16,9 @@ export default function GridButton({ children }: { children?: ReactNode }) {
 
 export function GridBox() {
   return (
-    <span className="relative flex size-9 shrink-0 items-center justify-center rounded-md bg-amber-500">
-      <DotmSquare11 dotSize={2} cellPadding={1} className="absolute text-white/40" boxSize={30} />
-      <Plus className="relative size-5 text-white" strokeWidth={2.5} />
+    <span className="relative flex size-9 shrink-0 items-center justify-center rounded-md bg-white">
+      <DotmSquare11 dotSize={2} cellPadding={1} className="absolute text-[#A00000]/70" boxSize={32} />
+      <Plus className="relative size-5 text-[#A00000]" strokeWidth={2.5} />
     </span>
   );
 }

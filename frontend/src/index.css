@@ -13529,3 +13529,12 @@ html body .q-catalog-item-card .q-cat-header .q-temp-item-header-tag {
 :root:not([data-sidebar="open"]) .sb-item .sb-content {
   padding-left: 11px;
 }
+
+/* sidebar-fit:begin (change4) - chhoti height par menu items thore compact */
+@media (max-height: 760px) {
+  .sb-inner .sb-item a .sb-content {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+}
+/* sidebar-fit:end */

@@ -41,7 +41,8 @@ import siLogo from '../../assets/si-logo.png';
 import siLogoCollapsed from '../../assets/si-logo-collapsed.png';
 import sidebarElement from '../../assets/sidebar-element.png';
 import ampracoreLogo from '../../assets/ampra-white.png';
-import { useCurrentUser, type CurrentUserRole } from '../../hooks/useCurrentUser';
+import { useCurrentUser, type CurrentUser, type CurrentUserRole } from '../../hooks/useCurrentUser';
+import { EmployeeAvatar } from '../shared/EmployeeAvatar';
 import { useChatOptional } from '../../contexts/ChatContext';
 import { MorphingCreateMenu } from '../ui/morphing-create-menu';
 
@@ -536,12 +537,53 @@ const MenuItemNode = React.memo(function MenuItemNode({ item, isSidebarHovered, 
   );
 });
 
+function SidebarProfileButton({
+  user,
+  labelClassName = '',
+  onClick,
+}: {
+  user: CurrentUser | null;
+  labelClassName?: string;
+  onClick?: () => void;
+}) {
+  const { pathname } = useLocation();
+  const isActive = pathname === '/profile';
+  const name = user?.fullName || 'User';
+
+  return (
+    <Link
+      to="/profile"
+      onClick={onClick}
+      title={`${name} - Profile`}
+      aria-label="Open profile"
+      aria-current={isActive ? 'page' : undefined}
+      className={`flex w-full items-center overflow-hidden rounded-full p-2 transition-colors hover:bg-white/10 ${isActive ? 'bg-white/10' : ''}`}
+    >
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center">
+        <EmployeeAvatar
+          name={name}
+          avatarUrl={user?.profileImage || user?.avatarUrl || null}
+          avatarPresetId={user?.avatarPresetId || null}
+          size="sm"
+          pending={!user}
+        />
+      </span>
+      <span className={`ml-3 flex min-w-0 flex-col text-left ${labelClassName}`}>
+        <span className="truncate text-[14px] font-semibold leading-tight text-white">{name}</span>
+        <span className="truncate text-[12px] capitalize leading-tight text-white/60">{user?.role || 'Profile'}</span>
+      </span>
+    </Link>
+  );
+}
+
 function MobileSidebarDrawer({
   isOpen,
   onClose,
   visibleMenu,
   pendingCount = 0,
+  user,
 }: {
+  user: CurrentUser | null;
   isOpen: boolean;
   onClose: () => void;
   visibleMenu: MenuItem[];
@@ -784,6 +826,10 @@ function MobileSidebarDrawer({
               </div>
             );
           })}
+        </div>
+
+        <div className="shrink-0 border-t border-white/10 px-3 py-2">
+          <SidebarProfileButton user={user} onClick={onClose} />
         </div>
 
         {/* Footer Brand Logo */}
@@ -1042,6 +1088,7 @@ const SidebarBase: React.FC<SidebarProps> = () => {
         onClose={() => setIsMobileOpen(false)}
         visibleMenu={sbMenu}
         pendingCount={pendingApprovalCount}
+        user={user}
       />
 
       <div className="sb-glow hidden lg:block" aria-hidden="true" />
@@ -1050,10 +1097,10 @@ const SidebarBase: React.FC<SidebarProps> = () => {
         onMouseEnter={() => scheduleSidebarOpen(true)}
         onMouseLeave={() => scheduleSidebarOpen(false)}
       >
-        <div className={`sb-inner flex-1 flex flex-col h-full overflow-y-auto overflow-x-hidden relative sb-scroll custom-scrollbar`}>
+        <div className={`sb-inner flex-1 flex flex-col min-h-0 overflow-y-auto overflow-x-hidden relative sb-scroll custom-scrollbar`}>
 
           {/* Header Logo Area */}
-          <div className="pt-4 pb-4 px-4 flex items-center justify-between relative">
+          <div className="pt-3 pb-2 px-4 flex items-center justify-between relative">
             <button
               type="button"
               onClick={togglePinned}
@@ -1118,7 +1165,7 @@ const SidebarBase: React.FC<SidebarProps> = () => {
 
           {/* Footer */}
           <div
-              className="sb-fade mt-auto shrink-0 relative flex items-end justify-center pb-6 pt-12"
+              className="sb-fade mt-auto shrink-0 sticky bottom-0 z-20 bg-black flex items-end justify-center py-2"
               style={{
                 backgroundImage: `url(${sidebarElement})`,
                 backgroundSize: 'cover',
@@ -1129,13 +1176,18 @@ const SidebarBase: React.FC<SidebarProps> = () => {
               {/* Gradient overlay to blend the background nicely into black at the top */}
               <div className="absolute inset-0 bg-gradient-to-b from-black via-black/40 to-transparent pointer-events-none" />
 
-              <div className="relative z-10 bg-white/10 border border-white/20 rounded-full px-4 py-2.5 flex items-center shadow-lg w-[85%] max-w-[240px]">
-                <div className="flex flex-col justify-center">
-                  <span className="text-[12px] text-gray-300 font-medium leading-none mb-1 tracking-wide">Powered by</span>
-                  <img src={ampracoreLogo} alt="Ampracore" className="h-[26px] w-auto object-contain object-left" />
+              <div className="relative z-10 bg-white/10 border border-white/20 rounded-full px-4 py-1.5 flex items-center justify-center shadow-lg w-[85%] max-w-[240px]">
+                <div className="flex items-center gap-2">
+                  <span className="text-[12px] text-gray-300 font-medium leading-none tracking-wide">Powered by</span>
+                  <img src={ampracoreLogo} alt="Ampracore" className="h-5 w-auto object-contain object-left" />
                 </div>
               </div>
             </div>
+        </div>
+
+        {/* Profile button: collapsed mein sirf avatar, open mein naam + role */}
+        <div className="sb-item shrink-0 border-t border-white/10 px-4 py-2">
+          <SidebarProfileButton user={user} labelClassName="sb-fade" />
         </div>
       </aside>
     </>

@@ -3,26 +3,36 @@ import { cn } from "@/lib/utils";
 
 type Props = { dotSize?: number; cellPadding?: number; boxSize?: number; className?: string };
 
+const COUNT = 7;
+
 export function DotmSquare11({ dotSize = 2, cellPadding = 1, boxSize = 21, className }: Props) {
   const reduced = useReducedMotion();
+  const cell = (boxSize - cellPadding * 2) / COUNT;
   return (
-    <span
+    <svg
       aria-hidden="true"
-      className={cn("grid grid-cols-5 place-items-center", className)}
-      style={{ width: boxSize, height: boxSize, padding: cellPadding }}
+      className={cn(className)}
+      width={boxSize}
+      height={boxSize}
+      viewBox={`0 0 ${boxSize} ${boxSize}`}
+      shapeRendering="geometricPrecision"
     >
-      {Array.from({ length: 25 }, (_, i) => {
-        const ring = Math.abs((i % 5) - 2) + Math.abs(Math.floor(i / 5) - 2);
+      {Array.from({ length: COUNT * COUNT }, (_, i) => {
+        const col = i % COUNT;
+        const row = Math.floor(i / COUNT);
+        const ring = Math.abs(col - 3) + Math.abs(row - 3);
         return (
-          <motion.span
+          <motion.circle
             key={i}
-            className="rounded-full bg-current"
-            style={{ width: dotSize, height: dotSize }}
+            cx={cellPadding + cell * (col + 0.5)}
+            cy={cellPadding + cell * (row + 0.5)}
+            r={dotSize / 2}
+            fill="currentColor"
             animate={reduced ? undefined : { opacity: [0.25, 1, 0.25] }}
             transition={{ duration: 2.8, delay: ring * 0.3, repeat: Infinity, ease: "easeInOut" }}
           />
         );
       })}
-    </span>
+    </svg>
   );
 }
