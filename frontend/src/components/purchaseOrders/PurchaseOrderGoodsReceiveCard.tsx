@@ -20,7 +20,9 @@ type Props = {
   poNumber: string;
   poStatus: string;
   orderedUnits?: number;
-  receivedUnits?: number;
+  acceptedUnits?: number;
+  rejectedUnits?: number;
+  pendingUnits?: number;
   canCreateGrn?: boolean;
   defaultCollapsed?: boolean;
   /** Bump to reload the GRN list. */
@@ -39,7 +41,9 @@ export const PurchaseOrderGoodsReceiveCard: React.FC<Props> = ({
   poStatus,
   deliveredPercent,
   orderedUnits = 0,
-  receivedUnits = 0,
+  acceptedUnits = 0,
+  rejectedUnits = 0,
+  pendingUnits = 0,
   canCreateGrn = true,
   defaultCollapsed = false,
   refreshKey = 0,
@@ -150,7 +154,7 @@ export const PurchaseOrderGoodsReceiveCard: React.FC<Props> = ({
                     clampedPercent >= 100 ? "text-emerald-700" : "text-[#8B0000]"
                   }`}
                 >
-                  {clampedPercent}% Delivered
+                  {acceptedUnits} of {orderedUnits} accepted
                 </span>
                 <span className="text-[10px] font-semibold text-gray-500">
                   {rows.length} created
@@ -164,11 +168,9 @@ export const PurchaseOrderGoodsReceiveCard: React.FC<Props> = ({
                   style={{ width: `${clampedPercent}%` }}
                 />
               </div>
-              {orderedUnits > 0 ? (
-                <p className="text-[10px] text-gray-500 mt-2 m-0">
-                  {receivedUnits} of {orderedUnits} units accepted
-                </p>
-              ) : null}
+              <p className="text-[10px] text-gray-500 mt-2 m-0">
+                {rejectedUnits} rejected · {pendingUnits} still to accept
+              </p>
             </div>
 
             <div className="space-y-2 pt-1">
@@ -197,8 +199,8 @@ export const PurchaseOrderGoodsReceiveCard: React.FC<Props> = ({
                           </div>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-[10px] font-semibold text-emerald-700">
-                            {totals.totalReceived}/{totals.totalOrdered}
+                          <span className="text-[10px] font-semibold text-gray-700 text-right">
+                            {totals.totalAccepted} accepted · {totals.totalRejected} rejected
                           </span>
                           <button
                             type="button"

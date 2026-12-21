@@ -1,187 +1,157 @@
-<#
- change1.ps1 - Chat icon click: jhatke se upar jane ki jagah smooth animation se scroll
- Sirf FRONTEND (backend / mariadb / mariadb-data ko haath nahi lagta). Koi backup folder/file nahi banta.
-
- Masla : Operations list ke message icon par click se page seedha upar jump hota tha
-         (3 alag scroll chal rahe the: smooth + smooth + aakhir me instant snap).
- Fix   : Sirf ek eased (rAF) animation. User wheel/touch/keyboard kare to animation ruk jati hai.
-         Same icon dobara click karne par bhi animation chalti hai. prefers-reduced-motion ka khayal.
-
- MODULE 1 (Job Details) : frontend\src\pages\jobs\JobDetail.tsx
-    STEP 1  helper animateScrollToElement() add
-    STEP 2  state chatScrollNonce add
-    STEP 3  openOperationChat() - purana setTimeout scrollIntoView hata diya
-    STEP 4  scroll effect - instant "auto" snap hata kar smooth animation
-
- Chalane ka tareeqa (Code2 folder me):  .\change1.ps1
- Idempotent hai (dobara chalane par kuch nahi badalta).
-#>
+# change6.ps1 - Staging ka latest code Code2 me laata hai, change2-4 (PO button + card) dobara lagata hai
+# Code2 folder se chalayen:  .\change6.ps1
 $ErrorActionPreference = 'Stop'
-$root = (Get-Location).Path
-$rel  = 'frontend\src\pages\jobs\JobDetail.tsx'
-$path = Join-Path $root $rel
-if (-not (Test-Path -LiteralPath $path)) { throw "File nahi mili: $rel (script Code2 folder se chalayen)" }
+$code2   = (Get-Location).Path
+$staging = Join-Path (Split-Path $code2 -Parent) 'MRP\Staging'
+$utf8    = New-Object System.Text.UTF8Encoding($false)
 
-$utf8 = New-Object System.Text.UTF8Encoding($false)
-$text = [System.IO.File]::ReadAllText($path)
-$crlf = $text.Contains("`r`n")
-if ($crlf) { $text = $text.Replace("`r`n", "`n") }
-
-if ($text.Contains('change1: eased smooth scroll')) {
-  Write-Host 'change1 pehle se laga hua hai - kuch nahi badla.' -ForegroundColor Yellow
-  return
+$files = @(
+  'backend\src\controllers\machineChat.controller.ts'
+  'backend\src\controllers\purchaseOrder.controller.ts'
+  'backend\src\controllers\quotationController.ts'
+  'backend\src\controllers\salesOrderController.ts'
+  'backend\src\routes\machineChat.routes.ts'
+  'backend\src\services\taskTimerService.ts'
+  'backend\src\services\transferQuotationItemsToSalesOrder.ts'
+  'frontend\src\api\machineChatService.ts'
+  'frontend\src\components\chat\JobChatPanel.tsx'
+  'frontend\src\components\jobs\detail\JobChatsTab.tsx'
+  'frontend\src\components\purchaseOrders\PoItemSearchField.tsx'
+  'frontend\src\components\purchaseOrders\PurchaseOrderCreateInventoryItemCard.tsx'
+  'frontend\src\components\purchaseOrders\PurchaseOrderGoodsReceiveCard.tsx'
+  'frontend\src\components\purchaseOrders\PurchaseOrderLineInspector.tsx'
+  'frontend\src\components\purchaseOrders\PurchaseOrderSummaryCard.tsx'
+  'frontend\src\components\scheduling\ScheduleOperationCard.tsx'
+  'frontend\src\lib\schedulingUtils.ts'
+  'frontend\src\lib\schedulingUtils.laborQty.test.ts'
+  'frontend\src\pages\jobs\JobDetail.tsx'
+  'frontend\src\pages\machinistPortal\MachinistJobOperation.tsx'
+  'frontend\src\pages\purchaseOrders\PurchaseOrderForm.tsx'
+  'frontend\src\pages\quotations\QuotationForm.tsx'
+  'frontend\src\pages\salesOrders\SalesOrderForm.tsx'
+  'frontend\src\pages\salesOrders\SalesOrderPreviewModal.tsx'
+  'frontend\src\types\goodsReceipt.types.ts'
+)
+foreach ($f in $files) {
+  if (-not (Test-Path -LiteralPath (Join-Path $staging $f))) { throw "Staging me file nahi mili: $f (kuch nahi badla)" }
 }
 
-$oldA = @'
-  /* change107: chats tab khulte hi poora right card (tabs + chat) header ke neeche upar se dikhao */
-  useEffect(() => {
-    if (tabParam !== "chats" || loading) return;
-    const HEADER = 112; // sticky header ki unchai + thora gap
-    let userMoved = false;
-    const stop = () => { userMoved = true; };
-    const getRow = (): HTMLElement | null => {
-      const chat = document.querySelector(".jc-layout");
-      const card = (chat?.closest(".job-right-card") || document.querySelector(".job-right-card")) as HTMLElement | null;
-      // card sticky hai, isliye uska parent row target banate hain
-      return (card?.parentElement as HTMLElement | null) || card;
-    };
-    const align = (smooth: boolean) => {
-      const row = getRow();
-      if (!row || userMoved) return;
-      if (!smooth && Math.abs(row.getBoundingClientRect().top - HEADER) <= 8) return;
-      row.style.scrollMarginTop = HEADER + "px";
-      row.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
-    };
-    window.addEventListener("wheel", stop, { passive: true });
-    window.addEventListener("touchmove", stop, { passive: true });
-    window.addEventListener("keydown", stop);
-    const t1 = window.setTimeout(() => align(true), 120);
-    const t2 = window.setTimeout(() => align(false), 800);
-    return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-      window.removeEventListener("wheel", stop);
-      window.removeEventListener("touchmove", stop);
-      window.removeEventListener("keydown", stop);
-    };
-  }, [tabParam, loading, searchParams.get("chatOp")]);
+function ReadStaging([string]$f) { [System.IO.File]::ReadAllText((Join-Path $staging $f)).Replace("`r`n", "`n") }
+function Swap([string]$old, [string]$new) {
+  $old = $old.Replace("`r`n", "`n")
+  $new = $new.Replace("`r`n", "`n")
+  if (-not $script:text.Contains($old)) { throw "Code match nahi hua (kuch nahi badla):`n$old" }
+  $script:text = $script:text.Replace($old, $new)
+}
+
+# 1) pehle memory me apni UI changes lagao, taake fail ho to koi file na badle
+$summaryRel = 'frontend\src\components\purchaseOrders\PurchaseOrderSummaryCard.tsx'
+$cardRel    = 'frontend\src\components\purchaseOrders\PurchaseOrderCreateInventoryItemCard.tsx'
+
+$text = ReadStaging $summaryRel
+$rx = [regex]'(?s)<div className="relative" ref=\{addItemMenuRef\}>.*?</QuotationAnchoredMenu>\s*</div>'
+if ($rx.Matches($text).Count -ne 1) { throw 'Add Item button block nahi mila (kuch nahi badla).' }
+$button = @'
+<div className="relative">
+              <SpotlightButton
+                type="button"
+                variant="primary"
+                onClick={() => {
+                  setAdjustmentMenuOpen(false);
+                  onOpenAddItem?.();
+                }}
+                className="q-action-btn-primary px-3 py-1 text-white bg-[#a00000] rounded hover:bg-[#8a0000] transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+              >
+                <Plus className="q-btn-plus w-3 h-3 shrink-0" />
+                <span>Add Catalogue Item</span>
+              </SpotlightButton>
+            </div>
 '@
-$newA = @'
-  /* change1: chats tab / chat icon click par right card ko header ke neeche smooth animation se laao */
-  useEffect(() => {
-    if (tabParam !== "chats" || loading) return;
-    const HEADER = 112; // sticky header ki unchai + thora gap
-    let cancelAnim: () => void = () => {};
-    const stop = () => cancelAnim();
-    const getRow = (): HTMLElement | null => {
-      const chat = document.querySelector(".jc-layout");
-      const card = (chat?.closest(".job-right-card") || document.querySelector(".job-right-card")) as HTMLElement | null;
-      // card sticky hai, isliye uska parent row target banate hain
-      return (card?.parentElement as HTMLElement | null) || card;
-    };
-    window.addEventListener("wheel", stop, { passive: true });
-    window.addEventListener("touchmove", stop, { passive: true });
-    window.addEventListener("keydown", stop);
-    // tab content mount hone ke baad (layout settle) ek hi baar animate
-    const t1 = window.setTimeout(() => {
-      const row = getRow();
-      if (row) cancelAnim = animateScrollToElement(row, HEADER, 650);
-    }, 280);
-    return () => {
-      window.clearTimeout(t1);
-      cancelAnim();
-      window.removeEventListener("wheel", stop);
-      window.removeEventListener("touchmove", stop);
-      window.removeEventListener("keydown", stop);
-    };
-  }, [tabParam, loading, searchParams.get("chatOp"), chatScrollNonce]);
+$m = $rx.Match($text)
+$text = $text.Substring(0, $m.Index) + $button.Replace("`r`n", "`n").TrimEnd() + $text.Substring($m.Index + $m.Length)
+$text = [regex]::Replace($text, '(?m)^[ \t]*(const \[addItemMenuOpen, setAddItemMenuOpen\] = useState\(false\);|const addItemMenuRef = useRef<HTMLDivElement>\(null\);|setAddItemMenuOpen\(false\);)[ \t]*\n', '')
+$summaryText = $text
+
+$text = ReadStaging $cardRel
+
+$old = @'
+      <div className="bg-[#8B0000] px-4 sm:px-5 py-3 sm:py-3.5 flex items-center justify-between text-white gap-2 sm:gap-3">
+        <h2 className="q-card-title truncate !text-white">Create Item</h2>
+        <button
+          type="button"
+          onClick={onClose}
+          className="p-1 rounded hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0"
+          aria-label="Close"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
 '@
-$oldB = @'
-  /** Operations list ke chat icon se: Chats tab + us operation ki chat select + scroll */
-  const openOperationChat = (opId: number | string) => {
-    const next = new URLSearchParams(searchParams);
-    next.set("tab", "chats");
-    next.set("chatOp", String(opId));
-    setSearchParams(next, { replace: true });
-    window.setTimeout(() => {
-      document.querySelector(".jc-layout")?.scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" });
-    }, 250);
-  };
+$new = @'
+      {/* change4: header Quotation ke "Add Catalogue Item" jaisa */}
+      <div
+        className="px-3 py-2 flex items-center justify-between gap-2"
+        style={{
+          background: "linear-gradient(90deg, rgba(160,0,0,0.09) 0%, rgba(160,0,0,0.03) 100%)",
+          borderBottom: "1px solid rgba(160,0,0,0.12)",
+          borderRadius: "9px 9px 0 0",
+        }}
+      >
+        <h2 className="truncate !m-0 !text-[13px] !leading-4 !font-bold !tracking-normal !text-slate-900">
+          Add Catalogue Item
+        </h2>
+        <button
+          type="button"
+          onClick={onClose}
+          className="p-0.5 rounded hover:bg-[#a00000]/10 text-[#a00000] transition-colors cursor-pointer shrink-0"
+          aria-label="Close"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
 '@
-$newB = @'
-  /** Operations list ke chat icon se: Chats tab + us operation ki chat select (scroll animation effect me hota hai) */
-  const openOperationChat = (opId: number | string) => {
-    const next = new URLSearchParams(searchParams);
-    next.set("tab", "chats");
-    next.set("chatOp", String(opId));
-    setSearchParams(next, { replace: true });
-    setChatScrollNonce((n) => n + 1);
-  };
+Swap $old $new
+
+$old = @'
+        <div className="flex justify-end pt-1">
+          <button
+            type="button"
+            disabled={!canAdd}
+            onClick={() => void handleAdd()}
+            className="q-action-btn-primary px-4 py-2 text-white bg-[#a00000] rounded hover:bg-[#8a0000] disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-xs font-bold"
+          >
+            {saving ? "Adding__E__" : "Add to Purchase Order"}
+          </button>
+        </div>
 '@
-$oldC = @'
-const BASE_TABS: { id: JobTab; label: string }[] = [
+$new = @'
+        <button
+          type="button"
+          disabled={!canAdd}
+          onClick={() => void handleAdd()}
+          className="w-full h-11 !text-sm font-semibold text-white bg-[#8B0000] rounded-md hover:bg-[#730000] disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs"
+        >
+          {saving ? "Adding\u2026" : "Add to Purchase Order"}
+        </button>
 '@
-$newC = @'
-/* change1: eased smooth scroll (rAF) - chat icon click par jhatke ke bajaye animation se scroll */
-function findScrollParent(el: HTMLElement | null): HTMLElement | Window {
-  let p = el?.parentElement || null;
-  while (p) {
-    const oy = window.getComputedStyle(p).overflowY;
-    if ((oy === "auto" || oy === "scroll") && p.scrollHeight > p.clientHeight) return p;
-    p = p.parentElement;
+$old = $old.Replace('__E__', [string][char]0x2026)
+Swap $old $new
+
+$cardText = $text
+
+# 2) backup (TEMP me) aur Staging se copy
+$backup = Join-Path $env:TEMP ('code2-backup-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+foreach ($f in $files) {
+  $dst = Join-Path $code2 $f
+  if (Test-Path -LiteralPath $dst) {
+    $b = Join-Path $backup $f
+    New-Item -ItemType Directory -Force -Path (Split-Path $b -Parent) | Out-Null
+    Copy-Item -LiteralPath $dst -Destination $b -Force
   }
-  return window;
+  New-Item -ItemType Directory -Force -Path (Split-Path $dst -Parent) | Out-Null
+  Copy-Item -LiteralPath (Join-Path $staging $f) -Destination $dst -Force
 }
+[System.IO.File]::WriteAllText((Join-Path $code2 $summaryRel), $summaryText, $utf8)
+[System.IO.File]::WriteAllText((Join-Path $code2 $cardRel), $cardText, $utf8)
 
-function animateScrollToElement(target: HTMLElement, offset: number, duration = 650): () => void {
-  const scroller = findScrollParent(target);
-  const isWin = scroller === window;
-  const startTop = isWin ? window.scrollY : (scroller as HTMLElement).scrollTop;
-  const scrollerTop = isWin ? 0 : (scroller as HTMLElement).getBoundingClientRect().top;
-  const targetTop = startTop + (target.getBoundingClientRect().top - scrollerTop) - offset;
-  const dist = targetTop - startTop;
-  if (Math.abs(dist) < 2) return () => {};
-  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-  const set = (v: number) => (isWin ? window.scrollTo(0, v) : ((scroller as HTMLElement).scrollTop = v));
-  if (reduce) { set(targetTop); return () => {}; }
-  let raf = 0;
-  let cancelled = false;
-  const t0 = performance.now();
-  const step = (now: number) => {
-    if (cancelled) return;
-    const t = Math.min(1, (now - t0) / duration);
-    set(startTop + dist * ease(t));
-    if (t < 1) raf = requestAnimationFrame(step);
-  };
-  raf = requestAnimationFrame(step);
-  return () => { cancelled = true; cancelAnimationFrame(raf); };
-}
-
-const BASE_TABS: { id: JobTab; label: string }[] = [
-'@
-$oldD = @'
-  const [chatOpen, setChatOpen] = useState(false);
-'@
-$newD = @'
-  const [chatOpen, setChatOpen] = useState(false);
-  const [chatScrollNonce, setChatScrollNonce] = useState(0);
-'@
-
-function Swap([string]$t, [string]$old, [string]$new, [string]$label) {
-  $old = $old.TrimEnd("`n"); $new = $new.TrimEnd("`n")
-  $i = $t.IndexOf($old)
-  if ($i -lt 0) { throw "$label : purana code match nahi hua (file badal chuki hai?)" }
-  if ($t.IndexOf($old, $i + 1) -ge 0) { throw "$label : ek se zyada jagah match hua" }
-  return $t.Substring(0, $i) + $new + $t.Substring($i + $old.Length)
-}
-
-$text = Swap $text $oldC $newC 'STEP 1 helper'
-$text = Swap $text $oldD $newD 'STEP 2 state'
-$text = Swap $text $oldB $newB 'STEP 3 openOperationChat'
-$text = Swap $text $oldA $newA 'STEP 4 scroll effect'
-
-if ($crlf) { $text = $text.Replace("`n", "`r`n") }
-[System.IO.File]::WriteAllText($path, $text, $utf8)
-Write-Host 'change1 lag gaya: chat icon click ab smooth animation se scroll karega.' -ForegroundColor Green
-Write-Host '  -> frontend\src\pages\jobs\JobDetail.tsx'
+Write-Host "change6 lag gaya: $($files.Count) files. Backup: $backup" -ForegroundColor Green

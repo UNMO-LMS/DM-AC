@@ -33,6 +33,7 @@ function optionalFile(req: Request, res: Response, next: NextFunction) {
 router.get("/rooms", MachineChatController.listRooms);
 router.post("/rooms", MachineChatController.createRoom);
 router.post("/job-room", MachineChatController.getOrCreateJobRoom);
+router.post("/job-operation-room", MachineChatController.getOrCreateJobOperationRoom);
 router.get("/rooms/:roomId/messages", MachineChatController.getMessages);
 router.patch("/rooms/:roomId/seen", MachineChatController.markRoomSeen);
 router.patch("/rooms/:roomId", MachineChatController.updateRoom);

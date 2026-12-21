@@ -17,7 +17,7 @@ import {
 import toast from "react-hot-toast";
 import { PageSkeleton } from "../../components/ui/Skeleton";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
-import { JobChatPanel } from "../../components/chat/JobChatPanel";
+// import { JobChatPanel } from "../../components/chat/JobChatPanel";
 import { JobChatsTab } from "../../components/jobs/detail/JobChatsTab";
 import { jobService } from "../../api/jobService";
 import { JobKpiCards } from "../../components/jobs/JobKpiCards";
@@ -56,7 +56,7 @@ import { ReceiveFreeIssueModal } from "../../components/jobs/detail/ReceiveFreeI
 import { SubcontractIssueMaterialsModal } from "../../components/jobs/SubcontractIssueMaterialsModal";
 import { api } from "../../lib/api";
 import { vendorService } from "../../api/vendorService";
-import jobChatIcon from "../../assets/jobs/chat.svg";
+// import jobChatIcon from "../../assets/jobs/chat.svg";
 import { ViewGrnModal } from "../../components/jobs/detail/ViewGrnModal";
 import { SubcontractDialog } from "../../components/jobs/SubcontractDialog";
 import { machinistPortalService } from "../../api/machinistPortalService";
@@ -133,7 +133,7 @@ export const JobDetail: React.FC = () => {
   const [machineIssueConfirmOp, setMachineIssueConfirmOp] = useState<any | null>(null);
   const [job, setJob] = useState<JobDetailData | null>(null);
   const [form, setForm] = useState<JobFormState | null>(null);
-  const [chatOpen, setChatOpen] = useState(false);
+  // const [chatOpen, setChatOpen] = useState(false);
   const [chatScrollNonce, setChatScrollNonce] = useState(0);
   const [allocationHistoryOpen, setAllocationHistoryOpen] = useState(false);
   const [grnDetailsOpen, setGrnDetailsOpen] = useState(false);
@@ -1668,6 +1668,7 @@ export const JobDetail: React.FC = () => {
             </div>
 
             <div className="job-head__actions">
+              {/* Shared Job Chat is replaced by per-operation chats on the Chats tab.
               <AntButton
                 htmlType="button"
                 title="Job Chat"
@@ -1677,6 +1678,7 @@ export const JobDetail: React.FC = () => {
                 onClick={() => setChatOpen(true)}
                 icon={<img src={jobChatIcon} alt="" className="w-5 h-5" aria-hidden />}
               />
+              */}
               <Dropdown
                 trigger={["click"]}
                 placement="bottomRight"
@@ -2132,7 +2134,7 @@ export const JobDetail: React.FC = () => {
             <div key={activeTab} className="ui-fade-up">
               
               {activeTab === "chats" && (
-                <JobChatsTab jobId={job.id} operations={job.operation_jobs || []} itemName={job.item_title || ""} paused={chatOpen} initialOpId={searchParams.get("chatOp")} />
+                <JobChatsTab jobId={job.parent_job_id || job.id} operations={job.operation_jobs || []} itemName={job.item_title || ""} initialOpId={searchParams.get("chatOp")} />
               )}
               {activeTab === "cad" && <JobCadTab jobId={job.id} catalogItemId={job.catalog_item_id} />}
               {activeTab === "attachments" && (
@@ -2224,6 +2226,7 @@ export const JobDetail: React.FC = () => {
               )}
       </div>
 
+      {/* Shared Job Chat popup is replaced by per-operation chats.
       {chatOpen && (
         <div className="fixed inset-0 z-[70] flex">
           <div className="flex-1 bg-black/30" onClick={() => setChatOpen(false)} />
@@ -2232,6 +2235,7 @@ export const JobDetail: React.FC = () => {
           </div>
         </div>
       )}
+      */}
 
       {allocationHistoryOpen && showAllocationHistory && (
         <div className="fixed inset-0 z-[70] flex">

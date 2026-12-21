@@ -30,7 +30,7 @@ export const PurchaseOrderCreateInventoryItemCard: React.FC<Props> = ({
   onClose,
   onAdd,
 }) => {
-  const [itemNumber, setItemNumber] = useState("");
+  const [itemName, setItemName] = useState("");
   const [selected, setSelected] = useState<CatalogItem | null>(null);
   const [quantity, setQuantity] = useState("1");
   const [unitPrice, setUnitPrice] = useState<number>(0);
@@ -39,16 +39,16 @@ export const PurchaseOrderCreateInventoryItemCard: React.FC<Props> = ({
   const [saving, setSaving] = useState(false);
 
   const handleSelect = (it: CatalogItem) => {
-    const num = String(it.itemId || it.itemName || it.itemTitle || "").trim();
+    const name = String(it.itemName || it.itemTitle || "").trim();
     setSelected(it);
-    setItemNumber(num);
+    setItemName(name);
     const price = Number(it.perUnitPrice ?? it.default_unit_price ?? 0);
     setUnitPrice(Number.isFinite(price) && price > 0 ? price : 0);
   };
 
   const handleClearItem = () => {
     setSelected(null);
-    setItemNumber("");
+    setItemName("");
     setUnitPrice(0);
   };
 
@@ -102,13 +102,14 @@ export const PurchaseOrderCreateInventoryItemCard: React.FC<Props> = ({
     const qty = Math.max(1, parseInt(quantity, 10) || 1);
     setSaving(true);
     try {
-      const title = selected.itemName || selected.itemTitle || itemNumber;
+      const title = selected.itemName || selected.itemTitle || itemName;
+      const catalogNumber = String(selected.itemId || "").trim();
       const subtitle = String(selected.itemSubtitle || "").trim();
       const itemDescription = subtitle ? `${title}\n${subtitle}` : title;
       await Promise.resolve(
         onAdd({
           itemId: Number(selected.id),
-          itemNumber: itemNumber || title,
+          itemNumber: catalogNumber || title,
           itemSubtitle: subtitle,
           itemDescription,
           unitPrice,
@@ -123,12 +124,22 @@ export const PurchaseOrderCreateInventoryItemCard: React.FC<Props> = ({
 
   return (
     <div className="q-quotation-card q-catalog-item-card">
-      <div className="bg-[#8B0000] px-4 sm:px-5 py-3 sm:py-3.5 flex items-center justify-between text-white gap-2 sm:gap-3">
-        <h2 className="q-card-title truncate !text-white">Create Item</h2>
+      {/* change4: header Quotation ke "Add Catalogue Item" jaisa */}
+      <div
+        className="px-3 py-2 flex items-center justify-between gap-2"
+        style={{
+          background: "linear-gradient(90deg, rgba(160,0,0,0.09) 0%, rgba(160,0,0,0.03) 100%)",
+          borderBottom: "1px solid rgba(160,0,0,0.12)",
+          borderRadius: "9px 9px 0 0",
+        }}
+      >
+        <h2 className="truncate !m-0 !text-[13px] !leading-4 !font-bold !tracking-normal !text-slate-900">
+          Add Catalogue Item
+        </h2>
         <button
           type="button"
           onClick={onClose}
-          className="p-1 rounded hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0"
+          className="p-0.5 rounded hover:bg-[#a00000]/10 text-[#a00000] transition-colors cursor-pointer shrink-0"
           aria-label="Close"
         >
           <X className="w-4 h-4" />
@@ -137,7 +148,7 @@ export const PurchaseOrderCreateInventoryItemCard: React.FC<Props> = ({
 
       <div className="p-3.5 sm:p-5 flex flex-col gap-[9px]">
         <PoItemSearchField
-          itemNumber={itemNumber}
+          itemName={itemName}
           selectedId={selected?.id != null ? Number(selected.id) : null}
           currencyCode={currencyCode}
           onSelect={handleSelect}
@@ -175,16 +186,14 @@ export const PurchaseOrderCreateInventoryItemCard: React.FC<Props> = ({
           optional
         />
 
-        <div className="flex justify-end pt-1">
-          <button
-            type="button"
-            disabled={!canAdd}
-            onClick={() => void handleAdd()}
-            className="q-action-btn-primary px-4 py-2 text-white bg-[#a00000] rounded hover:bg-[#8a0000] disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-xs font-bold"
-          >
-            {saving ? "Adding…" : "Add to Purchase Order"}
-          </button>
-        </div>
+        <button
+          type="button"
+          disabled={!canAdd}
+          onClick={() => void handleAdd()}
+          className="w-full h-11 !text-sm font-semibold text-white bg-[#8B0000] rounded-md hover:bg-[#730000] disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs"
+        >
+          {saving ? "Adding\u2026" : "Add to Purchase Order"}
+        </button>
       </div>
     </div>
   );

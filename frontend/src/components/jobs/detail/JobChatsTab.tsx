@@ -12,7 +12,7 @@ interface Props {
   operations: JobOperationJob[];
   itemName?: string;
   /** true jab header wala chat popup khula ho (dono ek hi chat context use karte hain) */
-  paused: boolean;
+  paused?: boolean;
   /** Operation row ke chat icon se aane par us operation ki chat pehle se select */
   initialOpId?: number | string | null;
 }
@@ -35,23 +35,26 @@ function groupBySender(messages: ChatMessage[]): ChatMessage[][] {
   return groups;
 }
 
+const operationChatKey = (jobId: number | string, opId: number | string) => `job:${jobId}:op:${opId}`;
+
 const ChatWorkspace: React.FC<Omit<Props, "paused">> = ({ jobId, operations, itemName, initialOpId }) => {
   const {
     allConversations, messages, currentUserId, selectConversation, sendMessage,
     pendingAttachments, addAttachment, removeAttachment, clearAttachments,
   } = useChat();
 
-  const jobKey = `job:${jobId}`;
-  const items = [
-    { key: jobKey, name: "Job Chat", opId: null as number | null },
-    ...operations.map((op) => ({ key: `${jobKey}:op:${op.id}`, name: op.operation_name || "Operation", opId: op.id })),
-  ];
+  const items = operations.map((op) => ({
+    key: operationChatKey(jobId, op.id),
+    name: op.operation_name || "Operation",
+    opId: op.id,
+  }));
 
-  const [activeKey, setActiveKey] = useState(
+  const matchedInitial =
     initialOpId != null && operations.some((op) => String(op.id) === String(initialOpId))
-      ? `${jobKey}:op:${initialOpId}`
-      : jobKey
-  );
+      ? operationChatKey(jobId, initialOpId)
+      : items[0]?.key || "";
+
+  const [activeKey, setActiveKey] = useState(matchedInitial);
   const [room, setRoom] = useState<{ key: string; id: string } | null>(null);
   const [failed, setFailed] = useState(false);
   const [text, setText] = useState("");
@@ -60,18 +63,42 @@ const ChatWorkspace: React.FC<Omit<Props, "paused">> = ({ jobId, operations, ite
   const historyRef = useRef<HTMLDivElement>(null);
   const selectRef = useRef(selectConversation);
   selectRef.current = selectConversation;
-  const activeName = items.find((i) => i.key === activeKey)?.name || "Operation";
+  const activeItem = items.find((i) => i.key === activeKey);
+  const activeName = activeItem?.name || "Operation";
+
+  const appliedInitialRef = useRef<string | null>(null);
+  useEffect(() => {
+    const initialKey =
+      initialOpId != null && operations.some((op) => String(op.id) === String(initialOpId))
+        ? operationChatKey(jobId, initialOpId)
+        : null;
+    const initialToken = initialKey ? `${jobId}:${initialOpId}` : null;
+    if (initialKey && appliedInitialRef.current !== initialToken) {
+      appliedInitialRef.current = initialToken;
+      setActiveKey(initialKey);
+      return;
+    }
+    setActiveKey((current) => (items.some((item) => item.key === current) ? current : items[0]?.key || ""));
+    // items is derived from operations; only reset when the selected operation changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialOpId, jobId, operations]);
 
   useEffect(() => {
     let cancelled = false;
     setFailed(false);
     setText("");
     clearAttachments();
+    if (!activeKey || !activeItem) {
+      setRoom(null);
+      return;
+    }
     (async () => {
       try {
-        const res = activeKey === jobKey
-          ? await machineChatService.getOrCreateJobRoom(jobId)
-          : await machineChatService.createRoom({ roomId: activeKey, name: `Job #${jobId} - ${activeName}` });
+        const res = await machineChatService.getOrCreateJobOperationRoom(
+          jobId,
+          activeItem.opId,
+          `Job #${jobId} - ${activeName}`
+        );
         if (cancelled || !res?.id) return;
         setRoom({ key: activeKey, id: String(res.id) });
         await selectRef.current(String(res.id));
@@ -83,7 +110,7 @@ const ChatWorkspace: React.FC<Omit<Props, "paused">> = ({ jobId, operations, ite
     return () => { cancelled = true; };
     // activeName sirf naye room ke naam ke liye hai
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeKey, jobId, clearAttachments]);
+  }, [activeKey, activeItem?.opId, jobId, clearAttachments]);
 
   useEffect(() => () => { selectRef.current(null); clearAttachments(); }, [clearAttachments]);
 
@@ -110,9 +137,20 @@ const ChatWorkspace: React.FC<Omit<Props, "paused">> = ({ jobId, operations, ite
     }
   };
 
+  if (items.length === 0) {
+    return <p className="jc-note">No operation chats yet</p>;
+  }
+
   return (
     <div className="jc-layout">
       <ul className="jc-list">
+        {/* Shared Job Chat is replaced by one room per operation.
+        <li>
+          <button type="button" className="jc-item">
+            <span className="jc-item__row"><span className="jc-item__name">Job Chat</span></span>
+          </button>
+        </li>
+        */}
         {items.map((item) => {
           const unread = allConversations.find((c) => c.roomId === item.key)?.unreadCount ?? 0;
           return (
@@ -120,7 +158,7 @@ const ChatWorkspace: React.FC<Omit<Props, "paused">> = ({ jobId, operations, ite
               <button
                 type="button"
                 className={`jc-item ${item.key === activeKey ? "is-active" : ""}`}
-                aria-current={item.key === activeKey}
+                aria-current={item.key === activeKey ? "true" : undefined}
                 onClick={() => setActiveKey(item.key)}
               >
                 <span className="jc-item__row">
@@ -215,5 +253,5 @@ const ChatWorkspace: React.FC<Omit<Props, "paused">> = ({ jobId, operations, ite
   );
 };
 
-export const JobChatsTab: React.FC<Props> = ({ paused, ...props }) =>
+export const JobChatsTab: React.FC<Props> = ({ paused = false, ...props }) =>
   paused ? <p className="jc-note">Chat popup khula hai.</p> : <ChatWorkspace key={props.jobId} {...props} />;

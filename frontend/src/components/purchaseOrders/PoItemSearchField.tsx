@@ -8,7 +8,7 @@ import { CatalogSearchResultContent } from "../quotations/CatalogSearchResultRow
 import "../quotations/design/catalog-item-field.css";
 
 type Props = {
-  itemNumber: string;
+  itemName: string;
   selectedId?: number | null;
   currencyCode: string;
   onSelect: (item: CatalogItem) => void;
@@ -31,7 +31,7 @@ async function loadBrowseItems(): Promise<CatalogItem[]> {
 }
 
 /** Item picker: Quotation jaisa animated dropdown, search PO wali hi. */
-export const PoItemSearchField: React.FC<Props> = ({ itemNumber, selectedId, currencyCode, onSelect, onClear }) => {
+export const PoItemSearchField: React.FC<Props> = ({ itemName, selectedId, currencyCode, onSelect, onClear }) => {
   const [open, setOpen] = useState(false);
   const [term, setTerm] = useState("");
   const [list, setList] = useState<CatalogItem[]>([]);
@@ -83,11 +83,11 @@ export const PoItemSearchField: React.FC<Props> = ({ itemNumber, selectedId, cur
         : "No items found.";
 
   return (
-    <QFieldShell id="po-create-item-number" label="Item Number" required className="q-f--item">
+    <QFieldShell id="po-create-item-name" label="Item Name" required className="q-f--item">
       <AnimatedSelect
-        ariaLabel="Item Number"
+        ariaLabel="Item Name"
         value={selectedId != null ? String(selectedId) : undefined}
-        valueLabel={itemNumber}
+        valueLabel={itemName}
         options={options}
         placeholder="Search item"
         searchable

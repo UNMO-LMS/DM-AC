@@ -36,6 +36,8 @@ import {
   formatRuntimePlanSub,
   formatTimer,
   formatTimerPlanSub,
+  laborUnitsCompletedFromElapsed,
+  plannedRunPieceDivisor,
   resolveRuntimePerUnitMinutes,
 } from "../../lib/schedulingUtils";
 import {
@@ -384,41 +386,53 @@ export const MachinistJobOperation: React.FC = () => {
     const assignmentIdNum = Number(forId);
     if (!forId || !Number.isFinite(assignmentIdNum)) return;
     const seq = ++fetchSeq.current;
-    const [timerResult, assignmentResult] = await Promise.allSettled([
-      schedulingService.getTimer(assignmentIdNum),
-      machinistPortalService.getAssignment(assignmentIdNum),
-    ]);
-    if (seq !== fetchSeq.current || String(routeIdRef.current) !== String(forId)) return;
-    if (timerResult.status === "fulfilled") {
-      setTimer(timerResult.value);
-      setTimerSyncedAt(Date.now());
-    }
-    if (assignmentResult.status === "fulfilled") {
-      const a = assignmentResult.value;
-      // Refresh assignment so auto-stopped setup/runtime is reflected.
-      // Drop late responses so a running snapshot cannot overwrite Completed.
-      setAssignment((prev) => {
-        if (
-          prev &&
-          a &&
-          Number(prev.id) === Number(a.id) &&
-          prev.scheduling_status !== a.scheduling_status &&
-          a.scheduling_status === "completed"
-        ) {
-          toast.success("Operation marked complete.");
-        }
-        return keepCompletedAssignment(prev, a);
+    const stillCurrent = () =>
+      seq === fetchSeq.current && String(routeIdRef.current) === String(forId);
+
+    // Apply the timer as soon as it returns. Waiting on assignment detail made the
+    // setup clock snap back to a stale elapsed value (e.g. 17s → 13s).
+    const timerTask = schedulingService
+      .getTimer(assignmentIdNum)
+      .then((timerValue) => {
+        if (!stillCurrent()) return;
+        setTimer(timerValue);
+        setTimerSyncedAt(Date.now());
+      })
+      .catch(() => {
+        /* keep the last good timer snapshot */
       });
-      setLoading(false);
-      return;
-    }
-    if (opts?.redirectOnError) {
-      const err = assignmentResult.reason;
-      toast.error(err?.response?.data?.message || err?.message || "Failed to load assignment");
-      navigate("/machinist-portal/dashboard");
-      return;
-    }
-    setLoading(false);
+
+    const assignmentTask = machinistPortalService
+      .getAssignment(assignmentIdNum)
+      .then((a) => {
+        if (!stillCurrent()) return;
+        // Refresh assignment so auto-stopped setup/runtime is reflected.
+        // Drop late responses so a running snapshot cannot overwrite Completed.
+        setAssignment((prev) => {
+          if (
+            prev &&
+            a &&
+            Number(prev.id) === Number(a.id) &&
+            prev.scheduling_status !== a.scheduling_status &&
+            a.scheduling_status === "completed"
+          ) {
+            toast.success("Operation marked complete.");
+          }
+          return keepCompletedAssignment(prev, a);
+        });
+        setLoading(false);
+      })
+      .catch((err: any) => {
+        if (!stillCurrent()) return;
+        if (opts?.redirectOnError) {
+          toast.error(err?.response?.data?.message || err?.message || "Failed to load assignment");
+          navigate("/machinist-portal/dashboard");
+          return;
+        }
+        setLoading(false);
+      });
+
+    await Promise.allSettled([timerTask, assignmentTask]);
   };
 
   useEffect(() => {
@@ -514,7 +528,11 @@ export const MachinistJobOperation: React.FC = () => {
       ? Number(assignment!.runtime_per_unit_minutes)
       : null;
   const runtimePerUnitMin =
-    configuredRuntimePerUnit ?? resolveRuntimePerUnitMinutes(fullRuntimePlanMin, runQty);
+    configuredRuntimePerUnit ??
+    resolveRuntimePerUnitMinutes(
+      fullRuntimePlanMin,
+      plannedRunPieceDivisor(runQty, isFoRunPieceRuleEnabledOnAssignment(assignment))
+    );
   const effectiveRuntimePlanSec =
     producedSoFar > 0 && remainingRunQty > 0 && status !== "completed"
       ? Math.round(runtimePerUnitMin * 60 * remainingRunQty)
@@ -790,17 +808,18 @@ export const MachinistJobOperation: React.FC = () => {
     cardQty > 0 &&
     alreadyOnCard >= cardQty;
   const stillToMake = Math.max(0, cardQty - alreadyOnCard);
-  const segmentPlanSec = cardQty > 0 ? (runtimePlanSec * stillToMake) / cardQty : 0;
   const perUnitSec = Math.max(1, runtimePerUnitMin * 60);
-  // Stored plan reached → every remaining unit is done. Rounded min/pc otherwise
-  // finishes the clock one unit short (floor(plan / rounded seconds)).
-  const clockUnits =
-    stillToMake > 0 && segmentPlanSec > 0 && runtimeElapsed + 0.05 >= segmentPlanSec
-      ? stillToMake
-      : Math.min(stillToMake, Math.floor(runtimeElapsed / perUnitSec));
   const liveQtyDisplay =
     (status === "running" || isPaused) && !laborTimePendingLm && runtimePerUnitMin > 0 && runQty > 0
-      ? Math.max(producedForProgress, Math.min(cardQty, alreadyOnCard + clockUnits))
+      ? Math.max(
+          producedForProgress,
+          laborUnitsCompletedFromElapsed({
+            elapsedSec: runtimeElapsed,
+            perUnitSec,
+            alreadyOnCard,
+            cardQty,
+          })
+        )
       : producedForProgress;
   const operationFullyComplete = !isSubcontracted && status === "completed" && Number(liveQty) >= Number(totalQty);
   const progressSub =
@@ -3250,19 +3269,24 @@ export const MachinistJobOperation: React.FC = () => {
         </div>
       )}
 
-      {/* Job Chat Drawer */}
+      {/* Operation Chat Drawer */}
       {chatOpen && (
         <div className="fixed inset-0 z-[70] flex">
           <div className="flex-1 bg-black/30" onClick={() => setChatOpen(false)} />
           <div className="w-full max-w-md h-full shadow-2xl animate-in slide-in-from-right duration-200">
             <JobChatPanel
               jobId={assignment.parent_job_id ?? assignment.job_id ?? assignmentId}
-              title={`Job ${formatProductionJobId({
-                id: assignment.job?.id ?? assignment.job_id,
-                jobNumber: assignment.job?.job_number,
-                parentJobId: assignment.parent_job_id,
-              }).replace(/^Job\s+/i, "") || ""
-                } · Chat`}
+              operationId={
+                assignment.job_id != null &&
+                assignment.parent_job_id != null &&
+                Number(assignment.job_id) !== Number(assignment.parent_job_id)
+                  ? assignment.job_id
+                  : assignment.job_id && assignment.parent_job_id == null
+                    ? assignment.job_id
+                    : null
+              }
+              operationName={assignment.operation_name}
+              title={`${assignment.operation_name || "Operation"} · Chat`}
               onClose={() => setChatOpen(false)}
             />
           </div>

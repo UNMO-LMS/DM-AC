@@ -44,14 +44,32 @@ function truncate(str: string | null | undefined, maxLen: number): string {
   return s.slice(0, maxLen);
 }
 
+function normalizePurchaseOrderStatus(value: string | null | undefined): string {
+  return String(value || "").toLowerCase().replace(/_/g, " ").trim();
+}
+
 function isPurchaseOrderFullyReceived(po: { status?: string | null; receivingStatus?: string | null }): boolean {
-  const status = String(po.status || "").toLowerCase();
-  const receiving = String(po.receivingStatus || "").toLowerCase();
+  const status = normalizePurchaseOrderStatus(po.status);
+  const receiving = normalizePurchaseOrderStatus(po.receivingStatus);
   return status === "received" || receiving === "received";
+}
+
+function isPurchaseOrderReceiptStatus(po: { status?: string | null; receivingStatus?: string | null }): boolean {
+  const status = normalizePurchaseOrderStatus(po.status);
+  const receiving = normalizePurchaseOrderStatus(po.receivingStatus);
+  return (
+    status === "received" ||
+    status === "partially received" ||
+    receiving === "received" ||
+    receiving === "partially received"
+  );
 }
 
 const PO_FULLY_RECEIVED_LOCKED_MESSAGE =
   "This purchase order is fully received and locked. No further changes are allowed.";
+
+const PO_ITEMS_LOCKED_AFTER_RECEIPT_MESSAGE =
+  "Items cannot be added, removed, or have their quantity or unit price changed after this purchase order is partially received or received.";
 import {
   allocateNextPurchaseOrderNumber,
   getNextPurchaseOrderNumberInternal,
@@ -1073,6 +1091,53 @@ export const purchaseOrderController = {
               where: { poId: po.id },
             });
 
+            const grnCount = await transactionalEntityManager.getRepository(GoodsReceipt).count({
+              where: { poId: po.id },
+            });
+            const itemsLockedAfterReceipt = isPurchaseOrderReceiptStatus(po) || grnCount > 0;
+            if (itemsLockedAfterReceipt) {
+              const incomingItems = body.items as Array<{
+                id?: number;
+                order_quantity?: number;
+                orderQuantity?: number;
+                unit_price?: number;
+                unitPrice?: number;
+              }>;
+              const existingById = new Map(existingItems.map((item) => [item.id, item]));
+              const incomingIds = new Set<number>();
+              let structureChanged = incomingItems.length !== existingItems.length;
+              for (const item of incomingItems) {
+                const itemId = Number(item.id);
+                if (!itemId || itemId <= 0 || !existingById.has(itemId) || incomingIds.has(itemId)) {
+                  structureChanged = true;
+                  break;
+                }
+                incomingIds.add(itemId);
+                const existing = existingById.get(itemId)!;
+                const incomingQty = item.order_quantity ?? item.orderQuantity;
+                if (incomingQty !== undefined && Number(incomingQty) !== Number(existing.orderQuantity)) {
+                  structureChanged = true;
+                  break;
+                }
+                const incomingPrice = item.unit_price ?? item.unitPrice;
+                if (incomingPrice !== undefined && Number(incomingPrice) !== Number(existing.unitPrice)) {
+                  structureChanged = true;
+                  break;
+                }
+              }
+              if (!structureChanged) {
+                for (const existing of existingItems) {
+                  if (!incomingIds.has(existing.id)) {
+                    structureChanged = true;
+                    break;
+                  }
+                }
+              }
+              if (structureChanged) {
+                throw new Error(PO_ITEMS_LOCKED_AFTER_RECEIPT_MESSAGE);
+              }
+            }
+
             const incomingItems = body.items;
             const itemsToSave: PurchaseOrderItem[] = [];
             const retainedIds = new Set<number>();
@@ -1248,6 +1313,9 @@ export const purchaseOrderController = {
               await itemsRepo.remove(itemsToDelete);
             }
           } catch (itemsError: any) {
+            if (itemsError?.message === PO_ITEMS_LOCKED_AFTER_RECEIPT_MESSAGE) {
+              throw itemsError;
+            }
             console.error("[PurchaseOrder] Error updating items:", itemsError);
             throw new Error(`Failed to update items: ${itemsError.message}`);
           }
@@ -1542,7 +1610,8 @@ export const purchaseOrderController = {
       const status =
         err.message === "PO not found"
           ? 404
-          : err.message === PO_FULLY_RECEIVED_LOCKED_MESSAGE
+          : err.message === PO_FULLY_RECEIVED_LOCKED_MESSAGE ||
+              err.message === PO_ITEMS_LOCKED_AFTER_RECEIPT_MESSAGE
             ? 400
             : 500;
       return res.status(status).json({ success: false, message: err.message });
@@ -1572,6 +1641,10 @@ export const purchaseOrderController = {
       if (!po) return res.status(404).json({ ok: false, message: "PO not found" });
       if (isPurchaseOrderFullyReceived(po)) {
         return res.status(400).json({ ok: false, message: PO_FULLY_RECEIVED_LOCKED_MESSAGE });
+      }
+      const restoreGrnCount = await AppDataSource.getRepository(GoodsReceipt).count({ where: { poId: id } });
+      if (isPurchaseOrderReceiptStatus(po) || restoreGrnCount > 0) {
+        return res.status(400).json({ ok: false, message: PO_ITEMS_LOCKED_AFTER_RECEIPT_MESSAGE });
       }
       const userId = (req as any).userId || null;
       const actorName = await resolveActorName(userId, null);

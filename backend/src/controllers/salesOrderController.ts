@@ -47,7 +47,6 @@ import {
   resolveCertificationTotal,
 } from "../utils/certificationCostMode";
 import { formatExplicitSalesOrderCustomerPo } from "../services/salesOrderPoResolver";
-import { customerFacingLineNotes } from "../utils/temporaryLineItem";
 import { assertSalesOrderEditableByContractReview } from "../services/contractSalesOrderGateService";
 import { Item } from "../entity/Item";
 import { isAssembliesComponent } from "../constants/inventoryCategories";
@@ -225,12 +224,9 @@ export async function buildSalesOrderPdfData(order: SalesOrder) {
           const catalogTitle = String(catalog?.itemTitle || "").trim();
           const catalogName = String(catalog?.itemName || item.itemTitle || "").trim().toLowerCase();
           if (catalogTitle && catalogTitle.toLowerCase() !== catalogName) return catalogTitle;
-          return String(item.subtitle || catalog?.description || "").trim();
+          return String(item.subtitle || "").trim();
         })(),
-        notes: customerFacingLineNotes(
-          { ...item, item: catalog },
-          item.notes || (item as any).item_notes
-        ),
+        notes: null,
         price: unitPrice,
         quantity: qty,
         unit: item.unit || item.uom || item.unitOfMeasure || "pcs",
@@ -1088,7 +1084,7 @@ export const createSalesOrderFromQuotation = async (req: Request, res: Response)
         customer_email: quotation.customer_email || (customer as any)?.emailAddress || "",
         customer_address: quotation.customer_address || (customer as any)?.address || "",
         customer_contact: quotation.customer_contact || "",
-        customer_notes: quotation.customer_notes || "",
+        customer_notes: "",
         customer_po: "",
         subtotal: Number(quotation.subtotal) || 0,
         tax_amount: Number(quotation.tax_amount) || 0,
@@ -1177,7 +1173,7 @@ export const createSalesOrderFromQuotation = async (req: Request, res: Response)
               salesOrder: newOrder,
               itemTitle: qi.item_title || qi.itemTitle || "",
               itemSubtitle: qi.item_subtitle || qi.itemSubtitle || "",
-              notes: qi.notes || qi.item_notes || null,
+              notes: null,
               temp_bom: qi.temp_bom || null,
               price: itemPrice,
               quantity: itemQty,

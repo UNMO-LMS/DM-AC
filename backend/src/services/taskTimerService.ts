@@ -53,7 +53,16 @@ export class TaskTimerService {
           }
         }
       } else if (typeof meta?._setupElapsedSeconds === "number") {
-        frozenSetupElapsed = Math.max(0, Math.floor(meta._setupElapsedSeconds));
+        const status = String(assignment.schedulingStatus || "").toLowerCase();
+        const setupStillLive =
+          status === "setup_ready" &&
+          !setupCompletedAt &&
+          !assignment.actualOperationStartTime;
+        // Live setup must keep counting. A leftover booked-seconds marker would
+        // freeze the server clock and the UI would snap back on every poll.
+        if (!setupStillLive) {
+          frozenSetupElapsed = Math.max(0, Math.floor(meta._setupElapsedSeconds));
+        }
       }
       if (meta?._laborTimeAwaitingManagerApproval) {
         if (typeof meta._laborAppealFrozenClockSeconds === "number") {

@@ -238,7 +238,7 @@ export async function transferQuotationItemsToSalesOrder(
         salesOrder: order,
         itemTitle: qi.item_title || qi.itemTitle || "",
         itemSubtitle: qi.item_subtitle || qi.itemSubtitle || "",
-        notes: qi.notes || qi.item_notes || null,
+        notes: null,
         temp_bom: qi.temp_bom || null,
         price: unitPrice,
         quantity: qty,

@@ -878,7 +878,7 @@ export const convertToSalesOrder = async (req: Request, res: Response) => {
       customer_address: quotation.customer_address,
       shipping_method: quotation.shipping_method,
       payment_terms: quotation.payment_terms,
-      customer_notes: quotation.customer_notes,
+      customer_notes: "",
       customer_po: quotation.customer_po,
       status: "Draft", // Automatically created from Won quotation
       priority: quotation.priority,

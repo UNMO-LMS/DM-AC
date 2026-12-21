@@ -158,6 +158,19 @@ export const machineChatService = {
     return res.data?.room;
   },
 
+  getOrCreateJobOperationRoom: async (
+    jobId: number | string,
+    operationId: number | string,
+    name?: string
+  ): Promise<{ id: number; name: string | null; roomId: string | null }> => {
+    const res = await api.post("/api/machine-chat/job-operation-room", {
+      jobId: Number(jobId),
+      operationId: Number(operationId),
+      name,
+    });
+    return res.data?.room;
+  },
+
   addParticipants: async (roomId: number | string, participantIds: number[]) => {
     const res = await api.post(`/api/machine-chat/rooms/${roomId}/participants`, { participantIds });
     return res.data;

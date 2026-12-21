@@ -14,6 +14,8 @@ type Props = {
   items: PurchaseOrderItemDto[];
   currencyCode?: string;
   readOnly?: boolean;
+  /** Lock add, remove, and quantity after the PO is partially or fully received. */
+  itemsLocked?: boolean;
   hidePricing?: boolean;
   selectedLineIndex?: number | null;
   onSelectLine?: (index: number) => void;
@@ -41,6 +43,7 @@ export const PurchaseOrderSummaryCard: React.FC<Props> = ({
   items,
   currencyCode = "GBP",
   readOnly = false,
+  itemsLocked = false,
   hidePricing = false,
   selectedLineIndex = null,
   onSelectLine,
@@ -67,8 +70,6 @@ export const PurchaseOrderSummaryCard: React.FC<Props> = ({
   const [certificationMode, setCertificationMode] = useState<"per_item" | "overall">("overall");
   const [shippingMode, setShippingMode] = useState<"per_shipment" | "overall">("overall");
   const adjustmentMenuRef = useRef<HTMLDivElement>(null);
-  const [addItemMenuOpen, setAddItemMenuOpen] = useState(false);
-  const addItemMenuRef = useRef<HTMLDivElement>(null);
 
   // Footer must match form tax/grand total + PDF (entered amount once), not rate × line count.
   const totalShipping = Number(shippingCost) || 0;
@@ -81,6 +82,7 @@ export const PurchaseOrderSummaryCard: React.FC<Props> = ({
 
   const hasAdjustments = discountEnabled || certificationCharge > 0 || shippingCost > 0;
   const showFooter = !hidePricing;
+  const structureLocked = readOnly || itemsLocked;
 
   return (
     <div className="q-quotation-card q-quotation-card--flush space-y-4" data-q-keep-item-selection>
@@ -94,7 +96,6 @@ export const PurchaseOrderSummaryCard: React.FC<Props> = ({
                 variant="secondary"
                 onClick={() => {
                   setAdjustmentMenuOpen(!adjustmentMenuOpen);
-                  setAddItemMenuOpen(false);
                 }}
                 className={`q-action-btn-secondary px-3 py-1 bg-[#F1F5F9] border border-[#cbd5e1] rounded hover:bg-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs ${adjustmentMenuOpen ? "ring-2 ring-[#a00000]/20 border-[#a00000]/40" : ""}`}
               >
@@ -185,50 +186,22 @@ export const PurchaseOrderSummaryCard: React.FC<Props> = ({
               </QuotationAnchoredMenu>
             </div>
 
-            <div className="relative" ref={addItemMenuRef}>
+            {!itemsLocked ? (
+            <div className="relative">
               <SpotlightButton
                 type="button"
                 variant="primary"
                 onClick={() => {
-                  setAddItemMenuOpen(!addItemMenuOpen);
                   setAdjustmentMenuOpen(false);
+                  onOpenAddItem?.();
                 }}
-                className={`q-action-btn-primary px-3 py-1 text-white bg-[#a00000] rounded hover:bg-[#8a0000] transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5 ${addItemMenuOpen ? "ring-2 ring-white/30" : ""}`}
+                className="q-action-btn-primary px-3 py-1 text-white bg-[#a00000] rounded hover:bg-[#8a0000] transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
               >
                 <Plus className="q-btn-plus w-3 h-3 shrink-0" />
-                <span>Add Item</span>
-                <ChevronDown
-                  className={`w-3 h-3 shrink-0 opacity-90 q-add-item-chevron ${addItemMenuOpen ? "q-add-item-chevron--open" : ""}`}
-                />
+                <span>Add Catalogue Item</span>
               </SpotlightButton>
-
-              <QuotationAnchoredMenu
-                anchorRef={addItemMenuRef}
-                isOpen={addItemMenuOpen}
-                onClose={() => setAddItemMenuOpen(false)}
-                align="right"
-                minPanelWidth={232}
-                exitMs={280}
-                className="q-sum-menu"
-                panelRole="menu"
-              >
-                <div className="q-anchored-menu__list">
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="q-anchored-menu__option q-anchored-menu__option--action"
-                    onClick={() => {
-                      setAddItemMenuOpen(false);
-                      onOpenAddItem?.();
-                    }}
-                  >
-                    <span className="q-anchored-menu__option-leading">
-                      <span className="q-anchored-menu__option-label">Add catalogue Item</span>
-                    </span>
-                  </button>
-                </div>
-              </QuotationAnchoredMenu>
             </div>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -242,11 +215,11 @@ export const PurchaseOrderSummaryCard: React.FC<Props> = ({
           <table className="q-summary-table">
             <colgroup>
               <col style={{ width: "4%" }} />
-              <col style={{ width: !readOnly ? (hidePricing ? "56%" : "36%") : hidePricing ? "62%" : "42%" }} />
+              <col style={{ width: !structureLocked ? (hidePricing ? "56%" : "36%") : hidePricing ? "62%" : "42%" }} />
               {hidePricing ? null : <col style={{ width: "15%" }} />}
               <col style={{ width: "11%" }} />
               {hidePricing ? null : <col style={{ width: "14%" }} />}
-              {!readOnly && <col style={{ width: "6%" }} />}
+              {!structureLocked && <col style={{ width: "6%" }} />}
             </colgroup>
             <thead>
               <tr>
@@ -255,7 +228,7 @@ export const PurchaseOrderSummaryCard: React.FC<Props> = ({
                 {hidePricing ? null : <th className="text-right px-2">Unit Price</th>}
                 <th className="text-center px-1">Quantity</th>
                 {hidePricing ? null : <th className="text-right px-2">Total</th>}
-                {!readOnly && <th className="text-center" aria-label="Remove" />}
+                {!structureLocked && <th className="text-center" aria-label="Remove" />}
               </tr>
             </thead>
             <tbody>
@@ -291,7 +264,7 @@ export const PurchaseOrderSummaryCard: React.FC<Props> = ({
                     </td>
                     {hidePricing ? null : (
                       <td className="text-right q-table-cell--money px-2">
-                        {!readOnly && onUpdateLine ? (
+                        {!structureLocked && onUpdateLine ? (
                           <div
                             className={`q-summary-cell-input justify-end${
                               isSelected ? " q-summary-cell-input--on-selected" : ""
@@ -320,7 +293,7 @@ export const PurchaseOrderSummaryCard: React.FC<Props> = ({
                       </td>
                     )}
                     <td className="text-center q-table-cell">
-                      {!readOnly && onUpdateLine ? (
+                      {!structureLocked && onUpdateLine ? (
                         <div
                           className={`q-summary-cell-input q-summary-cell-input--qty${
                             isSelected ? " q-summary-cell-input--on-selected" : ""
@@ -350,7 +323,7 @@ export const PurchaseOrderSummaryCard: React.FC<Props> = ({
                         {formatMoney(it.subtotal, currencyCode)}
                       </td>
                     )}
-                    {!readOnly && onRemoveLine ? (
+                    {!structureLocked && onRemoveLine ? (
                       <td
                         className="text-center q-summary-delete-cell"
                         onClick={(e) => e.stopPropagation()}

@@ -288,7 +288,10 @@ const PurchaseOrderFormScreen: React.FC = () => {
   const [xeroPoId, setXeroPoId] = useState<string | null>(null);
   const [, setCommentCount] = useState(0);
   const [receivingByItem, setReceivingByItem] = useState<
-    Record<number, { orderedQty: number; receivedSoFar: number; pendingQty: number; rejectedSoFar: number }>
+    Record<
+      number,
+      { orderedQty: number; receivedSoFar: number; acceptedSoFar: number; pendingQty: number; rejectedSoFar: number }
+    >
   >({});
 
   const { stepCount } = useFormTutorial(purchaseOrderFormTutorial);
@@ -355,6 +358,8 @@ const PurchaseOrderFormScreen: React.FC = () => {
     String(statusAtLoadRef.current || "").toLowerCase() === "received" &&
     hasAnyGrn &&
     pendingReceivingQty <= 0;
+  /** After any receipt, item lines stay fixed so GRNs cannot be undermined by qty or item edits. */
+  const itemsLockedAfterReceive = isPoLocked || isReceivedOrPartial || hasAnyGrn;
   const needsGrnCompletion = isReceivedOrPartial && !hasAnyGrn;
   const goodsReceiveNeedsAttention =
     !isPoLocked && isReceivedOrPartial && (needsGrnCompletion || pendingReceivingQty > 0);
@@ -440,7 +445,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
       }
       const next: Record<
         number,
-        { orderedQty: number; receivedSoFar: number; pendingQty: number; rejectedSoFar: number }
+        { orderedQty: number; receivedSoFar: number; acceptedSoFar: number; pendingQty: number; rejectedSoFar: number }
       > = {};
       for (const item of poItems) {
         if (!item.id) continue;
@@ -450,11 +455,18 @@ const PurchaseOrderFormScreen: React.FC = () => {
           next[item.id] = {
             orderedQty: line.orderedQty,
             receivedSoFar: line.receivedSoFar,
+            acceptedSoFar: line.acceptedSoFar ?? Math.max(0, line.orderedQty - line.pendingQty),
             pendingQty: line.pendingQty,
             rejectedSoFar: line.rejectedSoFar,
           };
         } else {
-          next[item.id] = { orderedQty: ordered, receivedSoFar: 0, pendingQty: 0, rejectedSoFar: 0 };
+          next[item.id] = {
+            orderedQty: ordered,
+            receivedSoFar: 0,
+            acceptedSoFar: 0,
+            pendingQty: 0,
+            rejectedSoFar: 0,
+          };
         }
       }
       setReceivingByItem(next);
@@ -1277,12 +1289,14 @@ const PurchaseOrderFormScreen: React.FC = () => {
   };
 
   const openPoCreateItem = useCallback(() => {
+    if (itemsLockedAfterReceive) return;
     setSelectedLineIndex(null);
     setShowRightItemCard(true);
-  }, []);
+  }, [itemsLockedAfterReceive]);
 
   const appendPoLineFromCreatePayload = useCallback(
     async (payload: PurchaseOrderCreateLinePayload) => {
+      if (itemsLockedAfterReceive) return;
       const qty = payload.orderQuantity;
       const price = payload.unitPrice;
       const fallbackDesc = payload.itemDescription;
@@ -1319,7 +1333,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
       markDirty();
       toast.success("Item added to purchase order.");
     },
-    [markDirty]
+    [itemsLockedAfterReceive, markDirty]
   );
 
   const refreshPoNumber = async (afterNumber?: string) => {
@@ -2110,12 +2124,17 @@ const PurchaseOrderFormScreen: React.FC = () => {
     () => items.reduce((s, it) => s + (Number(it.orderQuantity) || 0), 0),
     [items]
   );
-  const receivedUnitsTotal = useMemo(
-    () => Object.values(receivingByItem).reduce((s, line) => s + (line.receivedSoFar || 0), 0),
+  const acceptedUnitsTotal = useMemo(
+    () => Object.values(receivingByItem).reduce((s, line) => s + (line.acceptedSoFar || 0), 0),
     [receivingByItem]
   );
+  const rejectedUnitsTotal = useMemo(
+    () => Object.values(receivingByItem).reduce((s, line) => s + (line.rejectedSoFar || 0), 0),
+    [receivingByItem]
+  );
+  const pendingAcceptUnitsTotal = Math.max(0, orderedUnitsTotal - acceptedUnitsTotal);
   const deliveredPercent =
-    orderedUnitsTotal > 0 ? Math.min(100, (receivedUnitsTotal / orderedUnitsTotal) * 100) : 0;
+    orderedUnitsTotal > 0 ? Math.min(100, (acceptedUnitsTotal / orderedUnitsTotal) * 100) : 0;
 
   const selectedItem =
     selectedLineIndex != null && selectedLineIndex >= 0 && selectedLineIndex < items.length
@@ -2321,6 +2340,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
                       items={items}
                       currencyCode={currencyCode || "GBP"}
                       readOnly={isPoLocked}
+                      itemsLocked={itemsLockedAfterReceive}
                       hidePricing={isBlankPurchaseOrder}
                       selectedLineIndex={selectedLineIndex}
                       onSelectLine={setSelectedLineIndex}
@@ -2328,6 +2348,14 @@ const PurchaseOrderFormScreen: React.FC = () => {
                         isPoLocked
                           ? undefined
                           : (idx, patch) => {
+                              if (
+                                itemsLockedAfterReceive &&
+                                (patch.orderQuantity !== undefined ||
+                                  patch.pieces !== undefined ||
+                                  patch.unitPrice !== undefined)
+                              ) {
+                                return;
+                              }
                               setItems((prev) =>
                                 prev.map((p, i) => {
                                   if (i !== idx) return p;
@@ -2338,7 +2366,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
                             }
                       }
                       onRemoveLine={
-                        isPoLocked
+                        isPoLocked || itemsLockedAfterReceive
                           ? undefined
                           : (idx) => {
                               setItems((prev) => prev.filter((_, i) => i !== idx));
@@ -2348,7 +2376,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
                               markDirty();
                             }
                       }
-                      onOpenAddItem={openPoCreateItem}
+                      onOpenAddItem={itemsLockedAfterReceive ? undefined : openPoCreateItem}
                       itemsSubtotal={itemsSubtotal}
                       taxAmount={taxAmount}
                       grandTotal={grandTotal}
@@ -2391,7 +2419,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
                 </div>
 
                 <div className="min-w-0 q-quotation-right-rail space-y-4">
-                  {showRightItemCard ? (
+                  {showRightItemCard && !itemsLockedAfterReceive ? (
                     <PurchaseOrderCreateInventoryItemCard
                       currencyCode={currencyCode || "GBP"}
                       onClose={() => setShowRightItemCard(false)}
@@ -2419,13 +2447,23 @@ const PurchaseOrderFormScreen: React.FC = () => {
                         const recv = selectedItem.id ? receivingByItem[selectedItem.id] : undefined;
                         return Boolean(
                           isPoLocked ||
+                          itemsLockedAfterReceive ||
                           (showPoReceivingCols && recv != null && recv.pendingQty <= 0 && recv.receivedSoFar > 0)
                         );
                       })()}
+                      priceLocked={itemsLockedAfterReceive || isPoLocked}
                       hidePricing={isBlankPurchaseOrder}
                       onClose={() => setSelectedLineIndex(null)}
                       onUpdateItem={(patch) => {
                         if (selectedLineIndex == null) return;
+                        if (
+                          itemsLockedAfterReceive &&
+                          (patch.orderQuantity !== undefined ||
+                            patch.pieces !== undefined ||
+                            patch.unitPrice !== undefined)
+                        ) {
+                          return;
+                        }
                         const isNotesOnlyPatch =
                           Object.keys(patch).length > 0 &&
                           Object.keys(patch).every((k) => k === "itemNotes");
@@ -2473,7 +2511,9 @@ const PurchaseOrderFormScreen: React.FC = () => {
                           poStatus={status}
                           deliveredPercent={deliveredPercent}
                           orderedUnits={orderedUnitsTotal}
-                          receivedUnits={receivedUnitsTotal}
+                          acceptedUnits={acceptedUnitsTotal}
+                          rejectedUnits={rejectedUnitsTotal}
+                          pendingUnits={pendingAcceptUnitsTotal}
                           canCreateGrn={
                             !isPoLocked && (needsGrnCompletion || pendingReceivingQty > 0)
                           }

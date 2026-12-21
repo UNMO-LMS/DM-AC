@@ -1774,7 +1774,7 @@ const SalesOrderFormScreen: React.FC = () => {
                 setSelectedPoc(o.customer_contact || "");
                 setBillingAddress(o.customer_address || "");
                 setPaymentTerms(o.payment_terms || "");
-                setNotes(o.customer_notes || "");
+                setNotes("");
                 setPriority(o.priority || "Medium");
                 setCurrencyCode(o.currency_code || "GBP");
                 setCustomerTier(o.customer_tier || "Bronze");
@@ -1838,7 +1838,7 @@ const SalesOrderFormScreen: React.FC = () => {
                         total: qi.total,
                       }),
                       quotation_item_id: qi.id,
-                      notes: qi.notes || qi.item_notes || "",
+                      notes: "",
                       documents: parseLineDocuments(qi.documents),
                       priceTiers: [],
                     };

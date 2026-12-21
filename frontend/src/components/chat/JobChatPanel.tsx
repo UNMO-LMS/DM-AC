@@ -6,11 +6,13 @@ import { ChatShell } from "./ChatShell";
 
 interface Props {
   jobId: number | string;
+  operationId?: number | string | null;
+  operationName?: string | null;
   title?: string;
   onClose?: () => void;
 }
 
-export const JobChatPanel: React.FC<Props> = ({ jobId, onClose }) => {
+export const JobChatPanel: React.FC<Props> = ({ jobId, operationId, operationName, onClose }) => {
   const { selectConversation } = useChat();
   const [loading, setLoading] = useState(true);
 
@@ -18,12 +20,20 @@ export const JobChatPanel: React.FC<Props> = ({ jobId, onClose }) => {
     let mounted = true;
     (async () => {
       try {
-        const room = await machineChatService.getOrCreateJobRoom(jobId);
+        if (operationId == null || operationId === "") {
+          console.error("Operation chat requires an operationId");
+          return;
+        }
+        const room = await machineChatService.getOrCreateJobOperationRoom(
+          jobId,
+          operationId,
+          operationName ? `Job #${jobId} - ${operationName}` : undefined
+        );
         if (mounted && room?.id) {
           await selectConversation(String(room.id));
         }
       } catch (err) {
-        console.error("Failed to load job room:", err);
+        console.error("Failed to load operation room:", err);
       } finally {
         if (mounted) setLoading(false);
       }
@@ -33,7 +43,7 @@ export const JobChatPanel: React.FC<Props> = ({ jobId, onClose }) => {
       // Reset selected conversation when closing
       selectConversation(null);
     };
-  }, [jobId, selectConversation]);
+  }, [jobId, operationId, operationName, selectConversation]);
 
   if (loading) {
     return (

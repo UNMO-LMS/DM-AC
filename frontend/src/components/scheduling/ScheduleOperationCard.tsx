@@ -23,6 +23,7 @@ import { ScheduleJobStatusRow } from "./ScheduleJobStatusRow";
 import {
   formatTimer,
   fmtScheduleDateTime,
+  plannedRunPieceDivisor,
   resolveRuntimePerUnitMinutes,
 } from "../../lib/schedulingUtils";
 import {
@@ -317,7 +318,12 @@ export const ScheduleOperationCard: React.FC<ScheduleOperationCardProps> = ({
     data.runtimePerUnitMinutes != null && Number(data.runtimePerUnitMinutes) > 0
       ? Number(data.runtimePerUnitMinutes)
       : null;
-  const runtimePerUnitMin = configuredPerUnit ?? resolveRuntimePerUnitMinutes(runtimePlanMin, runQty);
+  const runtimePerUnitMin =
+    configuredPerUnit ??
+    resolveRuntimePerUnitMinutes(
+      runtimePlanMin,
+      plannedRunPieceDivisor(runQty, Boolean(data.foRunPieceRuleEnabled))
+    );
   const showTiming = !data.hideTiming;
 
   const hasTracked =

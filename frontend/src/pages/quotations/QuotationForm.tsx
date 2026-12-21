@@ -1329,7 +1329,6 @@ const QuotationFormScreen: React.FC = () => {
       if ((full as any).shippingMethod) setShippingMethod((full as any).shippingMethod);
       if ((full as any).currencyCode) setCurrencyCode((full as any).currencyCode);
       if ((full as any).customerTier) setCustomerTier((full as any).customerTier);
-      if ((full as any).notes && !notes) setNotes((full as any).notes);
       const pocs = parsePoc(full.pointsOfContact);
       setPocList(pocs);
       const defaultPoc = pocs.length === 1 ? pocs[0].fullName : "";
@@ -1346,7 +1345,6 @@ const QuotationFormScreen: React.FC = () => {
       if ((c as any).shippingMethod) setShippingMethod((c as any).shippingMethod);
       if ((c as any).currencyCode) setCurrencyCode((c as any).currencyCode);
       if ((c as any).customerTier) setCustomerTier((c as any).customerTier);
-      if ((c as any).notes && !notes) setNotes((c as any).notes);
       const fallbackPocs = parsePoc(c.pointsOfContact);
       setPocList(fallbackPocs);
       const fallbackDefault = fallbackPocs.length === 1 ? fallbackPocs[0].fullName : "";

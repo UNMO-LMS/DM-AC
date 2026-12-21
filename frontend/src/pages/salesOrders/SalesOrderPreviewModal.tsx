@@ -148,7 +148,7 @@ export const SalesOrderPreviewModal: React.FC<Props> = ({
         id: it.key,
         description: it.item_title,
         subtitle: it.item_subtitle && it.item_subtitle !== "__ADDITIONAL_COST__" ? it.item_subtitle : null,
-        notes: it.notes && it.notes.trim() ? it.notes.trim() : null,
+        notes: null,
         qty: Number(it.quantity) || 0,
         unitPrice: Number(it.quantity) ? markupInclusiveTotal / Number(it.quantity) : Number(it.price) || 0,
         totalPrice: markupInclusiveTotal,

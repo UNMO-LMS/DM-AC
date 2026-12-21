@@ -476,6 +476,45 @@ export async function getOrCreateJobRoom(req: Request, res: Response) {
   return res.json({ ok: true, room: { id: room.id, name: room.name, roomId: room.roomId } });
 }
 
+/** POST /api/machine-chat/job-operation-room - get-or-create the chat room for one job operation */
+export async function getOrCreateJobOperationRoom(req: Request, res: Response) {
+  const userId = getUserId(req);
+  if (!userId) return res.status(401).json({ ok: false, message: "Unauthorized" });
+
+  const jobId = parseInt(String(req.body?.jobId ?? ""), 10);
+  const operationId = parseInt(String(req.body?.operationId ?? ""), 10);
+  if (isNaN(jobId) || isNaN(operationId)) {
+    return res.status(400).json({ ok: false, message: "jobId and operationId required" });
+  }
+
+  const roomRepo = AppDataSource.getRepository(ChatRoom);
+  const participantRepo = AppDataSource.getRepository(ChatRoomParticipant);
+  const userRepo = AppDataSource.getRepository(User);
+
+  const externalRoomId = `job:${jobId}:op:${operationId}`;
+  const requestedName = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+  const roomName = requestedName || `Job #${jobId} - Operation ${operationId}`;
+
+  const admins = await userRepo.find({ where: [{ role: "admin" as any }, { role: "director" as any }], select: ["id"] });
+  const wantParticipants = new Set<number>([userId, ...admins.map((a) => a.id)]);
+
+  let room = await roomRepo.findOne({ where: { roomId: externalRoomId } });
+  if (!room) {
+    room = roomRepo.create({ name: roomName, roomId: externalRoomId });
+    await roomRepo.save(room);
+  }
+
+  const existing = await participantRepo.find({ where: { roomId: room.id } });
+  const existingIds = new Set(existing.map((p) => p.userId));
+  for (const uid of wantParticipants) {
+    if (!existingIds.has(uid)) {
+      await participantRepo.save(participantRepo.create({ roomId: room.id, userId: uid }));
+    }
+  }
+
+  return res.json({ ok: true, room: { id: room.id, name: room.name, roomId: room.roomId } });
+}
+
 /** GET /api/machine-chat/users/search?q= - search users to chat with (returns all approved users when q is empty) */
 export async function searchUsers(req: Request, res: Response) {
   const userId = getUserId(req);

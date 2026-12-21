@@ -206,7 +206,20 @@ export const formatTimer = (seconds: number) => {
   return [h, m, s].map((n) => String(n).padStart(2, "0")).join(":");
 };
 
-/** Routing runtime on assignments is stored as total minutes (per-unit × quantity). */
+/**
+ * Pieces the stored run total was planned against.
+ * FO/setup-piece rule: planned run = (qty − 1) × min/pc, so divide by qty − 1.
+ */
+export function plannedRunPieceDivisor(
+  assignedQty: number,
+  foRunPieceRule: boolean
+): number {
+  const qty = Math.max(1, Number(assignedQty) || 1);
+  if (foRunPieceRule && qty > 1) return qty - 1;
+  return qty;
+}
+
+/** Routing runtime on assignments is stored as total minutes (per-unit × planned run pieces). */
 export function resolveRuntimePerUnitMinutes(
   totalRuntimeMinutes: number | null | undefined,
   quantity: number
@@ -215,6 +228,31 @@ export function resolveRuntimePerUnitMinutes(
   const total = Number(totalRuntimeMinutes || 0);
   if (total <= 0) return 0;
   return Math.round((total / qty) * 100) / 100;
+}
+
+/**
+ * Live units on the card from labor elapsed time.
+ * Remaining plan is per-unit × units still to make — not stored total ÷ assigned qty
+ * (that halves remaining time after setup has already credited 1 piece).
+ */
+export function laborUnitsCompletedFromElapsed(opts: {
+  elapsedSec: number;
+  perUnitSec: number;
+  alreadyOnCard: number;
+  cardQty: number;
+}): number {
+  const cardQty = Math.max(0, Number(opts.cardQty) || 0);
+  const already = Math.min(cardQty, Math.max(0, Number(opts.alreadyOnCard) || 0));
+  const stillToMake = Math.max(0, cardQty - already);
+  if (stillToMake <= 0 || cardQty <= 0) return already;
+  const perUnitSec = Math.max(1, Number(opts.perUnitSec) || 0);
+  const remainingPlanSec = perUnitSec * stillToMake;
+  const elapsed = Math.max(0, Number(opts.elapsedSec) || 0);
+  const clockUnits =
+    remainingPlanSec > 0 && elapsed + 0.05 >= remainingPlanSec
+      ? stillToMake
+      : Math.min(stillToMake, Math.floor(elapsed / perUnitSec));
+  return Math.min(cardQty, already + clockUnits);
 }
 
 /** Labor/run plan line — shows per-unit routing time and total batch time when qty > 1. */

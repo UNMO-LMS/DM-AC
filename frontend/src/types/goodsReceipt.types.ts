@@ -113,13 +113,25 @@ export function grnItemReceived(item: GoodsReceiptItem): number {
   return num(item.receivedQty ?? (item as any).received_qty);
 }
 
+export function grnItemAccepted(item: GoodsReceiptItem): number {
+  return num(item.acceptedQty ?? (item as any).accepted_qty);
+}
+
+export function grnItemRejected(item: GoodsReceiptItem): number {
+  return num(item.rejectedQty ?? (item as any).rejected_qty);
+}
+
 export function grnTotalsFromItems(grn: GoodsReceipt) {
   const items = grn.items || [];
   const totalOrdered = items.reduce((s, i) => s + grnItemOrdered(i), 0);
   const totalReceived =
     items.reduce((s, i) => s + grnItemReceived(i), 0) || num(grn.totalReceivedQty);
+  const totalAccepted =
+    items.reduce((s, i) => s + grnItemAccepted(i), 0) || num(grn.totalAcceptedQty);
+  const totalRejected =
+    items.reduce((s, i) => s + grnItemRejected(i), 0) || num(grn.totalRejectedQty);
   const totalPending = Math.max(0, totalOrdered - totalReceived);
-  return { totalOrdered, totalReceived, totalPending };
+  return { totalOrdered, totalReceived, totalAccepted, totalRejected, totalPending };
 }
 
 export function grnDisplayStatus(grn: GoodsReceipt): { label: string; key: string } {

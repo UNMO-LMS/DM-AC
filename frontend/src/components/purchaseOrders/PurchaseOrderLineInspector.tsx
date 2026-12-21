@@ -51,6 +51,7 @@ type Props = {
   allowNotesWhenReadOnly?: boolean;
   onSaveNotesOnly?: (note: string) => void;
   qtyLocked?: boolean;
+  priceLocked?: boolean;
   hidePricing?: boolean;
   onClose: () => void;
   onUpdateItem: (patch: Partial<PurchaseOrderItemDto>) => void;
@@ -64,6 +65,7 @@ export const PurchaseOrderLineInspector: React.FC<Props> = ({
   allowNotesWhenReadOnly = false,
   onSaveNotesOnly,
   qtyLocked = false,
+  priceLocked = false,
   hidePricing = false,
   onClose,
   onUpdateItem,
@@ -95,6 +97,7 @@ export const PurchaseOrderLineInspector: React.FC<Props> = ({
   };
 
   const qtyDisabled = readOnly || qtyLocked;
+  const priceDisabled = readOnly || priceLocked;
   const notesDisabled = readOnly && !allowNotesWhenReadOnly;
   const itemType = (item as any).itemType || (item as any).item_type || "Make Sell";
   const unitOfMeasure = (item as any).unitOfMeasure || (item as any).unit_of_measure || "Pieces";
@@ -218,7 +221,7 @@ export const PurchaseOrderLineInspector: React.FC<Props> = ({
                 <PricingTile
                   label="Unit Price"
                   value={
-                    readOnly ? (
+                    priceDisabled ? (
                       formatMoney(unitPrice, currencyCode)
                     ) : (
                       <div className="flex items-center justify-center gap-0.5 min-w-0">
