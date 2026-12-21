@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState, useRef, useEffect } from 'react';
 import { setSidebarOpen, resetSidebarMotion } from './sidebarMotion';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { teamOpsService } from '../../api/teamOpsService';
 import { employeeService } from '../../api/employeeService';
 import {
@@ -33,6 +33,8 @@ import {
   Sparkles,
   SlidersHorizontal,
   Mail,
+  Pin,
+  PinOff,
 } from 'lucide-react';
 
 import siLogo from '../../assets/si-logo.png';
@@ -41,6 +43,7 @@ import sidebarElement from '../../assets/sidebar-element.png';
 import ampracoreLogo from '../../assets/ampra-white.png';
 import { useCurrentUser, type CurrentUserRole } from '../../hooks/useCurrentUser';
 import { useChatOptional } from '../../contexts/ChatContext';
+import { MorphingCreateMenu } from '../ui/morphing-create-menu';
 
 interface MenuItem {
   title: string;
@@ -55,6 +58,8 @@ interface MenuItem {
   /** Collapsed sidebar tooltip (defaults to title). */
   navTitle?: string;
   badge?: number | string;
+  /** Sirf "Show All" button ke liye. */
+  onShowAll?: () => void;
   submenu?: {
     title: string;
     url?: string;
@@ -75,6 +80,23 @@ interface MenuItem {
 const KIOSK_ROLES: CurrentUserRole[] = ["admin", "director"];
 
 const menuData: MenuItem[] = [
+  {
+    title: 'Quick Navigation',
+    icon: Plus,
+    hasDropdown: true,
+    submenu: [
+      { title: 'Vendor', url: '/vendors/add', isReactRoute: true, icon: Truck },
+      { title: 'Customer', url: '/customers/add', isReactRoute: true, icon: Users },
+      { title: 'Quotation', url: '/quotations/add', isReactRoute: true, icon: FileText },
+      { title: 'Sales Order', url: '/sales-orders/add', isReactRoute: true, icon: ShoppingCart },
+      { title: 'Purchase Order', url: '/purchase-orders/add', isReactRoute: true, icon: ClipboardList },
+      { title: 'Contract Review', url: '/contracts/add', isReactRoute: true, icon: FileSignature },
+      { title: 'Item', url: '/items?create=1', isReactRoute: true, icon: Boxes },
+      { title: 'Inventory', url: '/inventory?create=1', isReactRoute: true, icon: Package },
+      { title: 'Inspection', url: '/quality-control/create', isReactRoute: true, icon: BadgeCheck },
+      { title: 'Event', url: '/calendar?create=true', isReactRoute: true, icon: Calendar },
+    ],
+  },
   {
     title: 'Dashboard',
     icon: LayoutTemplate,
@@ -298,7 +320,29 @@ function filterMenuForRole(items: MenuItem[], role: CurrentUserRole | undefined)
     .filter((item) => !item.hasDropdown || (item.submenu && item.submenu.length > 0));
 }
 
-const MenuItemNode = React.memo(function MenuItemNode({ item, isSidebarHovered, pendingCount = 0 }: { item: MenuItem; isSidebarHovered: boolean; pendingCount?: number }) {
+/** Current page is menu item (ya us ke kisi submenu) ke andar hai? */
+function isMenuItemActive(item: MenuItem, pathname: string): boolean {
+  if (item.title === 'Quick Navigation') return false;
+  const urls = [
+    item.url,
+    ...(item.submenu ?? []).flatMap((sub) => [sub.url, ...(sub.subsubmenu ?? []).map((ss) => ss.url)]),
+  ];
+  return urls.some((url) => {
+    if (!url || url.startsWith('#')) return false;
+    const base = url.split('?')[0].replace(/\/+$/, '');
+    return pathname === base || pathname.startsWith(`${base}/`);
+  });
+}
+
+// Har page apna Sidebar mount karta hai, is liye pichli position yahan yaad rakhte hain (slide ke liye).
+let lastIndicatorTop: number | null = null;
+
+const PRIMARY_MENU = ['Dashboard', 'Sales', 'Supply', 'Contract', 'Jobs', 'Calendar', 'Quality Control', 'Items & Inventory', 'Clock-In'];
+
+// Page badalne par yaad rehta hai; refresh par dobara false ho jata hai.
+let showAllMemory = false;
+
+const MenuItemNode = React.memo(function MenuItemNode({ item, isSidebarHovered, pendingCount = 0, isActive = false }: { item: MenuItem; isSidebarHovered: boolean; pendingCount?: number; isActive?: boolean }) {
   const [isItemHovered, setIsItemHovered] = useState(false);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [clickExpandedSubs, setClickExpandedSubs] = useState<Record<string, boolean>>({});
@@ -328,10 +372,12 @@ const MenuItemNode = React.memo(function MenuItemNode({ item, isSidebarHovered, 
 
   const content = (
     <div
-      className={`flex items-center w-full px-4 py-2 text-[15px] font-medium text-white overflow-hidden transition-[background-color,box-shadow] duration-200 cursor-pointer border border-transparent
+      className={`sb-content flex items-center w-full px-4 py-2 text-[15px] font-medium text-white overflow-hidden transition-[background-color,box-shadow] duration-200 cursor-pointer border border-transparent
         ${isItemHovered
-          ? 'bg-[#A0000080] shadow-[inset_2px_8px_18px_0px_#FF1111] rounded-l-[7px] rounded-r-[32px]'
-          : 'rounded-l-[7px] rounded-r-[32px] hover:bg-white/5'}
+          ? 'rounded-l-[7px] rounded-r-[32px]'
+          : isActive
+            ? 'bg-white/10 rounded-l-[7px] rounded-r-[32px]'
+            : 'rounded-l-[7px] rounded-r-[32px] hover:bg-white/5'}
       `}
     >
       <div className="relative flex items-center justify-center w-6 h-6 flex-shrink-0">
@@ -370,6 +416,8 @@ const MenuItemNode = React.memo(function MenuItemNode({ item, isSidebarHovered, 
       <div
         className="sb-item relative px-4"
         ref={itemRef}
+        data-active={isActive ? 'true' : undefined}
+        aria-current={isActive ? 'page' : undefined}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
       >
@@ -535,6 +583,19 @@ function MobileSidebarDrawer({
         {/* Scrollable Nav List */}
         <div className="flex-1 overflow-y-auto px-3 py-4 space-y-1.5 custom-scrollbar">
           {visibleMenu.map((item, idx) => {
+            if (item.onShowAll) {
+              return (
+                <button
+                  key="show-all"
+                  type="button"
+                  onClick={item.onShowAll}
+                  className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-[15px] font-semibold text-white/70 hover:bg-white/10"
+                >
+                  <ChevronDown className="w-5 h-5 shrink-0" />
+                  Show All
+                </button>
+              );
+            }
             const Icon = item.icon;
             const hasSub = item.submenu && item.submenu.length > 0;
             const isExpanded = !!expandedMenus[item.title];
@@ -741,10 +802,34 @@ interface SidebarProps {
   onHoverStateChange?: (isHovered: boolean) => void;
 }
 
+const SB_PIN_KEY = 'mrp:sidebar-pinned';
+
+function readSidebarPinned(): boolean {
+  try {
+    return window.localStorage.getItem(SB_PIN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 const SidebarBase: React.FC<SidebarProps> = () => {
   // Hover ab React state nahi hai: sirf <html data-sidebar> badalta hai (sidebarMotion.ts).
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const hoverTimerRef = useRef<number | null>(null);
+  const [isPinned, setIsPinned] = useState(readSidebarPinned);
+  const pinnedRef = useRef(isPinned);
+
+  const togglePinned = () => {
+    const next = !pinnedRef.current;
+    pinnedRef.current = next;
+    setIsPinned(next);
+    try {
+      window.localStorage.setItem(SB_PIN_KEY, next ? '1' : '0');
+    } catch {
+      /* storage band ho to sirf is page tak pin rahega */
+    }
+    if (next) setSidebarOpen(true);
+  };
 
   // CSS (index.css) animates width/opacity from <html data-sidebar="open|closed">,
   // so the layout can follow the sidebar without any React re-render.
@@ -755,14 +840,15 @@ const SidebarBase: React.FC<SidebarProps> = () => {
   // Hover-intent: open almost at once, close after a short delay (no edge flicker).
   const scheduleSidebarOpen = useCallback((open: boolean) => {
     if (hoverTimerRef.current !== null) window.clearTimeout(hoverTimerRef.current);
+    if (!open && pinnedRef.current) return;
     hoverTimerRef.current = window.setTimeout(() => {
       hoverTimerRef.current = null;
       applySidebarOpen(open);
     }, open ? 30 : 80);
   }, [applySidebarOpen]);
 
-  useEffect(() => {
-    document.documentElement.dataset.sidebar = 'closed';
+  React.useLayoutEffect(() => {
+    document.documentElement.dataset.sidebar = pinnedRef.current ? 'open' : 'closed';
     return () => {
       if (hoverTimerRef.current !== null) window.clearTimeout(hoverTimerRef.current);
       resetSidebarMotion();
@@ -792,6 +878,90 @@ const SidebarBase: React.FC<SidebarProps> = () => {
     if (setupAt < 0) return [...items, emailItem];
     return [...items.slice(0, setupAt), emailItem, ...items.slice(setupAt)];
   }, [user?.role, user?.canManageEmailNotifications]);
+
+  const location = useLocation();
+  const activePath =
+    location.pathname === '/legacy'
+      ? (new URLSearchParams(location.search).get('url') ?? '').split('?')[0]
+      : location.pathname;
+  const sbIndicatorRef = useRef<HTMLSpanElement>(null);
+  const [sbShowAll, setSbShowAll] = useState(showAllMemory);
+  const sbMenu = useMemo(() => {
+    const primary = PRIMARY_MENU.flatMap((title) => visibleMenu.filter((m) => m.title === title));
+    const rest = visibleMenu.filter((m) => m.title !== 'Quick Navigation' && !PRIMARY_MENU.includes(m.title));
+    const quick = visibleMenu.filter((m) => m.title === 'Quick Navigation');
+    if (sbShowAll) return [...quick, ...primary, ...rest];
+    const showAllItem: MenuItem = {
+      title: 'Show All',
+      icon: ChevronDown,
+      onShowAll: () => {
+        showAllMemory = true;
+        setSbShowAll(true);
+      },
+    };
+    return [...quick, ...primary, showAllItem];
+  }, [visibleMenu, sbShowAll]);
+  const sbLiquidRef = useRef<HTMLSpanElement>(null);
+  const sbLiquidAnim = useRef<Animation | null>(null);
+
+  const moveLiquid = (event: React.MouseEvent<HTMLElement>) => {
+    const pill = sbLiquidRef.current;
+    const item = (event.target as Element).closest<HTMLElement>('.sb-item');
+    const content = item?.querySelector<HTMLElement>('.sb-content, .sb-item > * > div');
+    if (!pill || !item || !content) return;
+    const top = item.offsetTop + content.offsetTop;
+    const height = content.offsetHeight;
+    const visible = pill.style.opacity === '1';
+    if (visible && pill.style.top === `${top}px`) return;
+
+    // Animation ke beech me ho to wahi se aage chale
+    const fromTop = pill.offsetTop;
+    const fromHeight = pill.offsetHeight;
+    sbLiquidAnim.current?.cancel();
+    pill.style.top = `${top}px`;
+    pill.style.height = `${height}px`;
+    pill.style.opacity = '1';
+
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!visible || reduced || !pill.animate) return;
+    const distance = top - fromTop;
+    const stretch = Math.min(Math.abs(distance) * 0.6, 56);
+    const squash = Math.sign(distance) * 2;
+    sbLiquidAnim.current = pill.animate(
+      [
+        { top: `${fromTop}px`, height: `${fromHeight}px` },
+        { top: `${fromTop + distance * 0.55 - stretch / 2}px`, height: `${height + stretch}px`, offset: 0.45 },
+        { top: `${top + squash}px`, height: `${height - 4}px`, offset: 0.78 },
+        { top: `${top}px`, height: `${height}px` },
+      ],
+      { duration: 160, easing: 'ease-out' },
+    );
+  };
+
+  const hideLiquid = () => {
+    if (sbLiquidRef.current) sbLiquidRef.current.style.opacity = '0';
+  };
+
+  React.useLayoutEffect(() => {
+    const bar = sbIndicatorRef.current;
+    if (!bar) return;
+    const item = bar.parentElement?.querySelector<HTMLElement>('[data-active="true"]');
+    if (!item) {
+      bar.style.opacity = '0';
+      return;
+    }
+    const top = item.offsetTop + (item.offsetHeight - bar.offsetHeight) / 2;
+    const from = lastIndicatorTop;
+    lastIndicatorTop = top;
+    bar.style.opacity = '1';
+    bar.style.transform = `translateY(${top}px)`;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (from === null || from === top || reduced || !bar.animate) return;
+    bar.animate(
+      [{ transform: `translateY(${from}px)` }, { transform: `translateY(${top}px)` }],
+      { duration: 240, easing: 'cubic-bezier(0.45, 0, 0.2, 1)' },
+    );
+  }, [activePath, sbMenu]);
 
   useEffect(() => {
     let isActive = true;
@@ -870,7 +1040,7 @@ const SidebarBase: React.FC<SidebarProps> = () => {
       <MobileSidebarDrawer
         isOpen={isMobileOpen}
         onClose={() => setIsMobileOpen(false)}
-        visibleMenu={visibleMenu}
+        visibleMenu={sbMenu}
         pendingCount={pendingApprovalCount}
       />
 
@@ -884,6 +1054,16 @@ const SidebarBase: React.FC<SidebarProps> = () => {
 
           {/* Header Logo Area */}
           <div className="pt-4 pb-4 px-4 flex items-center justify-between relative">
+            <button
+              type="button"
+              onClick={togglePinned}
+              aria-pressed={isPinned}
+              aria-label={isPinned ? 'Unpin sidebar' : 'Pin sidebar'}
+              title={isPinned ? 'Unpin sidebar' : 'Pin sidebar'}
+              className={`sb-fade absolute right-3 top-5 z-20 flex h-8 w-8 items-center justify-center rounded-lg hover:bg-white/10 ${isPinned ? 'bg-white/10 text-white' : 'text-white/60'}`}
+            >
+              {isPinned ? <Pin className="h-4 w-4" /> : <PinOff className="h-4 w-4" />}
+            </button>
             <div className="relative flex items-center justify-center flex-1 h-10">
               <div className="sb-fade-inv absolute inset-y-0 -left-4 w-[80px] flex items-center justify-center">
                 <img src={siLogoCollapsed} alt="SI" className="h-10 w-auto object-contain" />
@@ -897,11 +1077,41 @@ const SidebarBase: React.FC<SidebarProps> = () => {
           </div>
 
           {/* Menu Items */}
-          <nav className="flex-1 pb-2 flex flex-col z-10">
-            {visibleMenu.map((item, idx) => {
+          <nav className="relative flex-1 pb-2 flex flex-col z-10" onMouseOver={moveLiquid} onMouseLeave={hideLiquid}>
+            <span
+              ref={sbLiquidRef}
+              aria-hidden="true"
+              style={{ width: 'calc(var(--sidebar-w) - 32px)' }}
+              className="pointer-events-none absolute left-4 top-0 h-0 rounded-l-[7px] rounded-r-[32px] bg-[#A0000080] opacity-0 shadow-[inset_2px_8px_18px_0px_#FF1111] transition-opacity duration-75"
+            />
+            <span
+              ref={sbIndicatorRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-0 top-0 h-5 w-[3px] rounded-r-full bg-white opacity-0"
+            />
+            <MorphingCreateMenu items={visibleMenu.find((m) => m.title === 'Quick Navigation')?.submenu ?? []} />
+            {sbMenu.map((item, idx) => {
+              if (item.title === 'Quick Navigation') return null;
+              if (item.onShowAll) {
+                return (
+                  <div key="show-all" className="sb-item relative px-4">
+                    <button
+                      type="button"
+                      onClick={item.onShowAll}
+                      title="Show All"
+                      className="sb-content flex w-full items-center rounded-l-[7px] rounded-r-[32px] border border-transparent px-4 py-2 text-[15px] font-medium text-white/70"
+                    >
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center">
+                        <ChevronDown className="h-5 w-5" />
+                      </span>
+                      <span className="sb-fade ml-4 whitespace-nowrap tracking-wide">Show All</span>
+                    </button>
+                  </div>
+                );
+              }
               const isPendingTarget = item.title === 'Approvals' || item.url === '/team?tab=approvals' || item.submenu?.some((sub) => sub.title === 'Approvals' || sub.url === '/team?tab=approvals' || sub.subsubmenu?.some((subsub) => subsub.url === '/team?tab=approvals'));
               return (
-                <MenuItemNode key={idx} item={item} isSidebarHovered={false} pendingCount={isPendingTarget ? pendingApprovalCount : 0} />
+                <MenuItemNode key={idx} item={item} isSidebarHovered={false} pendingCount={isPendingTarget ? pendingApprovalCount : 0} isActive={isMenuItemActive(item, activePath)} />
               );
             })}
           </nav>

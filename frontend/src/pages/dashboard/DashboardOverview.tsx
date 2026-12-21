@@ -39,6 +39,7 @@ import { CustomerFeedbackOverview } from "../../components/dashboard/CustomerFee
 import { api } from "../../lib/api";
 import { getTopVisitedPages } from "../../lib/pageVisitTracker";
 import { setDashboardMode } from "../../components/layout/sidebarMotion";
+import { DashboardSkeleton } from "../../components/dashboard/DashboardSkeleton";
 
 const BRAND = "#A00000";
 const MACHINE_COLORS = ["#A00000", "#2563EB", "#F59E0B", "#94A3B8", "#7C3AED", "#059669"];
@@ -337,9 +338,8 @@ export const DashboardOverview: React.FC = () => {
   if (loading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center h-full p-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#A00000]" />
-        </div>
+        <DashboardSkeleton />
+
       </DashboardLayout>
     );
   }

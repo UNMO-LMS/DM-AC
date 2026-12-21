@@ -13514,3 +13514,18 @@ html body .q-catalog-item-card .q-cat-header .q-temp-item-header-tag {
 .vendor-form-page .q-card-title .q-anim-icon {
   display: none !important;
 }
+
+/* change1: skeleton shimmer */
+@keyframes skeleton-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* change3: sidebar icon center (80px band sidebar) */
+.sb-item .sb-content {
+  transition: padding-left var(--sb-duration) var(--sb-ease), background-color 200ms, box-shadow 200ms;
+}
+:root:not([data-sidebar="open"]) .sb-item .sb-content {
+  padding-left: 11px;
+}
