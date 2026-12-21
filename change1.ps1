@@ -7,7 +7,8 @@ $root = (Get-Location).Path
 $backend = Join-Path $root 'backend'
 $dsPath = Join-Path $backend 'src\config\data-source.ts'
 if (-not (Test-Path -LiteralPath $dsPath)) { throw "backend\src\config\data-source.ts nahi mili (Code2 folder se chalayen): $dsPath" }
-if (-not (Test-Path -LiteralPath (Join-Path $backend 'node_modules'))) { throw 'backend\node_modules nahi mila. Pehle npm install chalayein.' }
+$hasModules = (Test-Path -LiteralPath (Join-Path $root 'node_modules\ts-node')) -or (Test-Path -LiteralPath (Join-Path $backend 'node_modules\ts-node'))
+if (-not $hasModules) { throw 'ts-node nahi mila (root ya backend ke node_modules mein). Pehle Code2 folder mein npm install chalayein.' }
 if (-not (Get-Command npx -ErrorAction SilentlyContinue)) { throw 'npx nahi mila (Node.js install hona chahiye).' }
 
 $seedPath = Join-Path $backend 'src\scripts\seed-contract-reviews.ts'
