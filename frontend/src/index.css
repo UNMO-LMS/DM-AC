@@ -13538,3 +13538,61 @@ html body .q-catalog-item-card .q-cat-header .q-temp-item-header-tag {
   }
 }
 /* sidebar-fit:end */
+/* items-fp:begin (change7) - Item Management */
+.items-fp, .items-fp h3, .items-fp thead, .items-fp td, .items-fp td span, .items-fp input, .items-fp button {
+  font-family: Inter, system-ui, Arial, sans-serif !important;
+  font-variant-numeric: tabular-nums;
+}
+.items-fp > div { padding-left: 20px; padding-right: 20px; }
+.items-fp > div:first-child { padding-top: 14px; padding-bottom: 8px; }
+.items-fp .fp-cards { gap: 8px; }
+.items-fp .fp-card { background: #fff !important; border: 1px solid #E5E7E9 !important; border-radius: 8px !important; box-shadow: 0 2px 8px rgba(30,35,45,.06); padding: 12px; }
+.items-fp .fp-card-icon { width: 48px; height: 52px; border-radius: 6px; }
+.items-fp .fp-card-icon img { filter: brightness(0) invert(1); }
+.items-fp .fp-card:nth-child(1) .fp-card-icon { background: #1889A5 !important; }
+.items-fp .fp-card:nth-child(2) .fp-card-icon { background: #292675 !important; }
+.items-fp .fp-card:nth-child(3) .fp-card-icon { background: #963CB0 !important; }
+.items-fp .fp-card:nth-child(4) .fp-card-icon { background: #9277DD !important; }
+.items-fp .fp-card:nth-child(5) .fp-card-icon { background: #A5A5A5 !important; }
+.items-fp .fp-card-icon + div > div:first-child { font-size: 14px; font-weight: 600; color: #202026; }
+.items-fp .fp-card-icon + div > div:last-child { font-size: 25px; font-weight: 600; line-height: 30px; }
+.items-fp h3 { font-size: 16px !important; font-weight: 600 !important; }
+.items-fp h3 + p { font-size: 12px !important; margin-top: 4px !important; }
+.items-fp input[type="text"] { height: 36px; border-radius: 7px; font-size: 12px; background: #fff; }
+.items-fp table { min-width: 920px; }
+.items-fp thead { background: #fff !important; font-size: 11px !important; }
+.items-fp thead tr { height: 32px !important; }
+.items-fp th { font-weight: 600; border-right: 0 !important; text-align: left !important; padding: 0 10px !important; }
+.items-fp td { height: 48px !important; padding: 4px 10px !important; font-size: 11px; text-align: left; border-bottom: 1px solid #ECEEEF; }
+.items-fp td .justify-center { justify-content: flex-start; }
+.items-fp td .items-center.text-center { align-items: flex-start; text-align: left; }
+.items-fp .fp-type { font-size: 10px; font-weight: 600; line-height: 14px; padding: 2px 5px; border-radius: 4px; text-transform: capitalize; }
+.items-fp .fp-type-make { color: #146f87; background: #e6f3f6; }
+.items-fp .fp-type-buy { color: #292675; background: #ebeaf6; }
+.items-fp .fp-type-sell { color: #7e2f95; background: #f5e9f8; }
+.items-fp tr[class*="bg-[#FFF8F8]"] { background: #282A30 !important; box-shadow: none !important; }
+.items-fp tr[class*="bg-[#FFF8F8]"] td, .items-fp tr[class*="bg-[#FFF8F8]"] td :not(.fp-type):not(img) { color: #fff !important; }
+.items-fp tr[class*="bg-[#FFF8F8]"] td .fp-type { background: #fff; }
+.items-fp tr[class*="bg-[#FFF8F8]"] td [class*="rounded-full"] { background-color: rgba(255,255,255,.14) !important; }
+@media (max-width: 1279px) {
+  .items-fp .fp-split > :nth-child(2) {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 450;
+    width: min(520px, 100vw) !important; max-width: 100vw !important; min-width: 0 !important;
+    overflow-y: auto; background: #fff; box-shadow: -10px 0 30px rgba(0,0,0,.2);
+  }
+}
+@media (max-width: 639px) {
+  .items-fp > div { padding-left: 10px; padding-right: 10px; }
+  .items-fp .fp-card { padding: 8px; }
+  .items-fp .fp-card-icon { width: 38px; height: 40px; }
+  .items-fp .fp-card-icon + div > div:last-child { font-size: 20px; }
+}
+/* items-fp:end */
+/* items-fp-panel:begin */
+@media (min-width: 1280px) {
+  .items-fp [data-panel="fp-panel"] { width: clamp(420px, 34vw, 525px) !important; max-width: 525px !important; }
+}
+.items-fp [data-panel="fp-panel"] .fp-metrics { grid-template-columns: 1fr 1fr !important; }
+.items-fp [data-panel="fp-panel"] .fp-metrics > :nth-child(3) { grid-column: 1 / -1; }
+.items-fp [data-panel="fp-panel"] td { height: 40px !important; }
+/* items-fp-panel:end */

@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  Area,
+  AreaChart,
   CartesianGrid,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -91,6 +91,8 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
   const inventoryLike = mode === "inventory" || mode === "inventory-v2";
   const [tab, setTab] = useState<TabId>(inventoryLike ? "inventory" : "supply");
   const [supplySubTab, setSupplySubTab] = useState<SupplySubTab>("source");
+  const [showGraph, setShowGraph] = useState(true);
+  const [sourceQuery, setSourceQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [inventory, setInventory] = useState<any>(() => getFallbackInventory(item));
   const [supply, setSupply] = useState<any>(null);
@@ -105,7 +107,7 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
     setTab(
       catalogV2Chrome
         ? catalogItemsMode
-          ? "inventory"
+          ? mode === "items-v2" ? "supply" : "inventory"
           : "details"
         : inventoryLike
           ? "inventory"
@@ -206,10 +208,10 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
   }, [supply]);
 
   const tabs: { id: TabId; label: string }[] = [];
-  if (!catalogItemsMode) {
+  if (!catalogItemsMode || mode === "items-v2") {
     tabs.push({ id: "details", label: "Details" });
   }
-  tabs.push({ id: "inventory", label: "Inventory" }, { id: "supply", label: "Supply" });
+  tabs.push({ id: "inventory", label: "Inventory" }, { id: "supply", label: mode === "items-v2" ? "Expected Supply" : "Supply" });
   if (!catalogItemsMode) {
     tabs.push({ id: "vendors", label: "Vendors" });
   }
@@ -247,6 +249,7 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
   return (
     <div
       ref={panelRef}
+      data-panel={mode === "items-v2" ? "fp-panel" : undefined}
       className={
         catalogSplitEmbedded
           ? "w-full min-w-[280px] max-w-[420px] sm:w-[min(420px,38vw)] lg:w-[420px] shrink-0 bg-white flex flex-col overflow-hidden min-h-0 self-stretch border-l border-[#E8E8E8]"
@@ -504,23 +507,29 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
           ) : (
           <div className="flex flex-col min-h-0 gap-5">
             <div>
-              <h3 className="text-sm font-semibold text-[#1F192F] mb-3">Expected On Hand Supply</h3>
-              <Card padding="sm" className="h-[180px] bg-gray-50 flex items-center justify-center">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-sm font-semibold text-[#1F192F]">Expected On Hand Supply</h3>
+                <button type="button" onClick={() => setShowGraph((v) => !v)} className="text-xs font-medium text-gray-500 hover:text-gray-900">
+                  {showGraph ? "Hide Graph" : "Show Graph"}
+                </button>
+              </div>
+              <Card padding="sm" className={showGraph ? "h-[170px] bg-white flex items-center justify-center" : "hidden"}>
                 {chartData.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                    <AreaChart data={chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
                       <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#6B7280" }} />
                       <YAxis tick={{ fontSize: 11, fill: "#6B7280" }} allowDecimals={false} domain={[0, (dataMax: number) => Math.max(4, dataMax + 2)]} />
                       <Tooltip />
-                      <Line
-                        type="monotone"
+                      <Area
+                        type={mode === "items-v2" ? "stepAfter" : "monotone"}
                         dataKey="quantity"
-                        stroke="#BF0B1B"
+                        stroke={mode === "items-v2" ? "#76C8F4" : "#BF0B1B"}
                         strokeWidth={2}
-                        dot={{ r: 3, fill: "#BF0B1B" }}
+                        fill="#76C8F4"
+                        fillOpacity={mode === "items-v2" ? 0.85 : 0}
                       />
-                    </LineChart>
+                    </AreaChart>
                   </ResponsiveContainer>
                 ) : (
                   <div className="text-xs text-gray-400">
@@ -530,7 +539,7 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
               </Card>
             </div>
 
-            <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2.5">
+            <div className="fp-metrics grid grid-cols-1 min-[420px]:grid-cols-3 gap-2.5">
               <MetricCard
                 label="On Hand"
                 value={supply?.onHand ?? item.inventory?.quantityOnHand ?? 0}
@@ -583,6 +592,13 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
                   >
                     Expected supply sources
                   </h3>
+                  <input
+                    type="text"
+                    value={sourceQuery}
+                    onChange={(e) => setSourceQuery(e.target.value)}
+                    placeholder="Search"
+                    className="w-full h-9 mb-2 px-3 rounded-md border border-[#E5E7E9] text-xs"
+                  />
                   <div
                     className={
                       catalogV2Chrome
@@ -597,6 +613,7 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
                             { key: "source", label: "Source" },
                             { key: "change", label: "Change" },
                             { key: "status", label: "Status" },
+                            { key: "expected", label: "Expected" },
                             { key: "date", label: "Date" },
                           ]}
                         />
@@ -620,7 +637,9 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
                       )}
                       <tbody>
                         {sourceTableWithExpected.length > 0 ? (
-                          sourceTableWithExpected.map((src, idx) => (
+                          sourceTableWithExpected
+                          .filter((s) => `${s.source} ${s.status}`.toLowerCase().includes(sourceQuery.toLowerCase()))
+                          .map((src, idx) => (
                             <tr
                               key={idx}
                               className={
@@ -646,6 +665,7 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
                               <td className={catalogV2Chrome ? "px-3 py-2.5" : "px-4 py-3 whitespace-nowrap"}>
                                 <StatusBadge status={src.status} />
                               </td>
+                              <td className="px-3 py-2.5 text-right font-semibold">{src.expectedOnHand}</td>
                               <td
                                 className={
                                   catalogV2Chrome
@@ -665,7 +685,7 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
                           ))
                         ) : (
                           <tr>
-                            <td colSpan={4} className="p-0">
+                            <td colSpan={5} className="p-0">
                               {catalogV2Chrome ? (
                                 <CatalogV2SupplyEmptyState
                                   iconSrc={supplySummaryIcon}

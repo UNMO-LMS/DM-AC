@@ -394,7 +394,7 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
 
   return (
     <DashboardLayout>
-      <div className="flex flex-col min-h-0 h-full w-full max-w-[1920px] mx-auto">
+      <div className={`flex flex-col min-h-0 h-full w-full max-w-[1920px] mx-auto ${mode === "items-v2" ? "items-fp" : ""}`}>
         <div className="px-4 sm:px-6 md:px-8 pt-4 sm:pt-6 pb-4 w-full min-w-0 shrink-0">
           <ItemsSummaryCards
             summary={summary}
@@ -410,7 +410,7 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
         >
           {isCatalogV2List && selectedItem ? (
             <div
-              className="flex flex-1 min-w-0 min-h-0 w-full border border-[#E8E8E8] rounded-[10px] overflow-hidden bg-white items-stretch"
+              className="fp-split flex flex-1 min-w-0 min-h-0 w-full border border-[#E8E8E8] rounded-[10px] overflow-hidden bg-white items-stretch"
             >
               <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
                 <DataTable

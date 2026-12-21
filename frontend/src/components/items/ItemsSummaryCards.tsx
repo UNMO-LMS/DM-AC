@@ -77,7 +77,7 @@ export const ItemsSummaryCards: React.FC<Props> = ({
   highlight = "all",
   useInventoryIcons = false,
 }) => (
-  <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-4 w-full min-w-0">
+  <div className="fp-cards grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 w-full min-w-0">
     {CARDS.map(({ key, label, icon: Icon, iconSrc, cardGradient, iconBoxBg, iconColor }) => {
       const data = summary[key];
       const count = "count" in data ? data.count : 0;
@@ -89,7 +89,7 @@ export const ItemsSummaryCards: React.FC<Props> = ({
       return (
         <div
           key={key}
-          className={`min-h-[77px] px-4 py-3 flex items-center gap-3 transition-shadow bg-white ${
+          className={`fp-card min-h-[77px] px-4 py-3 flex items-center gap-3 transition-shadow bg-white ${
             isHighlight ? "" : "opacity-95"
           }`}
           style={{
@@ -98,7 +98,7 @@ export const ItemsSummaryCards: React.FC<Props> = ({
             background: `${cardGradient}, #ffffff`,
           }}
         >
-          <div className={ICON_BOX_CLASS} style={{ backgroundColor: iconBoxBg }}>
+          <div className={`fp-card-icon ${ICON_BOX_CLASS}`} style={{ backgroundColor: iconBoxBg }}>
             {useInventoryIcons ? (
               <img src={iconSrc} alt="" className="w-[22px] h-[22px]" />
             ) : (

@@ -47,16 +47,16 @@ export function buildItemsV2CatalogColumns({
         return (
           <div className="flex items-center gap-2.5 min-w-0 text-left">
             <div
-              className="w-8 h-8 rounded-full bg-gray-100 border border-[#A00000] flex items-center justify-center text-gray-400 shrink-0 overflow-hidden"
+              className="w-[58px] h-9 rounded bg-white border border-[#E7E8E9] flex items-center justify-center text-gray-400 shrink-0 overflow-hidden"
               aria-hidden
             >
               {resolvedImg ? (
-                <img src={resolvedImg} alt="" className="w-full h-full object-cover" />
+                <img src={resolvedImg} alt="" className="w-full h-full object-contain" />
               ) : preview?.variant === "pdf" ? (
                 <PdfThumbnail
                   url={preview.path}
-                  width={32}
-                  height={32}
+                  width={58}
+                  height={36}
                   fit="cover"
                   className="w-full h-full"
                 />
@@ -107,7 +107,15 @@ export function buildItemsV2CatalogColumns({
       header: "Type",
       className: "w-[110px] text-center",
       cell: (item) => (
-        <div className="flex justify-center">{inventoryV2TypePill(item.item_type)}</div>
+        <div className="flex flex-wrap justify-center gap-1">
+          {(["make", "buy", "sell"] as const).some((w) => String(item.item_type || "").toLowerCase().includes(w))
+            ? (["make", "buy", "sell"] as const)
+                .filter((w) => String(item.item_type || "").toLowerCase().includes(w))
+                .map((w) => (
+                  <span key={w} className={`fp-type fp-type-${w}`}>{w}</span>
+                ))
+            : inventoryV2TypePill(item.item_type)}
+        </div>
       ),
     },
     {
@@ -137,7 +145,7 @@ export function buildItemsV2CatalogColumns({
       cell: (item) => {
         const delta = expectedSupplyDelta(item);
         const color = delta > 0 ? "text-[#1F9852]" : delta < 0 ? "text-[#CF2727]" : "text-[#727272]";
-        const icon = delta > 0 ? "↑ " : delta < 0 ? "↓ " : "";
+        const icon = delta > 0 ? "↑ " : delta < 0 ? "↓ " : "= ";
         return (
           <span className={`font-[Poppins,Inter,sans-serif] font-medium text-[13px] ${color}`}>
             {icon}
