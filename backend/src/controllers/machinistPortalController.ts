@@ -2512,7 +2512,37 @@ export const machinistPortalController = {
 
           gri.remainingQty = remaining - requestedQty;
           await griRepo.save(gri);
-
+          // Record the allocation on the job so a later return can restore this GRN's qty.
+          {
+            const allocRepo = tx.getRepository(JobMaterialAllocation);
+            const jobRow: any = assignment.job;
+            let allocJobId = Number(jobRow?.id || 0);
+            if (jobRow?.parentJobId) {
+              const parentAllocs = await allocRepo.count({ where: { jobId: Number(jobRow.parentJobId) } });
+              if (parentAllocs > 0) allocJobId = Number(jobRow.parentJobId);
+            }
+            if (allocJobId) {
+              const existingAlloc = await allocRepo.findOne({
+                where: { jobId: allocJobId, itemId: Number(itemId), grnItemId: griId },
+              });
+              if (existingAlloc) {
+                existingAlloc.quantityAllocated = Number(existingAlloc.quantityAllocated || 0) + requestedQty;
+                existingAlloc.originalQuantityAllocated =
+                  Number(existingAlloc.originalQuantityAllocated || 0) + requestedQty;
+                await allocRepo.save(existingAlloc);
+              } else {
+                await allocRepo.save(
+                  allocRepo.create({
+                    jobId: allocJobId,
+                    itemId: Number(itemId),
+                    grnItemId: griId,
+                    quantityAllocated: requestedQty,
+                    originalQuantityAllocated: requestedQty,
+                  })
+                );
+              }
+            }
+          }
           const inventory = await inventoryRepo.findOne({ where: { itemId: Number(itemId), locationId: IsNull() } });
           if (inventory) {
             inventory.quantityOnHand = Math.max(0, Number(inventory.quantityOnHand || 0) - requestedQty);
