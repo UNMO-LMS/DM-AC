@@ -653,13 +653,13 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
                                   catalogV2Chrome ? inv2DetailPoppins : "px-4 py-3 text-[#1F192F]"
                                 }`}
                               >
-                                <span className="fp-src">{String(src.source || "N/A").split(" / ").map((part, i) => <span key={i}>{part}</span>)}</span>
+                                <span className="fp-src">{String(src.source || "N/A").split(" / ").concat(mode === "items-v2" && !String(src.source || "").includes(" / ") && item.itemId ? [String(item.itemId)] : []).map((part, i) => <span key={i}>{part}</span>)}</span>
                               </td>
                               <td className={catalogV2Chrome ? "px-3 py-2.5" : "px-4 py-3 whitespace-nowrap"}>
                                 <span
                                   className={`font-medium ${src.change > 0 ? "text-green-600" : "text-red-500"}`}
                                 >
-                                  {src.change > 0 ? "↑" : "↓"} {Math.abs(src.change || 0)}
+                                  {src.change <= 0 && <i className="fp-edit" aria-hidden="true" />}<i className={`fp-qty ${src.change > 0 ? "fp-qty-up" : "fp-qty-down"}`}>{src.change > 0 ? "↑" : "↓"}</i> {Math.abs(src.change || 0)}
                                 </span>
                               </td>
                               <td className={catalogV2Chrome ? "px-3 py-2.5" : "px-4 py-3 whitespace-nowrap"}>
@@ -673,9 +673,9 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
                                 }
                               >
                                 {src.date
-                                  ? new Date(src.date).toLocaleDateString("en-GB", {
-                                      day: "numeric",
-                                      month: "numeric",
+                                  ? new Date(src.date).toLocaleDateString(mode === "items-v2" ? "en-US" : "en-GB", {
+                                      day: "2-digit",
+                                      month: "2-digit",
                                       year: "2-digit",
                                     })
                                   : "—"}

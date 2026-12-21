@@ -314,8 +314,8 @@ const ITEMS_V2_MODULE: HeaderModule = {
 const ITEMS_MODULE: HeaderModule = {
   parentCrumb: "Dashboard",
   crumb: "Items",
-  title: "Item Management",
-  addLabel: "Add Item",
+  title: "Items",
+  addLabel: "Item",
   addPath: "/items?create=1",
   previewPath: (id) => `/items/view/${id}`,
   listApi: "/api/items/all-with-inventory",
@@ -1127,8 +1127,14 @@ export const Header: React.FC = () => {
         </div>
 
         {/* Add Entity Button */}
+        {mod.addPath === "/items?create=1" && (
+          <button type="button" className="items-refresh" onClick={() => window.dispatchEvent(new Event("items:refresh"))}>
+            &#8635; Refresh Data
+          </button>
+        )}
         {mod.addPath && mod.addLabel && (
           <a
+            data-items={mod.addPath === "/items?create=1" ? "add" : undefined}
             href={mod.addPath}
             className="flex items-center shrink-0 whitespace-nowrap px-6 py-2.5 bg-[#A00000] text-white rounded-full text-[14px] font-semibold hover:bg-[#8A0E1A] transition-colors shadow-[inset_4px_4px_12px_5px_#FF000096]"
             onClick={(e) => {

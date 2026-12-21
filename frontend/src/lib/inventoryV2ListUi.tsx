@@ -165,7 +165,7 @@ export function InventoryV2QuantityCell({
     <div className={`flex flex-col items-center justify-center text-center ${poppins}`}>
       <span className="font-medium text-[13px] text-black leading-none">
         {onHand}{" "}
-        <span className="font-medium text-[10px] text-black">{uom}</span>
+        <span className="font-medium text-[10px] text-black">{/^(piece|meter)s?$/i.test(uom) ? uom.replace(/s$/i, "") + (Number(onHand) === 1 ? "" : "s") : uom}</span>
       </span>
       <div className="flex items-center justify-center gap-1 mt-0.5 font-medium text-[9px] leading-none text-[#27AE60]">
         <span title="Reserved for active Sales Orders">Res: {reserved}</span>

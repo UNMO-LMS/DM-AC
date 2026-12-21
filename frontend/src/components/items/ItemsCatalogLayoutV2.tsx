@@ -52,6 +52,11 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
 }: Props) => {
   const navigate = useNavigate();
   const { loading, error, items, summary, refetch } = useItemsCatalog(mode);
+  useEffect(() => {
+    const onRefresh = () => { refetch(); };
+    window.addEventListener("items:refresh", onRefresh);
+    return () => window.removeEventListener("items:refresh", onRefresh);
+  }, [refetch]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeFilter, setActiveFilter] = useState(searchParams.get("status") || "all");
@@ -418,7 +423,7 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
             <div
               className="fp-split flex flex-1 min-w-0 min-h-0 w-full border border-[#E8E8E8] rounded-[10px] overflow-hidden bg-white items-stretch"
             >
-              <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
+              <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden fp-list">
                 <DataTable
                   visualVariant="catalog-v2"
                   compactToolbar
@@ -492,7 +497,7 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
               />
             </div>
           ) : (
-          <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden w-full">
+          <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden w-full fp-list">
             {isInventoryList && !isCatalogV2List && (
               <div className="mb-3 flex items-center justify-end gap-2 shrink-0">
                 <label htmlFor="inventory-pieces-view-legacy" className="text-xs font-semibold text-gray-500">
