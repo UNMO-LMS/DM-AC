@@ -7,6 +7,7 @@ import { formatMoney, getCurrencySymbol, type DiscountType } from "../../lib/quo
 import { splitPoItemDescription } from "../../lib/catalogItemDisplay";
 import { AdjustmentAmountCell } from "../quotations/AdjustmentAmountCell";
 import { QuotationAnchoredMenu } from "../quotations/QuotationAnchoredMenu";
+import { ShineBorder } from "../ui/honest-shine-border"; /* change7 */
 
 const round2 = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
 
@@ -248,10 +249,28 @@ export const PurchaseOrderSummaryCard: React.FC<Props> = ({
                       onSelectLine?.(idx);
                     }}
                     className={`group transition-colors ${isSelected ? "q-summary-row--selected !bg-[#8B0000] text-white" : ""} ${
-                      onSelectLine ? "cursor-pointer" : ""
+                      onSelectLine ? "cursor-pointer q-summary-row--clickable" : ""
                     }`}
+                    tabIndex={onSelectLine ? 0 : undefined}
+                    onKeyDown={(e) => {
+                      if (e.target !== e.currentTarget) return;
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        e.currentTarget.click();
+                      }
+                    }}
                   >
-                    <td className={`text-center q-table-cell ${isSelected ? "!text-white" : "q-table-cell--muted"}`}>{idx + 1}</td>
+                    <td className={`text-center q-table-cell ${isSelected ? "!text-white" : "q-table-cell--muted"}`}>
+                      {idx + 1}
+                      {onSelectLine ? (
+                        <ShineBorder
+                          className="q-row-shine"
+                          borderWidth={2}
+                          duration={12}
+                          colors={["#a00000", "#ef4444", "#fb923c", "#fbbf24", "#fb7185", "#fca5a5"]}
+                        />
+                      ) : null}
+                    </td>
                     <td className="q-table-cell text-left q-summary-list-cell" title={title}>
                       <div className="q-line-item-row1">
                         <span className={`q-line-title q-line-item-title ${isSelected ? "!text-white font-semibold" : ""}`}>{title}</span>

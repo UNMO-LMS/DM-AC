@@ -1681,3 +1681,21 @@ html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-ord
   font-size: var(--c29-value);
   line-height: 20px;
 }
+
+/* ===== change11: dropdown icons center (cross + chevron) ===== */
+#quotation-form#quotation-form#quotation-form .q-f .q-as-trigger {
+  position: relative;
+  padding-right: 40px !important;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-f .q-as-trigger .q-as-suffix {
+  position: absolute !important;
+  top: 50% !important;
+  right: 12px !important;
+  margin: 0 !important;
+  transform: translateY(-50%);
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-f .q-as-trigger .q-as-clear {
+  margin: 0 !important;
+}

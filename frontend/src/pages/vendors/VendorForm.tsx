@@ -666,7 +666,7 @@ export const VendorForm: React.FC = () => {
       />
 
       <QuotationDesignProvider>
-        <form id="quotation-form" ref={formRef} onSubmit={handleSaveSubmit} noValidate>
+        <form id="quotation-form" className="vendor-form-page" ref={formRef} onSubmit={handleSaveSubmit} noValidate>
           <div className="w-full px-3 sm:px-6 pt-3 pb-4 sm:pt-4 sm:pb-5 max-w-full overflow-x-clip">
             <WorkflowPageTagsBanner entityType="vendor" />
 

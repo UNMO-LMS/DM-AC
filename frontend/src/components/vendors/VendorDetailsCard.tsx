@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ChevronDown, Phone, Plus, Search, Trash2 } from "lucide-react";
+import { ChevronDown, Phone, Plus, Trash2 } from "lucide-react";
 import { QuotationCollapsibleCardHeader } from "../quotations/QuotationCollapsibleCardHeader";
 import { CardIcon } from "../quotations/design/CardIcon";
 import { QFieldShell, QInput, QTextArea } from "../quotations/design/QField";
@@ -154,7 +154,6 @@ export const VendorDetailsCard: React.FC<VendorDetailsProps> = ({
                   disabled={disabled}
                   error={errors.name}
                   placeholder="e.g. Steel Industry Ltd"
-                  suffix={<Search className="w-4 h-4 text-slate-400" />}
                   onChange={onVendorNameChange}
                 />
               </div>
@@ -402,11 +401,12 @@ export const VendorDetailsCard: React.FC<VendorDetailsProps> = ({
               <div>
                 <QuotationFieldSelect
                   label="Status"
-                  value={status || "Draft"}
+                  value={status}
                   options={CUSTOMER_STATUS_OPTIONS}
                   placeholder="Select Status"
                   disabled={disabled}
                   statusField
+                  clearable
                   onChange={(val) => onStatusChange(val)}
                 />
               </div>
