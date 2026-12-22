@@ -1,6 +1,6 @@
-# change3.ps1 - Item list ka delete popup: browser confirm() ki jagah themed AlertDialog. Sirf frontend.
-# Chalayein (Code2 folder se):  powershell -ExecutionPolicy Bypass -File .\change3.ps1
-# Wapas lene ke liye:           powershell -ExecutionPolicy Bypass -File .\change3.ps1 -Undo
+# change1.ps1 - Items page ke Details tab ka naya design (Workout Summary card style). Sirf frontend.
+# Code2 folder se:  powershell -ExecutionPolicy Bypass -File .\change1.ps1
+# Wapas lene ko:    powershell -ExecutionPolicy Bypass -File .\change1.ps1 -Undo
 param([switch]$Undo)
 $ErrorActionPreference = 'Stop'
 $utf8 = New-Object System.Text.UTF8Encoding($false)
@@ -8,443 +8,158 @@ $root = (Get-Location).Path
 if (-not (Test-Path (Join-Path $root 'frontend\src'))) { $root = $PSScriptRoot }
 if (-not (Test-Path (Join-Path $root 'frontend\src'))) { Write-Host 'ERROR: Ye script Code2 folder se chalayein.' -ForegroundColor Red; exit 1 }
 
-$backup  = Join-Path $root '.change3-backup'
-$menu    = 'frontend\src\components\items\ItemRowMenuV2.tsx'
-$cssFile = 'frontend\src\index.css'
-$newFiles = @(
-  'frontend\src\components\ui\shadcn-button.tsx',
-  'frontend\src\components\ui\alert-dialog.tsx',
-  'frontend\src\components\items\DeleteItemDialog.tsx'
-)
-$editFiles = @($menu, $cssFile, 'frontend\package.json', 'package-lock.json')
-
-function Full($rel) { Join-Path $root $rel }
-function Fail($msg) { Write-Host "ERROR: $msg" -ForegroundColor Red; exit 1 }
-function ReadLf($rel) { [IO.File]::ReadAllText((Full $rel)).Replace("`r`n", "`n") }
-function WriteText($rel, $text, $crlf) {
-  $text = $text.Replace("`r`n", "`n")
-  if ($crlf) { $text = $text.Replace("`n", "`r`n") }
-  [IO.File]::WriteAllText((Full $rel), $text, $utf8)
-}
-function IsCrlf($rel) { [IO.File]::ReadAllText((Full $rel)).Contains("`r`n") }
-function Swap($text, $old, $new, $label) {
-  $old = $old.Replace("`r`n", "`n"); $new = $new.Replace("`r`n", "`n")
-  $first = $text.IndexOf($old, [StringComparison]::Ordinal)
-  if ($first -lt 0 -or $text.IndexOf($old, $first + 1, [StringComparison]::Ordinal) -ge 0) {
-    Fail "ItemRowMenuV2.tsx mein '$label' wala hissa match nahi hua. Koi file change nahi hui."
-  }
-  return $text.Replace($old, $new)
-}
+$panel  = Join-Path $root 'frontend\src\components\items\ItemDetailPanelV2.tsx'
+$card   = Join-Path $root 'frontend\src\components\ui\item-summary-card.tsx'
+$backup = Join-Path $root '.detail-card-backup'
+$saved  = Join-Path $backup 'ItemDetailPanelV2.tsx'
 
 if ($Undo) {
-  if (-not (Test-Path $backup)) { Fail 'Backup nahi mila, undo nahi ho sakta.' }
-  foreach ($f in $editFiles) {
-    $b = Join-Path $backup ($f -replace '[\\/]', '__')
-    if (Test-Path $b) { Copy-Item $b (Full $f) -Force }
-  }
-  foreach ($f in $newFiles) { if (Test-Path (Full $f)) { Remove-Item (Full $f) -Force } }
-  Push-Location $root
-  npm install --ignore-scripts
-  Pop-Location
+  if (-not (Test-Path $saved)) { Write-Host 'ERROR: Backup nahi mila.' -ForegroundColor Red; exit 1 }
+  Copy-Item $saved $panel -Force
+  if (Test-Path $card) { Remove-Item $card -Force }
   Remove-Item $backup -Recurse -Force
-  Write-Host 'change3 wapas le li gayi.' -ForegroundColor Green
+  Write-Host 'Undo ho gaya.' -ForegroundColor Green
   exit 0
 }
 
-$buttonCode = @'
-import * as React from "react"
-import { Slot } from "@radix-ui/react-slot"
-import { cva, type VariantProps } from "class-variance-authority"
+$raw = [IO.File]::ReadAllText($panel)
+if ($raw.Contains('ItemSummaryCard')) { Write-Host 'Ye change pehle se laga hua hai.' -ForegroundColor Yellow; exit 0 }
+$crlf = $raw.Contains("`r`n")
+$text = $raw.Replace("`r`n", "`n")
 
-import { cn } from "@/lib/utils"
-
-const buttonVariants = cva(
-  "inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
-  {
-    variants: {
-      variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        destructive:
-          "bg-destructive text-destructive-foreground hover:bg-destructive/90",
-        outline:
-          "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
-        secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
-      },
-      size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-9 rounded-md px-3",
-        lg: "h-11 rounded-md px-8",
-        icon: "h-10 w-10",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-      size: "default",
-    },
-  },
-)
-
-export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {
-  asChild?: boolean
-}
-
-const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
-    const Comp = asChild ? Slot : "button"
-    return (
-      <Comp
-        className={cn(buttonVariants({ variant, size, className }))}
-        ref={ref}
-        {...props}
-      />
-    )
-  },
-)
-Button.displayName = "Button"
-
-export { Button, buttonVariants }
-
+$old1 = @'
+import { StatusBadge } from "../ui/StatusBadge";
+'@
+$new1 = @'
+import { StatusBadge } from "../ui/StatusBadge";
+import { ItemSummaryCard } from "../ui/item-summary-card";
+'@
+$old2 = @'
+        {tab === "details" && (
+          <div className="space-y-4">
+            {catalogV2Chrome ? (
+'@
+$new2 = @'
+        {tab === "details" && (
+          <div className="space-y-4">
+            {mode === "items-v2" && catalogV2Chrome ? (
+              <ItemSummaryCard
+                name={panelTitle}
+                description={item.itemSubtitle || item.description || ""}
+                status={statusLabel}
+                unit={item.unit_of_measure || "Pieces"}
+                media={
+                  itemPreview?.variant === "pdf" ? (
+                    <PdfThumbnail url={itemPreview.path} width={96} height={96} fit="cover" className="w-full h-full" />
+                  ) : itemPreview?.variant === "image" || item.cadThumbnailUrl ? (
+                    <img
+                      src={
+                        itemPreview?.variant === "image"
+                          ? getItemImageSrc(itemPreview.path) || itemPreview.path
+                          : item.cadThumbnailUrl || undefined
+                      }
+                      alt={panelTitle}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-xl font-bold text-gray-400">{panelTitle.slice(0, 2).toUpperCase()}</span>
+                  )
+                }
+                stock={{
+                  onHand: Number(inventory?.quantityOnHand ?? 0),
+                  available: Number(inventory?.quantityAvailable ?? 0),
+                  reserved: Number(inventory?.quantityReserved ?? 0),
+                  incoming: Number(inventory?.quantityIncoming ?? 0),
+                }}
+                details={[
+                  { icon: <GitBranch size={13} />, label: "Revision", value: String(item.revision || "\u2014") },
+                  { icon: <MapPin size={13} />, label: "Location", value: String(item.location || "\u2014") },
+                  { icon: <User size={13} />, label: "Vendor", value: String(item.primaryVendorName || item.vendorName || "\u2014") },
+                  { icon: <Ruler size={13} />, label: "Unit Type", value: String(item.unit_of_measure || "Pieces") },
+                  { icon: <Calendar size={13} />, label: "Created On", value: createdOnLabel },
+                  { icon: <CalendarClock size={13} />, label: "Last Updated", value: updatedOnLabel },
+                ]}
+              />
+            ) : catalogV2Chrome ? (
 '@
 
-$alertCode = @'
-"use client"
-
-import * as React from "react"
-import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog"
-
-import { cn } from "@/lib/utils"
-import { buttonVariants } from "@/components/ui/shadcn-button"
-
-const AlertDialog = AlertDialogPrimitive.Root
-const AlertDialogTrigger = AlertDialogPrimitive.Trigger
-const AlertDialogPortal = AlertDialogPrimitive.Portal
-
-const AlertDialogOverlay = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Overlay>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Overlay>
->(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Overlay
-    data-app-alert="overlay"
-    className={cn("fixed inset-0 z-[100000] bg-black/60", className)}
-    {...props}
-    ref={ref}
-  />
-))
-AlertDialogOverlay.displayName = AlertDialogPrimitive.Overlay.displayName
-
-const AlertDialogContent = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Content>
->(({ className, ...props }, ref) => (
-  <AlertDialogPortal>
-    <AlertDialogOverlay />
-    <AlertDialogPrimitive.Content
-      ref={ref}
-      data-app-alert="content"
-      className={cn(
-        "fixed left-[50%] top-[50%] z-[100000] grid w-[calc(100%-2rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg",
-        className
-      )}
-      {...props}
-    />
-  </AlertDialogPortal>
-))
-AlertDialogContent.displayName = AlertDialogPrimitive.Content.displayName
-
-const AlertDialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex flex-col space-y-2 text-center sm:text-left", className)} {...props} />
-)
-AlertDialogHeader.displayName = "AlertDialogHeader"
-
-const AlertDialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2", className)} {...props} />
-)
-AlertDialogFooter.displayName = "AlertDialogFooter"
-
-const AlertDialogTitle = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Title>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Title>
->(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Title ref={ref} className={cn("text-lg font-semibold", className)} {...props} />
-))
-AlertDialogTitle.displayName = AlertDialogPrimitive.Title.displayName
-
-const AlertDialogDescription = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Description>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Description>
->(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Description ref={ref} className={cn("text-sm text-muted-foreground", className)} {...props} />
-))
-AlertDialogDescription.displayName = AlertDialogPrimitive.Description.displayName
-
-const AlertDialogAction = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Action>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Action>
->(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Action ref={ref} className={cn(buttonVariants(), className)} {...props} />
-))
-AlertDialogAction.displayName = AlertDialogPrimitive.Action.displayName
-
-const AlertDialogCancel = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Cancel>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Cancel>
->(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Cancel
-    ref={ref}
-    className={cn(buttonVariants({ variant: "outline" }), "mt-2 sm:mt-0", className)}
-    {...props}
-  />
-))
-AlertDialogCancel.displayName = AlertDialogPrimitive.Cancel.displayName
-
-export {
-  AlertDialog,
-  AlertDialogPortal,
-  AlertDialogOverlay,
-  AlertDialogTrigger,
-  AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogFooter,
-  AlertDialogTitle,
-  AlertDialogDescription,
-  AlertDialogAction,
-  AlertDialogCancel,
-}
-
-'@
-
-$dialogCode = @'
-import React from "react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import type { CatalogItem } from "../../types/item.types";
-
-export interface DeleteTarget {
-  id: CatalogItem["id"];
-  name: string;
-  isGroup: boolean;
-}
-
-interface Props {
-  target: DeleteTarget | null;
-  deleting: boolean;
-  onCancel: () => void;
-  onConfirm: () => void;
-  returnFocusRef: React.RefObject<HTMLButtonElement | null>;
-}
-
-export const DeleteItemDialog: React.FC<Props> = ({ target, deleting, onCancel, onConfirm, returnFocusRef }) => (
-  <AlertDialog
-    open={target !== null}
-    onOpenChange={(open) => {
-      if (!open && !deleting) onCancel();
-    }}
-  >
-    <AlertDialogContent
-      className="text-left"
-      onCloseAutoFocus={(e) => {
-        e.preventDefault();
-        returnFocusRef.current?.focus();
-      }}
-    >
-      <AlertDialogHeader>
-        <AlertDialogTitle className="break-words text-gray-900">
-          Delete &ldquo;{target?.name}&rdquo;?
-        </AlertDialogTitle>
-        <AlertDialogDescription className="text-gray-500">
-          {target?.isGroup
-            ? "This also deletes all sizes with no PO/GRN links. This cannot be undone."
-            : "This item will be removed from your item list. This cannot be undone."}
-        </AlertDialogDescription>
-      </AlertDialogHeader>
-      <AlertDialogFooter>
-        <AlertDialogCancel
-          disabled={deleting}
-          className="border-gray-300 bg-white text-gray-700 hover:bg-gray-50 hover:text-gray-900"
-        >
-          Cancel
-        </AlertDialogCancel>
-        <AlertDialogAction
-          disabled={deleting}
-          className="bg-[#A00000] font-semibold text-white hover:bg-[#800000]"
-          onClick={(e) => {
-            // Request poori hone tak dialog khula rahe
-            e.preventDefault();
-            onConfirm();
-          }}
-        >
-          {deleting ? "Deleting..." : "Delete item"}
-        </AlertDialogAction>
-      </AlertDialogFooter>
-    </AlertDialogContent>
-  </AlertDialog>
-);
-
-'@
-
-$oldImport = @'
-import type { CatalogItem } from "../../types/item.types";
-
-'@
-
-$newImport = @'
-import type { CatalogItem } from "../../types/item.types";
-import { DeleteItemDialog, type DeleteTarget } from "./DeleteItemDialog";
-
-'@
-
-$oldDelete = @'
-  const handleDelete = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setOpen(false);
-    const isGradeHubRow = Boolean(item.v2GradeHub?.materialGrade);
-    const isV2GroupParent =
-      mode === "inventory-v2" && Boolean(item.isGroup ?? item.is_group) && !isGradeHubRow;
-    const confirmMsg = isV2GroupParent
-      ? `Delete "${item.itemName || item.itemId}" and all sizes with no PO/GRN links? This cannot be undone.`
-      : `Delete "${item.itemName || item.itemId}"? This cannot be undone.`;
-    if (!window.confirm(confirmMsg)) return;
-    try {
-      if (isV2GroupParent) {
-        await inventoryV2GroupService.deleteGroup(item.id);
-      } else {
-        await itemService.remove(item.id);
-      }
-      toast.success("Item deleted");
-      onDeleted?.();
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || "Failed to delete item");
-    }
-  };
-
-
-'@
-
-$newDelete = @'
-  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
-  const [deleting, setDeleting] = useState(false);
-
-  // Item ko dialog khulte waqt save karte hain, taake list refresh ho to bhi wahi item delete ho
-  const handleDelete = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setOpen(false);
-    const isGradeHubRow = Boolean(item.v2GradeHub?.materialGrade);
-    setDeleteTarget({
-      id: item.id,
-      name: String(item.itemName || item.itemId),
-      isGroup: mode === "inventory-v2" && Boolean(item.isGroup ?? item.is_group) && !isGradeHubRow,
-    });
-  };
-
-  const confirmDelete = async () => {
-    if (!deleteTarget || deleting) return;
-    setDeleting(true);
-    try {
-      if (deleteTarget.isGroup) {
-        await inventoryV2GroupService.deleteGroup(deleteTarget.id);
-      } else {
-        await itemService.remove(deleteTarget.id);
-      }
-      toast.success("Item deleted");
-      onDeleted?.();
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || "Failed to delete item");
-    } finally {
-      setDeleting(false);
-      setDeleteTarget(null);
-    }
-  };
-
-
-'@
-
-$oldEnd = @'
-        document.body
-      )}
-    </div>
-
-'@
-
-$newEnd = @'
-        document.body
-      )}
-
-      <DeleteItemDialog
-        target={deleteTarget}
-        deleting={deleting}
-        onCancel={() => setDeleteTarget(null)}
-        onConfirm={confirmDelete}
-        returnFocusRef={buttonRef}
-      />
-    </div>
-
-'@
-
-$cssCode = @'
-
-/* change3: delete confirm dialog ki entry animation */
-[data-app-alert="overlay"][data-state="open"] { animation: app-alert-fade 150ms ease-out; }
-[data-app-alert="content"][data-state="open"] { animation: app-alert-in 180ms ease-out; }
-@keyframes app-alert-fade { from { opacity: 0; } }
-@keyframes app-alert-in { from { opacity: 0; transform: translate(-50%, -48%) scale(0.96); } }
-@media (prefers-reduced-motion: reduce) {
-  [data-app-alert][data-state="open"] { animation: none; }
-}
-
-'@
-
-# ---- Step 1: pehle sab check (abhi kuch likha nahi jata) ----
-foreach ($f in @($menu, $cssFile, 'frontend\package.json')) { if (-not (Test-Path (Full $f))) { Fail "$f nahi mili." } }
-$menuText = ReadLf $menu
-if ($menuText.Contains('DeleteItemDialog')) { Write-Host 'change3 pehle se lagi hui hai.' -ForegroundColor Yellow; exit 0 }
-foreach ($f in $newFiles) { if (Test-Path (Full $f)) { Fail "$f pehle se mojood hai. Overwrite nahi karunga." } }
-# here-string ke aakhir mein newline wapas lagana
-$menuText = Swap $menuText ($oldImport.TrimEnd() + "`n") ($newImport.TrimEnd() + "`n") 'import'
-$menuText = Swap $menuText ($oldDelete.TrimEnd() + "`n") ($newDelete.TrimEnd() + "`n") 'handleDelete'
-$menuText = Swap $menuText ($oldEnd.TrimEnd() + "`n") ($newEnd.TrimEnd() + "`n") 'menu ka end'
-Write-Host '[1/4] Files check ho gayin.'
-
-# ---- Step 2: backup ----
-New-Item -ItemType Directory -Force -Path $backup | Out-Null
-[IO.File]::WriteAllText((Join-Path $backup '.gitignore'), "*`n", $utf8)
-foreach ($f in $editFiles) {
-  if (Test-Path (Full $f)) { Copy-Item (Full $f) (Join-Path $backup ($f -replace '[\\/]', '__')) -Force }
-}
-Write-Host '[2/4] Backup .change3-backup mein ban gaya.'
-
-# ---- Step 3: npm packages ----
-Push-Location $root
-npm install '@radix-ui/react-alert-dialog@^1' '@radix-ui/react-slot@^1' --workspace=frontend --ignore-scripts
-$code = $LASTEXITCODE
-Pop-Location
-if ($code -ne 0) {
-  foreach ($f in @('frontend\package.json', 'package-lock.json')) {
-    $b = Join-Path $backup ($f -replace '[\\/]', '__')
-    if (Test-Path $b) { Copy-Item $b (Full $f) -Force }
+# Step 1: match check (kuch likhne se pehle)
+foreach ($pair in @(@($old1, $new1), @($old2, $new2))) {
+  $old = $pair[0].Replace("`r`n", "`n"); $new = $pair[1].Replace("`r`n", "`n")
+  $i = $text.IndexOf($old, [StringComparison]::Ordinal)
+  if ($i -lt 0 -or $text.IndexOf($old, $i + 1, [StringComparison]::Ordinal) -ge 0) {
+    Write-Host 'ERROR: ItemDetailPanelV2.tsx match nahi hui. Koi file change nahi hui.' -ForegroundColor Red; exit 1
   }
-  Fail 'npm install fail hua. Code change nahi hua. Dev server band karke dobara chalayein.'
+  $text = $text.Replace($old, $new)
 }
-Write-Host '[3/4] Packages install ho gaye.'
+if ($crlf) { $text = $text.Replace("`n", "`r`n") }
 
-# ---- Step 4: code likhna ----
-WriteText $newFiles[0] $buttonCode $false
-WriteText $newFiles[1] $alertCode $false
-WriteText $newFiles[2] $dialogCode $false
-WriteText $menu $menuText (IsCrlf $menu)
-$cssCrlf = IsCrlf $cssFile
-$cssText = ReadLf $cssFile
-if (-not $cssText.Contains('app-alert-in')) { WriteText $cssFile ($cssText.TrimEnd() + "`n" + $cssCode) $cssCrlf }
-Write-Host '[4/4] Done. change3 lag gayi.' -ForegroundColor Green
+# Step 2: backup
+New-Item -ItemType Directory -Force $backup | Out-Null
+Copy-Item $panel $saved -Force
+
+# Step 3: naya card component (components\ui)
+$b64 = @'
+aW1wb3J0IFJlYWN0IGZyb20gInJlYWN0IjsKaW1wb3J0IHsgbW90aW9uLCB1c2VSZWR1Y2VkTW90aW9uLCB0eXBlIFZhcmlhbnRz
+IH0gZnJvbSAiZnJhbWVyLW1vdGlvbiI7CmltcG9ydCB7IEJveGVzLCBDaGVja0NpcmNsZTIsIExvY2ssIFRydWNrIH0gZnJvbSAi
+bHVjaWRlLXJlYWN0IjsKCi8qKiBXb3Jrb3V0LXN1bW1hcnkgc3R5bGUgY2FyZCwgYWRhcHRlZCBmb3IgYSBjYXRhbG9nIGl0ZW0u
+ICovCmV4cG9ydCBpbnRlcmZhY2UgSXRlbVN1bW1hcnlDYXJkUHJvcHMgewogIG5hbWU6IHN0cmluZzsKICBkZXNjcmlwdGlvbj86
+IHN0cmluZzsKICBzdGF0dXM6IHN0cmluZzsKICB1bml0OiBzdHJpbmc7CiAgbWVkaWE6IFJlYWN0LlJlYWN0Tm9kZTsKICBzdG9j
+azogeyBvbkhhbmQ6IG51bWJlcjsgYXZhaWxhYmxlOiBudW1iZXI7IHJlc2VydmVkOiBudW1iZXI7IGluY29taW5nOiBudW1iZXIg
+fTsKICBkZXRhaWxzOiB7IGljb246IFJlYWN0LlJlYWN0Tm9kZTsgbGFiZWw6IHN0cmluZzsgdmFsdWU6IHN0cmluZyB9W107Cn0K
+CmNvbnN0IEVNUFRZID0gIlx1MjAxNCI7Cgpjb25zdCBsaXN0OiBWYXJpYW50cyA9IHsKICBoaWRkZW46IHt9LAogIHZpc2libGU6
+IHsgdHJhbnNpdGlvbjogeyBzdGFnZ2VyQ2hpbGRyZW46IDAuMDUsIGRlbGF5Q2hpbGRyZW46IDAuMSB9IH0sCn07Cgpjb25zdCBy
+b3c6IFZhcmlhbnRzID0gewogIGhpZGRlbjogeyBvcGFjaXR5OiAwLCB5OiAxMCB9LAogIHZpc2libGU6IHsgb3BhY2l0eTogMSwg
+eTogMCwgdHJhbnNpdGlvbjogeyBkdXJhdGlvbjogMC4yNSwgZWFzZTogImVhc2VPdXQiIH0gfSwKfTsKCmV4cG9ydCBjb25zdCBJ
+dGVtU3VtbWFyeUNhcmQ6IFJlYWN0LkZDPEl0ZW1TdW1tYXJ5Q2FyZFByb3BzPiA9ICh7CiAgbmFtZSwKICBkZXNjcmlwdGlvbiwK
+ICBzdGF0dXMsCiAgdW5pdCwKICBtZWRpYSwKICBzdG9jaywKICBkZXRhaWxzLAp9KSA9PiB7CiAgY29uc3QgcmVkdWNlTW90aW9u
+ID0gdXNlUmVkdWNlZE1vdGlvbigpOwogIGNvbnN0IGluaXRpYWwgPSByZWR1Y2VNb3Rpb24gPyAidmlzaWJsZSIgOiAiaGlkZGVu
+IjsKICBjb25zdCBhY3RpdmUgPSBzdGF0dXMudG9Mb3dlckNhc2UoKSA9PT0gImFjdGl2ZSI7CgogIGNvbnN0IHN0YXRzID0gWwog
+ICAgeyBpY29uOiA8Qm94ZXMgc2l6ZT17MTZ9IC8+LCBsYWJlbDogIk9uIEhhbmQiLCB2YWx1ZTogc3RvY2sub25IYW5kLCB0b25l
+OiAiYmctYmx1ZS0xMDAgdGV4dC1ibHVlLTYwMCIgfSwKICAgIHsgaWNvbjogPENoZWNrQ2lyY2xlMiBzaXplPXsxNn0gLz4sIGxh
+YmVsOiAiQXZhaWxhYmxlIiwgdmFsdWU6IHN0b2NrLmF2YWlsYWJsZSwgdG9uZTogImJnLWdyZWVuLTEwMCB0ZXh0LWdyZWVuLTYw
+MCIgfSwKICAgIHsgaWNvbjogPExvY2sgc2l6ZT17MTZ9IC8+LCBsYWJlbDogIlJlc2VydmVkIiwgdmFsdWU6IHN0b2NrLnJlc2Vy
+dmVkLCB0b25lOiAiYmctYW1iZXItMTAwIHRleHQtYW1iZXItNjAwIiB9LAogICAgeyBpY29uOiA8VHJ1Y2sgc2l6ZT17MTZ9IC8+
+LCBsYWJlbDogIk9uIE9yZGVyIiwgdmFsdWU6IHN0b2NrLmluY29taW5nLCB0b25lOiAiYmctcHVycGxlLTEwMCB0ZXh0LXB1cnBs
+ZS02MDAiIH0sCiAgXTsKCiAgcmV0dXJuICgKICAgIDxtb3Rpb24uZGl2IHZhcmlhbnRzPXtsaXN0fSBpbml0aWFsPXtpbml0aWFs
+fSBhbmltYXRlPSJ2aXNpYmxlIiBjbGFzc05hbWU9InNwYWNlLXktNCI+CiAgICAgIDxtb3Rpb24uZGl2IHZhcmlhbnRzPXtyb3d9
+IGNsYXNzTmFtZT0iZmxleCBnYXAtMyByb3VuZGVkLTJ4bCBiZy1ncmF5LTUwIHAtMyI+CiAgICAgICAgPGRpdiBjbGFzc05hbWU9
+ImgtMjQgdy0yNCBzaHJpbmstMCBvdmVyZmxvdy1oaWRkZW4gcm91bmRlZC14bCBib3JkZXIgYm9yZGVyLWdyYXktMjAwIGJnLXdo
+aXRlIGZsZXggaXRlbXMtY2VudGVyIGp1c3RpZnktY2VudGVyIj4KICAgICAgICAgIHttZWRpYX0KICAgICAgICA8L2Rpdj4KICAg
+ICAgICA8ZGl2IGNsYXNzTmFtZT0ibWluLXctMCBmbGV4LTEiPgogICAgICAgICAgPGRpdiBjbGFzc05hbWU9InRleHQtYmFzZSBm
+b250LXNlbWlib2xkIHRleHQtZ3JheS05MDAgYnJlYWstd29yZHMiPntuYW1lfTwvZGl2PgogICAgICAgICAge2Rlc2NyaXB0aW9u
+ID8gPHAgY2xhc3NOYW1lPSJ0ZXh0LXhzIHRleHQtZ3JheS01MDAgYnJlYWstd29yZHMiPntkZXNjcmlwdGlvbn08L3A+IDogbnVs
+bH0KICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJtdC0zIGZsZXggZmxleC13cmFwIGl0ZW1zLWNlbnRlciBnYXAtMiI+CiAgICAg
+ICAgICAgIDxzcGFuCiAgICAgICAgICAgICAgY2xhc3NOYW1lPXtgcm91bmRlZC1mdWxsIHB4LTIuNSBweS0xIHRleHQtWzExcHhd
+IGZvbnQtc2VtaWJvbGQgJHsKICAgICAgICAgICAgICAgIGFjdGl2ZSA/ICJiZy1ncmVlbi0xMDAgdGV4dC1ncmVlbi03MDAiIDog
+ImJnLWdyYXktMjAwIHRleHQtZ3JheS03MDAiCiAgICAgICAgICAgICAgfWB9CiAgICAgICAgICAgID4KICAgICAgICAgICAgICB7
+c3RhdHVzfQogICAgICAgICAgICA8L3NwYW4+CiAgICAgICAgICAgIDxzcGFuIGNsYXNzTmFtZT0icm91bmRlZC1mdWxsIGJvcmRl
+ciBib3JkZXItZ3JheS0yMDAgYmctd2hpdGUgcHgtMi41IHB5LTEgdGV4dC1bMTFweF0gZm9udC1tZWRpdW0gdGV4dC1ncmF5LTYw
+MCI+CiAgICAgICAgICAgICAgVW5pdDoge3VuaXR9CiAgICAgICAgICAgIDwvc3Bhbj4KICAgICAgICAgIDwvZGl2PgogICAgICAg
+IDwvZGl2PgogICAgICA8L21vdGlvbi5kaXY+CgogICAgICA8bW90aW9uLnVsIHZhcmlhbnRzPXtsaXN0fSBjbGFzc05hbWU9InNw
+YWNlLXktMiI+CiAgICAgICAge3N0YXRzLm1hcCgoc3RhdCkgPT4gKAogICAgICAgICAgPG1vdGlvbi5saQogICAgICAgICAgICBr
+ZXk9e3N0YXQubGFiZWx9CiAgICAgICAgICAgIHZhcmlhbnRzPXtyb3d9CiAgICAgICAgICAgIGNsYXNzTmFtZT0iZmxleCBpdGVt
+cy1jZW50ZXIganVzdGlmeS1iZXR3ZWVuIHJvdW5kZWQtZnVsbCBiZy1ncmF5LTUwIHB5LTEuNSBwbC0yIHByLTQiCiAgICAgICAg
+ICA+CiAgICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJmbGV4IGl0ZW1zLWNlbnRlciBnYXAtMyI+CiAgICAgICAgICAgICAgPHNw
+YW4gY2xhc3NOYW1lPXtgZmxleCBoLTggdy04IGl0ZW1zLWNlbnRlciBqdXN0aWZ5LWNlbnRlciByb3VuZGVkLWZ1bGwgJHtzdGF0
+LnRvbmV9YH0+e3N0YXQuaWNvbn08L3NwYW4+CiAgICAgICAgICAgICAgPHNwYW4gY2xhc3NOYW1lPSJ0ZXh0LXNtIGZvbnQtbWVk
+aXVtIHRleHQtZ3JheS03MDAiPntzdGF0LmxhYmVsfTwvc3Bhbj4KICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICAgIDxzcGFu
+IGNsYXNzTmFtZT0idGV4dC1iYXNlIGZvbnQtYm9sZCB0ZXh0LWdyYXktOTAwIj4KICAgICAgICAgICAgICB7c3RhdC52YWx1ZS50
+b0xvY2FsZVN0cmluZygiZW4tVVMiKX0KICAgICAgICAgICAgICA8c3BhbiBjbGFzc05hbWU9Im1sLTEgdGV4dC14cyBmb250LW5v
+cm1hbCB0ZXh0LWdyYXktNTAwIj57dW5pdH08L3NwYW4+CiAgICAgICAgICAgIDwvc3Bhbj4KICAgICAgICAgIDwvbW90aW9uLmxp
+PgogICAgICAgICkpfQogICAgICA8L21vdGlvbi51bD4KCiAgICAgIDxtb3Rpb24uZGl2IHZhcmlhbnRzPXtyb3d9IGNsYXNzTmFt
+ZT0iZ3JpZCBncmlkLWNvbHMtMiBnYXAtMiI+CiAgICAgICAge2RldGFpbHMubWFwKChkKSA9PiAoCiAgICAgICAgICA8ZGl2IGtl
+eT17ZC5sYWJlbH0gY2xhc3NOYW1lPSJtaW4tdy0wIHJvdW5kZWQtMnhsIGJvcmRlciBib3JkZXItZ3JheS0xMDAgYmctd2hpdGUg
+cC0zIHNoYWRvdy1zbSI+CiAgICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJmbGV4IGl0ZW1zLWNlbnRlciBnYXAtMS41IHRleHQt
+WzExcHhdIGZvbnQtbWVkaXVtIHRleHQtZ3JheS01MDAiPgogICAgICAgICAgICAgIDxzcGFuIGNsYXNzTmFtZT0idGV4dC1bI0Ew
+MDAwMF0iPntkLmljb259PC9zcGFuPgogICAgICAgICAgICAgIHtkLmxhYmVsfQogICAgICAgICAgICA8L2Rpdj4KICAgICAgICAg
+ICAgPGRpdgogICAgICAgICAgICAgIGNsYXNzTmFtZT17YG10LTEgdGV4dC1bMTNweF0gZm9udC1zZW1pYm9sZCBicmVhay13b3Jk
+cyAkewogICAgICAgICAgICAgICAgZC52YWx1ZSA9PT0gRU1QVFkgPyAidGV4dC1ncmF5LTMwMCIgOiAidGV4dC1ncmF5LTkwMCIK
+ICAgICAgICAgICAgICB9YH0KICAgICAgICAgICAgPgogICAgICAgICAgICAgIHtkLnZhbHVlfQogICAgICAgICAgICA8L2Rpdj4K
+ICAgICAgICAgIDwvZGl2PgogICAgICAgICkpfQogICAgICA8L21vdGlvbi5kaXY+CiAgICA8L21vdGlvbi5kaXY+CiAgKTsKfTsK
+'@
+[IO.File]::WriteAllBytes($card, [Convert]::FromBase64String(($b64 -replace '\s', '')))
+
+# Step 4: Details tab mein card lagana
+[IO.File]::WriteAllText($panel, $text, $utf8)
+Write-Host 'Done. Dev server refresh karein, item click karke Details tab kholen.' -ForegroundColor Green

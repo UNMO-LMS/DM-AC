@@ -45,6 +45,7 @@ import {
 import type { CatalogItem } from "../../types/item.types";
 import { Card } from "../ui/Card";
 import { StatusBadge } from "../ui/StatusBadge";
+import { ItemSummaryCard } from "../ui/item-summary-card";
 
 type TabId = "details" | "inventory" | "supply" | "vendors";
 type SupplySubTab = "source" | "grn";
@@ -365,7 +366,45 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
       >
         {tab === "details" && (
           <div className="space-y-4">
-            {catalogV2Chrome ? (
+            {mode === "items-v2" && catalogV2Chrome ? (
+              <ItemSummaryCard
+                name={panelTitle}
+                description={item.itemSubtitle || item.description || ""}
+                status={statusLabel}
+                unit={item.unit_of_measure || "Pieces"}
+                media={
+                  itemPreview?.variant === "pdf" ? (
+                    <PdfThumbnail url={itemPreview.path} width={96} height={96} fit="cover" className="w-full h-full" />
+                  ) : itemPreview?.variant === "image" || item.cadThumbnailUrl ? (
+                    <img
+                      src={
+                        itemPreview?.variant === "image"
+                          ? getItemImageSrc(itemPreview.path) || itemPreview.path
+                          : item.cadThumbnailUrl || undefined
+                      }
+                      alt={panelTitle}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-xl font-bold text-gray-400">{panelTitle.slice(0, 2).toUpperCase()}</span>
+                  )
+                }
+                stock={{
+                  onHand: Number(inventory?.quantityOnHand ?? 0),
+                  available: Number(inventory?.quantityAvailable ?? 0),
+                  reserved: Number(inventory?.quantityReserved ?? 0),
+                  incoming: Number(inventory?.quantityIncoming ?? 0),
+                }}
+                details={[
+                  { icon: <GitBranch size={13} />, label: "Revision", value: String(item.revision || "\u2014") },
+                  { icon: <MapPin size={13} />, label: "Location", value: String(item.location || "\u2014") },
+                  { icon: <User size={13} />, label: "Vendor", value: String(item.primaryVendorName || item.vendorName || "\u2014") },
+                  { icon: <Ruler size={13} />, label: "Unit Type", value: String(item.unit_of_measure || "Pieces") },
+                  { icon: <Calendar size={13} />, label: "Created On", value: createdOnLabel },
+                  { icon: <CalendarClock size={13} />, label: "Last Updated", value: updatedOnLabel },
+                ]}
+              />
+            ) : catalogV2Chrome ? (
               <>
                 <CatalogV2DetailInfoCard
                   title="Basic Information"
