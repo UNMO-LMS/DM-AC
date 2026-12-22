@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { SkeletonRows } from "./ItemTabSkeleton";
-import { ChevronDown, ChevronRight, Factory } from "lucide-react";
+import { ChevronDown, ChevronRight, Factory, Lock, PackageCheck, Truck, Warehouse } from "lucide-react";
+import { GradientCard } from "../../ui/gradient-card";
 import { Link } from "react-router-dom";
 import { itemService } from "../../../api/itemService";
 import { formatItemDate } from "../../../lib/itemDetailUtils";
@@ -130,12 +131,60 @@ export const ItemDetailProductionLotsTab: React.FC<Props> = ({ item }) => {
         </div>
       </header>
 
-      <div className="grid grid-cols-2 gap-3.5 p-3.5 sm:p-4 lg:grid-cols-5">
-        <SummaryBox label="On hand" value={totals.onHand} hint="Available + reserved" />
-        <SummaryBox label="Produced" value={totals.totalProduced} hint="From jobs" />
-        <SummaryBox label="Available" value={totals.totalAvailable} valueClass="text-emerald-700" />
-        <SummaryBox label="Reserved" value={totals.totalReserved} valueClass="text-amber-700" hint="For sales orders" />
-        <SummaryBox label="Shipped" value={totals.totalShipped} />
+      <div className="grid grid-cols-1 gap-3.5 p-3.5 sm:grid-cols-2 sm:p-4 lg:grid-cols-3 xl:grid-cols-5">
+        <GradientCard
+          gradient="red"
+          badgeColor="#A00000"
+          icon={Warehouse}
+          badgeText="On hand"
+          title={totals.onHand}
+          description="Available + reserved"
+          ctaText="View on hand"
+          onCtaClick={() => setFilter("on_hand")}
+          className={filter === "on_hand" ? "ring-2 ring-[#A00000]" : undefined}
+        />
+        <GradientCard
+          gradient="purple"
+          badgeColor="#8B5CF6"
+          icon={Factory}
+          badgeText="Produced"
+          title={totals.totalProduced}
+          description="From jobs"
+          ctaText="View all lots"
+          onCtaClick={() => setFilter("all")}
+        />
+        <GradientCard
+          gradient="green"
+          badgeColor="#10B981"
+          icon={PackageCheck}
+          badgeText="Available"
+          title={totals.totalAvailable}
+          description="Free to reserve or ship"
+          ctaText="View available"
+          onCtaClick={() => setFilter("available")}
+          className={filter === "available" ? "ring-2 ring-[#A00000]" : undefined}
+        />
+        <GradientCard
+          gradient="orange"
+          badgeColor="#F59E0B"
+          icon={Lock}
+          badgeText="Reserved"
+          title={totals.totalReserved}
+          description="For sales orders"
+          ctaText="View on hand"
+          onCtaClick={() => setFilter("on_hand")}
+        />
+        <GradientCard
+          gradient="gray"
+          badgeColor="#4B5563"
+          icon={Truck}
+          badgeText="Shipped"
+          title={totals.totalShipped}
+          description="Already sent out"
+          ctaText="View shipped"
+          onCtaClick={() => setFilter("shipped")}
+          className={filter === "shipped" ? "ring-2 ring-[#A00000]" : undefined}
+        />
       </div>
 
       <div className="border-t border-[#E2E8F0]">
@@ -233,24 +282,3 @@ export const ItemDetailProductionLotsTab: React.FC<Props> = ({ item }) => {
     </section>
   );
 };
-
-/* Same box as the Details fields: 11px label, 14px-family value. */
-function SummaryBox({
-  label,
-  value,
-  hint,
-  valueClass = "text-[#0F172A]",
-}: {
-  label: string;
-  value: number;
-  hint?: string;
-  valueClass?: string;
-}) {
-  return (
-    <div className="rounded-[6px] border border-[#CBD5E1] bg-white px-3.5 py-2">
-      <p className="m-0 text-[11px] font-medium leading-[13px] text-[#64748B]">{label}</p>
-      <p className={`m-0 mt-1 text-[18px] font-semibold leading-6 tabular-nums ${valueClass}`}>{value}</p>
-      {hint ? <p className="m-0 text-[11px] leading-[15px] text-[#94A3B8]">{hint}</p> : null}
-    </div>
-  );
-}
