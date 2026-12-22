@@ -1,0 +1,11 @@
+/* Reload par: title, table aur thumbnails narmi se aayen (cards aur rows pehle se animate hote hain) */
+.items-enter > div:first-child { animation: uiFadeUp 400ms var(--ui-ease) backwards; }
+.items-fp.items-skel { animation: itemsSoft 250ms ease-out; }
+.items-fp .fp-list .fp-thumb img { animation: itemsSoft 500ms ease-out; }
+@keyframes itemsSoft { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .items-enter > div:first-child, .items-fp.items-skel, .items-fp .fp-list .fp-thumb img { animation: none !important; }
+}
+.items-fp.items-skel .fp-list table thead th:first-child > * { display: inline-block; }
+.items-fp.items-skel .fp-list table thead th:first-child::after { width: 18px; margin-right: 23px; border-radius: 4px; -webkit-mask: none; mask: none; background: linear-gradient(90deg, #E5E7EB 25%, #F3F4F6 50%, #E5E7EB 75%); background-size: 200% 100%; animation: skelClip 1.4s linear infinite; }
+@keyframes skelClip { from { background-position: 200% 0; } to { background-position: -200% 0; } }

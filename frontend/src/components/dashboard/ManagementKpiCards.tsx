@@ -1,6 +1,7 @@
 import React, { useId } from "react";
 import { useAnimatedNumber } from "../../hooks/useAnimatedNumber";
 import "../../styles/management-animations.css";
+import { PeakSparkline } from "./PeakSparkline";
 
 export interface ManagementKpiCardItem {
   /** Filter key synced with the list status filter (e.g. "all", "draft", "submitted"). */
@@ -17,6 +18,10 @@ export interface ManagementKpiCardItem {
   sparklineData: Array<number | { value: number }>;
   /** Accent hex color for inactive count/sparkline and active card fill. */
   accentColor: string;
+  /** Optional icon shown beside the label. */
+  iconSrc?: string;
+  /** Peak Chart style line and text animation. */
+  peak?: boolean;
   /** Optional custom active background (solid hex or CSS linear-gradient). */
   activeBackground?: string;
 }
@@ -75,7 +80,7 @@ const SparklineCard: React.FC<{
   const { linePath, areaPath } = buildSparklinePaths(card.sparklineData, svgW, svgH);
 
   const isNumericCount = typeof card.count === "number";
-  const animatedCount = useAnimatedNumber(isNumericCount ? Number(card.count) : 0, 1000);
+  const animatedCount = useAnimatedNumber(isNumericCount ? Number(card.count) : 0, card.peak ? 1700 : 1000);
   const displayCount = isNumericCount ? animatedCount.toLocaleString("en-GB") : card.count;
 
   const rawPct = card.changePercent;
@@ -127,14 +132,35 @@ const SparklineCard: React.FC<{
           : "bg-white border-gray-200/90 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:border-gray-300 hover:shadow-[0_6px_16px_rgba(16,24,40,0.08)]"
       }`}
     >
+      {card.iconSrc && (
+        <span
+          aria-hidden
+          className="kpi-watermark pointer-events-none absolute -right-4 -bottom-5 w-28 h-28 blur-[1px] transition-transform duration-500 ease-out group-hover:scale-110 group-hover:rotate-6 motion-reduce:transition-none"
+          style={{
+            backgroundColor: isActive ? "#FFFFFF" : card.accentColor,
+            opacity: isActive ? 0.22 : 0.13,
+            WebkitMask: `url("${card.iconSrc}") center / contain no-repeat`,
+            mask: `url("${card.iconSrc}") center / contain no-repeat`,
+          }}
+        />
+      )}
+
       {/* Top metric row */}
-      <div className="px-4 pt-3.5 pb-1 flex items-start justify-between gap-2 z-10 w-full">
+      <div className={`px-4 pt-3.5 pb-1 flex items-start justify-between gap-2 z-10 w-full ${card.peak ? "peak-text" : ""}`}>
         <div className="min-w-0">
           <div
             className={`text-[12px] font-medium leading-tight truncate transition-colors duration-200 ${
               isActive ? "text-white/90" : "text-gray-500"
             }`}
           >
+            {card.iconSrc && (
+              <span
+                className="inline-flex w-10 h-10 mr-2.5 rounded-2xl items-center justify-center align-middle backdrop-blur-sm shadow-sm ring-1 ring-white/30 transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none"
+                style={{ backgroundColor: isActive ? "rgba(255,255,255,0.22)" : card.accentColor }}
+              >
+                <img src={card.iconSrc} alt="" className="w-5 h-5 brightness-0 invert" />
+              </span>
+            )}
             {card.label}
           </div>
           <div
@@ -170,6 +196,9 @@ const SparklineCard: React.FC<{
       </div>
 
       {/* Bottom full-bleed area sparkline with left-to-right draw animation */}
+      {card.peak ? (
+        <PeakSparkline data={card.sparklineData} color={isActive ? "#FFFFFF" : card.accentColor} delay={staggerMs} />
+      ) : (
       <div className="w-full h-[44px] mt-auto pointer-events-none select-none">
         <svg
           viewBox={`0 0 ${svgW} ${svgH}`}
@@ -212,6 +241,7 @@ const SparklineCard: React.FC<{
           />
         </svg>
       </div>
+      )}
     </button>
   );
 };

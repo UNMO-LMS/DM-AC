@@ -602,7 +602,7 @@ export function DataTable<T>({
               align="left"
               minPanelWidth={224}
               panelRole="menu"
-              className="!p-0 overflow-hidden"
+              exitMs={160} className="!p-0 overflow-hidden tb-menu"
             >
               <div className="w-56 flex flex-col">
                 {selectedIds.length > 0 ? (
@@ -804,7 +804,7 @@ export function DataTable<T>({
               align="right"
               minPanelWidth={192}
               panelRole="menu"
-              className="!p-0 overflow-hidden"
+              exitMs={160} className="!p-0 overflow-hidden tb-menu"
             >
               <div className="w-48 flex flex-col">
                 {effectiveFilterOptions.map(opt => (
@@ -849,7 +849,7 @@ export function DataTable<T>({
               align="right"
               minPanelWidth={192}
               panelRole="menu"
-              className="!p-0 overflow-hidden"
+              exitMs={160} className="!p-0 overflow-hidden tb-menu"
             >
               <div className="w-48 flex flex-col">
                 {effectiveSortOptions.map(opt => (

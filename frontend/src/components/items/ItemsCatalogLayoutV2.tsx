@@ -8,6 +8,7 @@ import { DataTable, type ColumnDef } from "../ui/DataTable";
 import { StatusBadge } from "../ui/StatusBadge";
 import { useItemsCatalog } from "../../hooks/useItems";
 import { ItemsSummaryCards } from "./ItemsSummaryCards";
+import { ItemsKpiCards } from "./ItemsKpiCards";
 import { ThumbHoverPreview } from "./ThumbHoverPreview";
 import { ItemsSkeleton } from "./ItemsSkeleton";
 import { ItemDetailPanelV2 } from "./ItemDetailPanelV2";
@@ -89,7 +90,7 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
     setSelectedId(id);
   };
   const [searchParams, setSearchParams] = useSearchParams();
-  const [activeFilter, setActiveFilter] = useState(searchParams.get("status") || "all");
+  const [activeFilter, setActiveFilter] = useState(searchParams.get("status") || (mode === "items-v2" ? "make" : "all"));
   const [activeSort, setActiveSort] = useState("recent");
   const [createOpen, setCreateOpen] = useState(searchParams.get("create") === "1");
   const [piecesView, setPiecesView] = useState<"all" | "warehouse" | "free_issue">("all");
@@ -446,14 +447,14 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
             <p className="text-[12.5px] text-gray-500 mt-0.5 leading-snug">
               {mode === "inventory-v2"
                 ? "Stock levels, locations and inventory adjustments"
-                : "Catalog items, specifications and pricing"}
+                : null}
             </p>
           </div>
           <div className="items-head-actions flex items-center gap-3 flex-wrap justify-end">
             <button
               type="button"
               onClick={() => refetch()}
-              className="flex items-center shrink-0 whitespace-nowrap px-5 py-2.5 bg-white border border-gray-300 text-gray-800 rounded-full text-[14px] font-semibold hover:bg-gray-50 transition-colors"
+              className="flex items-center shrink-0 whitespace-nowrap px-5 py-2.5 bg-white border border-gray-300 text-gray-800 rounded-lg text-[14px] font-semibold hover:bg-gray-50 transition-colors"
             >
               <RefreshCw className="w-4 h-4 mr-2" strokeWidth={2.5} />
               Refresh Data
@@ -461,7 +462,7 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
-              className="flex items-center shrink-0 whitespace-nowrap px-6 py-2.5 bg-[#A00000] text-white rounded-full text-[14px] font-semibold hover:bg-[#8A0E1A] transition-colors shadow-[inset_4px_4px_12px_5px_#FF000096]"
+              className="flex items-center shrink-0 whitespace-nowrap px-6 py-2.5 bg-[#A00000] text-white rounded-lg text-[14px] font-semibold hover:bg-[#8A0E1A] transition-colors shadow-[inset_4px_4px_12px_5px_#FF000096]"
             >
               <Plus className="w-4 h-4 mr-2" strokeWidth={2.5} />
               {mode === "inventory-v2" ? "Create Inventory" : "Create Item"}
@@ -470,12 +471,16 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
           </div>
         </div>
         <div className="px-4 sm:px-6 md:px-8 pb-4 w-full min-w-0 shrink-0">
-          <ItemsSummaryCards
+          {/* kpi5:start */}{String(mode) === "items-v2" ? (
+            <ItemsKpiCards summary={summary} items={items} activeId={activeFilter} onSelect={setActiveFilter} />
+          ) : (
+<ItemsSummaryCards
             summary={summary}
             highlight={summaryHighlight}
             useInventoryIcons={isCatalogV2List}
             showAmounts={mode === "items-v2"}
           />
+          )}{/* kpi5:end */}
         </div>
 
         {mode === "items-v2" && activeFilter !== "all" && (
@@ -526,7 +531,7 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
                   onFilterChange={setActiveFilter}
                   filterPredicate={(item, f) => {
                     if (!f || f === "all") return true;
-                    return (item.status || "active").toLowerCase() === f;
+                    if (f === "make" || f === "buy" || f === "sell") return String(item.item_type || "").toLowerCase().includes(f); return (item.status || "active").toLowerCase() === f;
                   }}
                   sortOptions={[
                     { label: "Most Recent", value: "recent" },
@@ -605,7 +610,7 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
                   onFilterChange={setActiveFilter}
                   filterPredicate={(item, f) => {
                     if (!f || f === "all") return true;
-                    return (item.status || "active").toLowerCase() === f;
+                    if (f === "make" || f === "buy" || f === "sell") return String(item.item_type || "").toLowerCase().includes(f); return (item.status || "active").toLowerCase() === f;
                   }}
                   sortOptions={[
                     { label: "Most Recent", value: "recent" },
@@ -701,7 +706,7 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
               onFilterChange={setActiveFilter}
               filterPredicate={(item, f) => {
                 if (!f || f === "all") return true;
-                return (item.status || "active").toLowerCase() === f;
+                if (f === "make" || f === "buy" || f === "sell") return String(item.item_type || "").toLowerCase().includes(f); return (item.status || "active").toLowerCase() === f;
               }}
               sortOptions={[
                 { label: "Most Recent", value: "recent" },

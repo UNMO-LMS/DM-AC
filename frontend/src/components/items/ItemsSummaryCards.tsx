@@ -1,6 +1,16 @@
 import React from "react";
 import { Activity, Hammer, ShoppingCart, FileEdit, Archive } from "lucide-react";
 import type { ItemsSummary } from "../../types/item.types";
+import { StatCard } from "../dashboard/StatCards";
+
+// Jobs page wale card ke rang; icon ka rang wohi jo pehle tha
+const JOB_STYLE = {
+  make: { iconBg: "bg-[#1889A5]", gradient: "bg-[radial-gradient(circle_at_100%_100%,_#cffafe_0%,_transparent_60%)]" },
+  buy: { iconBg: "bg-[#292675]", gradient: "bg-[radial-gradient(circle_at_100%_100%,_#e0e7ff_0%,_transparent_60%)]" },
+  sell: { iconBg: "bg-[#963CB0]", gradient: "bg-[radial-gradient(circle_at_100%_100%,_#f3e8ff_0%,_transparent_60%)]" },
+  draft: { iconBg: "bg-[#9277DD]", gradient: "bg-[radial-gradient(circle_at_100%_100%,_#ede9fe_0%,_transparent_60%)]" },
+  archived: { iconBg: "bg-[#A5A5A5]", gradient: "bg-[radial-gradient(circle_at_100%_100%,_#e5e7eb_0%,_transparent_60%)]" },
+};
 import { formatMoney } from "../../lib/quotationMath";
 import hammerIcon from "../../assets/inventory/hammer.svg";
 import buyIcon from "../../assets/inventory/buy.svg";
@@ -79,7 +89,29 @@ export const ItemsSummaryCards: React.FC<Props> = ({
   highlight = "all",
   useInventoryIcons = false,
   showAmounts = false,
-}) => (
+}) => showAmounts ? (
+  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 w-full min-w-0">
+    {CARDS.map(({ key, label, iconSrc }, index) => {
+      const data = summary[key];
+      return (
+        <StatCard
+          key={key}
+          index={index}
+          compact
+          title={label}
+          value={"count" in data ? data.count : 0}
+          subtitle={"value" in data ? formatMoney(Number(data.value) || 0) : "\u00a0"}
+          percentage=""
+          sparklineData={[]}
+          sparklineColor=""
+          icon={<img src={iconSrc} alt="" className="w-4 h-4 brightness-0 invert" />}
+          iconBgColor={JOB_STYLE[key].iconBg}
+          gradientClass={JOB_STYLE[key].gradient}
+        />
+      );
+    })}
+  </div>
+) : (
   <div className="fp-cards grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 w-full min-w-0">
     {CARDS.map(({ key, label, icon: Icon, iconSrc, cardGradient, iconBoxBg, iconColor }) => {
       const data = summary[key];

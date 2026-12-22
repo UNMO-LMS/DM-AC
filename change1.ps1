@@ -1,51 +1,63 @@
-# change3.ps1 - Items page: top right par "Create Item" aur "Refresh Data" buttons. Sirf frontend.
-# Chalayein (Code2 folder se):  powershell -ExecutionPolicy Bypass -File .\change3.ps1
-# Wapas lene ke liye:           powershell -ExecutionPolicy Bypass -File .\change3.ps1 -Undo
-param([switch]$Undo)
+# change5.ps1 - Items cards: background icon par blur, aur icon box responsive + hover effect. Sirf frontend (CSS).
+# Chalayein (Code2 folder se):  powershell -ExecutionPolicy Bypass -File .\change5.ps1
+# Blur kam / zyada:             powershell -ExecutionPolicy Bypass -File .\change5.ps1 -Blur 3
+# Wapas lene ke liye:           powershell -ExecutionPolicy Bypass -File .\change5.ps1 -Undo
+param(
+    [ValidateRange(1,8)][int]$Blur = 2,
+    [switch]$Undo
+)
 $ErrorActionPreference = 'Stop'
 $utf8 = New-Object System.Text.UTF8Encoding($false)
-$p = Join-Path (Get-Location).Path 'frontend/src/components/items/ItemsCatalogLayoutV2.tsx'
-if (-not (Test-Path -LiteralPath $p)) { throw "File nahi mili: $p (Code2 folder se chalayein)" }
-$text = [IO.File]::ReadAllText($p, $utf8)
-$eol = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
-$done = $text.Contains('items-head-actions')
-if ($Undo -and -not $done) { Write-Host 'Change laga hua nahi hai.'; return }
-if (-not $Undo -and $done) { Write-Host 'Change pehle se laga hua hai.'; return }
+$root = (Get-Location).Path
+$css  = Join-Path $root 'frontend/src/index.css'
+if (-not (Test-Path -LiteralPath $css)) { throw "File nahi mili: $css (Code2 folder se chalayein)" }
 
-function Edit([string]$old, [string]$new) {
-    $old = $old.Replace("`r`n", "`n").Replace("`n", $script:eol)
-    $new = $new.Replace("`r`n", "`n").Replace("`n", $script:eol)
-    if ($Undo) { $old, $new = $new, $old }
-    if (([regex]::Matches($script:text, [regex]::Escape($old))).Count -ne 1) { throw "Code match nahi hua, file change nahi hui: $old" }
-    $script:text = $script:text.Replace($old, $new)
+$start = '/* change5-icons:start */'
+$end   = '/* change5-icons:end */'
+$text  = [IO.File]::ReadAllText($css, $utf8)
+$pattern = '(\r?\n)*' + [regex]::Escape($start) + '[\s\S]*?' + [regex]::Escape($end) + '(\r?\n)?'
+$had   = [regex]::IsMatch($text, $pattern)
+$text  = [regex]::Replace($text, $pattern, "`n")
+
+if ($Undo) {
+    if (-not $had) { Write-Host 'Change laga hua nahi hai.'; return }
+    [IO.File]::WriteAllText($css, $text, $utf8)
+    Write-Host 'Undo ho gaya.' -ForegroundColor Green
+    return
 }
 
-Edit 'import { AlertTriangle, Tag } from "lucide-react";' @'
-import { AlertTriangle, Tag } from "lucide-react";
-import { Plus, RefreshCw } from "lucide-react";
+$block = @'
+/* change5-icons:start */
+/* Background wala bara icon: blur (icon box aur graph par asar nahi) */
+.items-fp .fp-card :is(svg.lucide, img):not(.fp-card-icon, .fp-card-icon *) {
+  filter: blur(__BLUR__px);
+  pointer-events: none;
+}
+/* Label ke sath wala icon box: screen ke hisab se size */
+.items-fp .fp-card .fp-card-icon {
+  width: clamp(34px, 2.8vw, 48px) !important;
+  height: auto !important;
+  aspect-ratio: 1 / 1;
+  border-radius: 30% !important;
+  transition: transform .25s ease, border-radius .25s ease, box-shadow .25s ease;
+}
+.items-fp .fp-card .fp-card-icon :is(svg, img) {
+  width: 48% !important;
+  height: 48% !important;
+}
+/* Hover par box gol ho kar thora bara hota hai */
+.items-fp .fp-card:hover .fp-card-icon {
+  transform: scale(1.08);
+  border-radius: 50% !important;
+  box-shadow: 0 0 0 4px rgba(127, 127, 127, .18);
+}
+@media (prefers-reduced-motion: reduce) {
+  .items-fp .fp-card .fp-card-icon { transition: none; }
+  .items-fp .fp-card:hover .fp-card-icon { transform: none; }
+}
+/* change5-icons:end */
 '@
+$block = $block.Replace('__BLUR__', "$Blur").Replace("`r`n", "`n")
 
-Edit '<NotificationBellButton />' @'
-<div className="items-head-actions flex items-center gap-3 flex-wrap justify-end">
-            <button
-              type="button"
-              onClick={() => refetch()}
-              className="flex items-center shrink-0 whitespace-nowrap px-5 py-2.5 bg-white border border-gray-300 text-gray-800 rounded-full text-[14px] font-semibold hover:bg-gray-50 transition-colors"
-            >
-              <RefreshCw className="w-4 h-4 mr-2" strokeWidth={2.5} />
-              Refresh Data
-            </button>
-            <button
-              type="button"
-              onClick={() => setCreateOpen(true)}
-              className="flex items-center shrink-0 whitespace-nowrap px-6 py-2.5 bg-[#A00000] text-white rounded-full text-[14px] font-semibold hover:bg-[#8A0E1A] transition-colors shadow-[inset_4px_4px_12px_5px_#FF000096]"
-            >
-              <Plus className="w-4 h-4 mr-2" strokeWidth={2.5} />
-              {mode === "inventory-v2" ? "Create Inventory" : "Create Item"}
-            </button>
-            <NotificationBellButton />
-          </div>
-'@
-
-[IO.File]::WriteAllText($p, $text, $utf8)
-if ($Undo) { Write-Host 'Undo ho gaya.' -ForegroundColor Green } else { Write-Host 'Done! Buttons top right par lag gaye.' -ForegroundColor Green }
+[IO.File]::WriteAllText($css, $text.TrimEnd() + "`n`n" + $block + "`n", $utf8)
+Write-Host 'Done! Browser mein Ctrl+F5 karein.' -ForegroundColor Green
