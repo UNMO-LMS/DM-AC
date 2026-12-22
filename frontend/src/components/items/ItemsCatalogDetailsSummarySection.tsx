@@ -103,7 +103,6 @@ export const ItemsCatalogDetailsSummarySection: React.FC<Props> = ({
           </div>
           <div>
             <h2 className="text-[16px] leading-6 font-semibold text-[#0F172A]">Basic Info</h2>
-            <p className="text-[11px] leading-[13px] font-medium text-[#64748B]">Basic details and information</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">

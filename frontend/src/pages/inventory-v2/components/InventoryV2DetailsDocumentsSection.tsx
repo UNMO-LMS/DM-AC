@@ -14,6 +14,7 @@ type Props = {
   readOnly?: boolean;
   showCoverBadge?: boolean;
   showSetAsCoverButton?: boolean;
+  layout?: "list" | "viewer";
 };
 
 export const InventoryV2DetailsDocumentsSection: React.FC<Props> = ({
@@ -26,6 +27,7 @@ export const InventoryV2DetailsDocumentsSection: React.FC<Props> = ({
   readOnly = false,
   showCoverBadge = false,
   showSetAsCoverButton = false,
+  layout = "list",
 }) => (
   <InventoryV2SectionCard
     iconSrc={documentsIcon}
@@ -33,7 +35,7 @@ export const InventoryV2DetailsDocumentsSection: React.FC<Props> = ({
     subtitle={
       readOnly
         ? "Shared from the material group — manage files on the group page"
-        : "Drawings, certificates, and attachments"
+        : undefined
     }
     bodyClassName="p-0"
   >
@@ -50,6 +52,7 @@ export const InventoryV2DetailsDocumentsSection: React.FC<Props> = ({
       onChange={onFilesChange}
       onCadUploaded={onCadUploaded}
       readOnly={readOnly}
+      layout={layout}
     />
   </InventoryV2SectionCard>
 );

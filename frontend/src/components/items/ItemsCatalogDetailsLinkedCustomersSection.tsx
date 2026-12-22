@@ -38,7 +38,6 @@ export const ItemsCatalogDetailsLinkedCustomersSection: React.FC<Props> = ({ ite
     <InventoryV2SectionCard
       iconSrc={linkedCustomersIcon}
       title="Linked Customers"
-      subtitle="Customers whose keyword matches this item name or code"
       headerRight={
         !loading ? (
           <span className="text-xs font-bold text-gray-500 bg-gray-50 border border-gray-100 rounded-full px-2.5 py-1">

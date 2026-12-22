@@ -937,6 +937,7 @@ export const ItemDetailDetailsTab: React.FC<Props> = ({
           }}
         />
         <InventoryV2DetailsDocumentsSection
+          layout="viewer"
           itemId={item.id}
           files={files}
           itemImage={normalizeUploadPath(itemImage) || itemImage}

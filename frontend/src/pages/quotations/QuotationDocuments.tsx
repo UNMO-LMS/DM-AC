@@ -12,6 +12,7 @@ import {
   normalizeUploadPath,
   uploadPathsEqual,
 } from "../../lib/itemDetailUtils";
+import { ItemAttachmentsViewer } from "../../components/items/detail/ItemAttachmentsViewer";
 import { useFileDropzone } from "../../hooks/useFileDropzone";
 import {
   TRANSACTION_ATTACHMENT_ACCEPT,
@@ -44,6 +45,8 @@ interface Props {
   previewOnHover?: boolean;
   /** Inventory 2 detail — upload icon in #F4D5D5 circle, icon #A00000 */
   uploadVariant?: "default" | "inventory-v2";
+  /** "viewer" = large preview with thumbnail rail, like Job attachments. */
+  layout?: "list" | "viewer";
 }
 
 const fileName = (path: string) => path.split("/").pop() || path;
@@ -85,6 +88,7 @@ export const QuotationDocuments: React.FC<Props> = ({
   showCoverBadge = true,
   previewOnHover = false,
   uploadVariant = "default",
+  layout = "list",
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const filesRef = useRef(files);
@@ -186,6 +190,20 @@ export const QuotationDocuments: React.FC<Props> = ({
   );
 
   const { dragOver, onDragEnter, onDragOver, onDragLeave, onDrop } = useFileDropzone(upload);
+
+  if (layout === "viewer") {
+    return (
+      <ItemAttachmentsViewer
+        files={files}
+        onChange={onChange}
+        onUpload={upload}
+        uploading={uploading}
+        readOnly={readOnly}
+        currentCoverImage={showCoverBadge ? currentCoverImage : undefined}
+        onSetCoverImage={showSetAsCoverButton ? onSetCoverImage : undefined}
+      />
+    );
+  }
 
   return (
     <div>
