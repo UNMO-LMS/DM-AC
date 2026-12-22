@@ -1,5 +1,6 @@
 import React from "react";
-import { Download, Printer, QrCode, ShieldCheck } from "lucide-react";
+import { Download, Eye, Printer, QrCode, ShieldCheck } from "lucide-react";
+import { QRCodeDisplay, type QRCodeResult } from "./qr-code-generator";
 
 type Props = {
   qrGenerated: boolean;
@@ -23,6 +24,20 @@ export function ItemQrCard({
   onPrint,
   itemName,
 }: Props) {
+  const [viewing, setViewing] = React.useState(false);
+  const [preview, setPreview] = React.useState<QRCodeResult | null>(null);
+
+  // Copy the live QR into the viewer. Re-read each tick so a refreshed code shows up.
+  React.useEffect(() => {
+    if (!viewing) return;
+    const timer = window.setTimeout(() => {
+      const canvas = qrCodeRef.current?.querySelector("canvas");
+      const output = canvas?.toDataURL("image/png") ?? qrCodeRef.current?.querySelector("img")?.src;
+      if (output) setPreview({ data: itemName || "item", size: 320, output });
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [viewing, secondsLeft, qrCodeRef, itemName]);
+
   // Download a sharp 600px PNG with a white margin, so scanners can read it.
   const download = () => {
     const source =
@@ -57,6 +72,12 @@ export function ItemQrCard({
               <div
                 ref={qrCodeRef}
                 className="size-[148px] [&_canvas]:size-full [&_img]:size-full"
+              />
+              <button
+                type="button"
+                onClick={() => setViewing(true)}
+                aria-label="View QR code"
+                className="absolute inset-0 z-10 cursor-zoom-in rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#A00000]"
               />
               <span
                 aria-hidden
@@ -94,11 +115,19 @@ export function ItemQrCard({
       </p>
 
       {qrGenerated && (
-        <div className="mt-3 flex w-full gap-2">
+        <div className="mt-3 flex w-full flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setViewing(true)}
+            className={`${actionClass} basis-full bg-[#A00000] text-white hover:bg-[#8A0000]`}
+          >
+            <Eye className="size-3.5" aria-hidden />
+            View QR code
+          </button>
           <button
             type="button"
             onClick={download}
-            className={`${actionClass} bg-[#A00000] text-white hover:bg-[#8A0000]`}
+            className={`${actionClass} border border-[#CBD5E1] bg-white text-[#374151] hover:bg-[#F8FAFC]`}
           >
             <Download className="size-3.5" aria-hidden />
             Download
@@ -112,6 +141,16 @@ export function ItemQrCard({
             Print
           </button>
         </div>
+      )}
+
+      {viewing && qrGenerated && (
+        <QRCodeDisplay
+          data={preview}
+          countdown={formatCountdown(secondsLeft)}
+          onDownload={download}
+          onPrint={onPrint}
+          onClose={() => setViewing(false)}
+        />
       )}
     </div>
   );

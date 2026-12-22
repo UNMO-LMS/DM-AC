@@ -3,6 +3,7 @@ import { Loader2 } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { itemService } from "../../../api/itemService";
 import { inventoryV2GroupService } from "../../../api/inventoryV2GroupService";
+import { InventoryStatCards } from "../../ui/inventory-stat-cards";
 import { formatItemDate } from "../../../lib/itemDetailUtils";
 import { formatInventoryV2SizeInventoryLabel } from "../../../lib/inventoryV2SizeInventoryLabel";
 import { isInventoryV2RawMaterialGroupParent } from "../../../lib/inventoryV2GradeCatalog";
@@ -341,24 +342,7 @@ export const ItemDetailInventoryTab: React.FC<Props> = ({
         </div>
       )}
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-          <p className="text-xs font-semibold text-gray-500 uppercase">Qty On Hand</p>
-          <p className="text-2xl font-bold text-gray-900 mt-1">{inventory?.quantityOnHand ?? 0}</p>
-        </div>
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-          <p className="text-xs font-semibold text-gray-500 uppercase">Qty Available</p>
-          <p className="text-2xl font-bold text-gray-900 mt-1">{inventory?.quantityAvailable ?? 0}</p>
-        </div>
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-          <p className="text-xs font-semibold text-gray-500 uppercase">Qty Reserved</p>
-          <p className="text-2xl font-bold text-[#A00000] mt-1">{inventory?.quantityReserved ?? 0}</p>
-        </div>
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-          <p className="text-xs font-semibold text-gray-500 uppercase">Incoming</p>
-          <p className="text-2xl font-bold text-blue-600 mt-1">{inventory?.quantityIncoming ?? 0}</p>
-        </div>
-      </div>
+      <InventoryStatCards inventory={inventory} />
 
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
         <div className="flex items-center justify-between mb-4">
