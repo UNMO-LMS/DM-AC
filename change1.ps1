@@ -1,165 +1,371 @@
-# change1.ps1 - Items page ke Details tab ka naya design (Workout Summary card style). Sirf frontend.
-# Code2 folder se:  powershell -ExecutionPolicy Bypass -File .\change1.ps1
-# Wapas lene ko:    powershell -ExecutionPolicy Bypass -File .\change1.ps1 -Undo
-param([switch]$Undo)
+# change3.ps1 - Items 2 > Details tab: Create/Edit Quotation wali typography. Sirf frontend.
+# Code2 folder se chalayein:  powershell -ExecutionPolicy Bypass -File .\change3.ps1
 $ErrorActionPreference = 'Stop'
-$utf8 = New-Object System.Text.UTF8Encoding($false)
 $root = (Get-Location).Path
 if (-not (Test-Path (Join-Path $root 'frontend\src'))) { $root = $PSScriptRoot }
 if (-not (Test-Path (Join-Path $root 'frontend\src'))) { Write-Host 'ERROR: Ye script Code2 folder se chalayein.' -ForegroundColor Red; exit 1 }
 
-$panel  = Join-Path $root 'frontend\src\components\items\ItemDetailPanelV2.tsx'
-$card   = Join-Path $root 'frontend\src\components\ui\item-summary-card.tsx'
-$backup = Join-Path $root '.detail-card-backup'
-$saved  = Join-Path $backup 'ItemDetailPanelV2.tsx'
+$rel  = 'frontend\src\components\items\ItemsCatalogDetailsSummarySection.tsx'
+$file = Join-Path $root $rel
+if (-not (Test-Path $file)) { Write-Host "ERROR: File nahi mili: $rel" -ForegroundColor Red; exit 1 }
 
-if ($Undo) {
-  if (-not (Test-Path $saved)) { Write-Host 'ERROR: Backup nahi mila.' -ForegroundColor Red; exit 1 }
-  Copy-Item $saved $panel -Force
-  if (Test-Path $card) { Remove-Item $card -Force }
-  Remove-Item $backup -Recurse -Force
-  Write-Host 'Undo ho gaya.' -ForegroundColor Green
-  exit 0
+function Get-TextHash([string]$t) {
+  $sha = [Security.Cryptography.SHA256]::Create()
+  $bytes = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($t))
+  return ([BitConverter]::ToString($bytes) -replace '-', '').ToLower()
 }
 
-$raw = [IO.File]::ReadAllText($panel)
-if ($raw.Contains('ItemSummaryCard')) { Write-Host 'Ye change pehle se laga hua hai.' -ForegroundColor Yellow; exit 0 }
+$oldHashes = @(
+  '269578da73e416943f34f842dfb9062ad7ba17b70eed0aec939c64fde49a3e21',  # asal file
+  'e61ef6cf1124126194e5b9132e14afff53dfa1ba2d0ee41b4b245b00e53b868e'   # change2 ke baad
+)
+$newHash = '5e6cb0497c07424d36743a3f7c1caa7569bbda6c2f446c32fec915292c0fe475'
+
+$raw  = [IO.File]::ReadAllText($file)
 $crlf = $raw.Contains("`r`n")
 $text = $raw.Replace("`r`n", "`n")
+$current = Get-TextHash $text
 
-$old1 = @'
-import { StatusBadge } from "../ui/StatusBadge";
-'@
-$new1 = @'
-import { StatusBadge } from "../ui/StatusBadge";
-import { ItemSummaryCard } from "../ui/item-summary-card";
-'@
-$old2 = @'
-        {tab === "details" && (
-          <div className="space-y-4">
-            {catalogV2Chrome ? (
-'@
-$new2 = @'
-        {tab === "details" && (
-          <div className="space-y-4">
-            {mode === "items-v2" && catalogV2Chrome ? (
-              <ItemSummaryCard
-                name={panelTitle}
-                description={item.itemSubtitle || item.description || ""}
-                status={statusLabel}
-                unit={item.unit_of_measure || "Pieces"}
-                media={
-                  itemPreview?.variant === "pdf" ? (
-                    <PdfThumbnail url={itemPreview.path} width={96} height={96} fit="cover" className="w-full h-full" />
-                  ) : itemPreview?.variant === "image" || item.cadThumbnailUrl ? (
-                    <img
-                      src={
-                        itemPreview?.variant === "image"
-                          ? getItemImageSrc(itemPreview.path) || itemPreview.path
-                          : item.cadThumbnailUrl || undefined
-                      }
-                      alt={panelTitle}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <span className="text-xl font-bold text-gray-400">{panelTitle.slice(0, 2).toUpperCase()}</span>
-                  )
-                }
-                stock={{
-                  onHand: Number(inventory?.quantityOnHand ?? 0),
-                  available: Number(inventory?.quantityAvailable ?? 0),
-                  reserved: Number(inventory?.quantityReserved ?? 0),
-                  incoming: Number(inventory?.quantityIncoming ?? 0),
-                }}
-                details={[
-                  { icon: <GitBranch size={13} />, label: "Revision", value: String(item.revision || "\u2014") },
-                  { icon: <MapPin size={13} />, label: "Location", value: String(item.location || "\u2014") },
-                  { icon: <User size={13} />, label: "Vendor", value: String(item.primaryVendorName || item.vendorName || "\u2014") },
-                  { icon: <Ruler size={13} />, label: "Unit Type", value: String(item.unit_of_measure || "Pieces") },
-                  { icon: <Calendar size={13} />, label: "Created On", value: createdOnLabel },
-                  { icon: <CalendarClock size={13} />, label: "Last Updated", value: updatedOnLabel },
-                ]}
-              />
-            ) : catalogV2Chrome ? (
-'@
-
-# Step 1: match check (kuch likhne se pehle)
-foreach ($pair in @(@($old1, $new1), @($old2, $new2))) {
-  $old = $pair[0].Replace("`r`n", "`n"); $new = $pair[1].Replace("`r`n", "`n")
-  $i = $text.IndexOf($old, [StringComparison]::Ordinal)
-  if ($i -lt 0 -or $text.IndexOf($old, $i + 1, [StringComparison]::Ordinal) -ge 0) {
-    Write-Host 'ERROR: ItemDetailPanelV2.tsx match nahi hui. Koi file change nahi hui.' -ForegroundColor Red; exit 1
-  }
-  $text = $text.Replace($old, $new)
+if ($current -eq $newHash) { Write-Host 'Ye change pehle se laga hua hai.' -ForegroundColor Yellow; exit 0 }
+if ($oldHashes -notcontains $current) {
+  Write-Host 'ERROR: File ka code GitHub wale code se mukhtalif hai. Kuch bhi change nahi kiya.' -ForegroundColor Red
+  exit 1
 }
-if ($crlf) { $text = $text.Replace("`n", "`r`n") }
 
-# Step 2: backup
-New-Item -ItemType Directory -Force $backup | Out-Null
-Copy-Item $panel $saved -Force
+$new = @'
+import React from "react";
+import { ChevronDown, Clock, Loader2 } from "lucide-react";
+import basicInfoIcon from "../../assets/inventory/basic-info.svg";
+import type { CatalogItem } from "../../types/item.types";
+import { AuthenticatedImagePreview } from "../shared/AuthenticatedImagePreview";
+import { AttachmentPreview } from "../shared/AttachmentPreview";
+import { PdfThumbnail } from "../shared/PdfThumbnail";
+import { resolveItemSummaryPreview, isCatalogPhotoCoverPath } from "../../lib/itemDetailUtils";
+import type { QuotationFile } from "../../pages/quotations/QuotationDocuments";
 
-# Step 3: naya card component (components\ui)
-$b64 = @'
-aW1wb3J0IFJlYWN0IGZyb20gInJlYWN0IjsKaW1wb3J0IHsgbW90aW9uLCB1c2VSZWR1Y2VkTW90aW9uLCB0eXBlIFZhcmlhbnRz
-IH0gZnJvbSAiZnJhbWVyLW1vdGlvbiI7CmltcG9ydCB7IEJveGVzLCBDaGVja0NpcmNsZTIsIExvY2ssIFRydWNrIH0gZnJvbSAi
-bHVjaWRlLXJlYWN0IjsKCi8qKiBXb3Jrb3V0LXN1bW1hcnkgc3R5bGUgY2FyZCwgYWRhcHRlZCBmb3IgYSBjYXRhbG9nIGl0ZW0u
-ICovCmV4cG9ydCBpbnRlcmZhY2UgSXRlbVN1bW1hcnlDYXJkUHJvcHMgewogIG5hbWU6IHN0cmluZzsKICBkZXNjcmlwdGlvbj86
-IHN0cmluZzsKICBzdGF0dXM6IHN0cmluZzsKICB1bml0OiBzdHJpbmc7CiAgbWVkaWE6IFJlYWN0LlJlYWN0Tm9kZTsKICBzdG9j
-azogeyBvbkhhbmQ6IG51bWJlcjsgYXZhaWxhYmxlOiBudW1iZXI7IHJlc2VydmVkOiBudW1iZXI7IGluY29taW5nOiBudW1iZXIg
-fTsKICBkZXRhaWxzOiB7IGljb246IFJlYWN0LlJlYWN0Tm9kZTsgbGFiZWw6IHN0cmluZzsgdmFsdWU6IHN0cmluZyB9W107Cn0K
-CmNvbnN0IEVNUFRZID0gIlx1MjAxNCI7Cgpjb25zdCBsaXN0OiBWYXJpYW50cyA9IHsKICBoaWRkZW46IHt9LAogIHZpc2libGU6
-IHsgdHJhbnNpdGlvbjogeyBzdGFnZ2VyQ2hpbGRyZW46IDAuMDUsIGRlbGF5Q2hpbGRyZW46IDAuMSB9IH0sCn07Cgpjb25zdCBy
-b3c6IFZhcmlhbnRzID0gewogIGhpZGRlbjogeyBvcGFjaXR5OiAwLCB5OiAxMCB9LAogIHZpc2libGU6IHsgb3BhY2l0eTogMSwg
-eTogMCwgdHJhbnNpdGlvbjogeyBkdXJhdGlvbjogMC4yNSwgZWFzZTogImVhc2VPdXQiIH0gfSwKfTsKCmV4cG9ydCBjb25zdCBJ
-dGVtU3VtbWFyeUNhcmQ6IFJlYWN0LkZDPEl0ZW1TdW1tYXJ5Q2FyZFByb3BzPiA9ICh7CiAgbmFtZSwKICBkZXNjcmlwdGlvbiwK
-ICBzdGF0dXMsCiAgdW5pdCwKICBtZWRpYSwKICBzdG9jaywKICBkZXRhaWxzLAp9KSA9PiB7CiAgY29uc3QgcmVkdWNlTW90aW9u
-ID0gdXNlUmVkdWNlZE1vdGlvbigpOwogIGNvbnN0IGluaXRpYWwgPSByZWR1Y2VNb3Rpb24gPyAidmlzaWJsZSIgOiAiaGlkZGVu
-IjsKICBjb25zdCBhY3RpdmUgPSBzdGF0dXMudG9Mb3dlckNhc2UoKSA9PT0gImFjdGl2ZSI7CgogIGNvbnN0IHN0YXRzID0gWwog
-ICAgeyBpY29uOiA8Qm94ZXMgc2l6ZT17MTZ9IC8+LCBsYWJlbDogIk9uIEhhbmQiLCB2YWx1ZTogc3RvY2sub25IYW5kLCB0b25l
-OiAiYmctYmx1ZS0xMDAgdGV4dC1ibHVlLTYwMCIgfSwKICAgIHsgaWNvbjogPENoZWNrQ2lyY2xlMiBzaXplPXsxNn0gLz4sIGxh
-YmVsOiAiQXZhaWxhYmxlIiwgdmFsdWU6IHN0b2NrLmF2YWlsYWJsZSwgdG9uZTogImJnLWdyZWVuLTEwMCB0ZXh0LWdyZWVuLTYw
-MCIgfSwKICAgIHsgaWNvbjogPExvY2sgc2l6ZT17MTZ9IC8+LCBsYWJlbDogIlJlc2VydmVkIiwgdmFsdWU6IHN0b2NrLnJlc2Vy
-dmVkLCB0b25lOiAiYmctYW1iZXItMTAwIHRleHQtYW1iZXItNjAwIiB9LAogICAgeyBpY29uOiA8VHJ1Y2sgc2l6ZT17MTZ9IC8+
-LCBsYWJlbDogIk9uIE9yZGVyIiwgdmFsdWU6IHN0b2NrLmluY29taW5nLCB0b25lOiAiYmctcHVycGxlLTEwMCB0ZXh0LXB1cnBs
-ZS02MDAiIH0sCiAgXTsKCiAgcmV0dXJuICgKICAgIDxtb3Rpb24uZGl2IHZhcmlhbnRzPXtsaXN0fSBpbml0aWFsPXtpbml0aWFs
-fSBhbmltYXRlPSJ2aXNpYmxlIiBjbGFzc05hbWU9InNwYWNlLXktNCI+CiAgICAgIDxtb3Rpb24uZGl2IHZhcmlhbnRzPXtyb3d9
-IGNsYXNzTmFtZT0iZmxleCBnYXAtMyByb3VuZGVkLTJ4bCBiZy1ncmF5LTUwIHAtMyI+CiAgICAgICAgPGRpdiBjbGFzc05hbWU9
-ImgtMjQgdy0yNCBzaHJpbmstMCBvdmVyZmxvdy1oaWRkZW4gcm91bmRlZC14bCBib3JkZXIgYm9yZGVyLWdyYXktMjAwIGJnLXdo
-aXRlIGZsZXggaXRlbXMtY2VudGVyIGp1c3RpZnktY2VudGVyIj4KICAgICAgICAgIHttZWRpYX0KICAgICAgICA8L2Rpdj4KICAg
-ICAgICA8ZGl2IGNsYXNzTmFtZT0ibWluLXctMCBmbGV4LTEiPgogICAgICAgICAgPGRpdiBjbGFzc05hbWU9InRleHQtYmFzZSBm
-b250LXNlbWlib2xkIHRleHQtZ3JheS05MDAgYnJlYWstd29yZHMiPntuYW1lfTwvZGl2PgogICAgICAgICAge2Rlc2NyaXB0aW9u
-ID8gPHAgY2xhc3NOYW1lPSJ0ZXh0LXhzIHRleHQtZ3JheS01MDAgYnJlYWstd29yZHMiPntkZXNjcmlwdGlvbn08L3A+IDogbnVs
-bH0KICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJtdC0zIGZsZXggZmxleC13cmFwIGl0ZW1zLWNlbnRlciBnYXAtMiI+CiAgICAg
-ICAgICAgIDxzcGFuCiAgICAgICAgICAgICAgY2xhc3NOYW1lPXtgcm91bmRlZC1mdWxsIHB4LTIuNSBweS0xIHRleHQtWzExcHhd
-IGZvbnQtc2VtaWJvbGQgJHsKICAgICAgICAgICAgICAgIGFjdGl2ZSA/ICJiZy1ncmVlbi0xMDAgdGV4dC1ncmVlbi03MDAiIDog
-ImJnLWdyYXktMjAwIHRleHQtZ3JheS03MDAiCiAgICAgICAgICAgICAgfWB9CiAgICAgICAgICAgID4KICAgICAgICAgICAgICB7
-c3RhdHVzfQogICAgICAgICAgICA8L3NwYW4+CiAgICAgICAgICAgIDxzcGFuIGNsYXNzTmFtZT0icm91bmRlZC1mdWxsIGJvcmRl
-ciBib3JkZXItZ3JheS0yMDAgYmctd2hpdGUgcHgtMi41IHB5LTEgdGV4dC1bMTFweF0gZm9udC1tZWRpdW0gdGV4dC1ncmF5LTYw
-MCI+CiAgICAgICAgICAgICAgVW5pdDoge3VuaXR9CiAgICAgICAgICAgIDwvc3Bhbj4KICAgICAgICAgIDwvZGl2PgogICAgICAg
-IDwvZGl2PgogICAgICA8L21vdGlvbi5kaXY+CgogICAgICA8bW90aW9uLnVsIHZhcmlhbnRzPXtsaXN0fSBjbGFzc05hbWU9InNw
-YWNlLXktMiI+CiAgICAgICAge3N0YXRzLm1hcCgoc3RhdCkgPT4gKAogICAgICAgICAgPG1vdGlvbi5saQogICAgICAgICAgICBr
-ZXk9e3N0YXQubGFiZWx9CiAgICAgICAgICAgIHZhcmlhbnRzPXtyb3d9CiAgICAgICAgICAgIGNsYXNzTmFtZT0iZmxleCBpdGVt
-cy1jZW50ZXIganVzdGlmeS1iZXR3ZWVuIHJvdW5kZWQtZnVsbCBiZy1ncmF5LTUwIHB5LTEuNSBwbC0yIHByLTQiCiAgICAgICAg
-ICA+CiAgICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJmbGV4IGl0ZW1zLWNlbnRlciBnYXAtMyI+CiAgICAgICAgICAgICAgPHNw
-YW4gY2xhc3NOYW1lPXtgZmxleCBoLTggdy04IGl0ZW1zLWNlbnRlciBqdXN0aWZ5LWNlbnRlciByb3VuZGVkLWZ1bGwgJHtzdGF0
-LnRvbmV9YH0+e3N0YXQuaWNvbn08L3NwYW4+CiAgICAgICAgICAgICAgPHNwYW4gY2xhc3NOYW1lPSJ0ZXh0LXNtIGZvbnQtbWVk
-aXVtIHRleHQtZ3JheS03MDAiPntzdGF0LmxhYmVsfTwvc3Bhbj4KICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICAgIDxzcGFu
-IGNsYXNzTmFtZT0idGV4dC1iYXNlIGZvbnQtYm9sZCB0ZXh0LWdyYXktOTAwIj4KICAgICAgICAgICAgICB7c3RhdC52YWx1ZS50
-b0xvY2FsZVN0cmluZygiZW4tVVMiKX0KICAgICAgICAgICAgICA8c3BhbiBjbGFzc05hbWU9Im1sLTEgdGV4dC14cyBmb250LW5v
-cm1hbCB0ZXh0LWdyYXktNTAwIj57dW5pdH08L3NwYW4+CiAgICAgICAgICAgIDwvc3Bhbj4KICAgICAgICAgIDwvbW90aW9uLmxp
-PgogICAgICAgICkpfQogICAgICA8L21vdGlvbi51bD4KCiAgICAgIDxtb3Rpb24uZGl2IHZhcmlhbnRzPXtyb3d9IGNsYXNzTmFt
-ZT0iZ3JpZCBncmlkLWNvbHMtMiBnYXAtMiI+CiAgICAgICAge2RldGFpbHMubWFwKChkKSA9PiAoCiAgICAgICAgICA8ZGl2IGtl
-eT17ZC5sYWJlbH0gY2xhc3NOYW1lPSJtaW4tdy0wIHJvdW5kZWQtMnhsIGJvcmRlciBib3JkZXItZ3JheS0xMDAgYmctd2hpdGUg
-cC0zIHNoYWRvdy1zbSI+CiAgICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJmbGV4IGl0ZW1zLWNlbnRlciBnYXAtMS41IHRleHQt
-WzExcHhdIGZvbnQtbWVkaXVtIHRleHQtZ3JheS01MDAiPgogICAgICAgICAgICAgIDxzcGFuIGNsYXNzTmFtZT0idGV4dC1bI0Ew
-MDAwMF0iPntkLmljb259PC9zcGFuPgogICAgICAgICAgICAgIHtkLmxhYmVsfQogICAgICAgICAgICA8L2Rpdj4KICAgICAgICAg
-ICAgPGRpdgogICAgICAgICAgICAgIGNsYXNzTmFtZT17YG10LTEgdGV4dC1bMTNweF0gZm9udC1zZW1pYm9sZCBicmVhay13b3Jk
-cyAkewogICAgICAgICAgICAgICAgZC52YWx1ZSA9PT0gRU1QVFkgPyAidGV4dC1ncmF5LTMwMCIgOiAidGV4dC1ncmF5LTkwMCIK
-ICAgICAgICAgICAgICB9YH0KICAgICAgICAgICAgPgogICAgICAgICAgICAgIHtkLnZhbHVlfQogICAgICAgICAgICA8L2Rpdj4K
-ICAgICAgICAgIDwvZGl2PgogICAgICAgICkpfQogICAgICA8L21vdGlvbi5kaXY+CiAgICA8L21vdGlvbi5kaXY+CiAgKTsKfTsK
+export type ItemsCatalogSummaryForm = {
+  itemName: string;
+  itemTitle: string;
+  itemSubtitle: string;
+  location: string;
+  description: string;
+  item_type: string;
+  tags: string;
+  minStockOnHand: string;
+  unit_of_measure: string;
+};
+
+type Props = {
+  item: CatalogItem;
+  formData: ItemsCatalogSummaryForm;
+  files: QuotationFile[];
+  itemImage: string | null;
+  uploadingImage: boolean;
+  isSaving: boolean;
+  hasChanges: boolean;
+  qrGenerated: boolean;
+  secondsLeft: number;
+  qrCodeRef: React.RefObject<HTMLDivElement | null>;
+  formatCountdown: (totalSec: number) => string;
+  itemTypeOptions: readonly string[];
+  onGenerateQr: () => void;
+  onPrintQr: () => void;
+  onSave: () => void;
+  onCancel: () => void;
+  onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => void;
+  onItemTypeChange: (nextType: string) => void;
+  onImageUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onRemoveImage: () => void;
+};
+
+/* Same type scale as Create / Edit Quotation: label inside the box (11px / 500), value 14px / 400, Inter. */
+const controlClass =
+  "block w-full rounded-[6px] border border-[#CBD5E1] bg-white px-3.5 text-[14px] leading-[22px] font-normal text-[#0F172A] outline-none transition-[border-color,box-shadow,background-color] placeholder:font-light placeholder:text-[#64748B] hover:border-[rgba(160,0,0,0.55)] hover:bg-[#FFFAFA] focus:border-[#A00000] focus:bg-white focus:shadow-[0_0_0_3px_rgba(160,0,0,0.12)]";
+const inputClass = `${controlClass} !h-[50px] !min-h-0 !pt-[21px] !pb-[7px]`;
+const selectClass = `${inputClass} appearance-none !pr-10 cursor-pointer`;
+const textareaClass = `${controlClass} min-h-[140px] resize-y pt-[26px] pb-3`;
+const logInputClass = `${inputClass} !bg-[#F1F5F9] !border-[#CBD5E1] !shadow-none cursor-default`;
+const labelClass =
+  "pointer-events-none absolute left-[15px] top-[8px] z-[1] text-[11px] leading-[13px] font-medium text-[#64748B]";
+const chevronClass = "pointer-events-none absolute right-3.5 top-[18px] w-3.5 h-3.5 text-[#64748B]";
+const headerBtnClass = "item-qr-btn !h-9 !px-4 !text-[13px] !rounded-[6px] justify-center whitespace-nowrap";
+
+function tagSelectValue(tags: string): string {
+  const first = tags.split(",")[0]?.trim() || "";
+  return ["Material", "Tools", "Other"].includes(first) ? first : first ? "Other" : "";
+}
+
+export const ItemsCatalogDetailsSummarySection: React.FC<Props> = ({
+  item,
+  formData,
+  files,
+  itemImage,
+  uploadingImage,
+  isSaving,
+  hasChanges,
+  qrGenerated,
+  secondsLeft,
+  qrCodeRef,
+  formatCountdown,
+  itemTypeOptions,
+  onGenerateQr,
+  onPrintQr,
+  onSave,
+  onCancel,
+  onChange,
+  onItemTypeChange,
+  onImageUpload,
+  onRemoveImage,
+}) => {
+  const preview = resolveItemSummaryPreview({
+    itemImage,
+    documentFiles: files,
+    item,
+  });
+
+  return (
+    <section
+      className="rounded-[10px] border border-[#CBD5E1] bg-white overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.05),0_4px_16px_rgba(15,23,42,0.04)]"
+      style={{ fontFamily: "Inter, sans-serif" }}
+    >
+      <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-3.5 py-2.5 border-b border-[rgba(160,0,0,0.12)] bg-[linear-gradient(90deg,rgba(160,0,0,0.09)_0%,rgba(160,0,0,0.03)_100%)]">
+        <div className="flex items-center gap-2.5">
+          <div
+            className="w-8 h-8 rounded-full bg-[#F4D5D5] flex items-center justify-center shrink-0"
+            aria-hidden
+          >
+            <img src={basicInfoIcon} alt="" className="w-[18px] h-[18px]" />
+          </div>
+          <div>
+            <h2 className="text-[16px] leading-6 font-semibold text-[#0F172A]">Basic Info</h2>
+            <p className="text-[11px] leading-[13px] font-medium text-[#64748B]">Basic details and information</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={onGenerateQr} className={headerBtnClass}>
+            {qrGenerated ? "Refresh QR Code" : "Generate QR Code"}
+          </button>
+          {qrGenerated && (
+            <button type="button" onClick={onPrintQr} className={`${headerBtnClass} secondary`}>
+              Print QR Code
+            </button>
+          )}
+          {hasChanges && (
+            <>
+              <button
+                type="button"
+                onClick={onCancel}
+                disabled={isSaving}
+                className="h-9 px-4 text-[13px] font-semibold text-gray-600 border border-[#CBD5E1] bg-white rounded-[6px] hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={onSave}
+                disabled={isSaving}
+                className="h-9 px-4 text-[13px] font-semibold text-white bg-[#A00000] hover:bg-[#8A0000] rounded-[6px] inline-flex items-center gap-2"
+              >
+                {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
+                Save changes
+              </button>
+            </>
+          )}
+        </div>
+      </header>
+
+      <div className="p-3.5 sm:p-4">
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-start gap-4">
+          <aside className="flex flex-col items-center shrink-0 w-full max-w-[232px] mx-auto lg:mx-0 rounded-[10px] border border-[#CBD5E1] bg-white p-3.5 text-center">
+            <div
+              className="w-[152px] h-[152px] shrink-0 rounded-2xl border border-[#E4E4E2] bg-[#FAFAFA] overflow-hidden flex items-center justify-center relative"
+            >
+              {preview?.variant === "image" ? (
+                <AuthenticatedImagePreview
+                  url={preview.path}
+                  title={formData.itemName || "Cover"}
+                  fit="cover"
+                  compact
+                  className="w-full h-full"
+                />
+              ) : preview?.variant === "pdf" ? (
+                <PdfThumbnail url={preview.path} height={150} className="w-full h-full object-contain" />
+              ) : preview?.variant === "file" ? (
+                <AttachmentPreview
+                  path={preview.path}
+                  name={preview.name}
+                  showName={false}
+                  showHoverPreview={false}
+                  thumbnailClassName="w-full h-full object-cover"
+                />
+              ) : (
+                <span className="text-xl font-bold text-[#9CA3AF]">
+                  {(formData.itemName || "IN").replace(/\s+/g, "").slice(0, 2).toUpperCase()}
+                </span>
+              )}
+            </div>
+            <label className="cursor-pointer w-full flex justify-center mt-3">
+              <span className="inline-flex h-8 items-center rounded-full border border-[#E4E4E2] px-4 text-[12.5px] font-semibold text-[#A00000] hover:bg-[#FDF2F2]">
+                {uploadingImage ? "Uploading..." : "Change image"}
+              </span>
+              <input
+                type="file"
+                className="hidden"
+                onChange={onImageUpload}
+                disabled={uploadingImage}
+              />
+            </label>
+            {itemImage && isCatalogPhotoCoverPath(itemImage) && (
+              <button
+                type="button"
+                onClick={onRemoveImage}
+                className="mt-2 text-[12px] font-semibold text-[#727272] hover:text-[#A00000] w-full text-center"
+              >
+                Remove cover
+              </button>
+            )}
+            {qrGenerated && (
+              <div className="w-full mt-4 pt-4 border-t border-[#EDEDEB] flex flex-col items-center" id="itemQrCard">
+                <div className="item-qr-code !mb-3 rounded-xl overflow-hidden" ref={qrCodeRef} />
+                <div className="text-[13px] leading-[18px] font-semibold text-[#0F172A]">Item QR Code</div>
+                <p className="mt-1 text-[11px] leading-4 text-[#64748B] max-w-[180px]">
+                  Scan the QR code to open the details of this item.
+                </p>
+                <div className="mt-3 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#F4F4F3] px-3 py-1.5 text-[11px] font-medium text-[#475569]">
+                  <Clock className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    Auto-refreshes in{" "}
+                    <strong className="text-[#1F192F] tabular-nums">{formatCountdown(secondsLeft)}</strong>
+                  </span>
+                </div>
+              </div>
+            )}
+          </aside>
+
+          <div className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-3.5 content-start">
+            <div className="relative">
+              <label className={labelClass}>
+                Item Name <span className="text-[#DC2626]">*</span>
+              </label>
+              <input
+                type="text"
+                name="itemName"
+                value={formData.itemName}
+                readOnly
+                className={logInputClass}
+              />
+            </div>
+            <div className="relative">
+              <label className={labelClass}>Item Subtitle</label>
+              <input
+                type="text"
+                name="itemSubtitle"
+                value={formData.itemSubtitle}
+                onChange={onChange}
+                className={inputClass}
+                placeholder="Subtitle"
+              />
+            </div>
+            <div className="relative">
+              <label className={labelClass}>Supplementary Information</label>
+              <input
+                type="text"
+                name="itemTitle"
+                value={formData.itemTitle}
+                onChange={onChange}
+                className={inputClass}
+                placeholder="Add supplementary information"
+              />
+            </div>
+            <div className="relative">
+              <label className={labelClass}>Location</label>
+              <input
+                type="text"
+                name="location"
+                value={formData.location}
+                onChange={onChange}
+                className={inputClass}
+                placeholder="Storage location"
+              />
+            </div>
+            <div className="relative">
+              <label className={labelClass}>Item Type</label>
+              <select
+                name="item_type"
+                value={formData.item_type}
+                onChange={(e) => onItemTypeChange(e.target.value)}
+                className={selectClass}
+              >
+                {itemTypeOptions.map((type) => (
+                  <option key={type} value={type}>{type}</option>
+                ))}
+              </select>
+              <ChevronDown className={chevronClass} aria-hidden />
+            </div>
+            <div className="relative">
+              <label className={labelClass}>Tag</label>
+              <select
+                name="tags"
+                value={tagSelectValue(formData.tags)}
+                onChange={onChange}
+                className={selectClass}
+              >
+                <option value="">Select tag</option>
+                {["Material", "Tools", "Other"].map((t) => (
+                  <option key={t} value={t}>{t}</option>
+                ))}
+              </select>
+              <ChevronDown className={chevronClass} aria-hidden />
+            </div>
+            <div className="relative">
+              <label className={labelClass}>Min Stock on Hand</label>
+              <input
+                type="number"
+                name="minStockOnHand"
+                value={formData.minStockOnHand}
+                onChange={onChange}
+                className={inputClass}
+                min={0}
+              />
+            </div>
+            <div className="relative">
+              <label className={labelClass}>UoM</label>
+              <select
+                name="unit_of_measure"
+                value={formData.unit_of_measure}
+                onChange={onChange}
+                className={selectClass}
+              >
+                <option value="">Select UoM</option>
+                {["Pieces", "Kg", "Meter", "Liter", "Foot", "Each"].map((unit) => (
+                  <option key={unit} value={unit}>{unit}</option>
+                ))}
+              </select>
+              <ChevronDown className={chevronClass} aria-hidden />
+            </div>
+            <div className="relative sm:col-span-2">
+              <label className={labelClass}>Internal Item Notes</label>
+              <textarea
+                name="description"
+                value={formData.description}
+                onChange={onChange}
+                rows={5}
+                className={textareaClass}
+                placeholder="Add Internal Notes"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
 '@
-[IO.File]::WriteAllBytes($card, [Convert]::FromBase64String(($b64 -replace '\s', '')))
 
-# Step 4: Details tab mein card lagana
-[IO.File]::WriteAllText($panel, $text, $utf8)
-Write-Host 'Done. Dev server refresh karein, item click karke Details tab kholen.' -ForegroundColor Green
+$new = $new.Replace("`r`n", "`n") + "`n"
+if ((Get-TextHash $new) -ne $newHash) { Write-Host 'ERROR: Script file kharab hai, dobara download karein. Kuch change nahi kiya.' -ForegroundColor Red; exit 1 }
+if ($crlf) { $new = $new.Replace("`n", "`r`n") }
+[IO.File]::WriteAllText($file, $new, (New-Object System.Text.UTF8Encoding($false)))
+
+Write-Host "Updated: $rel" -ForegroundColor Green
+Write-Host 'Ab browser mein Ctrl+F5 karein.' -ForegroundColor Green
