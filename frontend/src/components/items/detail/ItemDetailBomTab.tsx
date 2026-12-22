@@ -2,6 +2,7 @@ import React, { Fragment, useEffect, useState, useCallback } from "react";
 import { ItemTabSkeleton } from "./ItemTabSkeleton";
 import { ArrowDown as BomSortDesc, ArrowUp as BomSortAsc, ArrowUpDown as BomSortNone } from "lucide-react";
 import { BoxedPager } from "../../ui/pagination";
+import { BomNote, BomRowActions, useBomColumnWidths } from "./BomTableParts";
 import "../../../styles/bom-table.css";
 import { useSearchParams } from "react-router-dom";
 import { Loader2, Layers, List, Edit2, Save, X, Trash2, Scissors, Calculator, Lightbulb, Plus } from "lucide-react";
@@ -183,6 +184,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
   const [bomSearch, setBomSearch] = useState("");
   const [bomSort, setBomSort] = useState<{ key: "name" | "category" | "qty" | "uom"; asc: boolean } | null>(null);
   const [bomPage, setBomPage] = useState(1);
+  const { gridStyle: bomGridStyle, headProps: bomHeadProps } = useBomColumnWidths();
   const [bomPageSize, setBomPageSize] = useState(10);
   useEffect(() => {
     setBomPage(1);
@@ -1029,7 +1031,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
       )}
     </button>
   );
-  const bomTableMinWidth = rawMaterialPickerV2 ? "min-w-[1040px]" : "min-w-[1480px]";
+  const bomTableMinWidth = rawMaterialPickerV2 ? "min-w-[1100px]" : "min-w-[1480px]";
   const bomActionsColClass = rawMaterialPickerV2
     ? "w-[11rem] min-w-[11rem] shrink-0"
     : "w-28 shrink-0";
@@ -1188,7 +1190,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
             <div
               className={
                 rawMaterialPickerV2
-                  ? "overflow-x-auto p-3.5 sm:p-4"
+                  ? "bom-scroll"
                   : "overflow-x-auto -mx-2 px-2"
               }
             >
@@ -1695,13 +1697,15 @@ export const ItemDetailBomTab: React.FC<Props> = ({
             ) : null}
 
             <div
+              style={rawMaterialPickerV2 ? bomGridStyle : undefined}
               className={
                 rawMaterialPickerV2
-                  ? `bom-grid rounded-[10px] border border-[#CBD5E1] bg-white overflow-hidden ${bomTableMinWidth}`
+                  ? `bom-grid bg-white ${bomTableMinWidth}`
                   : "contents"
               }
             >
             <div
+              {...(rawMaterialPickerV2 ? bomHeadProps : {})}
               className={`bom-head flex items-center px-3 sm:px-4 py-2.5 w-full ${
                 rawMaterialPickerV2
                   ? "h-12 bg-white text-[13px] font-medium text-[#64748B] border-b border-[#E2E8F0]"
@@ -1801,7 +1805,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
               >
                 Notes
               </div>
-              <div className={bomActionsColClass} aria-hidden />
+              <div className={bomActionsColClass}>{rawMaterialPickerV2 ? "Actions" : null}</div>
             </div>
 
             <div
@@ -2129,6 +2133,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                       {rawMaterialPickerV2 && (
                         <div className="w-32 px-1 flex justify-center shrink-0">
                           <span
+                            data-cat={categoryLabel}
                             className="rounded-full border border-[#E2E8F0] px-2.5 py-0.5 text-center text-xs font-semibold leading-snug text-[#0F172A]"
                             title={categoryLabel}
                           >
@@ -2404,6 +2409,24 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                             placeholder="Add notes…"
                             className={bomDataCellInputClass(rawMaterialPickerV2)}
                           />
+                        ) : rawMaterialPickerV2 ? (
+                          <BomNote
+                            name={displayTitle}
+                            note={row.notes || ""}
+                            disabled={isExplodedView}
+                            onSave={async (notes) => {
+                              try {
+                                await bomService.updateBom(row.id, { notes });
+                                await fetchBom();
+                                toast.success("Note saved");
+                                return true;
+                              } catch (err) {
+                                console.error(err);
+                                toast.error("Failed to save note");
+                                return false;
+                              }
+                            }}
+                          />
                         ) : (
                           <button
                             type="button"
@@ -2424,6 +2447,54 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                       <div
                         className={`${bomActionsColClass} flex justify-end items-center gap-1 flex-nowrap pr-1`}
                       >
+                        {rawMaterialPickerV2 ? (
+                          <BomRowActions
+                            actions={[
+                              {
+                                label: "Suggestion",
+                                icon: <Lightbulb />,
+                                enabled: shouldShowPerLineBomSuggestion({ isExplodedView, isFormulaFormRow }),
+                                active: suggestionRowId === row.id && suggestionExpanded,
+                                onClick: () => {
+                                  if (suggestionRowId === row.id) {
+                                    setSuggestionExpanded((e) => !e);
+                                  } else {
+                                    setSuggestionRowId(row.id);
+                                    setSuggestionExpanded(true);
+                                    setFormulaRowId(null);
+                                  }
+                                },
+                              },
+                              {
+                                label: "Formula",
+                                icon: <Calculator />,
+                                enabled: shouldShowPerLineBomSuggestion({ isExplodedView, isFormulaFormRow }),
+                                active: formulaRowId === row.id,
+                                onClick: () => {
+                                  setFormulaRowId(formulaRowId === row.id ? null : row.id);
+                                  if (formulaRowId !== row.id) setSuggestionRowId(null);
+                                },
+                              },
+                              {
+                                label: "Allowance",
+                                icon: <Scissors />,
+                                enabled: isRoundBarRow || isHollowBarRow || isHexRow || isSheetRow || isBlockRow,
+                                onClick: () => {
+                                  setActiveAllowanceRow(row);
+                                  setIsAllowanceModalForNew(false);
+                                  setAllowanceModalOpen(true);
+                                },
+                              },
+                              isEditing
+                                ? { label: "Save", icon: <Save />, enabled: true, tone: "ok", onClick: () => handleUpdateComponent(row.id) }
+                                : { label: "Edit", icon: <Edit2 />, enabled: !isExplodedView, onClick: () => startEditingRow(row, qty, uom) },
+                              isEditing
+                                ? { label: "Cancel", icon: <X />, enabled: true, onClick: () => setEditingId(null) }
+                                : { label: "Delete", icon: <Trash2 />, enabled: !isExplodedView, tone: "danger", onClick: () => handleDeleteComponent(row.id) },
+                            ]}
+                          />
+                        ) : (
+                          <>
                         {shouldShowPerLineBomSuggestion({
                           isExplodedView,
                           isFormulaFormRow,
@@ -2519,6 +2590,8 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                               </button>
                             </>
                           )
+                        )}
+                          </>
                         )}
                       </div>
                     </div>
@@ -2762,7 +2835,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
       </div>
 
       {rawMaterialPickerV2 ? (
-        <section className="rounded-[10px] border border-[#CBD5E1] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.05),0_4px_16px_rgba(15,23,42,0.04)] overflow-hidden">
+        <section className="mt-4 rounded-[10px] border border-[#CBD5E1] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.05),0_4px_16px_rgba(15,23,42,0.04)] overflow-hidden">
           <BomTabSectionHeader
             title="Internal notes"
             subtitle="General engineering and assembly notes for this bill of materials."

@@ -5,9 +5,9 @@
 .bom-grid .bom-row {
   display: grid;
   /* #, component, category, grade, od, id, stock, qty, reusable, reorder, uom, price, status, notes, actions */
-  grid-template-columns:
+  grid-template-columns: var(--bom-cols,
     32px minmax(0, 2.4fr) minmax(0, 1fr) minmax(0, .9fr) minmax(0, .6fr) minmax(0, .6fr) minmax(0, .8fr)
-    minmax(0, .6fr) minmax(0, .8fr) minmax(0, .75fr) minmax(0, .65fr) minmax(0, 1fr) minmax(0, .95fr) minmax(0, 1fr) 104px;
+    minmax(0, .6fr) minmax(0, .8fr) minmax(0, .75fr) minmax(0, .65fr) minmax(0, 1fr) minmax(0, .95fr) minmax(0, .8fr) 148px);
   align-items: stretch;
   height: auto;
   padding: 0;
@@ -63,7 +63,54 @@
 .bom-grid .bom-row > :nth-child(2) > div:first-child { width: 32px; height: 32px; }
 .bom-grid .bom-row > :nth-child(3) span,
 .bom-grid .bom-row > :nth-child(13) span.inline-flex { padding: 2px 6px; font-size: 10px; text-align: center; }
-.bom-grid .bom-row > :nth-child(14) > button { padding-left: 4px; padding-right: 4px; }
-.bom-grid .bom-row > :last-child { flex-wrap: wrap; align-content: center; gap: 3px; }
-.bom-grid .bom-row > :last-child button { padding: 4px; }
-.bom-grid .bom-row > :last-child svg { width: 14px; height: 14px; }
+.bom-grid .bom-row > :last-child { flex-wrap: nowrap; gap: 3px; }
+
+/* Table height: neeche dayen kone se drag karein */
+.bom-scroll { overflow: auto; resize: vertical; min-height: 180px; }
+.bom-grid .bom-head { position: sticky; top: 0; z-index: 2; }
+
+/* Column resize handle */
+.bom-grid .bom-head > * { position: relative; }
+.bom-grid .bom-head > :not(:last-child)::after {
+  content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 9px;
+  cursor: col-resize; touch-action: none;
+}
+.bom-grid .bom-head > :not(:last-child):hover::after { box-shadow: inset -3px 0 0 rgba(160,0,0,.35); }
+
+/* Category colors */
+.bom-grid .bom-row [data-cat] { background: #F1F5F9; border-color: #E2E8F0; color: #475569; }
+.bom-grid .bom-row [data-cat^="Tool"] { background: #F5F3FF; border-color: #DDD6FE; color: #6D28D9; }
+.bom-grid .bom-row [data-cat^="Raw"] { background: #FFF7ED; border-color: #FED7AA; color: #C2410C; }
+.bom-grid .bom-row [data-cat^="Assembl"] { background: #EFF6FF; border-color: #BFDBFE; color: #1D4ED8; }
+.bom-grid .bom-row [data-cat^="Consum"] { background: #ECFDF5; border-color: #A7F3D0; color: #047857; }
+
+/* Action boxes */
+.bom-grid .bom-row .bom-act {
+  display: inline-flex; flex: none; align-items: center; justify-content: center;
+  width: 25px; height: 25px; padding: 0;
+  border: 1px solid #CBD5E1; border-radius: 6px; background: #fff; color: #334155;
+}
+.bom-grid .bom-row .bom-act svg { width: 13px; height: 13px; }
+.bom-grid .bom-row .bom-act:enabled:hover, .bom-grid .bom-row .bom-act[data-active="true"] { border-color: #A00000; color: #A00000; background: #FDF2F2; }
+.bom-grid .bom-row .bom-act[data-tone="danger"] { color: #B91C1C; border-color: #FECACA; }
+.bom-grid .bom-row .bom-act[data-tone="ok"] { color: #047857; border-color: #A7F3D0; }
+.bom-grid .bom-row .bom-act:disabled { color: #CBD5E1; border-color: #EEF2F6; background: #F8FAFC; cursor: not-allowed; }
+.bom-grid .bom-row .bom-note-btn[data-filled="true"] { background: #FEF08A; border-color: #EAB308; color: #854D0E; }
+
+/* Sticky note */
+.bom-note-backdrop { position: fixed; inset: 0; z-index: 9999; }
+.bom-note {
+  position: fixed; width: 260px; display: flex; flex-direction: column;
+  background: #FEF9C3; border: 1px solid #FACC15; border-radius: 4px 4px 14px 4px;
+  box-shadow: 0 10px 24px rgba(113, 63, 18, .22); font-family: Inter, sans-serif; color: #422006;
+}
+.bom-note-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; background: #FDE047; font-size: 12px; font-weight: 600; }
+.bom-note-head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bom-note textarea {
+  resize: vertical; border: 0; outline: 0; padding: 0 10px; font-size: 12px; line-height: 20px;
+  background: repeating-linear-gradient(transparent 0 19px, #FDE68A 19px 20px); background-attachment: local;
+}
+.bom-note-foot { display: flex; justify-content: flex-end; gap: 6px; padding: 8px 10px; }
+.bom-note-foot button { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+.bom-note-foot .primary { background: #A00000; color: #fff; }
+.bom-note-foot .primary:disabled { opacity: .45; }

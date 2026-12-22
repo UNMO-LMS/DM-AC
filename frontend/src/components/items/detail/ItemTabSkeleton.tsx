@@ -82,8 +82,8 @@ function Bom() {
       {/* BOM Items */}
       <div className={card}>
         <Head action="w-72 max-w-[40%]" />
-        <div className="overflow-x-auto p-3.5 sm:p-4">
-          <div className="bom-grid min-w-[1040px] overflow-hidden rounded-[10px] border border-[#CBD5E1]">
+        <div className="overflow-x-auto">
+          <div className="bom-grid min-w-[1100px]">
             <div className="bom-head">
               {list(15).map((c) => (
                 <div key={c}>{c < 14 ? <S className="h-3 w-3/4" /> : null}</div>
@@ -103,9 +103,9 @@ function Bom() {
                       </>
                     ) : c === 14 ? (
                       <>
-                        <S className="size-6" />
-                        <S className="size-6" />
-                        <S className="size-6" />
+                        {list(5).map((i) => (
+                          <S key={i} className="size-6 shrink-0" />
+                        ))}
                       </>
                     ) : (
                       <S className={c === 2 || c === 12 ? "h-5 w-4/5 rounded-full" : "h-3 w-3/4"} />
