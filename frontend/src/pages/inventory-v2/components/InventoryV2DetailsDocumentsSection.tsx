@@ -32,6 +32,7 @@ export const InventoryV2DetailsDocumentsSection: React.FC<Props> = ({
   <InventoryV2SectionCard
     iconSrc={documentsIcon}
     title="Documents & Files"
+    plainHeader
     subtitle={
       readOnly
         ? "Shared from the material group — manage files on the group page"

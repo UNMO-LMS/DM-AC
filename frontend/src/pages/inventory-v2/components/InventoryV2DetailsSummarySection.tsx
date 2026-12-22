@@ -1,5 +1,6 @@
 import React from "react";
-import { Clock, Loader2 } from "lucide-react";
+import { ItemQrCard } from "../../../components/ui/item-qr-card";
+import { Loader2 } from "lucide-react";
 import basicInfoIcon from "../../../assets/inventory/basic-info.svg";
 import {
   INVENTORY_CATEGORIES,
@@ -234,22 +235,17 @@ export const InventoryV2DetailsSummarySection: React.FC<Props> = (props) => {
             >
               <span className="text-xl font-bold text-[#9CA3AF]">{avatarInitials}</span>
             </div>
-            {qrGenerated && (
-              <div className="item-qr-card mt-2" id="itemQrCard">
-                <div className="item-qr-code" ref={qrCodeRef} />
-                <div className="font-semibold text-[#1F192F] text-sm mb-1 text-center">Item QR Code</div>
-                <div className="text-xs text-gray-500 text-center max-w-[160px]">
-                  Scan the QR code to open the details of this item.
-                </div>
-                <div className="mt-2.5 flex items-center justify-center gap-1.5 text-[11px] text-gray-500 bg-gray-50 px-2.5 py-1 rounded-full border border-gray-100">
-                  <Clock className="w-3 h-3 text-gray-400 shrink-0" />
-                  <span>
-                    Auto-refreshes in{" "}
-                    <strong className="text-gray-700 font-mono">{formatCountdown(secondsLeft)}</strong>
-                  </span>
-                </div>
-              </div>
-            )}
+            <div className="mt-2">
+              <ItemQrCard
+                qrGenerated={qrGenerated}
+                secondsLeft={secondsLeft}
+                qrCodeRef={qrCodeRef}
+                formatCountdown={formatCountdown}
+                onGenerate={onGenerateQr}
+                onPrint={onPrintQr}
+                itemName={formData.itemName}
+              />
+            </div>
           </div>
 
           <div className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-5 content-start">

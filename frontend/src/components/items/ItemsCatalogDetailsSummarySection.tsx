@@ -1,6 +1,6 @@
 import React from "react";
-import { ChevronDown, Clock, Loader2 } from "lucide-react";
-import basicInfoIcon from "../../assets/inventory/basic-info.svg";
+import { ItemQrCard } from "../ui/item-qr-card";
+import { ChevronDown, Loader2 } from "lucide-react";
 import type { CatalogItem } from "../../types/item.types";
 import { AuthenticatedImagePreview } from "../shared/AuthenticatedImagePreview";
 import { AttachmentPreview } from "../shared/AttachmentPreview";
@@ -95,12 +95,6 @@ export const ItemsCatalogDetailsSummarySection: React.FC<Props> = ({
     >
       <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-3.5 py-2.5 border-b border-[rgba(160,0,0,0.12)] bg-[linear-gradient(90deg,rgba(160,0,0,0.09)_0%,rgba(160,0,0,0.03)_100%)]">
         <div className="flex items-center gap-2.5">
-          <div
-            className="w-8 h-8 rounded-full bg-[#F4D5D5] flex items-center justify-center shrink-0"
-            aria-hidden
-          >
-            <img src={basicInfoIcon} alt="" className="w-[18px] h-[18px]" />
-          </div>
           <div>
             <h2 className="text-[16px] leading-6 font-semibold text-[#0F172A]">Basic Info</h2>
           </div>
@@ -188,22 +182,17 @@ export const ItemsCatalogDetailsSummarySection: React.FC<Props> = ({
                 Remove cover
               </button>
             )}
-            {qrGenerated && (
-              <div className="w-full mt-4 pt-4 border-t border-[#EDEDEB] flex flex-col items-center" id="itemQrCard">
-                <div className="item-qr-code !mb-3 rounded-xl overflow-hidden" ref={qrCodeRef} />
-                <div className="text-[13px] leading-[18px] font-semibold text-[#0F172A]">Item QR Code</div>
-                <p className="mt-1 text-[11px] leading-4 text-[#64748B] max-w-[180px]">
-                  Scan the QR code to open the details of this item.
-                </p>
-                <div className="mt-3 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#F4F4F3] px-3 py-1.5 text-[11px] font-medium text-[#475569]">
-                  <Clock className="w-3.5 h-3.5 shrink-0" />
-                  <span>
-                    Auto-refreshes in{" "}
-                    <strong className="text-[#1F192F] tabular-nums">{formatCountdown(secondsLeft)}</strong>
-                  </span>
-                </div>
-              </div>
-            )}
+            <div className="mt-4 flex w-full justify-center border-t border-[#EDEDEB] pt-4">
+              <ItemQrCard
+                qrGenerated={qrGenerated}
+                secondsLeft={secondsLeft}
+                qrCodeRef={qrCodeRef}
+                formatCountdown={formatCountdown}
+                onGenerate={onGenerateQr}
+                onPrint={onPrintQr}
+                itemName={formData.itemName}
+              />
+            </div>
           </aside>
 
           <div className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-3.5 content-start">

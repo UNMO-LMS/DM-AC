@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
+import { ItemQrCard } from "../../ui/item-qr-card";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Box, Clock, Loader2, Users } from "lucide-react";
+import { Box, Loader2, Users } from "lucide-react";
 import toast from "react-hot-toast";
 import { api } from "../../../lib/api";
 import {
@@ -295,8 +296,8 @@ export const ItemDetailDetailsTab: React.FC<Props> = ({
       qrCodeRef.current.innerHTML = "";
       new (window as any).QRCode(qrCodeRef.current, {
         text: detailUrl,
-        width: 130,
-        height: 130,
+        width: 300,
+        height: 300,
         colorDark: "#1F192F",
         colorLight: "#FFFFFF",
         correctLevel: (window as any).QRCode.CorrectLevel.M,
@@ -1209,19 +1210,17 @@ export const ItemDetailDetailsTab: React.FC<Props> = ({
                 )}
               </div>
 
-              {qrGenerated && (
-                <div className="item-qr-card" id="itemQrCard">
-                  <div className="item-qr-code" ref={qrCodeRef}></div>
-                  <div className="font-semibold text-[#1F192F] text-sm mb-1 text-center">Item QR Code</div>
-                  <div className="text-xs text-gray-500 text-center max-w-[160px]">
-                    Scan the QR code to open the details of this item.
-                  </div>
-                  <div className="mt-2.5 flex items-center justify-center gap-1.5 text-[11px] text-gray-500 bg-gray-50 px-2.5 py-1 rounded-full border border-gray-100">
-                    <Clock className="w-3 h-3 text-gray-400 shrink-0" />
-                    <span>Auto-refreshes in <strong className="text-gray-700 font-mono">{formatCountdown(secondsLeft)}</strong></span>
-                  </div>
-                </div>
-              )}
+              <div className="mt-3">
+                <ItemQrCard
+                  qrGenerated={qrGenerated}
+                  secondsLeft={secondsLeft}
+                  qrCodeRef={qrCodeRef}
+                  formatCountdown={formatCountdown}
+                  onGenerate={handleGenerateClick}
+                  onPrint={handlePrintQr}
+                  itemName={formData.itemName}
+                />
+              </div>
             </div>
 
             <div className="flex-1 flex flex-col gap-6">
