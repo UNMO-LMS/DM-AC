@@ -143,7 +143,7 @@ export function CatalogV2DetailInfoCard({
   rows: InfoRow[];
 }) {
   return (
-    <div className={`w-full ${inv2DetailPoppins}`}>
+    <div data-info-card className={`w-full ${inv2DetailPoppins}`}>
       <div
         className="flex items-center gap-3 min-h-[60px] px-4 py-3 bg-white border border-[#DADADA] border-b-0 border-t-[#A00000] rounded-t-[11px]"
       >
@@ -157,7 +157,7 @@ export function CatalogV2DetailInfoCard({
       <div className="rounded-b-[11px] border border-[#DADADA] border-t-0 bg-white">
         {rows.map((row) => (
           <div
-            key={row.label}
+            key={row.label} data-row={row.label} data-value={typeof row.value === "string" ? row.value : undefined}
             className="flex items-start justify-between gap-4 px-4 py-3 border-b border-[#DADADA]/60 last:border-b-0"
           >
             <span className="shrink-0 text-[12px] font-semibold leading-none text-[#858585]">

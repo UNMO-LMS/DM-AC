@@ -135,7 +135,10 @@ const SparklineCard: React.FC<{
       {card.iconSrc && (
         <span
           aria-hidden
-          className="kpi-watermark pointer-events-none absolute -right-4 -bottom-5 w-28 h-28 blur-[1px] transition-transform duration-500 ease-out group-hover:scale-110 group-hover:rotate-6 motion-reduce:transition-none"
+          className="kpi-watermark-blur pointer-events-none absolute -right-4 -bottom-5 w-28 h-28 blur-[3px] transition-transform duration-500 ease-out group-hover:scale-110 group-hover:rotate-6 motion-reduce:transition-none"
+        >
+        <span
+          className="kpi-watermark block w-full h-full"
           style={{
             backgroundColor: isActive ? "#FFFFFF" : card.accentColor,
             opacity: isActive ? 0.22 : 0.13,
@@ -143,23 +146,27 @@ const SparklineCard: React.FC<{
             mask: `url("${card.iconSrc}") center / contain no-repeat`,
           }}
         />
+        </span>
       )}
 
       {/* Top metric row */}
       <div className={`px-4 pt-3.5 pb-1 flex items-start justify-between gap-2 z-10 w-full ${card.peak ? "peak-text" : ""}`}>
         <div className="min-w-0">
           <div
-            className={`text-[12px] font-medium leading-tight truncate transition-colors duration-200 ${
+            className={`text-[12px] font-medium leading-tight ${card.iconSrc ? "whitespace-nowrap" : "truncate"} transition-colors duration-200 ${
               isActive ? "text-white/90" : "text-gray-500"
             }`}
           >
             {card.iconSrc && (
               <span
-                className="inline-flex w-10 h-10 mr-2.5 rounded-2xl items-center justify-center align-middle backdrop-blur-sm shadow-sm ring-1 ring-white/30 transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none"
-                style={{ backgroundColor: isActive ? "rgba(255,255,255,0.22)" : card.accentColor }}
-              >
-                <img src={card.iconSrc} alt="" className="w-5 h-5 brightness-0 invert" />
-              </span>
+                aria-hidden
+                className="kpi-title-icon inline-block w-[clamp(20px,1.8vw,26px)] aspect-square shrink-0 mr-2 align-middle transition-transform duration-300 ease-out group-hover:scale-110 motion-reduce:transition-none"
+                style={{
+                  backgroundColor: isActive ? "#FFFFFF" : card.accentColor,
+                  WebkitMask: `url("${card.iconSrc}") center / contain no-repeat`,
+                  mask: `url("${card.iconSrc}") center / contain no-repeat`,
+                }}
+              />
             )}
             {card.label}
           </div>

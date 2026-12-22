@@ -7,14 +7,13 @@ import hammerIcon from "../../assets/inventory/hammer.svg";
 import buyIcon from "../../assets/inventory/buy.svg";
 import sellIcon from "../../assets/inventory/sell.svg";
 import draftIcon from "../../assets/inventory/draft.svg";
-import archivedIcon from "../../assets/inventory/archieved.svg";
 
 const CARDS = [
   { key: "make", label: "Make", icon: hammerIcon, color: "#0E7490", active: "linear-gradient(135deg, #1889A5 0%, #0E7490 100%)" },
   { key: "buy", label: "Buy", icon: buyIcon, color: "#292675", active: "linear-gradient(135deg, #3730A3 0%, #292675 100%)" },
   { key: "sell", label: "Sell", icon: sellIcon, color: "#86329E", active: "linear-gradient(135deg, #963CB0 0%, #7A2C91 100%)" },
-  { key: "draft", label: "Draft", icon: draftIcon, color: "#6D55C4", active: "linear-gradient(135deg, #8468D6 0%, #6D55C4 100%)" },
-  { key: "archived", label: "Archived", icon: archivedIcon, color: "#4B5563", active: "linear-gradient(135deg, #6B7280 0%, #4B5563 100%)" },
+  { key: "buy lot tracked", label: "Buy Lot Tracked", icon: draftIcon, color: "#6D55C4", active: "linear-gradient(135deg, #8468D6 0%, #6D55C4 100%)" },
+  { key: "make sell", label: "Make Sell", icon: sellIcon, color: "#107038", active: "linear-gradient(135deg, #15904A 0%, #107038 100%)" },
 ] as const;
 
 interface Props {
@@ -22,6 +21,15 @@ interface Props {
   items: CatalogItem[];
   activeId: string;
   onSelect: (id: string) => void;
+}
+
+function lotSummary(items: CatalogItem[], type = "Buy Lot Tracked") {
+  const list = items.filter((i) => i.item_type === type);
+  const value = list.reduce(
+    (s, i) => s + (Number(i.inventory?.quantityOnHand) || 0) * (Number(i.default_unit_price ?? i.perUnitPrice) || 0),
+    0
+  );
+  return { count: list.length, value };
 }
 
 export function ItemsKpiCards({ summary, items, activeId, onSelect }: Props) {
@@ -32,10 +40,10 @@ export function ItemsKpiCards({ summary, items, activeId, onSelect }: Props) {
   const hasDates = rows.some((row) => row.date);
 
   const cards: ManagementKpiCardItem[] = CARDS.map(({ key, label, icon, color, active }) => {
-    const data = summary[key];
+    const data = key === "buy lot tracked" ? lotSummary(items) : key === "make sell" ? lotSummary(items, "Make Sell") : summary[key];
     const trend = calculateTrendData(rows, "date", undefined, ({ item }) =>
-      key === "draft" || key === "archived"
-        ? String(item.status || "").toLowerCase() === key
+      key === "make sell" ? item.item_type === "Make Sell" : key === "buy lot tracked"
+        ? item.item_type === "Buy Lot Tracked"
         : String(item.item_type || "").toLowerCase().includes(key)
     );
     return {

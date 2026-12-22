@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion, useMotionTemplate, useMotionValue, useReducedMotion } from "framer-motion";
 import { Plus, X } from "lucide-react";
-import { GridBox } from "@/components/ui/grid-button";
+import Orb from "@/components/ui/orb";
 
 export type CreateMenuItem = { title: string; url?: string; icon?: ElementType };
 
@@ -79,7 +79,7 @@ export function MorphingCreateMenu({ items, triggerLabel = "Quick Navigation" }:
         style={{ opacity: open ? 0 : 1, transition: open ? "none" : "opacity 0.3s ease 0.3s" }}
       >
         <span className="-mx-1.5 flex h-9 w-9 shrink-0 items-center justify-center">
-          <GridBox />
+          <Orb variant="pulse" size={32} color="#ffffff" />
         </span>
         <span className="sb-fade ml-4 flex-1 whitespace-nowrap text-left tracking-wide">{triggerLabel}</span>
       </motion.button>

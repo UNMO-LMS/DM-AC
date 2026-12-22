@@ -14089,44 +14089,58 @@ a[data-items="add"]::before { content: ""; width: 14px; height: 14px; margin: 0;
 @media (prefers-reduced-motion: reduce) { .app-anchored-panel.tb-menu, .app-anchored-panel.tb-menu button { animation: none !important; } }
 /* items-menuanim:end */
 
-/* change4-dot:start */
-/* SVG wala dot (icons ke circles ko chhor kar) */
-.items-fp :is(.fp-cards, .fp-card, .mgmt-card-enter, [aria-pressed]) circle:not(.lucide circle) {
-  r: 3px !important;
-  stroke-width: 1px !important;
+/* change9-orb:start */
+@keyframes halaska-orb-swell {
+  0%, 60%, 100% { transform: scale(0.4); opacity: 0.25; }
+  25% { transform: scale(1); opacity: 1; }
 }
-/* HTML (div/span) wala dot: center se clip hota hai, is liye jagah nahi badalti */
-.items-fp :is(.fp-cards, .fp-card, .mgmt-card-enter, [aria-pressed]) :is(.rounded-full, [style*="border-radius: 50%"]) {
-  clip-path: circle(3px at 50% 50%) !important;
+@keyframes halaska-orb-globe {
+  0% { transform: translate(9px, 0) scale(1); opacity: .9; }
+  12.5% { transform: translate(6.4px, 3.2px) scale(.95); opacity: .75; }
+  25% { transform: translate(0, 4.5px) scale(.85); opacity: .55; }
+  37.5% { transform: translate(-6.4px, 3.2px) scale(.76); opacity: .4; }
+  50% { transform: translate(-9px, 0) scale(.7); opacity: .3; }
+  62.5% { transform: translate(-6.4px, -3.2px) scale(.76); opacity: .4; }
+  75% { transform: translate(0, -4.5px) scale(.85); opacity: .55; }
+  87.5% { transform: translate(6.4px, -3.2px) scale(.95); opacity: .75; }
+  100% { transform: translate(9px, 0) scale(1); opacity: .9; }
 }
-/* change4-dot:end */
+@keyframes halaska-orb-spark {
+  0%, 100% { transform: rotate(0deg) scale(1); opacity: 0.9; }
+  50% { transform: rotate(90deg) scale(0.7); opacity: 0.5; }
+}
+@keyframes halaska-star-burst {
+  0% { transform: scale(1); opacity: 0.9; }
+  60% { opacity: 0.4; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+/* change9-orb:end */
 
-/* change5-icons:start */
-/* Background wala bara icon: blur (icon box aur graph par asar nahi) */
-.items-fp .fp-card :is(svg.lucide, img):not(.fp-card-icon, .fp-card-icon *) {
-  filter: blur(2px);
-  pointer-events: none;
+/* change13-shimmer:start */
+@keyframes halaska-orb-shimmer {
+  0%, 40%, 100% { transform: scale(1); opacity: 0.5; }
+  20% { transform: scale(0.84); opacity: 1; }
 }
-/* Label ke sath wala icon box: screen ke hisab se size */
-.items-fp .fp-card .fp-card-icon {
-  width: clamp(34px, 2.8vw, 48px) !important;
-  height: auto !important;
-  aspect-ratio: 1 / 1;
-  border-radius: 30% !important;
-  transition: transform .25s ease, border-radius .25s ease, box-shadow .25s ease;
-}
-.items-fp .fp-card .fp-card-icon :is(svg, img) {
-  width: 48% !important;
-  height: 48% !important;
-}
-/* Hover par box gol ho kar thora bara hota hai */
-.items-fp .fp-card:hover .fp-card-icon {
-  transform: scale(1.08);
-  border-radius: 50% !important;
-  box-shadow: 0 0 0 4px rgba(127, 127, 127, .18);
-}
-@media (prefers-reduced-motion: reduce) {
-  .items-fp .fp-card .fp-card-icon { transition: none; }
-  .items-fp .fp-card:hover .fp-card-icon { transform: none; }
-}
-/* change5-icons:end */
+/* change13-shimmer:end */
+
+/* change14-details:start */
+.items-fp [data-panel="fp-panel"] > :nth-child(3) { background: #F6F7F9; padding-bottom: 160px !important; }
+.items-fp [data-panel="fp-panel"] [data-info-card] { background: #fff; border: 1px solid #E6E8EC; border-radius: 12px; box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 4px 12px rgba(16,24,40,.04); overflow: hidden; }
+.items-fp [data-panel="fp-panel"] [data-info-card] > div { border: 0; border-radius: 0; }
+.items-fp [data-panel="fp-panel"] [data-info-card] > :first-child { min-height: 48px; padding: 9px 14px; gap: 10px; border-bottom: 1px solid #EEF0F3; }
+.items-fp [data-panel="fp-panel"] [data-info-card] > :first-child > div { width: 30px; height: 30px; border-radius: 8px; }
+.items-fp [data-panel="fp-panel"] [data-info-card] > :first-child > span { color: #1F2430; font-size: 13.5px; }
+.items-fp [data-panel="fp-panel"] [data-info-card] > :last-child { padding: 4px 6px; }
+.items-fp [data-panel="fp-panel"] [data-row] { align-items: center; padding: 9px 8px; border: 0; border-radius: 8px; transition: background-color .15s ease; }
+.items-fp [data-panel="fp-panel"] [data-row]:nth-child(odd) { background: #F8F9FB; }
+.items-fp [data-panel="fp-panel"] [data-row]:hover { background: #FFF1F1; }
+.items-fp [data-panel="fp-panel"] [data-row] > span { line-height: 1.45; }
+.items-fp [data-panel="fp-panel"] [data-row] > :first-child { color: #737985; font-weight: 500; font-size: 12px; }
+.items-fp [data-panel="fp-panel"] [data-row] > :last-child { color: #161A23; font-weight: 600; font-size: 12.5px; }
+.items-fp [data-panel="fp-panel"] [data-row][data-value="\2014"] > :last-child { color: #B4B9C2; font-weight: 500; }
+.items-fp [data-panel="fp-panel"] [data-row="Status"][data-value="Active" i] > :last-child { color: #107038; background: #E3F6EB; padding: 2px 10px; border-radius: 999px; font-size: 11.5px; }
+/* change14-details:end */
+
+/* change15-orbsize:start */
+[data-halaska-orb] { transform: scale(0.85); }
+/* change15-orbsize:end */

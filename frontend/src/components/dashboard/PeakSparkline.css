@@ -1,5 +1,5 @@
-.peak-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 28%, transparent), 0 0 12px currentColor; }
-.peak-dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid currentColor; opacity: 0; }
+.peak-dot { position: absolute; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 28%, transparent), 0 0 5px currentColor; }
+.peak-dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1px solid currentColor; opacity: 0; }
 .peak-dot-landed::after { animation: peakPulse 1100ms ease-out; }
 .peak-text > div > * { animation: peakText 700ms cubic-bezier(.2,.8,.2,1) 350ms both; }
 .peak-text > div > *:first-child { animation-delay: 150ms; }

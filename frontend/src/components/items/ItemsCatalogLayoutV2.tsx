@@ -531,7 +531,7 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
                   onFilterChange={setActiveFilter}
                   filterPredicate={(item, f) => {
                     if (!f || f === "all") return true;
-                    if (f === "make" || f === "buy" || f === "sell") return String(item.item_type || "").toLowerCase().includes(f); return (item.status || "active").toLowerCase() === f;
+                    if (f === "buy lot tracked" || f === "make sell") return String(item.item_type || "").toLowerCase() === f; if (f === "make" || f === "buy" || f === "sell") return String(item.item_type || "").toLowerCase().includes(f); return (item.status || "active").toLowerCase() === f;
                   }}
                   sortOptions={[
                     { label: "Most Recent", value: "recent" },
@@ -610,7 +610,7 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
                   onFilterChange={setActiveFilter}
                   filterPredicate={(item, f) => {
                     if (!f || f === "all") return true;
-                    if (f === "make" || f === "buy" || f === "sell") return String(item.item_type || "").toLowerCase().includes(f); return (item.status || "active").toLowerCase() === f;
+                    if (f === "buy lot tracked" || f === "make sell") return String(item.item_type || "").toLowerCase() === f; if (f === "make" || f === "buy" || f === "sell") return String(item.item_type || "").toLowerCase().includes(f); return (item.status || "active").toLowerCase() === f;
                   }}
                   sortOptions={[
                     { label: "Most Recent", value: "recent" },
@@ -706,7 +706,7 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
               onFilterChange={setActiveFilter}
               filterPredicate={(item, f) => {
                 if (!f || f === "all") return true;
-                if (f === "make" || f === "buy" || f === "sell") return String(item.item_type || "").toLowerCase().includes(f); return (item.status || "active").toLowerCase() === f;
+                if (f === "buy lot tracked" || f === "make sell") return String(item.item_type || "").toLowerCase() === f; if (f === "make" || f === "buy" || f === "sell") return String(item.item_type || "").toLowerCase().includes(f); return (item.status || "active").toLowerCase() === f;
               }}
               sortOptions={[
                 { label: "Most Recent", value: "recent" },
