@@ -128,6 +128,9 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({ renderTrigger,
   const avatarSrc = user?.profileImage || user?.avatarUrl || null;
   const offsetY = renderTrigger ? 6 : -6;
 
+  // Sidebar wala menu sidebar jaisa dark, top-right wala light.
+  const dark = !!renderTrigger;
+
   const menu = (
     <AnimatePresence>
       {isProfileOpen && (
@@ -142,11 +145,13 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({ renderTrigger,
           exit={{ opacity: 0, y: offsetY, scale: 0.97 }}
           transition={{ type: "spring", stiffness: 420, damping: 30 }}
           style={{ ...(renderTrigger ? position : {}), transformOrigin: renderTrigger ? "bottom left" : "top right" }}
-          className={`w-64 rounded-3xl border border-zinc-200/80 bg-white p-1.5 text-left shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-8px_rgba(0,0,0,0.25)] ${
-            renderTrigger ? "fixed z-[100000]" : "absolute right-0 top-full z-[10050] mt-2"
+          className={`w-64 rounded-3xl border p-1.5 text-left ${
+            dark
+              ? "fixed z-[100000] border-[#ff2a2a]/30 bg-[#0a0000] shadow-[0_0_18px_rgba(255,42,42,0.22)]"
+              : "absolute right-0 top-full z-[10050] mt-2 border-zinc-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-8px_rgba(0,0,0,0.25)]"
           }`}
         >
-          <div className="flex items-center gap-3 rounded-2xl bg-zinc-50 px-3 py-2.5">
+          <div className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 ${dark ? "bg-white/10" : "bg-zinc-50"}`}>
             <span className="relative shrink-0">
               <EmployeeAvatar
                 name={user?.fullName || "User"}
@@ -155,11 +160,11 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({ renderTrigger,
                 size="sm"
                 pending={loading && !user}
               />
-              <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-zinc-50 bg-emerald-500" />
+              <span className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 bg-emerald-500 ${dark ? "border-[#0a0000]" : "border-zinc-50"}`} />
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold text-zinc-800">{user?.fullName || "User"}</span>
-              <span className="block truncate text-xs text-zinc-500">{user?.email || ""}</span>
+              <span className={`block truncate text-sm font-semibold ${dark ? "text-white" : "text-zinc-800"}`}>{user?.fullName || "User"}</span>
+              <span className={`block truncate text-xs ${dark ? "text-white/60" : "text-zinc-500"}`}>{user?.email || ""}</span>
             </span>
           </div>
 
@@ -169,7 +174,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({ renderTrigger,
               const isActive = active === index;
               return (
                 <React.Fragment key={item.id}>
-                  {item.danger && <div role="separator" className="mx-2 my-1 h-px bg-zinc-100" />}
+                  {item.danger && <div role="separator" className={`mx-2 my-1 h-px ${dark ? "bg-white/10" : "bg-zinc-100"}`} />}
                   <button
                     type="button"
                     role="menuitem"
@@ -178,17 +183,29 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({ renderTrigger,
                     onFocus={() => setActive(index)}
                     onClick={item.onSelect}
                     className={`relative flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium outline-none ${
-                      item.danger ? "text-rose-600" : isActive ? "text-zinc-900" : "text-zinc-600"
+                      item.danger
+                        ? dark ? "text-[#ff6b6b]" : "text-rose-600"
+                        : dark
+                          ? isActive ? "text-white" : "text-white/80"
+                          : isActive ? "text-zinc-900" : "text-zinc-600"
                     }`}
                   >
                     {isActive && (
                       <motion.span
                         layoutId={highlightId}
                         transition={{ type: "spring", stiffness: 500, damping: 38 }}
-                        className={`absolute inset-0 rounded-xl ${item.danger ? "bg-rose-50" : "bg-zinc-100"}`}
+                        className={`absolute inset-0 rounded-xl ${dark ? "bg-[#ff2a2a]/20" : item.danger ? "bg-rose-50" : "bg-zinc-100"}`}
                       />
                     )}
-                    <Icon className={`relative h-4 w-4 ${item.danger ? "text-rose-500" : isActive ? "text-zinc-700" : "text-zinc-400"}`} />
+                    <Icon
+                      className={`relative h-4 w-4 ${
+                        item.danger
+                          ? dark ? "text-[#ff6b6b]" : "text-rose-500"
+                          : dark
+                            ? isActive ? "text-white" : "text-white/60"
+                            : isActive ? "text-zinc-700" : "text-zinc-400"
+                      }`}
+                    />
                     <span className="relative flex-1">{item.label}</span>
                     {!item.danger && (
                       <ChevronRight
