@@ -1,9 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { itemService } from "../../../api/itemService";
 import { inventoryV2GroupService } from "../../../api/inventoryV2GroupService";
 import { InventoryStatCards } from "../../ui/inventory-stat-cards";
+import { CursorCard, CursorCardsContainer } from "../../ui/cursor-cards";
+import { LedgerTable } from "../../ui/ledger-table";
+import { AdjustReveal, FadeSwap } from "../../ui/adjust-reveal";
+import { InventoryReveal, InventorySkeleton } from "../../ui/inventory-reveal";
+import { AnnouncementBanner } from "../../ui/announcement-banner";
 import { formatItemDate } from "../../../lib/itemDetailUtils";
 import { formatInventoryV2SizeInventoryLabel } from "../../../lib/inventoryV2SizeInventoryLabel";
 import { isInventoryV2RawMaterialGroupParent } from "../../../lib/inventoryV2GradeCatalog";
@@ -241,9 +245,7 @@ export const ItemDetailInventoryTab: React.FC<Props> = ({
 
   if (useSizePicker && (sizesLoading || (showGradeMaterialHub && gradeParentsLoading))) {
     return (
-      <div className="p-8 flex justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
-      </div>
+      <InventorySkeleton />
     );
   }
 
@@ -260,9 +262,7 @@ export const ItemDetailInventoryTab: React.FC<Props> = ({
 
   if (loading && !data) {
     return (
-      <div className="p-8 flex justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
-      </div>
+      <InventorySkeleton />
     );
   }
 
@@ -273,7 +273,7 @@ export const ItemDetailInventoryTab: React.FC<Props> = ({
   const { inventory, transactions, freeIssueGrns = [] } = data;
 
   return (
-    <div className="flex flex-col gap-6">
+    <InventoryReveal>
       {useSizePicker && sizeOptions.length > 0 && (
         <div className="bg-white rounded-xl border border-[#E8E8E8] shadow-sm p-5 space-y-4">
           {showGradeMaterialHub && gradeHubTitle && gradeParents.length > 0 && (
@@ -344,35 +344,55 @@ export const ItemDetailInventoryTab: React.FC<Props> = ({
 
       <InventoryStatCards inventory={inventory} />
 
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
-        <div className="flex items-center justify-between mb-4">
+      <div className="bg-white rounded-xl border border-[#CBD5E1] shadow-sm overflow-hidden">
+        <header className="flex items-center justify-between gap-3 px-3.5 py-2.5 border-b border-[rgba(160,0,0,0.12)] bg-[linear-gradient(90deg,rgba(160,0,0,0.09)_0%,rgba(160,0,0,0.03)_100%)]">
           <div>
-            <h3 className="text-lg font-semibold text-[#1F192F]">Pieces Breakdown</h3>
-            <p className="text-xs text-gray-500 mt-1">
-              Warehouse and free-issue quantities only. Blank PO pieces stay on the customer job and are not
-              included.
-            </p>
+            <div className="flex items-center gap-2">
+              <h3 className="text-[16px] leading-6 font-semibold text-[#0F172A]">Pieces Breakdown</h3>
+              <span className="group relative inline-flex">
+                <button
+                  type="button"
+                  aria-label="About Pieces Breakdown"
+                  aria-describedby="pieces-info"
+                  className="flex size-5 items-center justify-center rounded-full border border-[#A00000]/40 bg-white font-serif text-xs font-bold italic text-[#A00000] hover:bg-[#A00000] hover:text-white focus-visible:ring-2 focus-visible:ring-[#A00000]/30"
+                >
+                  i
+                </button>
+                <span
+                  id="pieces-info"
+                  role="tooltip"
+                  className="pointer-events-none invisible absolute left-1/2 top-full z-20 mt-2 w-60 -translate-x-1/2 rounded-lg bg-[#0F172A] px-3 py-2 text-xs font-normal leading-5 text-white opacity-0 shadow-lg transition-opacity duration-200 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
+                >
+                  Warehouse and free-issue quantities only. Blank PO pieces stay on the customer job and are not
+                  included.
+                </span>
+              </span>
+            </div>
           </div>
-          <span className="text-sm font-bold text-gray-900">
+          <span className="shrink-0 text-sm font-bold text-gray-900">
             Total: {inventory?.totalPieces ?? inventory?.quantityOnHand ?? 0}
           </span>
-        </div>
-        <div className="grid grid-cols-2 gap-3 text-sm">
-          <div className="rounded-lg border border-gray-200 px-3 py-3">
-            <p className="text-xs font-semibold uppercase text-gray-500">Warehouse Pieces</p>
-            <p className="mt-1 text-xl font-bold text-gray-900">
-              {inventory?.warehousePieces ?? inventory?.quantityOnHand ?? 0}
-            </p>
-          </div>
-          <div className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-3">
-            <p className="text-xs font-semibold uppercase text-sky-700">Free-Issue Pieces</p>
-            <p className="mt-1 text-xl font-bold text-sky-900">{inventory?.freeIssuePieces ?? 0}</p>
-            <p className="mt-1 text-[11px] text-sky-700">
-              Available {inventory?.freeIssueAvailable ?? 0} / Allocated {inventory?.freeIssueAllocated ?? 0}
-            </p>
-          </div>
-        </div>
-        <div className="mt-4 border-t border-gray-100 pt-3">
+        </header>
+        <CursorCardsContainer className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-5 pb-0 text-sm">
+          <CursorCard>
+            <div className="px-4 py-3">
+              <p className="text-xs font-semibold uppercase text-gray-500">Warehouse Pieces</p>
+              <p className="mt-1 text-xl font-bold text-gray-900">
+                {inventory?.warehousePieces ?? inventory?.quantityOnHand ?? 0}
+              </p>
+            </div>
+          </CursorCard>
+          <CursorCard primaryHue="#7DD3FC" secondaryHue="#0284C7" borderColor="#BAE6FD" illuminationColor="#0284C714">
+            <div className="px-4 py-3">
+              <p className="text-xs font-semibold uppercase text-sky-700">Free-Issue Pieces</p>
+              <p className="mt-1 text-xl font-bold text-sky-900">{inventory?.freeIssuePieces ?? 0}</p>
+              <p className="mt-1 text-[11px] text-sky-700">
+                Available {inventory?.freeIssueAvailable ?? 0} / Allocated {inventory?.freeIssueAllocated ?? 0}
+              </p>
+            </div>
+          </CursorCard>
+        </CursorCardsContainer>
+        <div className="mx-5 mb-5 mt-4 border-t border-gray-100 pt-3">
           <p className="text-xs font-semibold uppercase text-gray-500 mb-2">Free-Issue GRNs</p>
           {freeIssueGrns.length > 0 ? (
             <div className="space-y-2">
@@ -399,16 +419,14 @@ export const ItemDetailInventoryTab: React.FC<Props> = ({
               })}
             </div>
           ) : (
-            <p className="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-500">
-              No Free-Issue GRNs recorded for this item.
-            </p>
+            <AnnouncementBanner title="No Free-Issue GRNs recorded for this item." description="Free-issue GRNs for this item will appear here." />
           )}
         </div>
       </div>
 
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden flex flex-col min-h-[300px]">
-        <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-[#1F192F]">Transaction Ledger</h3>
+        <div className="px-3.5 py-2.5 min-h-[57px] flex-wrap gap-2 border-b border-[rgba(160,0,0,0.12)] bg-[linear-gradient(90deg,rgba(160,0,0,0.09)_0%,rgba(160,0,0,0.03)_100%)] flex items-center justify-between">
+          <h3 className="text-[16px] leading-6 font-semibold text-[#0F172A]">Transaction Ledger</h3>
           <button
             onClick={() => setAdjusting(true)}
             className="px-4 py-1.5 text-sm font-semibold rounded-lg text-white bg-[#A00000] hover:bg-[#8A0000] transition-colors shadow-sm"
@@ -417,104 +435,120 @@ export const ItemDetailInventoryTab: React.FC<Props> = ({
           </button>
         </div>
 
-        {adjusting && (
-          <div className="px-6 py-4 bg-gray-50 border-b border-gray-200 flex flex-wrap gap-4 items-end">
-            <div className="w-32">
-              <label className="block text-xs font-semibold text-gray-500 mb-1">Delta Qty (+/-)</label>
-              <input
-                type="number"
-                value={adjustForm.delta}
-                onChange={(e) => setAdjustForm({ ...adjustForm, delta: Number(e.target.value) })}
-                className="w-full h-10 px-3 rounded-lg border border-gray-300 focus:border-[#A00000] outline-none text-sm"
-                placeholder="e.g. -5, 10"
-              />
-            </div>
-            <div className="flex-1 min-w-[200px]">
-              <label className="block text-xs font-semibold text-gray-500 mb-1">Reason</label>
-              <input
-                type="text"
-                value={adjustForm.reason}
-                onChange={(e) => setAdjustForm({ ...adjustForm, reason: e.target.value })}
-                className="w-full h-10 px-3 rounded-lg border border-gray-300 focus:border-[#A00000] outline-none text-sm"
-                placeholder="e.g. Cycle Count, Scrap"
-              />
-            </div>
-            <div className="w-48">
-              <label className="block text-xs font-semibold text-gray-500 mb-1">Reference (Optional)</label>
-              <input
-                type="text"
-                value={adjustForm.reference}
-                onChange={(e) => setAdjustForm({ ...adjustForm, reference: e.target.value })}
-                className="w-full h-10 px-3 rounded-lg border border-gray-300 focus:border-[#A00000] outline-none text-sm"
-                placeholder="e.g. CC-101"
-              />
-            </div>
-            <div className="flex items-end gap-2">
-              <button
-                onClick={handleAdjustInventory}
-                disabled={adjustForm.delta === 0}
-                className="h-10 px-4 rounded-lg bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 disabled:opacity-50"
-              >
-                Apply
-              </button>
-              <button
-                onClick={() => setAdjusting(false)}
-                className="h-10 px-4 rounded-lg bg-white border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50"
-              >
-                Cancel
-              </button>
+        <AdjustReveal open={adjusting}>
+          <div className="border-b border-[#CBD5E1] bg-slate-50 p-4">
+            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-sm">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[200px_1fr_220px]">
+                <div>
+                  <label htmlFor="adjust-delta" className="mb-1.5 block text-xs font-semibold text-[#475569]">
+                    Delta Qty (+/-)
+                  </label>
+                  <div className="flex h-10 overflow-hidden rounded-lg border border-gray-300 focus-within:border-[#A00000] focus-within:ring-2 focus-within:ring-[#A00000]/15">
+                    <button
+                      type="button"
+                      aria-label="Decrease quantity"
+                      onClick={() => setAdjustForm({ ...adjustForm, delta: adjustForm.delta - 1 })}
+                      className="w-10 shrink-0 border-r border-gray-200 text-lg text-slate-600 hover:bg-red-50 hover:text-[#A00000]"
+                    >
+                      -
+                    </button>
+                    <input
+                      id="adjust-delta"
+                      type="number"
+                      value={adjustForm.delta || ""}
+                      onChange={(e) => setAdjustForm({ ...adjustForm, delta: Number(e.target.value) })}
+                      className="w-full min-w-0 text-center text-sm font-bold tabular-nums outline-none"
+                      placeholder="0"
+                    />
+                    <button
+                      type="button"
+                      aria-label="Increase quantity"
+                      onClick={() => setAdjustForm({ ...adjustForm, delta: adjustForm.delta + 1 })}
+                      className="w-10 shrink-0 border-l border-gray-200 text-lg text-slate-600 hover:bg-green-50 hover:text-green-700"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="adjust-reason" className="mb-1.5 block text-xs font-semibold text-[#475569]">
+                    Reason
+                  </label>
+                  <input
+                    id="adjust-reason"
+                    type="text"
+                    value={adjustForm.reason}
+                    onChange={(e) => setAdjustForm({ ...adjustForm, reason: e.target.value })}
+                    className="h-10 w-full rounded-lg border border-gray-300 px-3 text-sm outline-none focus:border-[#A00000] focus:ring-2 focus:ring-[#A00000]/15"
+                    placeholder="e.g. Cycle Count, Scrap"
+                  />
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {["Cycle Count", "Scrap", "Damaged", "Correction"].map((reason) => (
+                      <button
+                        key={reason}
+                        type="button"
+                        onClick={() => setAdjustForm({ ...adjustForm, reason })}
+                        className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                          adjustForm.reason === reason
+                            ? "border-[#A00000] bg-red-50 text-[#A00000]"
+                            : "border-gray-200 text-slate-600 hover:border-[#A00000]/40"
+                        }`}
+                      >
+                        {reason}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="adjust-reference" className="mb-1.5 block text-xs font-semibold text-[#475569]">
+                    Reference (Optional)
+                  </label>
+                  <input
+                    id="adjust-reference"
+                    type="text"
+                    value={adjustForm.reference}
+                    onChange={(e) => setAdjustForm({ ...adjustForm, reference: e.target.value })}
+                    className="h-10 w-full rounded-lg border border-gray-300 px-3 text-sm outline-none focus:border-[#A00000] focus:ring-2 focus:ring-[#A00000]/15"
+                    placeholder="e.g. CC-101"
+                  />
+                </div>
+              </div>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-3">
+                <p className="text-sm text-[#475569]" aria-live="polite">
+                  New on-hand qty: {Number(inventory?.quantityOnHand ?? 0)}
+                  {" \u2192 "}
+                  <FadeSwap className={Number(inventory?.quantityOnHand ?? 0) + adjustForm.delta < 0 ? "text-red-600" : "text-[#0F172A]"} value={Number(inventory?.quantityOnHand ?? 0) + adjustForm.delta} />
+                  {Number(inventory?.quantityOnHand ?? 0) + adjustForm.delta < 0 && (
+                    <span className="ml-2 text-xs text-red-600">Stock negative ho jayega</span>
+                  )}
+                </p>
+                <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAdjusting(false);
+                      setAdjustForm({ delta: 0, reference: "", reason: "" });
+                    }}
+                    className="h-10 rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleAdjustInventory}
+                    disabled={adjustForm.delta === 0}
+                    className="h-10 rounded-lg bg-[#A00000] px-5 text-sm font-semibold text-white hover:bg-[#8A0000] disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Apply adjustment
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
-        )}
+        </AdjustReveal>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50 border-b border-gray-200">
-              <tr>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Date</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Type</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Reference</th>
-                <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Delta</th>
-                <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Resulting Qty</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">User</th>
-              </tr>
-            </thead>
-            <tbody>
-              {transactions?.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-gray-500">
-                    No transactions found for this item.
-                  </td>
-                </tr>
-              ) : (
-                transactions?.map((tx: any) => (
-                  <tr key={tx.id} className="border-b border-gray-50 hover:bg-gray-50">
-                    <td className="px-4 py-3 text-gray-600">
-                      {formatItemDate(tx.transactionDate || tx.createdAt)}
-                    </td>
-                    <td className="px-4 py-3 font-medium text-gray-900">{tx.transactionType}</td>
-                    <td className="px-4 py-3 text-gray-500">{tx.notes || "—"}</td>
-                    <td
-                      className={`px-4 py-3 text-right font-bold ${
-                        tx.quantityChange > 0
-                          ? "text-green-600"
-                          : tx.quantityChange < 0
-                            ? "text-red-600"
-                            : "text-gray-500"
-                      }`}
-                    >
-                      {tx.quantityChange > 0 ? "+" : ""}
-                      {tx.quantityChange}
-                    </td>
-                    <td className="px-4 py-3 text-right font-medium">{tx.resultingQuantity ?? "—"}</td>
-                    <td className="px-4 py-3 text-gray-500">{tx.user?.name || tx.userId || "System"}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <LedgerTable rows={transactions} formatDate={formatItemDate} />
       </div>
-    </div>
+    </InventoryReveal>
   );
 };

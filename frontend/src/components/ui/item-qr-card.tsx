@@ -1,5 +1,5 @@
 import React from "react";
-import { Download, Eye, Printer, QrCode, ShieldCheck } from "lucide-react";
+import { Eye, QrCode, ShieldCheck } from "lucide-react";
 import { QRCodeDisplay, type QRCodeResult } from "./qr-code-generator";
 
 type Props = {
@@ -59,12 +59,6 @@ export function ItemQrCard({
 
   return (
     <div id="itemQrCard" className="flex w-[204px] max-w-full flex-col items-center text-center">
-      <style>{`
-        @keyframes item-qr-scan { 0%,100% { top: 6% } 50% { top: 94% } }
-        .item-qr-scan { animation: item-qr-scan 2.6s ease-in-out infinite; }
-        @media (prefers-reduced-motion: reduce) { .item-qr-scan { display: none; } }
-      `}</style>
-
       <div className="relative rounded-[22px] border border-[#E2E8F0] bg-[#F4F4F6] p-2.5">
         <div className="relative flex size-[172px] items-center justify-center overflow-hidden rounded-2xl bg-white">
           {qrGenerated ? (
@@ -77,11 +71,7 @@ export function ItemQrCard({
                 type="button"
                 onClick={() => setViewing(true)}
                 aria-label="View QR code"
-                className="absolute inset-0 z-10 cursor-zoom-in rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#A00000]"
-              />
-              <span
-                aria-hidden
-                className="item-qr-scan pointer-events-none absolute inset-x-2 h-0.5 rounded-full bg-[#A00000] shadow-[0_0_12px_2px_rgba(160,0,0,0.45)]"
+                className="absolute inset-0 z-10 cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#A00000]"
               />
             </>
           ) : (
@@ -123,22 +113,6 @@ export function ItemQrCard({
           >
             <Eye className="size-3.5" aria-hidden />
             View QR code
-          </button>
-          <button
-            type="button"
-            onClick={download}
-            className={`${actionClass} border border-[#CBD5E1] bg-white text-[#374151] hover:bg-[#F8FAFC]`}
-          >
-            <Download className="size-3.5" aria-hidden />
-            Download
-          </button>
-          <button
-            type="button"
-            onClick={onPrint}
-            className={`${actionClass} border border-[#CBD5E1] bg-white text-[#374151] hover:bg-[#F8FAFC]`}
-          >
-            <Printer className="size-3.5" aria-hidden />
-            Print
           </button>
         </div>
       )}

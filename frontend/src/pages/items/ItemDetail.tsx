@@ -1,6 +1,8 @@
+import { TabFade } from "../../components/ui/tab-fade";
+import { ItemPageSkeleton } from "../../components/ui/inventory-reveal";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ChevronRight, Loader2, Pencil, Printer } from "lucide-react";
+import { ChevronRight, Pencil, Printer } from "lucide-react";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { itemService } from "../../api/itemService";
 import { itemDisplayCode } from "../../lib/itemFilters";
@@ -171,9 +173,7 @@ const ItemDetailPage: React.FC = () => {
   if (loading) {
     return (
       <DashboardLayout hideHeader>
-        <div className="flex items-center justify-center h-full p-12">
-          <Loader2 className="w-10 h-10 text-[#BF0B1B] animate-spin" />
-        </div>
+        <ItemPageSkeleton />
       </DashboardLayout>
     );
   }
@@ -308,6 +308,7 @@ const ItemDetailPage: React.FC = () => {
                 : "bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6 min-h-[300px] sm:min-h-[500px]"
             }
           >
+            <TabFade key={activeTab}>
             {activeTab === "details" && (
               <ItemDetailDetailsTab
                 item={item}
@@ -352,6 +353,7 @@ const ItemDetailPage: React.FC = () => {
             )}
             {activeTab === "certifications" && <ItemDetailCertificationsTab item={item} />}
             {activeTab === "cadmodel" && <ItemDetailCadTab item={item} />}
+            </TabFade>
           </div>
         </div>
       </div>
