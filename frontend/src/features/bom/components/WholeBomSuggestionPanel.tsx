@@ -1,3 +1,5 @@
+import { ChevronLeft, ChevronRight, ChevronsUpDown, Columns3, Download, Search } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronUp, Loader2 } from "lucide-react";
 import { bomService, type WholeBomLineCoverageRow } from "../../../api/bomService";
@@ -10,6 +12,282 @@ type Props = {
   assemblyQty: number;
   onAssemblyQtyChange: (qty: number) => void;
 };
+
+const headingClass = "m-0 mb-2 text-[14px] font-semibold text-[#0F172A]";
+
+function Stat({ label, value, note }: { label: string; value: React.ReactNode; note?: string }) {
+  return (
+    <div className="rounded-[6px] border border-[#CBD5E1] bg-white px-3.5 py-2">
+      <div className="text-[11px] font-medium leading-[13px] text-[#64748B]">{label}</div>
+      <div className="mt-1 text-[18px] font-semibold leading-6 tabular-nums text-[#0F172A]">{value}</div>
+      {note ? <div className="mt-0.5 text-[11px] leading-[15px] text-[#94A3B8]">{note}</div> : null}
+    </div>
+  );
+}
+
+const statusTone = (status: string) =>
+  status === "analysed"
+    ? "bg-emerald-50 text-emerald-700"
+    : status === "catalog_price_only"
+      ? "bg-amber-50 text-amber-700"
+      : "bg-[#F1F5F9] text-[#475569]";
+
+type CostRow = NonNullable<SuggestionResponse["breakpoints"]>[number];
+
+const COST_COLUMNS: { label: string; value: (r: CostRow) => number; show: (r: CostRow) => React.ReactNode }[] = [
+  { label: "Assemblies", value: (r) => r.assemblyQty, show: (r) => r.assemblyQty },
+  { label: "Total", value: (r) => r.totalCost, show: (r) => formatItemCurrency(r.totalCost) },
+  { label: "Unit", value: (r) => r.unitCost, show: (r) => formatItemCurrency(r.unitCost) },
+  { label: "Bars / sheets / billets", value: (r) => r.barsAndSheetsToBuy, show: (r) => r.barsAndSheetsToBuy },
+  { label: "Costed scrap", value: (r) => r.totalCostedScrap ?? 0, show: (r) => formatItemCurrency(r.totalCostedScrap ?? 0) },
+  { label: "Physical leftover", value: (r) => r.totalPhysicalLeftover ?? 0, show: (r) => `${r.totalPhysicalLeftover ?? 0} mm` },
+  { label: "Cash outlay", value: (r) => r.totalCashOutlay ?? 0, show: (r) => formatItemCurrency(r.totalCashOutlay ?? 0) },
+];
+
+function CostTable({ rows, selected }: { rows: CostRow[]; selected: number }) {
+  const [sort, setSort] = useState({ index: 0, asc: true });
+  const sorted = [...rows].sort((a, b) => {
+    const diff = COST_COLUMNS[sort.index].value(a) - COST_COLUMNS[sort.index].value(b);
+    return sort.asc ? diff : -diff;
+  });
+
+  return (
+    <div className="overflow-hidden rounded-[10px] border border-[#CBD5E1] bg-white shadow-sm">
+      <div className="flex min-h-[57px] items-center border-b border-[rgba(160,0,0,0.12)] bg-[linear-gradient(90deg,rgba(160,0,0,0.09)_0%,rgba(160,0,0,0.03)_100%)] px-3.5 py-2.5">
+        <h4 className="m-0 text-[16px] font-semibold leading-6 text-[#0F172A]">Cost by quantity</h4>
+      </div>
+      <div className="ledger-scroll overflow-x-auto">
+        <table className="w-full min-w-[820px] text-sm">
+          <thead className="border-b border-[#CBD5E1] bg-slate-50">
+            <tr>
+              {COST_COLUMNS.map((column, i) => {
+                const active = sort.index === i;
+                const Icon = !active ? ArrowUpDown : sort.asc ? ArrowUp : ArrowDown;
+                return (
+                  <th
+                    key={column.label}
+                    aria-sort={active ? (sort.asc ? "ascending" : "descending") : "none"}
+                    className={`border-r border-slate-200 p-0 last:border-r-0 ${active ? "bg-[#A00000]/10 shadow-[inset_0_-2px_0_#A00000]" : ""}`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setSort({ index: i, asc: active ? !sort.asc : true })}
+                      className={`flex w-full items-center gap-1.5 whitespace-nowrap px-4 py-3 text-xs font-semibold uppercase hover:text-[#A00000] ${
+                        i === 0 ? "justify-start" : "justify-end"
+                      } ${active ? "text-[#A00000]" : "text-slate-500"}`}
+                    >
+                      {column.label}
+                      <Icon className={`size-3.5 ${active ? "" : "opacity-40"}`} aria-hidden />
+                    </button>
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {sorted.map((row) => (
+              <tr key={row.assemblyQty} className={row.assemblyQty === selected ? "bg-[#FDF2F2] font-semibold" : "hover:bg-slate-50"}>
+                {COST_COLUMNS.map((column, i) => (
+                  <td
+                    key={column.label}
+                    className={`whitespace-nowrap border-r border-slate-200 px-4 py-3 tabular-nums last:border-r-0 ${
+                      i === 0 ? "text-left" : "text-right"
+                    } ${sort.index === i ? "bg-[#A00000]/[0.05]" : ""}`}
+                  >
+                    {column.show(row)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+const COVERAGE_COLUMNS = [
+  { key: "label", title: "Line" },
+  { key: "status", title: "Status" },
+  { key: "hint", title: "Notes" },
+] as const;
+type CoverageKey = (typeof COVERAGE_COLUMNS)[number]["key"];
+const COVERAGE_PAGE = 10;
+const pagerClass =
+  "inline-flex h-8 items-center gap-1 rounded-[9px] px-2 text-[12.5px] font-medium hover:bg-[#FDF2F2] disabled:pointer-events-none disabled:opacity-40";
+
+function CoverageTable({ rows, label }: { rows: WholeBomLineCoverageRow[]; label: (status: string) => string }) {
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<{ key: CoverageKey; asc: boolean } | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [hidden, setHidden] = useState<CoverageKey[]>([]);
+  const [page, setPage] = useState(1);
+
+  const textOf = (row: WholeBomLineCoverageRow, key: CoverageKey) =>
+    String(key === "status" ? label(row.status) : (row[key] ?? ""));
+  const columns = COVERAGE_COLUMNS.filter((c) => !hidden.includes(c.key));
+  const found = rows.filter((row) =>
+    COVERAGE_COLUMNS.some((c) => textOf(row, c.key).toLowerCase().includes(query.trim().toLowerCase()))
+  );
+  if (sort) {
+    found.sort((a, b) => textOf(a, sort.key).localeCompare(textOf(b, sort.key), undefined, { numeric: true }) * (sort.asc ? 1 : -1));
+  }
+  const pageCount = Math.max(1, Math.ceil(found.length / COVERAGE_PAGE));
+  const current = Math.min(page, pageCount);
+  const start = (current - 1) * COVERAGE_PAGE;
+  const shown = found.slice(start, start + COVERAGE_PAGE);
+  const picked = rows.filter((row) => selected.includes(row.lineKey));
+  const pageKeys = shown.map((row) => row.lineKey);
+  const allOnPage = pageKeys.length > 0 && pageKeys.every((k) => selected.includes(k));
+
+  const exportCsv = () => {
+    const quote = (v: string) => `"${(/^[=+\-@]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
+    const lines = [columns.map((c) => c.title), ...picked.map((row) => columns.map((c) => textOf(row, c.key)))];
+    const blob = new Blob(["\uFEFF" + lines.map((l) => l.map(quote).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "line-coverage.csv";
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
+
+  return (
+    <div className="grid min-w-0 gap-3">
+      <h4 className={`${headingClass} !mb-0`}>Line coverage</h4>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="flex h-9 w-full max-w-[260px] items-center gap-2 rounded-[10px] border border-[#CBD5E1] bg-white px-3 focus-within:border-[#A00000]">
+          <Search className="h-4 w-4 text-[#64748B]" aria-hidden />
+          <input
+            type="search"
+            aria-label="Search lines"
+            placeholder="Search lines"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
+            className="min-w-0 flex-1 bg-transparent text-[13px] outline-none"
+          />
+        </label>
+        {picked.length > 0 && (
+          <>
+            <span className="text-[12.5px] tabular-nums text-[#64748B]" aria-live="polite">{picked.length} selected</span>
+            <button type="button" onClick={exportCsv} className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-[#CBD5E1] px-3 text-[13px] font-medium hover:bg-[#FDF2F2]">
+              <Download className="h-4 w-4" /> Export {picked.length}
+            </button>
+          </>
+        )}
+        <details className="relative ml-auto">
+          <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-[10px] border border-[#CBD5E1] px-3 text-[13px] font-medium hover:bg-[#FDF2F2]">
+            <Columns3 className="h-4 w-4" /> Columns
+          </summary>
+          <div className="absolute right-0 z-20 mt-1.5 min-w-[180px] rounded-[12px] border border-[#E2E8F0] bg-white p-1 shadow-lg">
+            {COVERAGE_COLUMNS.map((c) => (
+              <label key={c.key} className="flex cursor-pointer items-center gap-2 rounded-[8px] px-2.5 py-1.5 text-[13px] hover:bg-[#F1F5F9]">
+                <input
+                  type="checkbox"
+                  className="accent-[#A00000]"
+                  checked={!hidden.includes(c.key)}
+                  disabled={!hidden.includes(c.key) && columns.length === 1}
+                  onChange={() => setHidden((h) => (h.includes(c.key) ? h.filter((k) => k !== c.key) : [...h, c.key]))}
+                />
+                {c.title}
+              </label>
+            ))}
+          </div>
+        </details>
+      </div>
+
+      <div className="min-w-0 overflow-x-auto rounded-[14px] border border-[#E2E8F0] bg-white">
+        <table aria-label="Line coverage" className="w-full min-w-[640px] border-collapse text-left text-[13px] text-[#0F172A]">
+          <thead>
+            <tr className="border-b border-[#E2E8F0]">
+              <th className="h-10 w-11 px-3">
+                <input
+                  type="checkbox"
+                  aria-label="Select all rows on this page"
+                  className="h-4 w-4 accent-[#A00000]"
+                  checked={allOnPage}
+                  onChange={() =>
+                    setSelected((s) => (allOnPage ? s.filter((k) => !pageKeys.includes(k)) : [...new Set([...s, ...pageKeys])]))
+                  }
+                />
+              </th>
+              {columns.map((c) => {
+                const active = sort?.key === c.key;
+                const Icon = !active ? ChevronsUpDown : sort.asc ? ArrowUp : ArrowDown;
+                return (
+                  <th key={c.key} aria-sort={active ? (sort.asc ? "ascending" : "descending") : "none"} className="h-10 px-3 text-[11.5px] font-medium text-[#64748B]">
+                    <button
+                      type="button"
+                      onClick={() => setSort({ key: c.key, asc: active ? !sort.asc : true })}
+                      className="-mx-1.5 inline-flex items-center gap-1 rounded-[6px] px-1.5 py-0.5 hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+                    >
+                      {c.title}
+                      <Icon className={`h-3.5 w-3.5 ${active ? "" : "opacity-50"}`} aria-hidden />
+                    </button>
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          <tbody>
+            {shown.length === 0 && (
+              <tr>
+                <td colSpan={columns.length + 1} className="px-3 py-8 text-center text-[#64748B]">No matching lines</td>
+              </tr>
+            )}
+            {shown.map((row) => {
+              const isSelected = selected.includes(row.lineKey);
+              return (
+                <tr key={row.lineKey} className={`border-b border-[#F1F5F9] last:border-b-0 ${isSelected ? "bg-[#FDF2F2]" : "hover:bg-[#F8FAFC]"}`}>
+                  <td className="px-3 py-2.5">
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ${row.label}`}
+                      className="h-4 w-4 accent-[#A00000]"
+                      checked={isSelected}
+                      onChange={() => setSelected((s) => (isSelected ? s.filter((k) => k !== row.lineKey) : [...s, row.lineKey]))}
+                    />
+                  </td>
+                  {columns.map((c) => (
+                    <td key={c.key} className={`px-3 py-2.5 ${c.key === "label" ? "font-medium" : ""} ${c.key === "hint" ? "text-[#64748B]" : ""}`}>
+                      {c.key === "status" ? (
+                        <span className={`inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-full px-2 text-[11.5px] font-medium ${statusTone(row.status)}`}>
+                          <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
+                          {textOf(row, c.key)}
+                        </span>
+                      ) : (
+                        textOf(row, c.key)
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {pageCount > 1 && (
+        <nav aria-label="Line coverage pages" className="flex flex-wrap items-center justify-between gap-3">
+          <p className="m-0 text-[12.5px] tabular-nums text-[#64748B]">
+            {start + 1}-{start + shown.length} of {found.length}
+          </p>
+          <div className="flex items-center gap-1">
+            <button type="button" className={pagerClass} disabled={current === 1} onClick={() => setPage(current - 1)}>
+              <ChevronLeft className="h-4 w-4" /> Previous
+            </button>
+            <span className="px-2 text-[12.5px] text-[#64748B]">Page {current} of {pageCount}</span>
+            <button type="button" className={pagerClass} disabled={current === pageCount} onClick={() => setPage(current + 1)}>
+              Next <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        </nav>
+      )}
+    </div>
+  );
+}
 
 export const WholeBomSuggestionPanel: React.FC<Props> = ({
   itemId,
@@ -80,20 +358,24 @@ export const WholeBomSuggestionPanel: React.FC<Props> = ({
   };
 
   return (
-    <section className="mb-6 rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50/90 to-white p-4 sm:p-5 shadow-sm">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <section
+      className="mb-4 overflow-hidden rounded-[10px] border border-[#CBD5E1] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.05),0_4px_16px_rgba(15,23,42,0.04)]"
+      style={{ fontFamily: "Inter, sans-serif" }}
+    >
+      <div className="flex min-h-[57px] flex-col gap-2 bg-[linear-gradient(90deg,rgba(160,0,0,0.09)_0%,rgba(160,0,0,0.03)_100%)] px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
         <button
           type="button"
-          className="flex items-center gap-2 text-sm font-bold text-violet-950 text-left"
+          className="flex items-center gap-2 text-left text-[16px] font-semibold leading-6 text-[#0F172A]"
           onClick={() => setPanelOpen((o) => !o)}
           aria-expanded={panelOpen}
         >
-          {panelOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          {panelOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
           Suggestion — whole BOM
         </button>
         {panelOpen && (
           <div className="flex items-center gap-2">
-            <label className="text-xs font-semibold text-violet-900 whitespace-nowrap">
+            {loading && <Loader2 className="h-4 w-4 animate-spin text-[#A00000]" />}
+            <label className="whitespace-nowrap text-[13px] font-medium text-[#475569]">
               Assemblies
             </label>
             <input
@@ -103,168 +385,65 @@ export const WholeBomSuggestionPanel: React.FC<Props> = ({
               value={draftQty}
               onChange={(e) => setDraftQty(e.target.value)}
               onBlur={applyQty}
-              className="w-24 border border-violet-200 rounded-lg px-2 py-1.5 text-sm"
+              className="h-9 w-24 rounded-[6px] border border-[#CBD5E1] bg-white px-3 text-[14px] outline-none focus:border-[#A00000] focus:ring-1 focus:ring-[#A00000]"
             />
-            {loading && <Loader2 className="w-4 h-4 animate-spin text-violet-600" />}
           </div>
         )}
       </div>
 
       {panelOpen && (
-        <>
-          <p className="text-xs text-violet-800/80 mt-2">
+        <div className="space-y-4 border-t border-[rgba(160,0,0,0.12)] p-3.5 sm:p-4">
+          <p className="m-0 text-[12px] leading-5 text-[#64748B]">
             Advisory only — does not change the BOM, quotes or orders.
+            {data?.stockIgnoredNote && <span className="block">{data.stockIgnoredNote}</span>}
           </p>
-          {data?.stockIgnoredNote && (
-            <p className="text-[11px] text-violet-700 mt-1">{data.stockIgnoredNote}</p>
-          )}
 
-          {error && <p className="text-sm text-red-700 mt-3">{error}</p>}
+          {error && <p className="m-0 text-[14px] text-[#A00000]">{error}</p>}
 
           {requested && !error && (
             <>
-              <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-                <div className="rounded-xl bg-white/80 border border-violet-100 px-3 py-2">
-                  <div className="text-[10px] uppercase tracking-wide text-violet-600 font-semibold">
-                    Total BOM cost
-                  </div>
-                  <div className="font-bold text-violet-950">
-                    {formatItemCurrency(requested.totalCost)}
-                  </div>
-                  <div className="text-[10px] text-violet-700 mt-0.5">
-                    Analysed {formatItemCurrency(requested.analysedTotal ?? data.costSplit?.analysedTotal ?? 0)} ·
-                    Catalog {formatItemCurrency(requested.catalogPricedTotal ?? data.costSplit?.catalogPricedTotal ?? 0)}
-                  </div>
-                </div>
-                <div className="rounded-xl bg-white/80 border border-violet-100 px-3 py-2">
-                  <div className="text-[10px] uppercase tracking-wide text-violet-600 font-semibold">
-                    Per assembly
-                  </div>
-                  <div className="font-bold text-violet-950">
-                    {formatItemCurrency(requested.unitCost)}
-                  </div>
-                </div>
-                <div className="rounded-xl bg-white/80 border border-violet-100 px-3 py-2">
-                  <div className="text-[10px] uppercase tracking-wide text-violet-600 font-semibold">
-                    Bars / sheets / billets
-                  </div>
-                  <div className="font-bold text-violet-950">{requested.barsAndSheetsToBuy}</div>
-                </div>
-                <div className="rounded-xl bg-white/80 border border-violet-100 px-3 py-2 col-span-2 sm:col-span-1">
-                  <div className="text-[10px] uppercase tracking-wide text-violet-600 font-semibold">
-                    Scrap models
-                  </div>
-                  <div className="text-xs text-violet-900">
-                    {(data.formsWithScrapModel ?? []).join(", ") || "—"}
-                  </div>
-                </div>
+              <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+                <Stat
+                  label="Total BOM cost"
+                  value={formatItemCurrency(requested.totalCost)}
+                  note={`Analysed ${formatItemCurrency(requested.analysedTotal ?? data.costSplit?.analysedTotal ?? 0)}, catalog ${formatItemCurrency(requested.catalogPricedTotal ?? data.costSplit?.catalogPricedTotal ?? 0)}`}
+                />
+                <Stat label="Per assembly" value={formatItemCurrency(requested.unitCost)} />
+                <Stat label="Bars / sheets / billets" value={requested.barsAndSheetsToBuy} />
+                <Stat label="Scrap models" value={(data.formsWithScrapModel ?? []).join(", ") || "—"} />
               </div>
 
-              {coverage.length > 0 && (
-                <div className="mt-4 overflow-x-auto">
-                  <h4 className="text-xs font-bold text-violet-900 uppercase tracking-wide mb-2">
-                    Line coverage
-                  </h4>
-                  <table className="min-w-full text-xs border border-violet-100 rounded-lg overflow-hidden">
-                    <thead className="bg-violet-100/60 text-violet-900">
-                      <tr>
-                        <th className="px-2 py-2 text-left">Line</th>
-                        <th className="px-2 py-2 text-left">Status</th>
-                        <th className="px-2 py-2 text-left">Notes</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {coverage.map((row: WholeBomLineCoverageRow) => (
-                        <tr key={row.lineKey} className="bg-white border-t border-violet-50">
-                          <td className="px-2 py-1.5">{row.label}</td>
-                          <td className="px-2 py-1.5">{statusLabel(row.status)}</td>
-                          <td className="px-2 py-1.5 text-violet-800">{row.hint}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
               {data.recommendations && (
-                <div className="mt-4 rounded-xl border border-violet-100 bg-white/70 px-3 py-3 text-sm text-violet-950">
-                  <p className="font-semibold">{data.recommendations.headline}</p>
+                <div className="rounded-[6px] border border-[#CBD5E1] border-l-4 border-l-[#A00000] bg-[#FFFAFA] px-3.5 py-3">
+                  <p className="m-0 text-[14px] font-semibold text-[#0F172A]">{data.recommendations.headline}</p>
                   {data.recommendations.supportingLines.map((line) => (
-                    <p key={line} className="text-xs text-violet-800 mt-1">{line}</p>
+                    <p key={line} className="m-0 mt-1 text-[12px] text-[#475569]">{line}</p>
                   ))}
                 </div>
               )}
 
-              <div className="mt-4 overflow-x-auto">
-                <table className="min-w-full text-xs border border-violet-100 rounded-lg overflow-hidden">
-                  <thead className="bg-violet-100/60 text-violet-900">
-                    <tr>
-                      <th className="px-2 py-2 text-left">Assemblies</th>
-                      <th className="px-2 py-2 text-right">Total</th>
-                      <th className="px-2 py-2 text-right">Unit</th>
-                      <th className="px-2 py-2 text-right">Bars / sheets / billets</th>
-                      <th className="px-2 py-2 text-right">Costed scrap</th>
-                      <th className="px-2 py-2 text-right">Physical leftover</th>
-                      <th className="px-2 py-2 text-right">Cash outlay</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {tableRows.map((row) => (
-                      <tr
-                        key={row.assemblyQty}
-                        className={
-                          row.assemblyQty === requested.assemblyQty
-                            ? "bg-violet-50 font-semibold"
-                            : "bg-white"
-                        }
-                      >
-                        <td className="px-2 py-1.5 border-t border-violet-50">{row.assemblyQty}</td>
-                        <td className="px-2 py-1.5 border-t border-violet-50 text-right">
-                          {formatItemCurrency(row.totalCost)}
-                        </td>
-                        <td className="px-2 py-1.5 border-t border-violet-50 text-right">
-                          {formatItemCurrency(row.unitCost)}
-                        </td>
-                        <td className="px-2 py-1.5 border-t border-violet-50 text-right">
-                          {row.barsAndSheetsToBuy}
-                        </td>
-                        <td className="px-2 py-1.5 border-t border-violet-50 text-right">
-                          {formatItemCurrency(row.totalCostedScrap ?? 0)}
-                        </td>
-                        <td className="px-2 py-1.5 border-t border-violet-50 text-right">
-                          {row.totalPhysicalLeftover ?? 0} mm
-                        </td>
-                        <td className="px-2 py-1.5 border-t border-violet-50 text-right">
-                          {formatItemCurrency(row.totalCashOutlay ?? 0)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              {coverage.length > 0 && <CoverageTable rows={coverage} label={statusLabel} />}
+
+              <CostTable rows={tableRows} selected={requested.assemblyQty} />
 
               <button
                 type="button"
-                className="mt-3 flex items-center gap-1 text-xs font-semibold text-violet-800"
+                className="flex items-center gap-1 text-[13px] font-semibold text-[#A00000]"
                 onClick={() => setLinesOpen((o) => !o)}
+                aria-expanded={linesOpen}
               >
-                {linesOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                {linesOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                 Per-line detail at requested quantity
               </button>
               {linesOpen && (
-                <div className="mt-2 space-y-2">
+                <div className="space-y-2">
                   {requested.lineEvals.map((line) => (
-                    <div
-                      key={line.lineKey}
-                      className="rounded-lg border border-violet-100 bg-white px-3 py-2 text-xs"
-                    >
-                      <div className="font-semibold text-violet-950">
+                    <div key={line.lineKey} className="rounded-[6px] border border-[#CBD5E1] px-3.5 py-2.5 text-[12px]">
+                      <div className="text-[13px] font-semibold text-[#0F172A]">
                         {line.label}
-                        {line.role === "tooling" && (
-                          <span className="ml-2 text-violet-600 font-normal">(info only)</span>
-                        )}
+                        {line.role === "tooling" && <span className="ml-2 font-normal text-[#64748B]">(info only)</span>}
                       </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-1 text-violet-900">
+                      <div className="mt-1 grid grid-cols-2 gap-2 text-[#475569] sm:grid-cols-4">
                         <span>Pieces: {line.pieces}</span>
                         <span>
                           {line.stockUnitLabel}: {line.stockUnits}
@@ -274,9 +453,7 @@ export const WholeBomSuggestionPanel: React.FC<Props> = ({
                         </span>
                         <span>Costed scrap: {formatItemCurrency(line.costedScrap)}</span>
                         <span>Cash outlay: {formatItemCurrency(line.cashOutlay)}</span>
-                        {line.consumableSurplus > 0 && (
-                          <span>Surplus to stock: {line.consumableSurplus} pcs</span>
-                        )}
+                        {line.consumableSurplus > 0 && <span>Surplus to stock: {line.consumableSurplus} pcs</span>}
                         <span>Line cost: {formatItemCurrency(line.lineCost)}</span>
                       </div>
                     </div>
@@ -285,11 +462,9 @@ export const WholeBomSuggestionPanel: React.FC<Props> = ({
               )}
 
               {scrapRows.length > 0 && (
-                <div className="mt-4">
-                  <h4 className="text-xs font-bold text-violet-900 uppercase tracking-wide">
-                    Scrap ranking (raw material only)
-                  </h4>
-                  <ul className="mt-1 text-xs text-violet-900 space-y-1">
+                <div>
+                  <h4 className={headingClass}>Scrap ranking (raw material only)</h4>
+                  <ul className="m-0 space-y-1 pl-5 text-[13px] text-[#475569]">
                     {scrapRows.map((r) => (
                       <li key={r.lineKey}>
                         {r.label} — {formatItemCurrency(r.costedScrap)} at {r.assemblyQty} assemblies (
@@ -301,7 +476,7 @@ export const WholeBomSuggestionPanel: React.FC<Props> = ({
               )}
             </>
           )}
-        </>
+        </div>
       )}
     </section>
   );

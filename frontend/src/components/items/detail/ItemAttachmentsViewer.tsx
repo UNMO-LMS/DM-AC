@@ -18,6 +18,7 @@ import { PdfBlobViewer } from "../../shared/PdfBlobViewer";
 import { AuthenticatedImagePreview } from "../../shared/AuthenticatedImagePreview";
 import { AuthenticatedThumb } from "../../shared/AuthenticatedThumb";
 import { PdfThumbnail } from "../../shared/PdfThumbnail";
+import { SpreadsheetPreview } from "../../shared/SpreadsheetPreview";
 import { useFileDropzone } from "../../../hooks/useFileDropzone";
 import { fetchAuthenticatedBlobUrl } from "../../../lib/fetchAuthenticatedBlob";
 import {
@@ -49,6 +50,7 @@ const displayName = (f: QuotationFile) =>
 const kindOf = (f: QuotationFile) => {
   if (isImagePathNormalized(f.path)) return "image";
   if (catalogFileLooksLikePdf(f.path, f.name)) return "pdf";
+  if (/\.(xlsx|xlsm|csv)$/i.test(f.name || f.path)) return "sheet";
   return "other";
 };
 
@@ -224,6 +226,8 @@ export const ItemAttachmentsViewer: React.FC<Props> = ({
                 <div className="min-h-0 flex-1">
                   {kind === "pdf" ? (
                     <PdfBlobViewer key={url} url={url} title={displayName(active)} zoom={zoom} onZoomChange={setZoom} className="h-full" />
+                  ) : kind === "sheet" ? (
+                    <SpreadsheetPreview key={url} url={url} isCsv={extensionOf(active) === "CSV"} zoom={zoom} />
                   ) : kind === "image" ? (
                     <AuthenticatedImagePreview key={url} url={url} title={displayName(active)} zoom={zoom} onZoomChange={setZoom} className="h-full" />
                   ) : (

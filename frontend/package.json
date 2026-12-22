@@ -13,6 +13,7 @@
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@floating-ui/react": "^0.27.20",
+    "@origin-space/image-cropper": "^0.1.9",
     "@radix-ui/react-alert-dialog": "^1.2.6",
     "@radix-ui/react-slot": "^1.5.4",
     "antd": "^6.7.3",

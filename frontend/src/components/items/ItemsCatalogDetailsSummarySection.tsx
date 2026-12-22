@@ -1,5 +1,6 @@
 import React from "react";
 import { ItemQrCard } from "../ui/item-qr-card";
+import ItemImageUpload from "../ui/ruixen-upload-input";
 import { ChevronDown, Loader2 } from "lucide-react";
 import type { CatalogItem } from "../../types/item.types";
 import { AuthenticatedImagePreview } from "../shared/AuthenticatedImagePreview";
@@ -135,8 +136,14 @@ export const ItemsCatalogDetailsSummarySection: React.FC<Props> = ({
       <div className="p-3.5 sm:p-4">
         <div className="flex flex-col lg:flex-row items-stretch lg:items-start gap-4">
           <aside className="flex flex-col items-center shrink-0 w-full max-w-[232px] mx-auto lg:mx-0 rounded-[10px] border border-[#CBD5E1] bg-white p-3.5 text-center">
-            <div
-              className="w-[152px] h-[152px] shrink-0 rounded-2xl border border-[#E4E4E2] bg-[#FAFAFA] overflow-hidden flex items-center justify-center relative"
+            <ItemImageUpload
+              uploading={uploadingImage}
+              currentImagePath={preview?.variant === "image" ? preview.path : null}
+              onFile={(file) =>
+                onImageUpload({
+                  target: { files: [file], value: "" },
+                } as unknown as React.ChangeEvent<HTMLInputElement>)
+              }
             >
               {preview?.variant === "image" ? (
                 <AuthenticatedImagePreview
@@ -147,7 +154,7 @@ export const ItemsCatalogDetailsSummarySection: React.FC<Props> = ({
                   className="w-full h-full"
                 />
               ) : preview?.variant === "pdf" ? (
-                <PdfThumbnail url={preview.path} height={150} className="w-full h-full object-contain" />
+                <PdfThumbnail url={preview.path} height={200} className="w-full h-full object-contain" />
               ) : preview?.variant === "file" ? (
                 <AttachmentPreview
                   path={preview.path}
@@ -156,23 +163,8 @@ export const ItemsCatalogDetailsSummarySection: React.FC<Props> = ({
                   showHoverPreview={false}
                   thumbnailClassName="w-full h-full object-cover"
                 />
-              ) : (
-                <span className="text-xl font-bold text-[#9CA3AF]">
-                  {(formData.itemName || "IN").replace(/\s+/g, "").slice(0, 2).toUpperCase()}
-                </span>
-              )}
-            </div>
-            <label className="cursor-pointer w-full flex justify-center mt-3">
-              <span className="inline-flex h-8 items-center rounded-full border border-[#E4E4E2] px-4 text-[12.5px] font-semibold text-[#A00000] hover:bg-[#FDF2F2]">
-                {uploadingImage ? "Uploading..." : "Change image"}
-              </span>
-              <input
-                type="file"
-                className="hidden"
-                onChange={onImageUpload}
-                disabled={uploadingImage}
-              />
-            </label>
+              ) : undefined}
+            </ItemImageUpload>
             {itemImage && isCatalogPhotoCoverPath(itemImage) && (
               <button
                 type="button"

@@ -75,8 +75,8 @@ import bomItemsIcon from "../../../assets/inventory/sizes.svg";
 
 function bomDataCellClass(v2: boolean, muted = false) {
   if (v2) {
-    return `w-full h-10 px-1.5 border border-[#E8E8E8] rounded-[10px] flex items-center justify-center text-xs font-medium ${
-      muted ? "bg-[#F5F5F5] text-[#9CA3AF]" : "bg-[#EFEFEF] text-[#1F192F]"
+    return `w-full h-10 px-1.5 flex items-center justify-center text-[13px] font-normal ${
+      muted ? "text-[#9CA3AF]" : "text-[#0F172A]"
     }`;
   }
   return muted
@@ -86,7 +86,7 @@ function bomDataCellClass(v2: boolean, muted = false) {
 
 function bomDataCellInputClass(v2: boolean) {
   return v2
-    ? "w-full h-10 px-1.5 text-center bg-white border border-[#E8E8E8] rounded-[10px] text-xs font-medium text-[#1F192F] focus:ring-2 focus:ring-[#A00000]/25 focus:border-[#A00000] outline-none"
+    ? "w-full h-10 px-1.5 text-center bg-white border border-[#CBD5E1] rounded-[6px] text-xs font-medium text-[#0F172A] focus:ring-2 focus:ring-[#A00000]/25 focus:border-[#A00000] outline-none"
     : "w-full h-9 text-center bg-gray-100 rounded-lg text-xs font-medium text-gray-900 border-none focus:ring-2 focus:ring-[#BF0B1B]";
 }
 
@@ -102,17 +102,37 @@ function BomTabSectionHeader({
   iconSrc?: string;
 }) {
   return (
-    <header className="px-5 sm:px-6 py-4 border-b border-[#F0F0F0] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <header className="px-3.5 py-2.5 min-h-[57px] rounded-t-[10px] border-b border-[rgba(160,0,0,0.12)] bg-[linear-gradient(90deg,rgba(160,0,0,0.09)_0%,rgba(160,0,0,0.03)_100%)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div className="flex items-start gap-3 min-w-0">
         <div
-          className="w-10 h-10 rounded-full bg-[#F4D5D5] flex items-center justify-center shrink-0"
+          className="hidden"
           aria-hidden
         >
           <img src={iconSrc} alt="" className="w-[22px] h-[22px]" />
         </div>
         <div className="min-w-0">
-          <h2 className="text-[15px] font-bold text-[#1F192F] leading-tight">{title}</h2>
-          {subtitle ? <p className="text-[12px] text-[#6B7280] mt-0.5">{subtitle}</p> : null}
+          <div className="flex items-center gap-2">
+            <h2 className="text-[16px] leading-6 font-semibold text-[#0F172A]">{title}</h2>
+            {subtitle ? (
+              <span className="group relative inline-flex">
+                <button
+                  type="button"
+                  aria-label={`About ${title}`}
+                  aria-describedby={`bom-info-${title.replace(/\s+/g, "-")}`}
+                  className="flex size-5 items-center justify-center rounded-full border border-[#A00000]/40 bg-white font-serif text-xs font-bold italic text-[#A00000] hover:bg-[#A00000] hover:text-white focus-visible:ring-2 focus-visible:ring-[#A00000]/30"
+                >
+                  i
+                </button>
+                <span
+                  id={`bom-info-${title.replace(/\s+/g, "-")}`}
+                  role="tooltip"
+                  className="pointer-events-none invisible absolute left-1/2 top-full z-30 mt-2 w-60 -translate-x-1/2 rounded-lg bg-[#0F172A] px-3 py-2 text-xs font-normal leading-5 text-white opacity-0 shadow-lg transition-opacity duration-200 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
+                >
+                  {subtitle}
+                </span>
+              </span>
+            ) : null}
+          </div>
         </div>
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
@@ -156,6 +176,8 @@ export const ItemDetailBomTab: React.FC<Props> = ({
   const [loading, setLoading] = useState(true);
   const [isExplodedView, setIsExplodedView] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [bomSearch, setBomSearch] = useState("");
+  const [bomSort, setBomSort] = useState<{ key: "name" | "category" | "qty" | "uom"; asc: boolean } | null>(null);
   const [editForm, setEditForm] = useState({
     quantity: 1,
     unit_of_measure: "Pieces",
@@ -954,6 +976,38 @@ export const ItemDetailBomTab: React.FC<Props> = ({
   );
   const displayRows = isExplodedView ? explodedBom : bom;
   const bomItemCount = displayRows.length;
+  const bomSortValue = (row: any, key: "name" | "category" | "qty" | "uom"): string | number => {
+    if (key === "name") return String(row.componentItem?.itemName || row.component_name || row.itemName || "");
+    if (key === "category") return String(bomComponentCategoryLabel(row.componentItem) || "");
+    if (key === "qty") return Number(row.totalDemand ?? row.totalQuantity ?? row.quantityPerUnit ?? row.quantity ?? row.qty ?? 0);
+    return String(row.unitOfMeasure || row.unit_of_measure || row.unit || "");
+  };
+  const bomQuery = rawMaterialPickerV2 ? bomSearch.trim().toLowerCase() : "";
+  const viewRows: any[] = (displayRows as any[]).filter((row: any) =>
+    `${bomSortValue(row, "name")} ${row.componentItem?.itemSubtitle ?? ""} ${bomSortValue(row, "category")}`
+      .toLowerCase()
+      .includes(bomQuery)
+  );
+  // Exploded view is a tree, so its order is kept.
+  if (bomSort && !isExplodedView) {
+    viewRows.sort((a, b) => {
+      const x = bomSortValue(a, bomSort.key);
+      const y = bomSortValue(b, bomSort.key);
+      const diff = typeof x === "number" ? x - Number(y) : x.localeCompare(String(y), undefined, { numeric: true });
+      return bomSort.asc ? diff : -diff;
+    });
+  }
+  const bomSortHead = (key: "name" | "category" | "qty" | "uom", label: string) => (
+    <button
+      type="button"
+      disabled={isExplodedView}
+      onClick={() => setBomSort((s) => ({ key, asc: s?.key === key ? !s.asc : true }))}
+      className="font-medium enabled:hover:text-[#0F172A]"
+    >
+      {label}
+      {bomSort?.key === key && !isExplodedView ? <span className="ml-1">{bomSort.asc ? "\u2191" : "\u2193"}</span> : null}
+    </button>
+  );
   const bomTableMinWidth = rawMaterialPickerV2 ? "min-w-[1780px]" : "min-w-[1480px]";
   const bomActionsColClass = rawMaterialPickerV2
     ? "w-[11rem] min-w-[11rem] shrink-0"
@@ -979,10 +1033,10 @@ export const ItemDetailBomTab: React.FC<Props> = ({
       type="button"
       onClick={toggleCreateComponent}
       aria-expanded={rawMaterialPickerV2 ? createComponentOpen : addingComponent}
-      className={`inline-flex items-center justify-center gap-2 w-[182px] h-[39px] rounded-[9px] font-semibold text-sm leading-none tracking-normal font-[Poppins,Inter,sans-serif] transition-colors shrink-0 ${
+      className={`inline-flex items-center justify-center gap-2 h-9 px-4 rounded-[6px] font-semibold text-[13px] transition-colors shrink-0 ${
         (rawMaterialPickerV2 ? createComponentOpen : addingComponent)
           ? "text-[#A00000] bg-white border-2 border-[#A00000] shadow-sm hover:bg-[#FFF5F5]"
-          : "text-white bg-[#A00000] shadow-[2px_2px_4px_0px_#00000040,inset_0px_0px_11px_4px_#FF1111] hover:bg-[#8A0000]"
+          : "text-white bg-[#A00000] hover:bg-[#8A0000]"
       }`}
     >
       <Plus
@@ -997,7 +1051,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
   ) : null;
 
   return (
-    <div className="bg-transparent flex flex-col min-h-[400px]">
+    <div className="bg-transparent flex flex-col min-h-[400px]" style={{ fontFamily: "Inter, sans-serif" }}>
       {shouldShowRootBomSuggestion({
         rawMaterialPickerV2,
         isExplodedView,
@@ -1011,7 +1065,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
       {!rawMaterialPickerV2 && (
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4 sm:mb-6">
           <div>
-            <h3 className="text-xl font-bold text-[#1F192F]">BOM Components</h3>
+            <h3 className="text-xl font-bold text-[#0F172A]">BOM Components</h3>
             <p className="text-sm text-gray-500 mt-1">Bill of material of this production job</p>
           </div>
           <div className="flex items-center gap-3">
@@ -1038,12 +1092,12 @@ export const ItemDetailBomTab: React.FC<Props> = ({
         {!rawMaterialPickerV2 && (
           <div className="w-full lg:w-72 shrink-0 bg-white border border-gray-200 rounded-2xl p-4 shadow-sm flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-bold text-[#1F192F]">Internal BOM Notes</h4>
+              <h4 className="text-sm font-bold text-[#0F172A]">Internal BOM Notes</h4>
               <button
                 type="button"
                 onClick={handleSaveBomNotes}
                 disabled={savingBomNotes}
-                className="px-3 py-1 text-xs font-semibold rounded-full text-white bg-[#BF0B1B] hover:bg-[#8A0000] transition-colors disabled:opacity-50 inline-flex items-center gap-1"
+                className="px-3 py-1 text-[13px] font-semibold rounded-[6px] text-white bg-[#A00000] hover:bg-[#8A0000] transition-colors disabled:opacity-50 inline-flex items-center gap-1"
               >
                 {savingBomNotes ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
                 Save
@@ -1057,21 +1111,21 @@ export const ItemDetailBomTab: React.FC<Props> = ({
               onChange={(e) => setBomNotes(e.target.value)}
               placeholder="Enter overall BOM notes..."
               rows={5}
-              className="w-full p-2.5 text-xs border border-gray-200 rounded-xl focus:border-[#BF0B1B] focus:ring-1 focus:ring-[#BF0B1B] outline-none transition-colors"
+              className="w-full p-2.5 text-xs border border-gray-200 rounded-xl focus:border-[#A00000] focus:ring-1 focus:ring-[#A00000] outline-none transition-colors"
             />
           </div>
         )}
 
         <div className="flex-1 w-full flex flex-col gap-4 min-w-0">
           {rawMaterialPickerV2 ? (
-            <section className="relative z-20 rounded-2xl border border-[#E8E8E8] bg-white shadow-sm overflow-visible">
+            <section className="relative z-20 rounded-[10px] border border-[#CBD5E1] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.05),0_4px_16px_rgba(15,23,42,0.04)] overflow-visible">
               <BomTabSectionHeader
                 title="BOM Components"
                 subtitle="Bill of material for this production job"
                 action={createComponentButton}
               />
               {createComponentOpen ? (
-                <div className="px-5 sm:px-6 py-5 sm:py-6">
+                <div className="p-3.5 sm:p-4">
                   <BomRawMaterialSizePicker
                     embedded
                     bomTabLayout
@@ -1088,7 +1142,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
           <div
             className={
               rawMaterialPickerV2
-                ? "relative z-10 rounded-2xl border border-[#E8E8E8] bg-white shadow-sm overflow-x-hidden flex flex-col"
+                ? "relative z-10 rounded-[10px] border border-[#CBD5E1] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.05),0_4px_16px_rgba(15,23,42,0.04)] overflow-x-hidden flex flex-col"
                 : undefined
             }
           >
@@ -1097,13 +1151,23 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                 title="BOM Items"
                 subtitle="Components included in this bill of materials."
                 iconSrc={bomItemsIcon}
+                action={
+                  <input
+                    type="search"
+                    aria-label="Search components"
+                    placeholder="Search components..."
+                    value={bomSearch}
+                    onChange={(e) => setBomSearch(e.target.value)}
+                    className="h-9 w-full rounded-[6px] border border-[#CBD5E1] bg-white px-3 text-[13px] outline-none focus:border-[#A00000] focus:ring-1 focus:ring-[#A00000] sm:w-72"
+                  />
+                }
               />
             ) : null}
 
             <div
               className={
                 rawMaterialPickerV2
-                  ? "overflow-x-auto px-4 sm:px-6 pt-4 pb-4"
+                  ? "overflow-x-auto p-3.5 sm:p-4"
                   : "overflow-x-auto -mx-2 px-2"
               }
             >
@@ -1112,7 +1176,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
               <div className="mb-6 p-5 bg-white rounded-xl border border-gray-200 shadow-sm space-y-4">
                 <div className="grid grid-cols-1 lg:grid-cols-[1fr_140px_120px_auto] gap-4 items-end">
                   <div className="relative min-w-0">
-                    <label className="block text-xs font-semibold text-gray-500 mb-1.5">Search component</label>
+                    <label className="block text-[11px] font-medium text-[#64748B] mb-1.5">Search component</label>
                     {selectedComponent && !componentSuggestions.length ? (
                       <div className="flex items-center gap-3 min-h-[42px] rounded-lg border border-[#e6e4e2] bg-[#fafafa] px-3 py-2">
                         <div className="w-9 h-9 rounded-full overflow-hidden bg-gray-100 border border-gray-200 shrink-0 flex items-center justify-center">
@@ -1130,7 +1194,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                           })()}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-[13px] font-bold text-gray-900 truncate">{getSearchTitle(selectedComponent)}</p>
+                          <p className="text-[13px] font-semibold text-[#0F172A] truncate">{getSearchTitle(selectedComponent)}</p>
                           {getSearchDescription(selectedComponent) ? (
                             <p className="text-[11px] text-[#A00000] truncate">{getSearchDescription(selectedComponent)}</p>
                           ) : null}
@@ -1155,7 +1219,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                           setNewComponentId("");
                         }}
                         placeholder="Search by item name or description…"
-                        className="w-full h-10 px-3 rounded-lg border border-gray-300 focus:border-[#BF0B1B] focus:ring-1 focus:ring-[#BF0B1B] outline-none text-sm"
+                        className="w-full h-10 px-3 rounded-[6px] border border-[#CBD5E1] focus:border-[#A00000] focus:ring-1 focus:ring-[#A00000] outline-none text-sm"
                       />
                     )}
                     {componentSuggestions.length > 0 && (
@@ -1180,7 +1244,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                                 )}
                               </div>
                               <div className="min-w-0 flex-1">
-                                <p className="text-[13px] font-bold text-gray-900 truncate">{getSearchTitle(cat)}</p>
+                                <p className="text-[13px] font-semibold text-[#0F172A] truncate">{getSearchTitle(cat)}</p>
                                 {getSearchDescription(cat) ? (
                                   <p className="text-[11px] text-[#A00000] truncate">{getSearchDescription(cat)}</p>
                                 ) : (cat as any).material_form ? (
@@ -1194,7 +1258,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                     )}
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-gray-500 mb-1.5">UOM</label>
+                    <label className="block text-[11px] font-medium text-[#64748B] mb-1.5">UOM</label>
                     {(selectedComponent as any)?.material_form === "Round Bar" ? (
                       <div
                         className="w-full h-10 px-3 rounded-lg border border-gray-200 bg-gray-100 flex items-center text-sm font-medium text-gray-700"
@@ -1212,7 +1276,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                             setNewComponentQty(Math.max(1, Math.round(Number(newComponentQty) || 1)));
                           }
                         }}
-                        className="w-full h-10 px-3 rounded-lg border border-gray-300 focus:border-[#BF0B1B] focus:ring-1 focus:ring-[#BF0B1B] outline-none text-sm bg-white"
+                        className="w-full h-10 px-3 rounded-[6px] border border-[#CBD5E1] focus:border-[#A00000] focus:ring-1 focus:ring-[#A00000] outline-none text-sm bg-white"
                       >
                         {BOM_UOM_OPTIONS.map((u) => (
                           <option key={u} value={u}>{u}</option>
@@ -1221,7 +1285,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                     )}
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-gray-500 mb-1.5">
+                    <label className="block text-[11px] font-medium text-[#64748B] mb-1.5">
                       {isPiecesUom(newComponentUom) ? "Pieces" : "Quantity"}
                     </label>
                     <input
@@ -1233,7 +1297,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                         const n = Number(e.target.value);
                         setNewComponentQty(Math.max(1, Math.round(n || 1)));
                       }}
-                      className="w-full h-10 px-3 rounded-lg border border-gray-300 focus:border-[#BF0B1B] focus:ring-1 focus:ring-[#BF0B1B] outline-none text-sm"
+                      className="w-full h-10 px-3 rounded-[6px] border border-[#CBD5E1] focus:border-[#A00000] focus:ring-1 focus:ring-[#A00000] outline-none text-sm"
                     />
                   </div>
                   <div className="flex items-center gap-2">
@@ -1272,7 +1336,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                 {selectedComponent && (selectedComponent as any).material_form === "Round Bar" && (
                   <div className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 mt-3 bg-amber-50/70 border border-amber-200 rounded-xl">
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      <label className="block text-[11px] font-medium text-[#64748B] mb-1">
                         Finished Part Length <span className="text-red-500">*</span>
                       </label>
                       <div className="relative">
@@ -1283,13 +1347,13 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                           value={newCutLength}
                           onChange={(e) => setNewCutLength(e.target.value)}
                           placeholder="0"
-                          className="w-full h-10 px-3 pr-10 rounded-lg border border-gray-300 focus:border-[#BF0B1B] focus:ring-1 focus:ring-[#BF0B1B] outline-none text-sm bg-white"
+                          className="w-full h-10 px-3 pr-10 rounded-[6px] border border-[#CBD5E1] focus:border-[#A00000] focus:ring-1 focus:ring-[#A00000] outline-none text-sm bg-white"
                         />
                         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-medium">mm</span>
                       </div>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      <label className="block text-[11px] font-medium text-[#64748B] mb-1">
                         Outer Diameter
                       </label>
                       <div className="relative">
@@ -1300,7 +1364,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                           value={newBarDiameter}
                           onChange={(e) => setNewBarDiameter(e.target.value)}
                           placeholder="0"
-                          className="w-full h-10 px-3 pr-10 rounded-lg border border-gray-300 focus:border-[#BF0B1B] focus:ring-1 focus:ring-[#BF0B1B] outline-none text-sm bg-white"
+                          className="w-full h-10 px-3 pr-10 rounded-[6px] border border-[#CBD5E1] focus:border-[#A00000] focus:ring-1 focus:ring-[#A00000] outline-none text-sm bg-white"
                         />
                         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-medium">mm</span>
                       </div>
@@ -1330,7 +1394,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                 {selectedComponent && (selectedComponent as any).material_form === "Hollow Bar" && (
                   <div className="grid grid-cols-1 md:grid-cols-5 gap-4 p-4 mt-3 bg-indigo-50/70 border border-indigo-200 rounded-xl">
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      <label className="block text-[11px] font-medium text-[#64748B] mb-1">
                         Finished Part Length <span className="text-red-500">*</span>
                       </label>
                       <div className="relative">
@@ -1341,13 +1405,13 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                           value={newCutLength}
                           onChange={(e) => setNewCutLength(e.target.value)}
                           placeholder="0"
-                          className="w-full h-10 px-3 pr-10 rounded-lg border border-gray-300 focus:border-[#BF0B1B] focus:ring-1 focus:ring-[#BF0B1B] outline-none text-sm bg-white"
+                          className="w-full h-10 px-3 pr-10 rounded-[6px] border border-[#CBD5E1] focus:border-[#A00000] focus:ring-1 focus:ring-[#A00000] outline-none text-sm bg-white"
                         />
                         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-medium">mm</span>
                       </div>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      <label className="block text-[11px] font-medium text-[#64748B] mb-1">
                         Outer Diameter
                       </label>
                       <div className="relative">
@@ -1358,13 +1422,13 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                           value={newBarDiameter}
                           onChange={(e) => setNewBarDiameter(e.target.value)}
                           placeholder="0"
-                          className="w-full h-10 px-3 pr-10 rounded-lg border border-gray-300 focus:border-[#BF0B1B] focus:ring-1 focus:ring-[#BF0B1B] outline-none text-sm bg-white"
+                          className="w-full h-10 px-3 pr-10 rounded-[6px] border border-[#CBD5E1] focus:border-[#A00000] focus:ring-1 focus:ring-[#A00000] outline-none text-sm bg-white"
                         />
                         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-medium">mm</span>
                       </div>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      <label className="block text-[11px] font-medium text-[#64748B] mb-1">
                         Inner Diameter
                       </label>
                       <div className="relative">
@@ -1375,7 +1439,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                           value={newInnerDiameter}
                           onChange={(e) => setNewInnerDiameter(e.target.value)}
                           placeholder="0"
-                          className="w-full h-10 px-3 pr-10 rounded-lg border border-gray-300 focus:border-[#BF0B1B] focus:ring-1 focus:ring-[#BF0B1B] outline-none text-sm bg-white"
+                          className="w-full h-10 px-3 pr-10 rounded-[6px] border border-[#CBD5E1] focus:border-[#A00000] focus:ring-1 focus:ring-[#A00000] outline-none text-sm bg-white"
                         />
                         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-medium">mm</span>
                       </div>
@@ -1405,7 +1469,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                 {selectedComponent && (selectedComponent as any).material_form === "Hex" && (
                   <div className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 mt-3 bg-pink-50/70 border border-pink-200 rounded-xl">
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      <label className="block text-[11px] font-medium text-[#64748B] mb-1">
                         Finished Part Length <span className="text-red-500">*</span>
                       </label>
                       <div className="relative">
@@ -1416,13 +1480,13 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                           value={newCutLength}
                           onChange={(e) => setNewCutLength(e.target.value)}
                           placeholder="0"
-                          className="w-full h-10 px-3 pr-10 rounded-lg border border-gray-300 focus:border-[#BF0B1B] focus:ring-1 focus:ring-[#BF0B1B] outline-none text-sm bg-white"
+                          className="w-full h-10 px-3 pr-10 rounded-[6px] border border-[#CBD5E1] focus:border-[#A00000] focus:ring-1 focus:ring-[#A00000] outline-none text-sm bg-white"
                         />
                         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-medium">mm</span>
                       </div>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      <label className="block text-[11px] font-medium text-[#64748B] mb-1">
                         Section Profile (A/F)
                       </label>
                       <div className="relative">
@@ -1433,7 +1497,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                           value={newSectionProfile}
                           onChange={(e) => setNewSectionProfile(e.target.value)}
                           placeholder="0"
-                          className="w-full h-10 px-3 pr-10 rounded-lg border border-gray-300 focus:border-[#BF0B1B] focus:ring-1 focus:ring-[#BF0B1B] outline-none text-sm bg-white"
+                          className="w-full h-10 px-3 pr-10 rounded-[6px] border border-[#CBD5E1] focus:border-[#A00000] focus:ring-1 focus:ring-[#A00000] outline-none text-sm bg-white"
                         />
                         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-medium">mm</span>
                       </div>
@@ -1465,7 +1529,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                     (selectedComponent as any).material_form === "Sheet / Plate") && (
                     <div className="grid grid-cols-1 md:grid-cols-5 gap-4 p-4 mt-3 bg-emerald-50/70 border border-emerald-200 rounded-xl">
                       <div>
-                        <label className="block text-xs font-semibold text-gray-700 mb-1">
+                        <label className="block text-[11px] font-medium text-[#64748B] mb-1">
                           Finished Part Length <span className="text-red-500">*</span>
                         </label>
                         <div className="relative">
@@ -1476,13 +1540,13 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                             value={newPartLength}
                             onChange={(e) => setNewPartLength(e.target.value)}
                             placeholder="0"
-                            className="w-full h-10 px-3 pr-10 rounded-lg border border-gray-300 focus:border-[#BF0B1B] focus:ring-1 focus:ring-[#BF0B1B] outline-none text-sm bg-white"
+                            className="w-full h-10 px-3 pr-10 rounded-[6px] border border-[#CBD5E1] focus:border-[#A00000] focus:ring-1 focus:ring-[#A00000] outline-none text-sm bg-white"
                           />
                           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-medium">mm</span>
                         </div>
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-gray-700 mb-1">
+                        <label className="block text-[11px] font-medium text-[#64748B] mb-1">
                           Finished Part Width <span className="text-red-500">*</span>
                         </label>
                         <div className="relative">
@@ -1493,13 +1557,13 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                             value={newPartWidth}
                             onChange={(e) => setNewPartWidth(e.target.value)}
                             placeholder="0"
-                            className="w-full h-10 px-3 pr-10 rounded-lg border border-gray-300 focus:border-[#BF0B1B] focus:ring-1 focus:ring-[#BF0B1B] outline-none text-sm bg-white"
+                            className="w-full h-10 px-3 pr-10 rounded-[6px] border border-[#CBD5E1] focus:border-[#A00000] focus:ring-1 focus:ring-[#A00000] outline-none text-sm bg-white"
                           />
                           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-medium">mm</span>
                         </div>
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-gray-700 mb-1">
+                        <label className="block text-[11px] font-medium text-[#64748B] mb-1">
                           Sheet Thickness
                         </label>
                         <div className="w-full h-10 px-3 flex items-center rounded-lg border border-gray-200 bg-gray-50 text-xs font-medium text-gray-600">
@@ -1535,13 +1599,13 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                     (selectedComponent as any).material_form === "Billet / Block / Flat") && (
                     <div className="grid grid-cols-1 md:grid-cols-5 gap-4 p-4 mt-3 bg-red-50/70 border border-red-200 rounded-xl">
                       <div>
-                        <label className="block text-xs font-semibold text-gray-700 mb-1">
+                        <label className="block text-[11px] font-medium text-[#64748B] mb-1">
                           Consumption Mode
                         </label>
                         <select
                           value={newBlockMode}
                           onChange={(e) => setNewBlockMode(e.target.value as "discrete" | "cut")}
-                          className="w-full h-10 px-3 rounded-lg border border-gray-300 focus:border-[#BF0B1B] focus:ring-1 focus:ring-[#BF0B1B] outline-none text-xs font-medium bg-white"
+                          className="w-full h-10 px-3 rounded-[6px] border border-[#CBD5E1] focus:border-[#A00000] focus:ring-1 focus:ring-[#A00000] outline-none text-xs font-medium bg-white"
                         >
                           <option value="discrete">Discrete Block (1 pc = 1 part)</option>
                           <option value="cut">Cut from Billet / Extrusion</option>
@@ -1549,7 +1613,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                       </div>
                       {newBlockMode === "cut" ? (
                         <div>
-                          <label className="block text-xs font-semibold text-gray-700 mb-1">
+                          <label className="block text-[11px] font-medium text-[#64748B] mb-1">
                             Finished Part Length <span className="text-red-500">*</span>
                           </label>
                           <div className="relative">
@@ -1560,14 +1624,14 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                               value={newCutLength}
                               onChange={(e) => setNewCutLength(e.target.value)}
                               placeholder="0"
-                              className="w-full h-10 px-3 pr-10 rounded-lg border border-gray-300 focus:border-[#BF0B1B] focus:ring-1 focus:ring-[#BF0B1B] outline-none text-sm bg-white"
+                              className="w-full h-10 px-3 pr-10 rounded-[6px] border border-[#CBD5E1] focus:border-[#A00000] focus:ring-1 focus:ring-[#A00000] outline-none text-sm bg-white"
                             />
                             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-medium">mm</span>
                           </div>
                         </div>
                       ) : (
                         <div>
-                          <label className="block text-xs font-semibold text-gray-700 mb-1">
+                          <label className="block text-[11px] font-medium text-[#64748B] mb-1">
                             Catalog Dimensions (L×H×W)
                           </label>
                           <div className="w-full h-10 px-3 flex items-center rounded-lg border border-gray-200 bg-gray-50 text-xs font-medium text-gray-600 truncate">
@@ -1576,7 +1640,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                         </div>
                       )}
                       <div>
-                        <label className="block text-xs font-semibold text-gray-700 mb-1">
+                        <label className="block text-[11px] font-medium text-[#64748B] mb-1">
                           Clean-up Allowance
                         </label>
                         <div className="w-full h-10 px-3 flex items-center rounded-lg border border-gray-200 bg-gray-50 text-xs font-medium text-gray-600">
@@ -1612,14 +1676,14 @@ export const ItemDetailBomTab: React.FC<Props> = ({
             <div
               className={
                 rawMaterialPickerV2
-                  ? `rounded-[12px] border border-[#E4E4E4] bg-white overflow-hidden ${bomTableMinWidth}`
+                  ? `rounded-[6px] border border-[#CBD5E1] bg-white overflow-hidden ${bomTableMinWidth}`
                   : "contents"
               }
             >
             <div
               className={`flex items-center px-3 sm:px-4 py-2.5 w-full ${
                 rawMaterialPickerV2
-                  ? "bg-[#F5F5F5] text-[11px] font-bold text-[#6B7280] uppercase tracking-wide border-b border-[#E8E8E8]"
+                  ? "h-12 bg-white text-[13px] font-medium text-[#64748B] border-b border-[#E2E8F0]"
                   : `mb-2 ${bomTableMinWidth}`
               }`}
             >
@@ -1628,24 +1692,24 @@ export const ItemDetailBomTab: React.FC<Props> = ({
               ) : null}
               <div
                 className={`flex-1 min-w-[220px] ${
-                  rawMaterialPickerV2 ? "text-left pl-2 uppercase" : ""
+                  rawMaterialPickerV2 ? "text-left pl-2" : ""
                 }`}
               >
-                {rawMaterialPickerV2 ? "Component" : null}
+                {rawMaterialPickerV2 ? bomSortHead("name", "Component") : null}
               </div>
               {rawMaterialPickerV2 && (
-                <div className="w-32 text-center shrink-0">Category</div>
+                <div className="w-32 text-center shrink-0">{bomSortHead("category", "Category")}</div>
               )}
               <div
                 className={`w-24 text-center shrink-0 ${
-                  rawMaterialPickerV2 ? "" : "text-xs font-bold text-gray-900 uppercase"
+                  rawMaterialPickerV2 ? "" : "text-[11px] font-medium text-[#64748B]"
                 }`}
               >
                 Grade
               </div>
               <div
                 className={`w-20 text-center shrink-0 ${
-                  rawMaterialPickerV2 ? "" : "text-xs font-bold text-gray-900 uppercase"
+                  rawMaterialPickerV2 ? "" : "text-[11px] font-medium text-[#64748B]"
                 }`}
                 title="OD or billet X"
               >
@@ -1653,7 +1717,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
               </div>
               <div
                 className={`w-20 text-center shrink-0 ${
-                  rawMaterialPickerV2 ? "" : "text-xs font-bold text-gray-900 uppercase"
+                  rawMaterialPickerV2 ? "" : "text-[11px] font-medium text-[#64748B]"
                 }`}
                 title="ID or billet Y"
               >
@@ -1661,7 +1725,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
               </div>
               <div
                 className={`w-24 text-center shrink-0 ${
-                  rawMaterialPickerV2 ? "" : "text-xs font-bold text-gray-900 uppercase"
+                  rawMaterialPickerV2 ? "" : "text-[11px] font-medium text-[#64748B]"
                 }`}
                 title="Stock length or billet Z"
               >
@@ -1669,49 +1733,49 @@ export const ItemDetailBomTab: React.FC<Props> = ({
               </div>
               <div
                 className={`w-20 text-center shrink-0 ${
-                  rawMaterialPickerV2 ? "" : "text-xs font-bold text-gray-900 uppercase"
+                  rawMaterialPickerV2 ? "" : "text-[11px] font-medium text-[#64748B]"
                 }`}
               >
-                {isExplodedView ? "Total QTY" : "QTY"}
+                {bomSortHead("qty", isExplodedView ? "Total QTY" : "QTY")}
               </div>
               <div
                 className={`w-24 text-center shrink-0 ${
-                  rawMaterialPickerV2 ? "" : "text-xs font-bold text-gray-900 uppercase"
+                  rawMaterialPickerV2 ? "" : "text-[11px] font-medium text-[#64748B]"
                 }`}
               >
                 Reusable
               </div>
               <div
                 className={`w-20 text-center shrink-0 ${
-                  rawMaterialPickerV2 ? "" : "text-xs font-bold text-gray-900 uppercase"
+                  rawMaterialPickerV2 ? "" : "text-[11px] font-medium text-[#64748B]"
                 }`}
               >
                 Reorder
               </div>
               <div
                 className={`w-24 text-center shrink-0 ${
-                  rawMaterialPickerV2 ? "" : "text-xs font-bold text-gray-900 uppercase"
+                  rawMaterialPickerV2 ? "" : "text-[11px] font-medium text-[#64748B]"
                 }`}
               >
-                UOM
+                {bomSortHead("uom", "UOM")}
               </div>
               <div
                 className={`w-32 text-center shrink-0 ${
-                  rawMaterialPickerV2 ? "" : "text-xs font-bold text-gray-900 uppercase"
+                  rawMaterialPickerV2 ? "" : "text-[11px] font-medium text-[#64748B]"
                 }`}
               >
                 Unit Price
               </div>
               <div
                 className={`w-28 text-center shrink-0 ${
-                  rawMaterialPickerV2 ? "" : "text-xs font-bold text-gray-900 uppercase"
+                  rawMaterialPickerV2 ? "" : "text-[11px] font-medium text-[#64748B]"
                 }`}
               >
                 Status
               </div>
               <div
                 className={`w-32 text-center shrink-0 min-w-[8rem] ${
-                  rawMaterialPickerV2 ? "" : "text-xs font-bold text-gray-900 uppercase"
+                  rawMaterialPickerV2 ? "" : "text-[11px] font-medium text-[#64748B]"
                 }`}
               >
                 Notes
@@ -1724,7 +1788,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                 rawMaterialPickerV2 ? "gap-0" : "gap-3 mb-6"
               }`}
             >
-              {displayRows.length === 0 ? (
+              {viewRows.length === 0 ? (
                 <div
                   className={
                     rawMaterialPickerV2
@@ -1732,10 +1796,10 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                       : "bg-white border border-gray-200 rounded-xl p-8 text-center text-gray-500"
                   }
                 >
-                  No components in BOM.
+                  {bomQuery ? "No matching components." : "No components in BOM."}
                 </div>
               ) : (
-                displayRows.map((row: any, index: number) => {
+                viewRows.map((row: any, index: number) => {
                   const isEditing = editingId === row.id && !isExplodedView;
                   const coverPath = resolveBomRowCoverPath(row.componentItem, row.itemImage);
                   const imgSrc = coverPath ? getItemImageSrc(coverPath) : null;
@@ -1851,7 +1915,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                     <div
                       className={`flex items-center p-3 w-full ${
                         rawMaterialPickerV2
-                          ? "border-b border-[#E8E8E8] last:border-b-0 bg-white"
+                          ? "border-b border-[#E2E8F0] last:border-b-0 bg-white py-4 transition-colors hover:bg-[#F8FAFC]"
                           : `bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-md transition-shadow ${bomTableMinWidth}`
                       }`}
                     >
@@ -1878,7 +1942,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                         </div>
                         <div className="min-w-0">
                           <h4
-                            className="text-sm font-semibold text-[#1F192F] leading-snug"
+                            className="text-sm font-semibold text-[#0F172A] leading-snug"
                             title={displayTitle}
                           >
                             {displayTitle}
@@ -2043,7 +2107,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                       {rawMaterialPickerV2 && (
                         <div className="w-32 px-1 flex justify-center shrink-0">
                           <span
-                            className="text-xs font-semibold text-[#A00000] text-center leading-snug"
+                            className="rounded-full border border-[#E2E8F0] px-2.5 py-0.5 text-center text-xs font-semibold leading-snug text-[#0F172A]"
                             title={categoryLabel}
                           >
                             {categoryLabel}
@@ -2224,7 +2288,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                       >
                         {isEditing && !row.isTemporary ? (
                           <>
-                            <div className="text-sm font-bold text-gray-900 text-center">
+                            <div className="text-[14px] font-semibold text-[#0F172A] text-center">
                               {lineCostLabel}
                             </div>
                             <input
@@ -2262,7 +2326,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                             )}
                           </>
                         ) : (
-                          <div className="text-sm font-bold text-gray-900 text-center">
+                          <div className="text-[14px] font-semibold text-[#0F172A] text-center">
                             {lineCostLabel}
                             {hasFormulaPrice ? (
                               <span className="block text-[10px] font-medium text-gray-500">
@@ -2327,7 +2391,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                             }}
                             className={`${bomDataCellClass(rawMaterialPickerV2, !row.notes)} justify-start px-3 text-left overflow-hidden text-ellipsis whitespace-nowrap ${
                               isExplodedView ? "cursor-default" : "hover:bg-[#E4E4E4] cursor-text"
-                            } ${row.notes ? "text-[#1F192F]" : "text-[#9CA3AF]"}`}
+                            } ${row.notes ? "text-[#0F172A]" : "text-[#9CA3AF]"}`}
                             title={row.notes || "Click to add notes"}
                           >
                             {row.notes || (rawMaterialPickerV2 ? "Add Note" : "Add notes…")}
@@ -2378,7 +2442,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                                   ? "text-[#A00000] bg-[#F4D5D5] border-[#A00000]/40"
                                   : "text-amber-900 bg-amber-100 border-amber-400"
                                 : rawMaterialPickerV2
-                                  ? "text-[#1F192F] hover:bg-[#F9FAFB] border-[#E4E4E4]"
+                                  ? "text-[#0F172A] hover:bg-[#F9FAFB] border-[#E4E4E4]"
                                   : "text-amber-800 hover:bg-amber-50 border-amber-300/80"
                             }`}
                             title="Formula"
@@ -2423,7 +2487,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                             <>
                               <button
                                 onClick={() => startEditingRow(row, qty, uom)}
-                                className="text-gray-500 hover:text-[#1F192F] hover:bg-gray-100 p-1.5 rounded-lg transition-colors shrink-0"
+                                className="text-gray-500 hover:text-[#0F172A] hover:bg-gray-100 p-1.5 rounded-lg transition-colors shrink-0"
                                 title="Edit"
                               >
                                 <Edit2 className="w-4 h-4" />
@@ -2618,7 +2682,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
             </div>
             </div>
             {rawMaterialPickerV2 ? (
-              <footer className="px-5 sm:px-6 py-4 border-t border-[#F0F0F0] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <footer className="px-3.5 sm:px-4 py-3 border-t border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div className="flex items-center gap-3 flex-wrap">
                   <div
                     className="w-8 h-8 rounded-full bg-[#F4D5D5] flex items-center justify-center shrink-0"
@@ -2626,12 +2690,12 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                   >
                     <img src={summaryIcon} alt="" className="w-[18px] h-[18px]" />
                   </div>
-                  <span className="text-sm font-semibold text-[#1F192F]">
+                  <span className="text-sm font-semibold text-[#0F172A]">
                     {bomItemCount} {bomItemCount === 1 ? "Item" : "Items"}
                   </span>
                   <span className="text-sm text-[#6B7280]">
                     Estimated total cost{" "}
-                    <span className="font-bold text-[#1F192F]">{formatItemCurrency(totalBomCost)}</span>
+                    <span className="font-bold text-[#0F172A]">{formatItemCurrency(totalBomCost)}</span>
                   </span>
                 </div>
                 <p className="text-xs text-[#6B7280] sm:text-right">
@@ -2644,7 +2708,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
       </div>
 
       {rawMaterialPickerV2 ? (
-        <section className="rounded-2xl border border-[#E8E8E8] bg-white shadow-sm overflow-hidden mt-4">
+        <section className="rounded-[10px] border border-[#CBD5E1] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.05),0_4px_16px_rgba(15,23,42,0.04)] overflow-hidden">
           <BomTabSectionHeader
             title="Internal notes"
             subtitle="General engineering and assembly notes for this bill of materials."
@@ -2653,20 +2717,20 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                 type="button"
                 onClick={handleSaveBomNotes}
                 disabled={savingBomNotes}
-                className="px-4 py-2 text-xs font-semibold rounded-full text-white bg-[#BF0B1B] hover:bg-[#8A0000] transition-colors disabled:opacity-50 inline-flex items-center gap-1.5"
+                className="px-4 py-2 text-[13px] font-semibold rounded-[6px] text-white bg-[#A00000] hover:bg-[#8A0000] transition-colors disabled:opacity-50 inline-flex items-center gap-1.5"
               >
                 {savingBomNotes ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
                 Save
               </button>
             }
           />
-          <div className="px-5 sm:px-6 pb-5 sm:pb-6">
+          <div className="p-3.5 sm:p-4">
             <textarea
               value={bomNotes}
               onChange={(e) => setBomNotes(e.target.value)}
               placeholder="Add internal notes for this bill of materials."
               rows={6}
-              className="w-full p-4 text-sm border border-[#E4E4E2] rounded-[12px] text-[#1F192F] bg-white focus:border-[#A00000] focus:ring-1 focus:ring-[#A00000] outline-none transition-colors resize-none min-h-[140px]"
+              className="w-full p-3.5 text-[14px] leading-[22px] border border-[#CBD5E1] rounded-[6px] text-[#0F172A] bg-white focus:border-[#A00000] focus:ring-1 focus:ring-[#A00000] outline-none transition-colors resize-none min-h-[140px]"
             />
           </div>
         </section>
@@ -2674,9 +2738,9 @@ export const ItemDetailBomTab: React.FC<Props> = ({
 
       {!rawMaterialPickerV2 && (
         <div className="mt-6">
-          <div className="bg-[#f0f9f4] border border-[#d1ebd9] rounded-xl px-6 py-4 flex items-center justify-between">
-            <span className="text-base font-bold text-[#1a5d2e]">Total BOM Cost</span>
-            <span className="text-base font-bold text-[#1a5d2e]">{formatItemCurrency(totalBomCost)}</span>
+          <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded-[10px] px-4 py-3 flex items-center justify-between">
+            <span className="text-[16px] font-semibold text-[#0F172A]">Total BOM Cost</span>
+            <span className="text-[16px] font-semibold text-[#0F172A]">{formatItemCurrency(totalBomCost)}</span>
           </div>
         </div>
       )}
