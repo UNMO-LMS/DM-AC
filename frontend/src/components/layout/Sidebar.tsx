@@ -43,6 +43,7 @@ import sidebarElement from '../../assets/sidebar-element.png';
 import ampracoreLogo from '../../assets/ampra-white.png';
 import { useCurrentUser, type CurrentUser, type CurrentUserRole } from '../../hooks/useCurrentUser';
 import { EmployeeAvatar } from '../shared/EmployeeAvatar';
+import { ProfileDropdown } from './ProfileDropdown';
 import { useChatOptional } from '../../contexts/ChatContext';
 import { MorphingCreateMenu } from '../ui/morphing-create-menu';
 
@@ -551,28 +552,37 @@ function SidebarProfileButton({
   const name = user?.fullName || 'User';
 
   return (
-    <Link
-      to="/profile"
-      onClick={onClick}
-      title={`${name} - Profile`}
-      aria-label="Open profile"
-      aria-current={isActive ? 'page' : undefined}
-      className={`flex w-full items-center overflow-hidden rounded-full p-2 transition-colors hover:bg-white/10 ${isActive ? 'bg-white/10' : ''}`}
-    >
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center">
-        <EmployeeAvatar
-          name={name}
-          avatarUrl={user?.profileImage || user?.avatarUrl || null}
-          avatarPresetId={user?.avatarPresetId || null}
-          size="sm"
-          pending={!user}
-        />
-      </span>
-      <span className={`ml-3 flex min-w-0 flex-col text-left ${labelClassName}`}>
-        <span className="truncate text-[14px] font-semibold leading-tight text-white">{name}</span>
-        <span className="truncate text-[12px] capitalize leading-tight text-white/60">{user?.role || 'Profile'}</span>
-      </span>
-    </Link>
+    <ProfileDropdown
+      onNavigate={onClick}
+      renderTrigger={({ isOpen, toggle }) => (
+        <button
+          type="button"
+          onClick={toggle}
+          title={name}
+          aria-label="Open profile menu"
+          aria-haspopup="menu"
+          aria-expanded={isOpen}
+          className={`flex w-full cursor-pointer items-center overflow-hidden rounded-full p-2 transition-colors hover:bg-white/10 ${isActive || isOpen ? 'bg-white/10' : ''}`}
+        >
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center">
+            <EmployeeAvatar
+              name={name}
+              avatarUrl={user?.profileImage || user?.avatarUrl || null}
+              avatarPresetId={user?.avatarPresetId || null}
+              size="sm"
+              pending={!user}
+            />
+          </span>
+          <span className={`ml-3 flex min-w-0 flex-1 flex-col text-left ${labelClassName}`}>
+            <span className="truncate text-[14px] font-semibold leading-tight text-white">{name}</span>
+            <span className="truncate text-[12px] capitalize leading-tight text-white/60">{user?.role || 'Profile'}</span>
+          </span>
+          <ChevronDown
+            className={`mr-1 h-4 w-4 shrink-0 text-white/60 transition-transform duration-200 ${isOpen ? '' : 'rotate-180'} ${labelClassName}`}
+          />
+        </button>
+      )}
+    />
   );
 }
 
