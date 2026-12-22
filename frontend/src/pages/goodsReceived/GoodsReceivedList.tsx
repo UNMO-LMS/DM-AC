@@ -1,24 +1,13 @@
-import React, { useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Edit,
-  ExternalLink,
-  FileText,
-  Mail,
-  Package,
-  Paperclip,
-  Percent,
-  Phone,
-} from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { ExternalLink, Mail, Paperclip, Pencil, Phone } from "lucide-react";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
-import toast from "react-hot-toast";
-import { StatCard, type StatCardData } from "../../components/dashboard/StatCards";
-import { DashboardSidebar } from "../../components/dashboard/DashboardSidebar";
-import { DashboardInsightsDrawer } from "../../components/dashboard/DashboardInsightsDrawer";
-import { DashboardInsightsTriggerRow } from "../../components/dashboard/DashboardInsightsTriggerRow";
-import { DataTable, type ColumnDef } from "../../components/ui/DataTable";
+import {
+  ManagementListShell,
+  type ManagementStatusOption,
+  type ManagementTableColumn,
+} from "../../components/dashboard/ManagementListShell";
+import type { ManagementKpiCardItem } from "../../components/dashboard/ManagementKpiCards";
 import { HoverProfileCard } from "../../components/ui/HoverProfileCard";
 import { useGoodsReceipts } from "../../hooks/useGoodsReceipts";
 import { exportToCsv } from "../../lib/exportCsv";
@@ -30,32 +19,48 @@ import {
   grnDisplayStatus,
   grnTotalsFromItems,
 } from "../../types/goodsReceipt.types";
-import { GoodsReceivedCharts } from "./GoodsReceivedCharts";
 import { VendorPerformanceTab } from "../../components/goodsReceived/VendorPerformanceTab";
 import { formatGrnAttachmentUrl } from "../../components/goodsReceived/GrnAttachmentList";
 import { resolveGrnSourceLabel } from "../../lib/grnFormUtils";
 
-const STATUS_STYLE: Record<string, { bg: string; text: string }> = {
-  pending: { bg: "#FFFBEB", text: "#D97706" },
-  partial: { bg: "#EFF6FF", text: "#2563EB" },
-  received: { bg: "#ECFDF5", text: "#059669" },
+const STATUS_STYLE: Record<string, { bg: string; text: string; dot: string }> = {
+  pending: { bg: "#FFF7ED", text: "#C26D1F", dot: "#EA580C" },
+  partial: { bg: "#EFF6FF", text: "#2563EB", dot: "#3B82F6" },
+  received: { bg: "#DCFCE7", text: "#15803D", dot: "#16A34A" },
 };
 
-const fmtDate = (d?: string | null) =>
-  d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—";
+const STATUS_OPTIONS: ManagementStatusOption[] = [
+  { label: "All Status", value: "all" },
+  { label: "Pending", value: "pending" },
+  { label: "Partially Received", value: "partial" },
+  { label: "Received", value: "received" },
+  { label: "Issues / Rejected", value: "issues" },
+];
 
+const fmtDate = (d?: string | null) => {
+  if (!d || !String(d).trim()) return "—";
+  const normalized = String(d).trim().split("T")[0];
+  const parsed = /^\d{4}-\d{2}-\d{2}$/.test(normalized)
+    ? new Date(`${normalized}T12:00:00`)
+    : new Date(d);
+  if (Number.isNaN(parsed.getTime())) return "—";
+  return parsed.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+};
 
 type TabId = "receipts" | "vendors";
 
 export const GoodsReceivedList: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const poFilterId = searchParams.get("poId");
   const { loading, error, receipts, stats, refetch } = useGoodsReceipts();
   const [activeTab, setActiveTab] = useState<TabId>("receipts");
   const [activeFilter, setActiveFilter] = useState("all");
-  const [activeSort, setActiveSort] = useState("recent");
-  const [selectedIds, setSelectedIds] = useState<(string | number)[]>([]);
   const [hoveredRowId, setHoveredRowId] = useState<number | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -63,16 +68,58 @@ export const GoodsReceivedList: React.FC = () => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
     setHoveredRowId(id);
   };
+
   const scheduleCloseCard = () => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
     closeTimer.current = setTimeout(() => setHoveredRowId(null), 120);
   };
 
+  useEffect(
+    () => () => {
+      if (closeTimer.current) clearTimeout(closeTimer.current);
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (location.pathname === "/goods-received" || location.pathname === "/goods-received/") {
+      refetch();
+    }
+  }, [location.pathname, refetch]);
+
+  const visibleReceipts = useMemo(() => {
+    const base = poFilterId
+      ? receipts.filter((r) => String(r.poId) === poFilterId)
+      : receipts;
+    return [...base].sort((a, b) => {
+      const da = new Date(a.receivedDate || a.updatedAt || a.createdAt || 0).getTime();
+      const db = new Date(b.receivedDate || b.updatedAt || b.createdAt || 0).getTime();
+      return db - da;
+    });
+  }, [receipts, poFilterId]);
+
+  const searchPredicate = useCallback((g: GoodsReceipt, term: string) => {
+    const s = term.toLowerCase();
+    return (
+      (g.grnNumber?.toLowerCase().includes(s) ?? false) ||
+      (g.lotNumber?.toLowerCase().includes(s) ?? false) ||
+      (g.purchaseOrder?.poNumber?.toLowerCase().includes(s) ?? false) ||
+      (g.purchaseOrder?.vendor?.vendorName?.toLowerCase().includes(s) ?? false) ||
+      ((g as any).customerName?.toLowerCase().includes(s) ?? false)
+    );
+  }, []);
+
+  const statusPredicate = useCallback((g: GoodsReceipt, filterValue: string) => {
+    if (!filterValue || filterValue === "all") return true;
+    if (filterValue === "issues") return (g.totalRejectedQty || 0) > 0;
+    return grnDisplayStatus(g).key === filterValue;
+  }, []);
+
   if (loading) {
     return (
-      <DashboardLayout>
-        <div className="flex items-center justify-center h-full p-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#A00000]" />
+      <DashboardLayout hideHeader>
+        <div className="flex items-center justify-center h-full min-h-[60vh] p-12">
+          <div className="animate-spin rounded-full h-11 w-11 border-b-2 border-[#9E0000]" />
         </div>
       </DashboardLayout>
     );
@@ -80,14 +127,16 @@ export const GoodsReceivedList: React.FC = () => {
 
   if (error || !stats) {
     return (
-      <DashboardLayout>
-        <div className="flex flex-col items-center justify-center h-full p-12 text-center max-w-lg mx-auto">
-          <p className="text-lg font-semibold text-gray-900 mb-2">Could not load goods receipts</p>
-          <p className="text-sm text-gray-500 mb-6">{error}</p>
+      <DashboardLayout hideHeader>
+        <div className="flex flex-col items-center justify-center h-full min-h-[60vh] p-12 text-center max-w-lg mx-auto">
+          <p className="text-lg font-semibold text-gray-900 mb-2">
+            Could not load goods receipts
+          </p>
+          <p className="text-sm text-gray-500 mb-6">{error || "Unknown error"}</p>
           <button
             type="button"
             onClick={() => refetch()}
-            className="px-5 py-2.5 bg-[#A00000] text-white rounded-full text-sm font-semibold"
+            className="px-4 py-2 bg-[#9E0000] text-white rounded-lg text-sm font-semibold hover:bg-[#820000] cursor-pointer"
           >
             Retry
           </button>
@@ -97,113 +146,119 @@ export const GoodsReceivedList: React.FC = () => {
   }
 
   const k = stats.kpis;
-  const visibleReceipts = poFilterId
-    ? receipts.filter((r) => String(r.poId) === poFilterId)
-    : receipts;
+  const pendingCount = receipts.filter((r) => grnDisplayStatus(r).key === "pending").length;
+  const partialCount = receipts.filter((r) => grnDisplayStatus(r).key === "partial").length;
+  const receivedCount = receipts.filter((r) => grnDisplayStatus(r).key === "received").length;
+
   const allTrend = calculateTrendData(receipts, "receivedDate");
-  const issuesTrend = calculateTrendData(receipts, "receivedDate", undefined, (r) => (r.totalRejectedQty || 0) > 0);
-  const volumeTrend = calculateTrendData(receipts, "receivedDate", (r) => (r.totalReceivedQty || 0));
+  const pendingTrend = calculateTrendData(
+    receipts,
+    "receivedDate",
+    undefined,
+    (r) => grnDisplayStatus(r).key === "pending"
+  );
+  const partialTrend = calculateTrendData(
+    receipts,
+    "receivedDate",
+    undefined,
+    (r) => grnDisplayStatus(r).key === "partial"
+  );
+  const receivedTrend = calculateTrendData(
+    receipts,
+    "receivedDate",
+    undefined,
+    (r) => grnDisplayStatus(r).key === "received"
+  );
+  const issuesTrend = calculateTrendData(
+    receipts,
+    "receivedDate",
+    undefined,
+    (r) => (r.totalRejectedQty || 0) > 0
+  );
 
-  // Monthly acceptance-rate sparkline for Quality Score
-  const qualityTrend = (() => {
-    const now = new Date();
-    const sparklineData: { value: number }[] = [];
-    let thisMonth = 0;
-    let lastMonth = 0;
-    for (let i = 11; i >= 0; i--) {
-      const start = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const end = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
-      const inMonth = receipts.filter((r) => {
-        const t = new Date(r.receivedDate || r.createdAt || 0);
-        return t >= start && t < end;
-      });
-      const received = inMonth.reduce((s, r) => s + Number(r.totalReceivedQty || 0), 0);
-      const accepted = inMonth.reduce((s, r) => s + Number(r.totalAcceptedQty || 0), 0);
-      const score = received > 0 ? Math.round((accepted / received) * 100) : 0;
-      sparklineData.push({ value: score });
-      if (i === 0) thisMonth = score;
-      if (i === 1) lastMonth = score;
-    }
-    let pct = 0;
-    if (lastMonth === 0) pct = thisMonth > 0 ? 100 : 0;
-    else pct = Math.round(((thisMonth - lastMonth) / lastMonth) * 100);
-    const percentage = pct === 0 ? "+-0%" : pct > 0 ? `+${pct}%` : `${pct}%`;
-    return { sparklineData, percentage };
-  })();
-
-  const statCards: StatCardData[] = [
+  const kpiCards: ManagementKpiCardItem[] = [
     {
-      title: "Total Receipts",
-      value: k.total,
-      subtitle: "All GRNs logged",
-      percentage: allTrend.percentage,
-      icon: <FileText className="text-[#9333EA] w-[26px] h-[26px]" strokeWidth={2} />,
-      iconBgColor: "bg-[#F3E8FF]",
+      id: "all",
+      label: "All Receipts",
+      count: k.total,
+      amount: `${k.qualityScore}% quality`,
+      changePercent: allTrend.percentage,
       sparklineData: allTrend.sparklineData,
-      sparklineColor: "#9333EA",
-      gradientClass: "bg-[radial-gradient(circle_at_100%_100%,_#f3e8ff_0%,_transparent_60%)]",
+      accentColor: "#9E0000",
+      activeBackground: "linear-gradient(135deg, #A80000 0%, #8A0000 100%)",
     },
     {
-      title: "Quality Score",
-      value: `${k.qualityScore}%`,
-      subtitle: "Acceptance rate",
-      percentage: qualityTrend.percentage,
-      icon: <CheckCircle2 className="text-[#16A34A] w-[26px] h-[26px]" strokeWidth={2} />,
-      iconBgColor: "bg-[#DCFCE7]",
-      sparklineData: qualityTrend.sparklineData,
-      sparklineColor: "#16A34A",
-      gradientClass: "bg-[radial-gradient(circle_at_100%_100%,_#dcfce7_0%,_transparent_60%)]",
+      id: "pending",
+      label: "Pending",
+      count: pendingCount,
+      amount: "Awaiting receipt",
+      changePercent: pendingTrend.percentage,
+      sparklineData: pendingTrend.sparklineData,
+      accentColor: "#C26D1F",
+      activeBackground: "linear-gradient(135deg, #D97706 0%, #B45309 100%)",
     },
     {
-      title: "Issues / Pending",
-      value: k.issues,
-      subtitle: "Needs attention",
-      percentage: issuesTrend.percentage,
-      icon: <AlertTriangle className="text-[#EA580C] w-[26px] h-[26px]" strokeWidth={2} />,
-      iconBgColor: "bg-[#FFEDD5]",
+      id: "partial",
+      label: "Partial",
+      count: partialCount,
+      amount: "Partial qty",
+      changePercent: partialTrend.percentage,
+      sparklineData: partialTrend.sparklineData,
+      accentColor: "#2563EB",
+      activeBackground: "linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)",
+    },
+    {
+      id: "received",
+      label: "Received",
+      count: receivedCount,
+      amount: `${k.accepted.toLocaleString()} accepted`,
+      changePercent: receivedTrend.percentage,
+      sparklineData: receivedTrend.sparklineData,
+      accentColor: "#15803D",
+      activeBackground: "linear-gradient(135deg, #16A34A 0%, #15803D 100%)",
+    },
+    {
+      id: "issues",
+      label: "Issues / Rejected",
+      count: k.issues,
+      amount: `${k.volume.toLocaleString()} items`,
+      changePercent: issuesTrend.percentage,
       sparklineData: issuesTrend.sparklineData,
-      sparklineColor: "#EA580C",
-      gradientClass: "bg-[radial-gradient(circle_at_100%_100%,_#ffedd5_0%,_transparent_60%)]",
-    },
-    {
-      title: "Items Received",
-      value: k.volume.toLocaleString(),
-      subtitle: `${k.accepted.toLocaleString()} accepted`,
-      percentage: volumeTrend.percentage,
-      icon: <Package className="text-[#2563EB] w-[26px] h-[26px]" strokeWidth={2} />,
-      iconBgColor: "bg-[#DBEAFE]",
-      sparklineData: volumeTrend.sparklineData,
-      sparklineColor: "#2563EB",
-      gradientClass: "bg-[radial-gradient(circle_at_100%_100%,_#dbeafe_0%,_transparent_60%)]",
+      accentColor: "#C81E1E",
+      activeBackground: "linear-gradient(135deg, #DC2626 0%, #B91C1C 100%)",
     },
   ];
 
-  const columns: ColumnDef<GoodsReceipt>[] = [
+  const columns: ManagementTableColumn<GoodsReceipt>[] = [
     {
       header: "Receipt",
-      className: "w-[150px]",
+      className: "w-[140px] whitespace-nowrap",
       cell: (g) => {
         const { grn } = grnDisplayNumber(g);
         return (
-          <div>
-            <span className="font-bold text-[#2563EB]">{grn}</span>
-            <div className="text-xs text-gray-400">#{g.id}</div>
+          <div className="leading-tight">
+            <div className="font-semibold text-[#9E0000] text-[13px]">{grn}</div>
+            <div className="text-[11px] text-gray-400 mt-0.5">#{g.id}</div>
           </div>
         );
       },
     },
     {
       header: "Lot Number",
-      className: "w-[120px]",
-      cell: (g) => <span className="font-semibold text-gray-600">{grnDisplayNumber(g).lot}</span>,
+      className: "w-[115px] whitespace-nowrap",
+      cell: (g) => (
+        <span className="text-[13px] font-medium text-gray-700">
+          {grnDisplayNumber(g).lot}
+        </span>
+      ),
     },
     {
       header: "PO Reference",
-      className: "w-[120px]",
+      className: "w-[120px] whitespace-nowrap",
       cell: (g) => {
         if (!g.poId) {
           return (
-            <span className="font-semibold text-rose-600 bg-rose-50 border border-rose-100 rounded-full px-2.5 py-0.5 text-xs">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold text-rose-600 bg-rose-50 border border-rose-100">
               Free Issue
             </span>
           );
@@ -211,7 +266,7 @@ export const GoodsReceivedList: React.FC = () => {
         return (
           <button
             type="button"
-            className="font-semibold text-gray-900 hover:text-[#A00000] hover:underline"
+            className="text-[13px] font-semibold text-[#111827] hover:text-[#9E0000] hover:underline cursor-pointer"
             onClick={(e) => {
               e.stopPropagation();
               navigate(`/purchase-orders/edit/${g.poId}`);
@@ -223,8 +278,8 @@ export const GoodsReceivedList: React.FC = () => {
       },
     },
     {
-      header: "Vendor/Customer",
-      className: "w-[200px]",
+      header: "Vendor / Customer",
+      className: "min-w-[200px]",
       cell: (g) => {
         const ownership =
           (g.items || []).find((it: any) => it.ownershipSource)?.ownershipSource ||
@@ -249,15 +304,17 @@ export const GoodsReceivedList: React.FC = () => {
 
         if (!g.poId || ((g as any).isFreeIssue && !blankPo)) {
           return (
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold text-white shrink-0 bg-rose-500">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-white font-bold text-[10.5px] bg-rose-500">
                 FI
-              </div>
-              <div className="min-w-0">
-                <div className="font-semibold text-gray-900 truncate">
+              </span>
+              <div className="min-w-0 leading-tight">
+                <div className="font-semibold text-[#111827] text-[13px] truncate">
                   {(g as any).customerName || "Customer Free Issue"}
                 </div>
-                <div className="text-xs text-gray-400 truncate">Material Receipt</div>
+                <div className="text-[11px] text-gray-400 truncate mt-0.5">
+                  Material Receipt
+                </div>
               </div>
             </div>
           );
@@ -270,13 +327,17 @@ export const GoodsReceivedList: React.FC = () => {
             (g.purchaseOrder as any)?.customer_name ||
             "Customer";
           return (
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold text-white shrink-0 bg-amber-500">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-white font-bold text-[10.5px] bg-amber-500">
                 BP
-              </div>
-              <div className="min-w-0">
-                <div className="font-semibold text-gray-900 truncate">{customerName}</div>
-                <div className="text-xs text-gray-400 truncate">Blank PO Replacement</div>
+              </span>
+              <div className="min-w-0 leading-tight">
+                <div className="font-semibold text-[#111827] text-[13px] truncate">
+                  {customerName}
+                </div>
+                <div className="text-[11px] text-gray-400 truncate mt-0.5">
+                  Blank PO Replacement
+                </div>
               </div>
             </div>
           );
@@ -292,26 +353,34 @@ export const GoodsReceivedList: React.FC = () => {
         const ppSrc = pp ? (pp.startsWith("http") || pp.startsWith("/") ? pp : `/${pp}`) : null;
 
         return (
-          <div className="relative">
-            <div
-              className="flex items-center gap-2.5"
-              onMouseEnter={() => vendorId && openCard(g.id)}
-              onMouseLeave={scheduleCloseCard}
-            >
+          <div
+            className="relative inline-block max-w-[240px]"
+            onMouseEnter={() => vendorId && openCard(g.id)}
+            onMouseLeave={scheduleCloseCard}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
               {ppSrc ? (
-                <img src={ppSrc} alt={name} className="w-8 h-8 rounded-full object-cover shrink-0" />
+                <img
+                  src={ppSrc}
+                  alt={name}
+                  className="shrink-0 w-7 h-7 rounded-full object-cover"
+                />
               ) : (
-                <div
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold text-white shrink-0"
-                  style={{ backgroundColor: getAvatarColor(name) }}
+                <span
+                  className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-white font-bold text-[10.5px] tracking-tight"
+                  style={{ background: getAvatarColor(name) }}
                 >
                   {initialsOf(name)}
-                </div>
+                </span>
               )}
-              <div className="min-w-0">
-                <div className="font-semibold text-gray-900 truncate">{name}</div>
+              <div className="min-w-0 leading-tight">
+                <div className="font-semibold text-[#111827] text-[13px] truncate">
+                  {name}
+                </div>
                 {(v?.billingAddress || v?.address) && (
-                  <div className="text-xs text-gray-400 truncate">{v.billingAddress || v.address}</div>
+                  <div className="text-[11px] text-gray-400 truncate mt-0.5">
+                    {v.billingAddress || v.address}
+                  </div>
                 )}
               </div>
             </div>
@@ -337,73 +406,83 @@ export const GoodsReceivedList: React.FC = () => {
       },
     },
     {
-      header: "Status",
-      className: "w-[130px]",
-      cell: (g) => {
-        const { label, key } = grnDisplayStatus(g);
-        const s = STATUS_STYLE[key] ?? STATUS_STYLE.received;
-        return (
-          <span
-            className="inline-flex px-2.5 py-1 rounded-full text-xs font-bold"
-            style={{ backgroundColor: s.bg, color: s.text }}
-          >
-            {label}
-          </span>
-        );
-      },
-    },
-    {
       header: "Received",
-      className: "w-[80px] text-right",
+      className: "w-[90px] text-right whitespace-nowrap",
+      headerClassName: "text-right",
       cell: (g) => (
-        <span className="font-semibold text-gray-800">{grnTotalsFromItems(g).totalReceived}</span>
+        <span className="text-[13px] font-semibold text-[#111827] tabular-nums">
+          {grnTotalsFromItems(g).totalReceived}
+        </span>
       ),
     },
     {
       header: "Pending",
-      className: "w-[80px] text-right",
+      className: "w-[85px] text-right whitespace-nowrap",
+      headerClassName: "text-right",
       cell: (g) => {
         const pending = grnTotalsFromItems(g).totalPending;
         return (
-          <span className={pending > 0 ? "font-semibold text-amber-600" : "text-gray-500"}>
+          <span
+            className={`text-[13px] tabular-nums ${
+              pending > 0 ? "font-semibold text-amber-600" : "text-gray-500"
+            }`}
+          >
             {pending}
           </span>
         );
       },
     },
+    /*
     {
       header: "Accepted",
-      className: "w-[80px] text-right",
-      cell: (g) => <span className="font-semibold text-green-600">{g.totalAcceptedQty || 0}</span>,
+      className: "w-[90px] text-right whitespace-nowrap",
+      headerClassName: "text-right",
+      cell: (g) => (
+        <span className="text-[13px] font-semibold text-[#15803D] tabular-nums">
+          {g.totalAcceptedQty || 0}
+        </span>
+      ),
     },
     {
       header: "Rejected",
-      className: "w-[80px] text-right",
-      cell: (g) => <span className="font-semibold text-red-500">{g.totalRejectedQty || 0}</span>,
+      className: "w-[85px] text-right whitespace-nowrap",
+      headerClassName: "text-right",
+      cell: (g) => (
+        <span className="text-[13px] font-semibold text-[#DC2626] tabular-nums">
+          {g.totalRejectedQty || 0}
+        </span>
+      ),
     },
+    */
     {
       header: "Attachments",
-      className: "w-[120px]",
+      className: "w-[110px] whitespace-nowrap",
       cell: (g) => {
         const atts = Array.isArray(g.attachments) ? g.attachments : [];
         if (atts.length === 0) {
-          return <span className="text-gray-400 text-xs">—</span>;
+          return <span className="text-gray-400 text-[12px]">—</span>;
         }
         const first = atts[0];
         const filename = first.split("/").pop() || first;
         const url = formatGrnAttachmentUrl(first, g.poId);
 
         return (
-          <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+          <div className="flex items-center" onClick={(e) => e.stopPropagation()}>
             <a
               href={url}
               target="_blank"
               rel="noreferrer"
-              title={atts.length > 1 ? `${atts.length} files attached: ${atts.map((a) => a.split("/").pop()).join(", ")}` : filename}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold border border-blue-200 transition-colors"
+              title={
+                atts.length > 1
+                  ? `${atts.length} files attached: ${atts.map((a) => a.split("/").pop()).join(", ")}`
+                  : filename
+              }
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11.5px] font-semibold border border-blue-200 transition-colors"
             >
-              <Paperclip className="w-3.5 h-3.5 text-[#A00000]" />
-              <span>{atts.length} file{atts.length > 1 ? "s" : ""}</span>
+              <Paperclip className="w-3 h-3 text-[#9E0000]" />
+              <span>
+                {atts.length} file{atts.length > 1 ? "s" : ""}
+              </span>
               <ExternalLink className="w-3 h-3 text-blue-500" />
             </a>
           </div>
@@ -412,199 +491,159 @@ export const GoodsReceivedList: React.FC = () => {
     },
     {
       header: "Date",
-      className: "w-[110px]",
-      cell: (g) => <span className="text-gray-600">{fmtDate(g.receivedDate || g.updatedAt)}</span>,
+      className: "w-[115px] whitespace-nowrap",
+      cell: (g) => (
+        <span className="text-[13px] font-semibold text-[#111827]">
+          {fmtDate(g.receivedDate || g.updatedAt)}
+        </span>
+      ),
+    },
+    {
+      header: "Status",
+      className: "w-[130px] whitespace-nowrap",
+      cell: (g) => {
+        const { label, key } = grnDisplayStatus(g);
+        const style = STATUS_STYLE[key] ?? STATUS_STYLE.received;
+        return (
+          <span
+            className="inline-flex items-center px-2.5 py-1 rounded-full text-[11.5px] font-semibold"
+            style={{ background: style.bg, color: style.text }}
+          >
+            <span
+              className="w-1.5 h-1.5 rounded-full mr-1.5 shrink-0"
+              style={{ background: style.dot }}
+            />
+            {label}
+          </span>
+        );
+      },
     },
     {
       header: "Action",
-      className: "w-[70px]",
+      className: "w-[72px] whitespace-nowrap",
+      headerClassName: "text-center",
       cell: (g) => (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            navigate(`/goods-received/edit/${g.id}`);
-          }}
-          className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100"
-        >
-          <Edit className="w-4 h-4" />
-        </button>
+        <div className="flex items-center justify-center">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              navigate(`/goods-received/edit/${g.id}`);
+            }}
+            className="p-1.5 rounded-md text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors cursor-pointer"
+            title="Edit"
+            aria-label="Edit goods receipt"
+          >
+            <Pencil className="w-4 h-4" />
+          </button>
+        </div>
       ),
     },
   ];
 
-  const insightsPanel = (
-    <DashboardSidebar
-      embedInDrawer
-      className="!w-full !max-w-full !static !top-auto shrink-0"
-      todayStats={[
-        {
-          label: "Quality Score",
-          value: `${k.qualityScore}%`,
-          icon: <CheckCircle2 className="w-[22px] h-[22px]" />,
-          iconBg: "bg-[#F0FDF4]",
-          iconColor: "text-[#059669]",
-        },
-        {
-          label: "Items Received",
-          value: k.volume.toLocaleString(),
-          icon: <Package className="w-[22px] h-[22px]" />,
-          iconBg: "bg-[#EBF4FF]",
-          iconColor: "text-[#2563EB]",
-        },
-        {
-          label: "Total GRNs",
-          value: String(k.total),
-          icon: <Percent className="w-[22px] h-[22px]" />,
-          iconBg: "bg-[#F3E8FF]",
-          iconColor: "text-[#9333EA]",
-        },
-      ]}
-      recentActivity={stats.recentActivity.map((a, i) => ({
-        id: i,
-        action: a.action,
-        company: a.details,
-        time: a.time,
-        type: "grn",
-        href: (a.action?.includes("Deleted") || a.grnId == null) ? undefined : `/goods-received/edit/${a.grnId}`,
-      }))}
-      topEntitiesTitle="Recent Receipts"
-      topEntities={receipts.slice(0, 3).map((g) => ({
-        id: g.id,
-        name: grnDisplayNumber(g).grn,
-        subtitle: g.purchaseOrder?.vendor?.vendorName || "—",
-        value: `${g.totalReceivedQty || 0} received`,
-        subvalue: grnDisplayStatus(g).label,
-        href: `/goods-received/edit/${g.id}`,
-      }))}
-    />
+  const tabSwitcher = (
+    <div className="inline-flex items-center rounded-lg bg-gray-100 p-0.5 border border-gray-200/80">
+      {(
+        [
+          { id: "receipts" as const, label: "Recent Receipts" },
+          { id: "vendors" as const, label: "Vendor Performance" },
+        ] as const
+      ).map((tab) => {
+        const active = activeTab === tab.id;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setActiveTab(tab.id)}
+            className={`h-8 px-3 rounded-md text-[12.5px] font-semibold transition-all cursor-pointer ${
+              active
+                ? "bg-white text-[#9E0000] shadow-xs"
+                : "text-gray-600 hover:text-gray-900"
+            }`}
+          >
+            {tab.label}
+          </button>
+        );
+      })}
+    </div>
   );
 
-  return (
-    <DashboardLayout>
-      <DashboardInsightsDrawer title="Goods Received Insights & Activity" panel={insightsPanel}>
-      <div className="p-4 sm:p-6 md:p-8 w-full min-w-0 max-w-[1600px] mx-auto">
-        <div className="w-full min-w-0 flex flex-col gap-6 pb-8">
-            <DashboardInsightsTriggerRow />
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4 lg:gap-5 w-full min-w-0">
-              {statCards.map((card, idx) => (
-                <StatCard key={idx} {...card} index={idx} />
-              ))}
-            </div>
-            <GoodsReceivedCharts stats={stats} receipts={receipts} />
+  const pageTitle = poFilterId
+    ? `Goods Received · PO #${poFilterId}`
+    : "Goods Received Management";
 
-            <div className="flex items-center gap-2 border-b border-gray-200">
-              {(
-                [
-                  { id: "receipts" as const, label: "Recent Receipts" },
-                  { id: "vendors" as const, label: "Vendor Performance" },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`px-4 py-2.5 text-sm font-semibold border-b-2 -mb-px transition-colors ${
-                    activeTab === tab.id
-                      ? "border-[#A00000] text-[#A00000]"
-                      : "border-transparent text-gray-500 hover:text-gray-700"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
+  if (activeTab === "vendors") {
+    return (
+      <DashboardLayout hideHeader>
+        <div className="p-4 sm:p-6 lg:p-8 w-full max-w-[1600px] mx-auto space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h1 className="text-[22px] sm:text-[24px] font-bold text-[#111827] tracking-tight leading-tight">
+                {pageTitle}
+              </h1>
+              <p className="text-[13px] text-gray-500 mt-0.5">
+                Vendor delivery and acceptance performance
+              </p>
             </div>
+            <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+              {tabSwitcher}
+              <button
+                type="button"
+                onClick={() => navigate("/goods-received/add")}
+                className="inline-flex items-center justify-center h-9 px-4 rounded-lg bg-[#9E0000] hover:bg-[#820000] text-white text-[13px] font-semibold transition-colors shadow-[0_1px_2px_rgba(16,24,40,0.08)] cursor-pointer"
+              >
+                New GRN
+              </button>
+            </div>
+          </div>
 
-            {activeTab === "receipts" ? (
-              <DataTable
-                title={poFilterId ? `GRNs for PO #${poFilterId}` : "Recent Receipts"}
-                description={
-                  poFilterId
-                    ? "Goods receipts linked to this purchase order"
-                    : "Goods received against purchase orders"
-                }
-                data={visibleReceipts}
-                columns={columns}
-                getRowLink={(g) => `/goods-received/edit/${g.id}`}
-                searchPlaceholder="Search GRN, PO, vendor..."
-                searchPredicate={(g, term) => {
-                  const s = term.toLowerCase();
-                  return (
-                    (g.grnNumber?.toLowerCase().includes(s) ?? false) ||
-                    (g.lotNumber?.toLowerCase().includes(s) ?? false) ||
-                    (g.purchaseOrder?.poNumber?.toLowerCase().includes(s) ?? false) ||
-                    (g.purchaseOrder?.vendor?.vendorName?.toLowerCase().includes(s) ?? false)
-                  );
-                }}
-                filterOptions={[
-                  { label: "All Statuses", value: "all" },
-                  { label: "Pending", value: "pending" },
-                  { label: "Partially Received", value: "partial" },
-                  { label: "Received", value: "received" },
-                ]}
-                activeFilter={activeFilter}
-                onFilterChange={setActiveFilter}
-                filterPredicate={(g, f) =>
-                  !f || f === "all" || grnDisplayStatus(g).key === f
-                }
-                sortOptions={[
-                  { label: "Most Recent", value: "recent" },
-                  { label: "Oldest", value: "oldest" },
-                ]}
-                activeSort={activeSort}
-                onSortChange={setActiveSort}
-                sortPredicate={(a, b, sortValue) => {
-                  const da = new Date(a.receivedDate || a.updatedAt || a.createdAt || 0).getTime();
-                  const db = new Date(b.receivedDate || b.updatedAt || b.createdAt || 0).getTime();
-                  return sortValue === "oldest" ? da - db : db - da;
-                }}
-                onExport={(rows) =>
-                  exportToCsv(`goods-receipts-${new Date().toISOString().slice(0, 10)}`, rows, [
-                    { header: "GRN", value: (g) => grnDisplayNumber(g).grn },
-                    { header: "Lot", value: (g) => grnDisplayNumber(g).lot },
-                    { header: "PO", value: (g) => g.purchaseOrder?.poNumber || String(g.poId) },
-                    { header: "Vendor", value: (g) => g.purchaseOrder?.vendor?.vendorName || "" },
-                    { header: "Status", value: (g) => grnDisplayStatus(g).label },
-                    { header: "Received", value: (g) => String(g.totalReceivedQty ?? "") },
-                    { header: "Accepted", value: (g) => String(g.totalAcceptedQty ?? "") },
-                    { header: "Rejected", value: (g) => String(g.totalRejectedQty ?? "") },
-                    { header: "Date", value: (g) => fmtDate(g.receivedDate) },
-                  ])
-                }
-                getExportDate={(g) => g.receivedDate || g.createdAt}
-                selectable
-                selectedIds={selectedIds}
-                onSelectionChange={setSelectedIds}
-                getItemId={(g) => g.id}
-                renderBulkActions={(ids, clearSelection) => (
-                  <>
-                    <button
-                      onClick={() => {
-                        toast.success(`Marked ${ids.length} Goods Receipt(s) as Received`);
-                        clearSelection();
-                      }}
-                      className="w-full text-left px-4 py-2.5 text-sm border-b border-gray-50 hover:bg-gray-50 text-gray-700 transition-colors"
-                    >
-                      Mark as Received
-                    </button>
-                    <button
-                      onClick={() => {
-                        toast.success(`Exported ${ids.length} Goods Receipt(s)`);
-                        clearSelection();
-                      }}
-                      className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 text-gray-700 transition-colors"
-                    >
-                      Export Selected ({ids.length})
-                    </button>
-                  </>
-                )}
-              />
-            ) : (
-              <VendorPerformanceTab rows={stats.vendorPerformance} />
-            )}
+          <VendorPerformanceTab rows={stats.vendorPerformance} />
         </div>
-      </div>
-      </DashboardInsightsDrawer>
+      </DashboardLayout>
+    );
+  }
+
+  return (
+    <DashboardLayout hideHeader>
+      <ManagementListShell
+        title={pageTitle}
+        subtitle={
+          poFilterId ? "Goods receipts linked to this purchase order" : undefined
+        }
+        headerExtra={tabSwitcher}
+        primaryActionLabel="New GRN"
+        onPrimaryAction={() => navigate("/goods-received/add")}
+        getExportDate={(g) => g.receivedDate || g.createdAt}
+        onExport={(rows) =>
+          exportToCsv(`goods-receipts-${new Date().toISOString().slice(0, 10)}`, rows, [
+            { header: "GRN", value: (g) => grnDisplayNumber(g).grn },
+            { header: "Lot", value: (g) => grnDisplayNumber(g).lot },
+            { header: "PO", value: (g) => g.purchaseOrder?.poNumber || String(g.poId || "") },
+            { header: "Vendor", value: (g) => g.purchaseOrder?.vendor?.vendorName || "" },
+            { header: "Status", value: (g) => grnDisplayStatus(g).label },
+            { header: "Received", value: (g) => String(g.totalReceivedQty ?? "") },
+            { header: "Accepted", value: (g) => String(g.totalAcceptedQty ?? "") },
+            { header: "Rejected", value: (g) => String(g.totalRejectedQty ?? "") },
+            { header: "Date", value: (g) => fmtDate(g.receivedDate) },
+          ])
+        }
+        kpiCards={kpiCards}
+        activeKpiId={activeFilter}
+        onKpiSelect={(id) => setActiveFilter(id)}
+        searchPlaceholder="Search GRN, Lot, PO, Vendor..."
+        searchPredicate={searchPredicate}
+        statusOptions={STATUS_OPTIONS}
+        activeStatus={activeFilter}
+        onStatusChange={setActiveFilter}
+        statusPredicate={statusPredicate}
+        data={visibleReceipts}
+        columns={columns}
+        getRowKey={(g) => g.id}
+        getRowLink={(g) => `/goods-received/edit/${g.id}`}
+        pageSize={12}
+        emptyTitle="No goods receipts found"
+        emptyDescription="Try clearing your search term or selecting a different status."
+      />
     </DashboardLayout>
   );
 };

@@ -42,7 +42,7 @@ import { showSuccessToast } from "../../components/ui/CustomToast";
 import { QuotationDocuments, type QuotationFile } from "../quotations/QuotationDocuments";
 import { useCurrentUser } from "../../hooks/useCurrentUser";
 import { useEmployees } from "../../hooks/useEmployees";
-import { useCustomerList } from "../../hooks/useCustomers";
+import { useCustomers } from "../../hooks/useCustomers";
 import { ContractQuotationLinkFields } from "../../components/contracts/ContractQuotationLinkFields";
 import { ContractStandaloneLinkFields } from "../../components/contracts/ContractStandaloneLinkFields";
 import {
@@ -72,7 +72,7 @@ export const ContractForm: React.FC = () => {
   const { user } = useCurrentUser();
   const currentUserName = user?.fullName || user?.email || "";
   const { employees } = useEmployees();
-  const { customers } = useCustomerList();
+  const { customers } = useCustomers();
   const [isDirty, setIsDirty] = useState(false);
   const isDirtyRef = useRef(false);
   const [loading, setLoading] = useState(isEdit);

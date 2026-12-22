@@ -69,7 +69,7 @@ export const EstimationPage: React.FC = () => {
   });
 
   return (
-    <DashboardLayout>
+    <DashboardLayout hideHeader>
       <div className="mx-auto max-w-4xl px-4 py-6">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>

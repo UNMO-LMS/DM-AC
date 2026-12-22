@@ -54,7 +54,7 @@ export function buildReportSheets(
     .map((r) => mapRowForReport(r, units));
 
   const qty = Math.max(1, Math.min(serialCount, MAX_SERIAL_COLUMNS));
-  const useLandscape = qty > SERIAL_COLS_PORTRAIT;
+  const useLandscape = true;
   const serialChunk = useLandscape ? SERIAL_COLS_LANDSCAPE : SERIAL_COLS_PORTRAIT;
 
   const sheets: DimensionalReportSheetModel[] = [];
@@ -87,8 +87,8 @@ export function buildReportSheets(
   return sheets;
 }
 
-export function reportUsesLandscape(serialCount: number): boolean {
-  return Math.max(1, serialCount) > SERIAL_COLS_PORTRAIT;
+export function reportUsesLandscape(_serialCount: number): boolean {
+  return true;
 }
 
 async function loadJobForReport(jobId: number): Promise<SalesOrderItemJob> {
@@ -228,7 +228,7 @@ export async function renderDimensionalReportPdfBuffer(
  * Bump when inspection-report header/body mapping changes so on-disk finals
  * are regenerated on next download instead of serving a stale cached PDF.
  */
-export const DIMENSIONAL_REPORT_RENDER_REV = 3;
+export const DIMENSIONAL_REPORT_RENDER_REV = 4;
 
 function reportRenderRevOf(version: JobDimensionalPlanVersion): number {
   const snap =

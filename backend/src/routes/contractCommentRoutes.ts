@@ -2,7 +2,11 @@ import { Router } from "express";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
-import { addContractComment, getCommentsByContract } from "../controllers/contractCommentController";
+import {
+  addContractComment,
+  deleteContractComment,
+  getCommentsByContract,
+} from "../controllers/contractCommentController";
 import { getUploadsRoot } from "../utils/uploadsPath";
 
 const router = Router();
@@ -33,5 +37,6 @@ router.post("/upload", upload.single("file"), (req, res) => {
 
 router.get("/:contractId", getCommentsByContract);
 router.post("/", addContractComment);
+router.delete("/:commentId", deleteContractComment);
 
 export default router;

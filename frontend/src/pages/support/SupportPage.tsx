@@ -137,7 +137,7 @@ export const SupportPage: React.FC = () => {
   };
 
   return (
-    <DashboardLayout>
+    <DashboardLayout hideHeader>
       <div className="w-full min-h-[calc(100vh-120px)] flex flex-col justify-center items-center px-4 py-8">
         {/* Main Centered Card Container */}
         <div className="w-full max-w-2xl bg-white rounded-2xl md:rounded-3xl shadow-[0_10px_40px_rgba(0,0,0,0.08)] border border-gray-100 p-6 md:p-8 animate-in fade-in zoom-in-95 duration-200">

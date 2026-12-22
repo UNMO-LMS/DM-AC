@@ -658,7 +658,9 @@ const tree = useMemo(() => {
         ? `/api/sales-order-comments/${commentId}`
         : isPurchaseOrder
           ? `/api/purchase-comment/${commentId}`
-          : `/api/quotation-comments/${commentId}`;
+          : isContract
+            ? `/api/contract-comments/${commentId}`
+            : `/api/quotation-comments/${commentId}`;
       await api.delete(deleteUrl);
       setReactionsMap((prev) => {
         const next = { ...prev };
@@ -898,8 +900,13 @@ const tree = useMemo(() => {
               }}
               mentionNames={mentions.map((m) => m.name)}
               enableReplies={richSidebar || !isQuotation}
-              enableReactions={!isContract}
-              onDelete={richSidebar && !readOnly && (isDraft || isQuotation || isSalesOrder || isPurchaseOrder) ? handleDeleteComment : undefined}
+              enableReactions
+              onDelete={
+                !readOnly &&
+                (isContract || (richSidebar && (isDraft || isQuotation || isSalesOrder || isPurchaseOrder)))
+                  ? handleDeleteComment
+                  : undefined
+              }
             />
           </div>
         )}

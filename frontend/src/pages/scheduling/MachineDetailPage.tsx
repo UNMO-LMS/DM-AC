@@ -469,7 +469,7 @@ export const MachineDetailPage: React.FC = () => {
 
   if (loading) {
     return (
-      <DashboardLayout>
+      <DashboardLayout hideHeader>
         <div className="flex items-center justify-center h-full p-12">
           <Loader2 className="w-10 h-10 text-[#A00000] animate-spin" />
         </div>
@@ -479,7 +479,7 @@ export const MachineDetailPage: React.FC = () => {
 
   if (!machine) {
     return (
-      <DashboardLayout>
+      <DashboardLayout hideHeader>
         <div className="p-12 text-center text-gray-500">Machine profile not found.</div>
       </DashboardLayout>
     );
@@ -488,7 +488,7 @@ export const MachineDetailPage: React.FC = () => {
   const accentColor = getColorForEntity(machine.id);
 
   return (
-    <DashboardLayout>
+    <DashboardLayout hideHeader>
       <div className="p-4 sm:p-6 md:p-8 w-full min-w-0 max-w-[1600px] mx-auto space-y-6 pb-10">
         {/* Navigation row */}
         <div className="flex items-center justify-between">

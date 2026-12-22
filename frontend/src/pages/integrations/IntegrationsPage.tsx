@@ -1,33 +1,62 @@
-import React, { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { PlugZap, RefreshCw, Trash2 } from "lucide-react";
+import React, { useCallback, useMemo, useState } from "react";
+import { RefreshCw, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
-import { StatCard, type StatCardData } from "../../components/dashboard/StatCards";
-import { DataTable, type ColumnDef } from "../../components/ui/DataTable";
+import {
+  ManagementListShell,
+  type ManagementStatusOption,
+  type ManagementTableColumn,
+} from "../../components/dashboard/ManagementListShell";
+import type { ManagementKpiCardItem } from "../../components/dashboard/ManagementKpiCards";
 import { showConfirmModal } from "../../components/ui/ConfirmModal";
 import { integrationService } from "../../api/integrationService";
 import { useIntegrations } from "../../hooks/useIntegrations";
-import type { IntegrationEntityType, IntegrationProvider, MappingRow } from "../../types/integration.types";
+import { exportToCsv } from "../../lib/exportCsv";
+import type {
+  IntegrationEntityType,
+  IntegrationProvider,
+  MappingRow,
+} from "../../types/integration.types";
 
-const spark = (_seed: number) => Array(7).fill({ value: 50 });
+const flatSpark = (val: number) => [val, val, val, val, val, val, val];
 
 const PROVIDERS: { key: IntegrationProvider; label: string }[] = [
   { key: "xero", label: "Xero" },
   { key: "quickbooks", label: "QuickBooks" },
 ];
 
-const ENTITIES: { key: IntegrationEntityType; label: string; entity_type: "item" | "vendor" | "customer" }[] = [
+const ENTITIES: {
+  key: IntegrationEntityType;
+  label: string;
+  entity_type: "item" | "vendor" | "customer";
+}[] = [
   { key: "items", label: "Items", entity_type: "item" },
   { key: "vendors", label: "Vendors", entity_type: "vendor" },
   { key: "customers", label: "Customers", entity_type: "customer" },
 ];
 
+const STATUS_OPTIONS: ManagementStatusOption[] = [
+  { label: "All Types", value: "all" },
+  { label: "Items", value: "item" },
+  { label: "Vendors", value: "vendor" },
+  { label: "Customers", value: "customer" },
+];
+
 export const IntegrationsPage: React.FC = () => {
   const [provider, setProvider] = useState<IntegrationProvider>("xero");
   const [entity, setEntity] = useState<IntegrationEntityType>("items");
+  const [activeFilter, setActiveFilter] = useState("all");
+  const [testing, setTesting] = useState(false);
 
-  const { loading, error, quickbooksStatus, xeroStatus, mappings, external, refetch } = useIntegrations(provider, entity);
+  const {
+    loading,
+    error,
+    quickbooksStatus,
+    xeroStatus,
+    mappings,
+    external,
+    refetch,
+  } = useIntegrations(provider, entity);
 
   const providerStatus = provider === "xero" ? xeroStatus : quickbooksStatus;
   const connectedCount = providerStatus?.connections?.length ?? 0;
@@ -42,271 +71,368 @@ export const IntegrationsPage: React.FC = () => {
     return { items, linked };
   }, [providerStatus, provider]);
 
-  const statCards: StatCardData[] = [
+  const searchPredicate = useCallback((r: MappingRow, term: string) => {
+    const q = term.toLowerCase();
+    return [
+      r.mrp_name,
+      r.mrp_code,
+      r.external_name,
+      r.external_id,
+      r.entity_type,
+      r.provider,
+    ]
+      .filter(Boolean)
+      .some((v) => String(v).toLowerCase().includes(q));
+  }, []);
+
+  const statusPredicate = useCallback((r: MappingRow, filterValue: string) => {
+    if (!filterValue || filterValue === "all") return true;
+    return String(r.entity_type || "").toLowerCase() === filterValue.toLowerCase();
+  }, []);
+
+  if (loading) {
+    return (
+      <DashboardLayout hideHeader>
+        <div className="flex items-center justify-center h-full min-h-[60vh] p-12">
+          <div className="animate-spin rounded-full h-11 w-11 border-b-2 border-[#9E0000]" />
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  const oauthLive =
+    provider === "xero" ? Boolean(xeroStatus?.oauthLive) : connectedCount > 0;
+
+  const kpiCards: ManagementKpiCardItem[] = [
     {
-      title: "Connected Realms",
-      value: connectedCount,
-      subtitle: `${provider === "xero" ? "Tenants" : "Companies"} connected`,
-      percentage: "—",
-      icon: <PlugZap className="text-[#A00000] w-[26px] h-[26px]" strokeWidth={2} />,
-      iconBgColor: "bg-[#FDF4F6]",
-      sparklineData: spark(2),
-      sparklineColor: "#A00000",
-      gradientClass: "bg-[radial-gradient(circle_at_100%_100%,_#ffe4e6_0%,_transparent_60%)]",
+      id: "all",
+      label: "Mapped Rows",
+      count: mappings.length,
+      amount: `Mapped ${entity}`,
+      sparklineData: flatSpark(mappings.length),
+      accentColor: "#9E0000",
+      activeBackground: "linear-gradient(135deg, #A80000 0%, #8A0000 100%)",
     },
     {
-      title: "Mapped Rows",
-      value: mappings.length,
-      subtitle: `Mapped ${entity}`,
-      percentage: "—",
-      icon: <RefreshCw className="text-[#7C3AED] w-[26px] h-[26px]" strokeWidth={2} />,
-      iconBgColor: "bg-[#F3E8FF]",
-      sparklineData: spark(4),
-      sparklineColor: "#7C3AED",
-      gradientClass: "bg-[radial-gradient(circle_at_100%_100%,_#ede9fe_0%,_transparent_60%)]",
+      id: "item",
+      label: "Items Linked",
+      count: `${linkedCounts.linked}/${linkedCounts.items}`,
+      amount: "Sync snapshot",
+      sparklineData: flatSpark(linkedCounts.linked),
+      accentColor: "#15803D",
+      activeBackground: "linear-gradient(135deg, #16A34A 0%, #15803D 100%)",
     },
     {
-      title: "External Rows",
-      value: external.length,
-      subtitle: `Fetched from ${provider}`,
-      percentage: "—",
-      icon: <PlugZap className="text-[#059669] w-[26px] h-[26px]" strokeWidth={2} />,
-      iconBgColor: "bg-[#ECFDF5]",
-      sparklineData: spark(6),
-      sparklineColor: "#059669",
-      gradientClass: "bg-[radial-gradient(circle_at_100%_100%,_#d1fae5_0%,_transparent_60%)]",
+      id: "vendor",
+      label: "External Rows",
+      count: external.length,
+      amount: `From ${provider}`,
+      sparklineData: flatSpark(external.length),
+      accentColor: "#2563EB",
+      activeBackground: "linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)",
     },
     {
-      title: "Items linked",
-      value: `${linkedCounts.linked}/${linkedCounts.items}`,
-      subtitle: "Backend link count snapshot",
-      percentage: "—",
-      icon: <PlugZap className="text-[#D97706] w-[26px] h-[26px]" strokeWidth={2} />,
-      iconBgColor: "bg-[#FFFBEB]",
-      sparklineData: spark(8),
-      sparklineColor: "#D97706",
-      gradientClass: "bg-[radial-gradient(circle_at_100%_100%,_#fef3c7_0%,_transparent_60%)]",
+      id: "customer",
+      label: "Connected Realms",
+      count: connectedCount,
+      amount: provider === "xero" ? "Tenants" : "Companies",
+      sparklineData: flatSpark(connectedCount),
+      accentColor: "#8B2CF5",
+      activeBackground: "linear-gradient(135deg, #9333EA 0%, #7C3AED 100%)",
+    },
+    {
+      id: "oauth",
+      label: "OAuth Status",
+      count: oauthLive ? "Live" : "Offline",
+      amount: provider.toUpperCase(),
+      sparklineData: flatSpark(oauthLive ? 1 : 0),
+      accentColor: "#C26D1F",
+      activeBackground: "linear-gradient(135deg, #D97706 0%, #B45309 100%)",
     },
   ];
 
-  const columns: ColumnDef<MappingRow>[] = [
-    { header: "MRP Name", cell: (r) => <span className="font-semibold">{r.mrp_name || "—"}</span> },
-    { header: "MRP Code", cell: (r) => r.mrp_code || String(r.mrp_id) },
-    { header: "Type", cell: (r) => r.entity_type },
-    { header: "Linked External", cell: (r) => r.external_name || r.external_id },
-    { header: "Provider", cell: (r) => r.provider },
+  const columns: ManagementTableColumn<MappingRow>[] = [
+    {
+      header: "MRP Name",
+      className: "min-w-[200px]",
+      cell: (r) => (
+        <span className="font-semibold text-[#111827] text-[13px]">
+          {r.mrp_name || "—"}
+        </span>
+      ),
+    },
+    {
+      header: "MRP Code",
+      className: "w-[140px] whitespace-nowrap",
+      cell: (r) => (
+        <span className="font-semibold text-[#9E0000] text-[13px]">
+          {r.mrp_code || String(r.mrp_id)}
+        </span>
+      ),
+    },
+    {
+      header: "Type",
+      className: "w-[120px] whitespace-nowrap",
+      cell: (r) => (
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 capitalize">
+          {r.entity_type}
+        </span>
+      ),
+    },
+    {
+      header: "Linked External",
+      className: "min-w-[190px]",
+      cell: (r) => (
+        <span className="text-[13px] font-medium text-gray-700">
+          {r.external_name || r.external_id}
+        </span>
+      ),
+    },
+    {
+      header: "Provider",
+      className: "w-[120px] whitespace-nowrap",
+      cell: (r) => (
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-sky-50 text-sky-700 uppercase">
+          {r.provider}
+        </span>
+      ),
+    },
     {
       header: "Action",
+      className: "w-[92px] whitespace-nowrap",
+      headerClassName: "text-center",
       cell: (r) => (
-        <button
-          type="button"
-          onClick={() => {
-            showConfirmModal({
-              title: "Remove this entity mapping?",
-              message:
-                "This unlinks only this one AmpraCore record from Xero/QuickBooks. It does not disconnect the whole Xero account.",
-              confirmText: "Remove",
-              cancelText: "Cancel",
-              type: "danger",
-              onConfirm: async () => {
-                try {
-                  await integrationService.removeMapping(r.id);
-                  toast.success("Mapping removed");
-                  refetch();
-                } catch (err: any) {
-                  toast.error(err?.response?.data?.error || "Failed to remove mapping");
-                }
-              },
-            });
-          }}
-          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-gray-200 text-sm font-semibold hover:bg-gray-50"
-        >
-          <Trash2 className="w-4 h-4" />
-          Remove
-        </button>
+        <div className="flex items-center justify-center">
+          <button
+            type="button"
+            title="Remove mapping"
+            aria-label="Remove mapping"
+            onClick={(e) => {
+              e.stopPropagation();
+              showConfirmModal({
+                title: "Remove this entity mapping?",
+                message:
+                  "This unlinks only this one AmpraCore record from Xero/QuickBooks. It does not disconnect the whole Xero account.",
+                confirmText: "Remove",
+                cancelText: "Cancel",
+                type: "danger",
+                onConfirm: async () => {
+                  try {
+                    await integrationService.removeMapping(r.id);
+                    toast.success("Mapping removed");
+                    refetch();
+                  } catch (err: any) {
+                    toast.error(
+                      err?.response?.data?.error || "Failed to remove mapping"
+                    );
+                  }
+                },
+              });
+            }}
+            className="p-1.5 rounded-md text-gray-500 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
+        </div>
       ),
     },
   ];
 
-  return (
-    <DashboardLayout>
-      <div className="p-4 sm:p-6 md:p-8 w-full min-w-0 max-w-[1600px] mx-auto space-y-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Accounting Integrations</h1>
-            <p className="text-sm text-gray-500 mt-1">
-              QuickBooks/Xero connection + entity mapping. Xero vendor/PO/invoice links stay in AmpraCore
-              even if OAuth expires — use Reconnect to restore API access.
-            </p>
-            {provider === "xero" && xeroStatus && (
-              <p className="text-xs mt-2 font-medium text-gray-600">
-                OAuth:{" "}
-                <span className={xeroStatus.oauthLive ? "text-emerald-700" : "text-amber-700"}>
-                  {xeroStatus.oauthLive ? "Connected" : "Needs reconnect"}
-                </span>
-                {" · "}
-                Linked POs {xeroStatus.counts?.purchaseOrders?.linkedToXero ?? 0}
-                {" · "}
-                Invoices {xeroStatus.counts?.invoices?.linkedToXero ?? 0}
-                {" · "}
-                Vendors {xeroStatus.counts?.vendors?.linkedToXero ?? 0}
-              </p>
-            )}
-            {provider === "xero" && (
-              <p className="text-xs text-gray-400 mt-1 max-w-2xl">
-                Closing or logging out of Xero in Chrome does not disconnect AmpraCore. Tokens live on the server and
-                refresh automatically. Only Disconnect OAuth (or revoking the app in Xero) signs AmpraCore out.
-              </p>
-            )}
-            {provider === "xero" &&
-              (xeroStatus?.connections || []).some((c) => c.lastAuthFailure) && (
-                <p className="text-xs text-amber-700 mt-1">
-                  Last auth issue:{" "}
-                  {(() => {
-                    const failure = (xeroStatus?.connections || []).find((c) => c.lastAuthFailure)?.lastAuthFailure;
-                    if (!failure) return "unknown";
-                    if (typeof failure === "string") return failure;
-                    return failure.reason || "unknown";
-                  })()}
-                  . Click Reconnect Xero if API calls keep failing.
-                </p>
-              )}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => (window.location.href = `/api/integrations/xero/connect`)}
-              className="px-4 py-2 rounded-full bg-sky-600 text-white text-sm font-semibold hover:bg-sky-700"
-              title="Reconnect restores API access without wiping AmpraCore Xero links"
-            >
-              {xeroStatus?.oauthLive ? "Reconnect Xero" : "Connect Xero"}
-            </button>
-            {provider === "xero" && (
-              <button
-                type="button"
-                onClick={() => {
-                  showConfirmModal({
-                    title: "Disconnect Xero OAuth?",
-                    message:
-                      "This only signs AmpraCore out of Xero API access. Vendor, PO, invoice, and item links stay saved and become active again after you Connect Xero.",
-                    confirmText: "Disconnect OAuth",
-                    cancelText: "Cancel",
-                    type: "warning",
-                    onConfirm: async () => {
-                      try {
-                        const result = await integrationService.disconnectXero();
-                        toast.success(result?.message || "Xero OAuth disconnected — entity links kept");
-                        refetch();
-                      } catch (err: any) {
-                        toast.error(err?.response?.data?.error || "Disconnect failed");
-                      }
-                    },
-                  });
-                }}
-                className="px-4 py-2 rounded-full border border-amber-200 bg-amber-50 text-amber-900 text-sm font-semibold hover:bg-amber-100"
-              >
-                Disconnect OAuth
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => (window.location.href = `/api/integrations/quickbooks/connect`)}
-              className="px-4 py-2 rounded-full bg-green-700 text-white text-sm font-semibold hover:bg-green-800"
-            >
-              Connect QuickBooks
-            </button>
-            <button
-              type="button"
-              onClick={async () => {
+  const subtitleParts: string[] = [];
+  if (provider === "xero" && xeroStatus) {
+    subtitleParts.push(
+      `OAuth: ${xeroStatus.oauthLive ? "Connected" : "Needs reconnect"}`
+    );
+    subtitleParts.push(
+      `POs ${xeroStatus.counts?.purchaseOrders?.linkedToXero ?? 0}`
+    );
+    subtitleParts.push(
+      `Invoices ${xeroStatus.counts?.invoices?.linkedToXero ?? 0}`
+    );
+    subtitleParts.push(
+      `Vendors ${xeroStatus.counts?.vendors?.linkedToXero ?? 0}`
+    );
+    const failure = (xeroStatus.connections || []).find(
+      (c) => c.lastAuthFailure
+    )?.lastAuthFailure;
+    if (failure) {
+      const reason =
+        typeof failure === "string" ? failure : failure.reason || "unknown";
+      subtitleParts.push(`Last auth issue: ${reason}`);
+    }
+  } else {
+    subtitleParts.push(
+      "QuickBooks/Xero connection and entity mapping"
+    );
+  }
+
+  const headerControls = (
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="inline-flex items-center rounded-lg bg-gray-100 p-0.5 border border-gray-200/80">
+        {PROVIDERS.map((p) => (
+          <button
+            key={p.key}
+            type="button"
+            onClick={() => setProvider(p.key)}
+            className={`h-8 px-3 rounded-md text-[12.5px] font-semibold transition-all cursor-pointer ${
+              provider === p.key
+                ? "bg-white text-[#9E0000] shadow-xs"
+                : "text-gray-600 hover:text-gray-900"
+            }`}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="inline-flex items-center rounded-lg bg-gray-100 p-0.5 border border-gray-200/80">
+        {ENTITIES.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            onClick={() => setEntity(t.key)}
+            className={`h-8 px-2.5 rounded-md text-[12.5px] font-semibold transition-all cursor-pointer ${
+              entity === t.key
+                ? "bg-white text-gray-900 shadow-xs"
+                : "text-gray-600 hover:text-gray-900"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      <button
+        type="button"
+        disabled={testing}
+        onClick={async () => {
+          setTesting(true);
+          try {
+            await integrationService.testConnection(provider);
+            toast.success("Connection test triggered");
+            refetch();
+          } catch (err: any) {
+            toast.error(err?.response?.data?.error || "Test failed");
+          } finally {
+            setTesting(false);
+          }
+        }}
+        className="h-9 px-3 rounded-lg border border-gray-200 bg-white text-[13px] font-semibold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer disabled:opacity-50"
+      >
+        Test
+      </button>
+
+      <button
+        type="button"
+        onClick={() => refetch()}
+        title="Refresh integrations"
+        className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-gray-200 bg-white text-[13px] font-semibold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+      >
+        <RefreshCw className="w-3.5 h-3.5 text-gray-500" />
+        Refresh
+      </button>
+
+      {provider === "xero" && (
+        <button
+          type="button"
+          onClick={() => {
+            showConfirmModal({
+              title: "Disconnect Xero OAuth?",
+              message:
+                "This only signs AmpraCore out of Xero API access. Vendor, PO, invoice, and item links stay saved and become active again after you Connect Xero.",
+              confirmText: "Disconnect OAuth",
+              cancelText: "Cancel",
+              type: "warning",
+              onConfirm: async () => {
                 try {
-                  await integrationService.testConnection(provider);
-                  toast.success("Connection test triggered");
+                  const result = await integrationService.disconnectXero();
+                  toast.success(
+                    result?.message || "Xero OAuth disconnected — entity links kept"
+                  );
                   refetch();
                 } catch (err: any) {
-                  toast.error(err?.response?.data?.error || "Test failed");
+                  toast.error(err?.response?.data?.error || "Disconnect failed");
                 }
-              }}
-              className="px-4 py-2 rounded-full border border-gray-200 text-sm font-semibold hover:bg-gray-50"
-            >
-              Test {provider === "xero" ? "Xero" : "QuickBooks"}
-            </button>
-            <button
-              type="button"
-              onClick={() => refetch()}
-              className="px-4 py-2 rounded-full border border-gray-200 text-sm font-semibold hover:bg-gray-50"
-            >
-              Refresh
-            </button>
-          </div>
-        </div>
+              },
+            });
+          }}
+          className="h-9 px-3 rounded-lg border border-amber-200 bg-amber-50 text-amber-900 text-[13px] font-semibold hover:bg-amber-100 transition-colors cursor-pointer"
+        >
+          Disconnect OAuth
+        </button>
+      )}
+    </div>
+  );
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
-          {statCards.map((card, idx) => (
-            <StatCard key={card.title} {...card} index={idx} />
-          ))}
-        </div>
-
-        <div className="bg-white rounded-[24px] border border-gray-100 p-4 flex flex-wrap gap-2 items-center">
-          <div className="flex gap-2">
-            {PROVIDERS.map((p) => (
-              <button
-                key={p.key}
-                type="button"
-                onClick={() => setProvider(p.key)}
-                className={`px-4 py-2 rounded-full text-sm font-semibold ${provider === p.key ? "bg-[#A00000] text-white" : "bg-gray-100 text-gray-700"
-                  }`}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-          <div className="w-px h-6 bg-gray-200 mx-2 hidden sm:block" />
-          <div className="flex gap-2">
-            {ENTITIES.map((t) => (
-              <button
-                key={t.key}
-                type="button"
-                onClick={() => setEntity(t.key)}
-                className={`px-4 py-2 rounded-full text-sm font-semibold ${entity === t.key ? "bg-black text-white" : "bg-gray-100 text-gray-700"
-                  }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-          <div className="ml-auto">
-            <Link to="/dashboard" className="text-sm font-semibold text-[#A00000] hover:underline">
-              Back to dashboard
-            </Link>
-          </div>
-        </div>
-
-        {loading ? (
-          <div className="flex items-center justify-center py-16">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#A00000]" />
-          </div>
-        ) : error ? (
-          <div className="bg-red-50 text-red-700 p-4 rounded-xl border border-red-100">
-            <div className="font-semibold">Failed to load integrations</div>
-            <div className="text-sm mt-1">{error}</div>
-          </div>
-        ) : (
-          <DataTable
-            title="Entity mappings"
-            description={`MRP ↔ ${provider} mappings (${entity})`}
-            data={mappings}
-            columns={columns}
-            searchPlaceholder="Search mappings…"
-            searchPredicate={(r, s) => {
-              const q = s.toLowerCase();
-              return [r.mrp_name, r.mrp_code, r.external_name, r.external_id, r.entity_type, r.provider]
-                .filter(Boolean)
-                .some((v) => String(v).toLowerCase().includes(q));
-            }}
-          />
-        )}
-      </div>
+  return (
+    <DashboardLayout hideHeader>
+      <ManagementListShell
+        title="Accounting Integrations"
+        subtitle={
+          error
+            ? `${subtitleParts.join(" · ")} · Notice: ${error}`
+            : subtitleParts.join(" · ")
+        }
+        headerExtra={headerControls}
+        primaryActionLabel={
+          provider === "xero"
+            ? xeroStatus?.oauthLive
+              ? "Reconnect Xero"
+              : "Connect Xero"
+            : "Connect QuickBooks"
+        }
+        onPrimaryAction={() => {
+          window.location.href =
+            provider === "xero"
+              ? "/api/integrations/xero/connect"
+              : "/api/integrations/quickbooks/connect";
+        }}
+        disableCsvDatePrompt
+        onExport={(rows) =>
+          exportToCsv(
+            `integrations-${provider}-${entity}-${new Date().toISOString().slice(0, 10)}`,
+            rows,
+            [
+              { header: "MRP Name", value: (r) => r.mrp_name || "" },
+              { header: "MRP Code", value: (r) => r.mrp_code || String(r.mrp_id) },
+              { header: "Type", value: (r) => r.entity_type },
+              {
+                header: "Linked External",
+                value: (r) => r.external_name || r.external_id,
+              },
+              { header: "Provider", value: (r) => r.provider },
+            ]
+          )
+        }
+        kpiCards={kpiCards}
+        activeKpiId={activeFilter}
+        onKpiSelect={(id) => {
+          if (id === "oauth") return;
+          setActiveFilter(id);
+        }}
+        searchPlaceholder="Search mappings..."
+        searchPredicate={searchPredicate}
+        statusOptions={STATUS_OPTIONS}
+        activeStatus={activeFilter}
+        onStatusChange={setActiveFilter}
+        statusPredicate={statusPredicate}
+        data={mappings}
+        columns={columns}
+        getRowKey={(r) => r.id}
+        pageSize={12}
+        emptyTitle={error ? "External sync unavailable" : "No entity mappings found"}
+        emptyDescription={
+          error
+            ? `${error}. Click "${
+                provider === "xero"
+                  ? xeroStatus?.oauthLive
+                    ? "Reconnect Xero"
+                    : "Connect Xero"
+                  : "Connect QuickBooks"
+              }" above or switch provider.`
+            : "Try switching provider, entity type, or clearing your search term."
+        }
+      />
     </DashboardLayout>
   );
 };
-

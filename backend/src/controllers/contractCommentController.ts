@@ -156,3 +156,48 @@ export const getCommentsByContract = async (req: Request, res: Response) => {
     res.status(500).json({ ok: false, message: "Server error" });
   }
 };
+
+export const deleteContractComment = async (req: Request, res: Response) => {
+  try {
+    const commentId = Number(req.params.commentId);
+    if (!commentId) {
+      return res.status(400).json({ ok: false, message: "Valid comment ID is required" });
+    }
+
+    const commentRepo = AppDataSource.getRepository(ContractComment);
+    const existing = await commentRepo.findOne({
+      where: { id: commentId },
+      relations: ["user"],
+    });
+    if (!existing) {
+      return res.status(404).json({ ok: false, message: "Comment not found" });
+    }
+
+    const reqUserId = (req as any).userId ? Number((req as any).userId) : null;
+    const reqRole = String((req as any).userRole || "").toLowerCase();
+    const isAuthor = reqUserId != null && existing.user?.id === reqUserId;
+    const isPrivileged = reqRole === "admin" || reqRole === "director";
+    if (!isAuthor && !isPrivileged) {
+      return res.status(403).json({ ok: false, message: "You can only delete your own comments" });
+    }
+
+    try {
+      await AppDataSource.query(
+        `DELETE FROM internal_note_reads WHERE note_id = ? AND note_type = 'contract'`,
+        [commentId]
+      );
+      await AppDataSource.query(
+        `DELETE FROM internal_note_reactions WHERE note_id = ? AND note_type = 'contract'`,
+        [commentId]
+      );
+    } catch {
+      /* optional cleanup */
+    }
+
+    await commentRepo.remove(existing);
+    return res.json({ ok: true, id: commentId });
+  } catch (error) {
+    console.error("Error deleting contract comment:", error);
+    return res.status(500).json({ ok: false, message: "Server error deleting comment" });
+  }
+};

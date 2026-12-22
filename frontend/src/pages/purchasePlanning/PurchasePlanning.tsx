@@ -1,9 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw, Radio } from "lucide-react";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
+import {
+  ManagementKpiCards,
+  type ManagementKpiCardItem,
+} from "../../components/dashboard/ManagementKpiCards";
+import { NotificationBellButton } from "../../components/notifications/NotificationBellButton";
 import { purchasePlanningService } from "../../api/purchasePlanningService";
 import type { DemandAggregationStats, DemandLine, PlanningFilter } from "../../types/purchasePlanning.types";
-import { PlanningStatsGrid } from "../../components/purchase-planning/PlanningStatsGrid";
 import { PlanningRow } from "../../components/purchase-planning/PlanningRow";
 import { PlanningDetailPanel } from "../../components/purchase-planning/PlanningDetailPanel";
 import { PlanningAgentGuide } from "../../components/purchase-planning/PlanningAgentGuide";
@@ -133,36 +137,85 @@ export const PurchasePlanning: React.FC = () => {
     window.setTimeout(() => startTour(), 80);
   };
 
+  const kpiCards: ManagementKpiCardItem[] = [
+    {
+      id: "all",
+      label: "All Materials",
+      count: demandLines.length,
+      amount: `${stats.coveredCount} covered`,
+      sparklineData: [demandLines.length, demandLines.length, demandLines.length, demandLines.length],
+      accentColor: "#9E0000",
+      activeBackground: "linear-gradient(135deg, #A80000 0%, #8A0000 100%)",
+    },
+    {
+      id: "purchase",
+      label: "Purchase (Buy)",
+      count: stats.buyMaterialCount,
+      amount: `£${Math.round(stats.totalNetValue).toLocaleString("en-GB")}`,
+      sparklineData: [stats.buyMaterialCount, stats.buyMaterialCount, stats.buyMaterialCount, stats.buyMaterialCount],
+      accentColor: "#2563EB",
+      activeBackground: "linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)",
+    },
+    {
+      id: "manufacture",
+      label: "Manufacture (Make)",
+      count: stats.makeMaterialCount,
+      amount: "Produce in-house",
+      sparklineData: [stats.makeMaterialCount, stats.makeMaterialCount, stats.makeMaterialCount, stats.makeMaterialCount],
+      accentColor: "#8B2CF5",
+      activeBackground: "linear-gradient(135deg, #9333EA 0%, #7C3AED 100%)",
+    },
+    {
+      id: "shortfall",
+      label: "Need Action",
+      count: stats.shortfallCount,
+      amount: "Net required > 0",
+      sparklineData: [stats.shortfallCount, stats.shortfallCount, stats.shortfallCount, stats.shortfallCount],
+      accentColor: "#C81E1E",
+      activeBackground: "linear-gradient(135deg, #DC2626 0%, #B91C1C 100%)",
+    },
+    {
+      id: "batchable",
+      label: "Batchable",
+      count: stats.batchableCount,
+      amount: `Within ${batchWindowDays}d`,
+      sparklineData: [stats.batchableCount, stats.batchableCount, stats.batchableCount, stats.batchableCount],
+      accentColor: "#C26D1F",
+      activeBackground: "linear-gradient(135deg, #D97706 0%, #B45309 100%)",
+    },
+  ];
+
   return (
-    <DashboardLayout>
-      <div className="p-4 sm:p-6 max-w-[1600px] mx-auto space-y-6 min-w-0">
+    <DashboardLayout hideHeader>
+      <div className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto space-y-5 min-w-0">
         <div
           data-tutorial="pp-header"
-          className="flex flex-wrap items-start justify-between gap-4"
+          className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
         >
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Purchase Planning</h1>
-            <p className="text-sm text-gray-500 mt-1 max-w-2xl">
+            <h1 className="text-[22px] sm:text-[24px] font-bold text-[#111827] tracking-tight leading-tight">
+              Purchase Planning
+            </h1>
+            <p className="text-[13px] text-gray-500 mt-0.5 max-w-2xl">
               Consolidated material demand from open production jobs, netted against stock and incoming POs.
-              Blue = purchase from vendors · Purple = manufacture in-house.
             </p>
             {lastUpdated && (
-              <p className="text-[11px] text-gray-400 mt-2 flex items-center gap-1.5">
+              <p className="text-[11px] text-gray-400 mt-1 flex items-center gap-1.5">
                 {liveRefresh && <Radio className="w-3 h-3 text-green-500 animate-pulse" />}
                 Last updated {lastUpdated.toLocaleTimeString()} · auto-refresh every 60s
               </p>
             )}
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap self-start sm:self-auto">
             <label
               data-tutorial="pp-batch-window"
-              className="inline-flex items-center gap-2 text-xs font-semibold text-gray-600 bg-white border border-gray-200 rounded-full pl-3 pr-2 py-1.5"
+              className="inline-flex items-center gap-2 h-9 text-xs font-semibold text-gray-600 bg-white border border-gray-200 rounded-lg pl-3 pr-2"
             >
               Batch window
               <select
                 value={batchWindowDays}
                 onChange={(e) => setBatchWindowDays(Number(e.target.value))}
-                className="text-sm font-semibold text-gray-900 bg-transparent border-0 focus:ring-0 pr-6 cursor-pointer"
+                className="text-[13px] font-semibold text-gray-900 bg-transparent border-0 focus:ring-0 pr-5 cursor-pointer"
               >
                 {BATCH_WINDOW_OPTIONS.map((opt) => (
                   <option key={opt.days} value={opt.days}>
@@ -172,22 +225,23 @@ export const PurchasePlanning: React.FC = () => {
               </select>
             </label>
             <FormTourButton onClick={handleStartTour} />
-            <label className="inline-flex items-center gap-2 text-xs text-gray-600 mr-2">
+            <label className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-gray-200 bg-white text-[12.5px] font-medium text-gray-600 cursor-pointer">
               <input
                 type="checkbox"
                 checked={liveRefresh}
                 onChange={(e) => setLiveRefresh(e.target.checked)}
-                className="rounded border-gray-300"
+                className="rounded border-gray-300 text-[#9E0000] focus:ring-[#9E0000]"
               />
               Live
             </label>
+            <NotificationBellButton />
             <button
               type="button"
               onClick={() => void load()}
               disabled={loading}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-gray-200 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-gray-200 bg-white text-[13px] font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 cursor-pointer"
             >
-              <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
               Refresh
             </button>
           </div>
@@ -203,7 +257,14 @@ export const PurchasePlanning: React.FC = () => {
 
         <PlanningTypeLegend />
 
-        <PlanningStatsGrid stats={stats} />
+        <ManagementKpiCards
+          cards={kpiCards}
+          activeId={filter}
+          onSelect={(id) => {
+            setFilter(id as PlanningFilter);
+            setSelectedItemId(null);
+          }}
+        />
 
         {loading && demandLines.length === 0 ? (
           <div className="text-gray-600 py-12 text-center">Computing demand aggregation…</div>

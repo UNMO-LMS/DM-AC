@@ -239,7 +239,7 @@ export const EmployeeAttendancePage: React.FC = () => {
     period === "day" ? "Day" : period === "week" ? "Week" : "Month";
 
   return (
-    <DashboardLayout>
+    <DashboardLayout hideHeader>
       <div className="p-4 sm:p-6 lg:p-8 space-y-5 max-w-[1400px] mx-auto">
         <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
           <div>

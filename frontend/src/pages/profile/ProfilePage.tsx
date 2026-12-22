@@ -8,7 +8,7 @@ export const ProfilePage: React.FC = () => {
 
   if (loading) {
     return (
-      <DashboardLayout>
+      <DashboardLayout hideHeader>
         <div className="flex items-center justify-center h-full p-12">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#A00000]" />
         </div>
@@ -18,7 +18,7 @@ export const ProfilePage: React.FC = () => {
 
   if (error || !user) {
     return (
-      <DashboardLayout>
+      <DashboardLayout hideHeader>
         <div className="p-8 text-center text-red-600">{error || "Not signed in"}</div>
       </DashboardLayout>
     );

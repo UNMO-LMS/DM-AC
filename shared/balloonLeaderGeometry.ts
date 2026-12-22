@@ -115,7 +115,6 @@ export function expandMeasurementBlockWithTextItems(
   const maxHeight = opts?.maxHeight ?? Math.max(80, (seed.y1 - seed.y0) * 5);
   const seedMidX = (seed.x0 + seed.x1) / 2;
   const seedMidY = (seed.y0 + seed.y1) / 2;
-  const colSlop = Math.max(40, (seed.y1 - seed.y0) * 3.5);
   const rowSlop = Math.max(18, (seed.y1 - seed.y0) * 1.5);
   const colXSlop = Math.max(28, (seed.x1 - seed.x0) * 1.5);
 

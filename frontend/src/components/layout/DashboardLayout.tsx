@@ -15,6 +15,7 @@ const MemoHeader = React.memo(Header);
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
+  showHeader?: boolean;
   hideHeader?: boolean;
   hideHeaderDesktop?: boolean;
   disableScroll?: boolean;
@@ -22,9 +23,9 @@ interface DashboardLayoutProps {
   overlaySidebar?: boolean;
 }
 
-export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, hideHeader, hideHeaderDesktop, disableScroll }) => {
+export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, showHeader = false, hideHeader, hideHeaderDesktop, disableScroll }) => {
   useActivityHeartbeat();
-  const showBg = !hideHeader;
+  const showBg = Boolean(showHeader && !hideHeader);
   const [isSupportOpen, setIsSupportOpen] = useState(false);
 
   const [isFullScreen, setIsFullScreen] = useState(() => typeof document !== "undefined" && !!document.fullscreenElement);
@@ -63,7 +64,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, hide
           showBg ? "bg-transparent" : ""
         } ${isFullScreen ? "dash-content--fs" : ""}`}
       >
-        {!hideHeader && (hideHeaderDesktop ? <div className="contents lg:hidden"><MemoHeader /></div> : <MemoHeader />)}
+        {showBg && (hideHeaderDesktop ? <div className="contents lg:hidden"><MemoHeader /></div> : <MemoHeader />)}
         <main className={`flex-1 w-full relative ${showBg ? "bg-transparent" : "bg-[#F8FAFC]"}`}>
           {children}
         </main>

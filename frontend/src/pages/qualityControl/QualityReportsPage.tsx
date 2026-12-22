@@ -1,127 +1,91 @@
-import React, { useMemo, useState } from "react";
-import { ClipboardCheck, CheckCircle2, XCircle, AlertTriangle } from "lucide-react";
+import React, { useCallback, useMemo, useState } from "react";
 import toast from "react-hot-toast";
-import { DataTable, type ColumnDef } from "../../components/ui/DataTable";
-import { StatCard, type StatCardData } from "../../components/dashboard/StatCards";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
+import {
+  ManagementListShell,
+  type ManagementStatusOption,
+  type ManagementTableColumn,
+} from "../../components/dashboard/ManagementListShell";
+import type { ManagementKpiCardItem } from "../../components/dashboard/ManagementKpiCards";
 import { useQualityReports } from "../../hooks/useQualityReports";
 import { qualityReportService } from "../../api/qualityReportService";
-import type { QualityReport, QualityReportFilters, QualityReportResult } from "../../types/qualityReport.types";
+import { calculateTrendData } from "../../lib/trendUtils";
+import { getAvatarColor, initialsOf } from "../../lib/tableConfig";
+import type {
+  QualityReport,
+  QualityReportFilters,
+  QualityReportResult,
+} from "../../types/qualityReport.types";
 import { QualityResultPill } from "../../components/quality/QualityResultPill";
 
-const fmtDate = (d: string) =>
-  d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—";
+const fmtDate = (d?: string | null) => {
+  if (!d || !String(d).trim()) return "—";
+  const normalized = String(d).trim().split("T")[0];
+  const parsed = /^\d{4}-\d{2}-\d{2}$/.test(normalized)
+    ? new Date(`${normalized}T12:00:00`)
+    : new Date(d);
+  if (Number.isNaN(parsed.getTime())) return "—";
+  return parsed.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+};
 
-const RESULT_FILTERS: { key: QualityReportResult | "all"; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "pass", label: "Pass" },
-  { key: "fail", label: "Fail" },
-  { key: "conditional", label: "Conditional" },
+const STATUS_OPTIONS: ManagementStatusOption[] = [
+  { label: "All Results", value: "all" },
+  { label: "Pass", value: "pass" },
+  { label: "Fail", value: "fail" },
+  { label: "Conditional", value: "conditional" },
+  { label: "Pending", value: "pending" },
+  { label: "Quarantined", value: "quarantined" },
 ];
 
 export const QualityReportsPage: React.FC = () => {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
-  const [resultFilter, setResultFilter] = useState<QualityReportResult | "all">("all");
+  const [activeFilter, setActiveFilter] = useState<string>("all");
 
   const filters: QualityReportFilters = useMemo(
     () => ({
       dateFrom: dateFrom || undefined,
       dateTo: dateTo || undefined,
-      result: resultFilter,
+      result: (activeFilter === "all" ? "all" : activeFilter) as
+        | QualityReportResult
+        | "all",
     }),
-    [dateFrom, dateTo, resultFilter]
+    [dateFrom, dateTo, activeFilter]
   );
 
   const { reports, loading, error } = useQualityReports(filters);
 
-  const stats: StatCardData[] = useMemo(() => {
-    const pass = reports.filter((r) => r.result === "pass").length;
-    const fail = reports.filter((r) => r.result === "fail").length;
-    const conditional = reports.filter((r) => r.result === "conditional").length;
-    const passRate = reports.length ? Math.round((pass / reports.length) * 100) : 0;
-    return [
-      {
-        title: "Total Reports",
-        value: reports.length,
-        subtitle: "Filtered inspections",
-        percentage: "",
-        icon: <ClipboardCheck className="text-[#A00000] w-[26px] h-[26px]" />,
-        iconBgColor: "bg-[#FDF4F6]",
-        sparklineData: [],
-        sparklineColor: "#A00000",
-        gradientClass: "",
-      },
-      {
-        title: "Pass Rate",
-        value: `${passRate}%`,
-        subtitle: `${pass} passed`,
-        percentage: "",
-        icon: <CheckCircle2 className="text-[#047857] w-[26px] h-[26px]" />,
-        iconBgColor: "bg-[#ECFDF5]",
-        sparklineData: [],
-        sparklineColor: "#047857",
-        gradientClass: "",
-      },
-      {
-        title: "Failed",
-        value: fail,
-        subtitle: "Requires action",
-        percentage: "",
-        icon: <XCircle className="text-[#B91C1C] w-[26px] h-[26px]" />,
-        iconBgColor: "bg-[#FEF2F2]",
-        sparklineData: [],
-        sparklineColor: "#B91C1C",
-        gradientClass: "",
-      },
-      {
-        title: "Conditional",
-        value: conditional,
-        subtitle: "Partial acceptance",
-        percentage: "",
-        icon: <AlertTriangle className="text-[#B45309] w-[26px] h-[26px]" />,
-        iconBgColor: "bg-[#FFFBEB]",
-        sparklineData: [],
-        sparklineColor: "#B45309",
-        gradientClass: "",
-      },
-    ];
-  }, [reports]);
-
-  const columns: ColumnDef<QualityReport>[] = [
-    {
-      header: "Inspection",
-      cell: (row) => <span className="font-semibold text-gray-900">{row.jobNumber}</span>,
-    },
-    {
-      header: "Job ID",
-      cell: (row) => row.jobId,
-    },
-    {
-      header: "Date",
-      cell: (row) => fmtDate(row.inspectionDate),
-    },
-    {
-      header: "Inspector",
-      cell: (row) => row.inspector,
-    },
-    {
-      header: "Result",
-      cell: (row) => <QualityResultPill result={row.result} />,
-    },
-    {
-      header: "Defects",
-      cell: (row) => <span className="font-mono">{row.defectCount}</span>,
-    },
-    {
-      header: "Notes",
-      cell: (row) => (
-        <span className="text-gray-500 text-sm truncate max-w-[200px] block">{row.notes || "—"}</span>
+  const sortedReports = useMemo(
+    () =>
+      [...reports].sort(
+        (a, b) =>
+          new Date(b.inspectionDate || 0).getTime() -
+          new Date(a.inspectionDate || 0).getTime()
       ),
-    },
-  ];
+    [reports]
+  );
 
-  const handleExport = async () => {
+  const searchPredicate = useCallback((row: QualityReport, term: string) => {
+    const q = term.toLowerCase();
+    return (
+      row.jobNumber.toLowerCase().includes(q) ||
+      row.jobId.toLowerCase().includes(q) ||
+      row.inspector.toLowerCase().includes(q) ||
+      (row.notes?.toLowerCase().includes(q) ?? false)
+    );
+  }, []);
+
+  const statusPredicate = useCallback((row: QualityReport, filterValue: string) => {
+    if (!filterValue || filterValue === "all") return true;
+    const res = (row.result || "").toLowerCase();
+    return res === filterValue.toLowerCase() || res.includes(filterValue.toLowerCase());
+  }, []);
+
+  const handleExport = useCallback(async () => {
     try {
       const blob = await qualityReportService.exportCsv(filters);
       const url = URL.createObjectURL(blob);
@@ -134,136 +98,253 @@ export const QualityReportsPage: React.FC = () => {
     } catch {
       toast.error("Export failed");
     }
-  };
+  }, [filters, dateFrom, dateTo]);
 
-  const [selectedIds, setSelectedIds] = useState<(string | number)[]>([]);
-  const [activeSort, setActiveSort] = useState("recent");
-
-  return (
-    <DashboardLayout>
-      <div className="p-4 sm:p-6 md:p-8 w-full min-w-0 max-w-[1600px] mx-auto flex flex-col gap-6 pb-12">
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4 lg:gap-5 w-full min-w-0">
-        {stats.map((card, idx) => (
-          <StatCard key={card.title} {...card} index={idx} />
-        ))}
-      </div>
-
-      <div className="flex flex-wrap gap-3 items-end bg-white rounded-[24px] border border-gray-100 p-4">
-        <div>
-          <label className="block text-xs font-semibold text-gray-500 mb-1">From</label>
-          <input
-            type="date"
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-            className="rounded-full border border-gray-200 px-3 py-2 text-sm"
-          />
+  if (loading) {
+    return (
+      <DashboardLayout hideHeader>
+        <div className="flex items-center justify-center h-full min-h-[60vh] p-12">
+          <div className="animate-spin rounded-full h-11 w-11 border-b-2 border-[#9E0000]" />
         </div>
-        <div>
-          <label className="block text-xs font-semibold text-gray-500 mb-1">To</label>
-          <input
-            type="date"
-            value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
-            className="rounded-full border border-gray-200 px-3 py-2 text-sm"
-          />
+      </DashboardLayout>
+    );
+  }
+
+  if (error) {
+    return (
+      <DashboardLayout hideHeader>
+        <div className="flex flex-col items-center justify-center h-full min-h-[60vh] p-12 text-center max-w-lg mx-auto">
+          <p className="text-lg font-semibold text-gray-900 mb-2">
+            Could not load quality reports
+          </p>
+          <p className="text-sm text-gray-500">{error}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {RESULT_FILTERS.map((f) => (
-            <button
-              key={f.key}
-              type="button"
-              onClick={() => setResultFilter(f.key)}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold ${
-                resultFilter === f.key ? "bg-[#A00000] text-white" : "bg-gray-100 text-gray-600"
-              }`}
+      </DashboardLayout>
+    );
+  }
+
+  const pass = reports.filter((r) => r.result === "pass").length;
+  const fail = reports.filter((r) => r.result === "fail").length;
+  const conditional = reports.filter((r) => r.result === "conditional").length;
+  const pendingOrOther = reports.filter(
+    (r) => !["pass", "fail", "conditional"].includes((r.result || "").toLowerCase())
+  ).length;
+  const passRate = reports.length ? Math.round((pass / reports.length) * 100) : 0;
+
+  const allTrend = calculateTrendData(reports, "inspectionDate");
+  const passTrend = calculateTrendData(
+    reports,
+    "inspectionDate",
+    undefined,
+    (r) => r.result === "pass"
+  );
+  const failTrend = calculateTrendData(
+    reports,
+    "inspectionDate",
+    undefined,
+    (r) => r.result === "fail"
+  );
+  const condTrend = calculateTrendData(
+    reports,
+    "inspectionDate",
+    undefined,
+    (r) => r.result === "conditional"
+  );
+  const pendingTrend = calculateTrendData(
+    reports,
+    "inspectionDate",
+    undefined,
+    (r) => !["pass", "fail", "conditional"].includes((r.result || "").toLowerCase())
+  );
+
+  const kpiCards: ManagementKpiCardItem[] = [
+    {
+      id: "all",
+      label: "All Reports",
+      count: reports.length,
+      amount: `${passRate}% pass rate`,
+      changePercent: allTrend.percentage,
+      sparklineData: allTrend.sparklineData,
+      accentColor: "#9E0000",
+      activeBackground: "linear-gradient(135deg, #A80000 0%, #8A0000 100%)",
+    },
+    {
+      id: "pass",
+      label: "Passed",
+      count: pass,
+      amount: "Approved",
+      changePercent: passTrend.percentage,
+      sparklineData: passTrend.sparklineData,
+      accentColor: "#15803D",
+      activeBackground: "linear-gradient(135deg, #16A34A 0%, #15803D 100%)",
+    },
+    {
+      id: "fail",
+      label: "Failed",
+      count: fail,
+      amount: "Requires action",
+      changePercent: failTrend.percentage,
+      sparklineData: failTrend.sparklineData,
+      accentColor: "#C81E1E",
+      activeBackground: "linear-gradient(135deg, #DC2626 0%, #B91C1C 100%)",
+    },
+    {
+      id: "conditional",
+      label: "Conditional",
+      count: conditional,
+      amount: "Partial acceptance",
+      changePercent: condTrend.percentage,
+      sparklineData: condTrend.sparklineData,
+      accentColor: "#C26D1F",
+      activeBackground: "linear-gradient(135deg, #D97706 0%, #B45309 100%)",
+    },
+    {
+      id: "pending",
+      label: "Pending / Other",
+      count: pendingOrOther,
+      amount: "In review",
+      changePercent: pendingTrend.percentage,
+      sparklineData: pendingTrend.sparklineData,
+      accentColor: "#8B2CF5",
+      activeBackground: "linear-gradient(135deg, #9333EA 0%, #7C3AED 100%)",
+    },
+  ];
+
+  const columns: ManagementTableColumn<QualityReport>[] = [
+    {
+      header: "Inspection",
+      className: "w-[150px] whitespace-nowrap",
+      cell: (row) => (
+        <span className="font-semibold text-[#9E0000] text-[13px]">
+          {row.jobNumber}
+        </span>
+      ),
+    },
+    {
+      header: "Job ID",
+      className: "w-[120px] whitespace-nowrap",
+      cell: (row) => (
+        <span className="text-[13px] font-medium text-gray-700">
+          {row.jobId}
+        </span>
+      ),
+    },
+    {
+      header: "Inspector",
+      className: "min-w-[180px]",
+      cell: (row) => {
+        const name = row.inspector || "Unknown";
+        return (
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-white font-bold text-[10.5px] tracking-tight"
+              style={{ background: getAvatarColor(name) }}
             >
-              {f.label}
-            </button>
-          ))}
-        </div>
-      </div>
+              {initialsOf(name)}
+            </span>
+            <span className="font-semibold text-[#111827] text-[13px] truncate">
+              {name}
+            </span>
+          </div>
+        );
+      },
+    },
+    {
+      header: "Defects",
+      className: "w-[95px] text-right whitespace-nowrap",
+      headerClassName: "text-right",
+      cell: (row) => (
+        <span className="text-[13px] font-semibold text-gray-800 tabular-nums">
+          {row.defectCount}
+        </span>
+      ),
+    },
+    {
+      header: "Notes",
+      className: "min-w-[200px]",
+      cell: (row) => (
+        <span className="text-[13px] text-gray-500 truncate max-w-[240px] block">
+          {row.notes || "—"}
+        </span>
+      ),
+    },
+    {
+      header: "Date",
+      className: "w-[125px] whitespace-nowrap",
+      cell: (row) => (
+        <span className="text-[13px] font-semibold text-[#111827]">
+          {fmtDate(row.inspectionDate)}
+        </span>
+      ),
+    },
+    {
+      header: "Result",
+      className: "w-[130px] whitespace-nowrap",
+      cell: (row) => <QualityResultPill result={row.result} />,
+    },
+  ];
 
-      {loading ? (
-        <div className="flex justify-center py-16">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#A00000]" />
-        </div>
-      ) : error ? (
-        <div className="text-red-600 text-sm">{error}</div>
-      ) : (
-        <DataTable
-          data={reports}
-          columns={columns}
-          title="Quality Reports"
-          searchPlaceholder="Search inspection / job…"
-          description="Quality inspection report rollup"
-          onExport={() => handleExport()}
-          disableCsvDatePrompt
-          searchPredicate={(row, term) => {
-            const q = term.toLowerCase();
-            return (
-              row.jobNumber.toLowerCase().includes(q) ||
-              row.jobId.toLowerCase().includes(q) ||
-              row.inspector.toLowerCase().includes(q)
-            );
-          }}
-          filterOptions={[
-            { label: "All Results", value: "all" },
-            { label: "Pass", value: "pass" },
-            { label: "Fail", value: "fail" },
-            { label: "Conditional", value: "conditional" },
-            { label: "Pending", value: "pending" },
-            { label: "Quarantined", value: "quarantined" },
-          ]}
-          activeFilter={resultFilter}
-          onFilterChange={(v) => setResultFilter(v as any)}
-          filterPredicate={(row, f) => {
-            if (!f || f === "all") return true;
-            const res = (row.result || "").toLowerCase();
-            return res === f.toLowerCase() || res.includes(f.toLowerCase());
-          }}
-          sortOptions={[
-            { label: "Most Recent", value: "recent" },
-            { label: "Oldest", value: "oldest" },
-            { label: "Defects High → Low", value: "defects_high" },
-          ]}
-          activeSort={activeSort}
-          onSortChange={setActiveSort}
-          sortPredicate={(a, b, sortValue) => {
-            if (sortValue === "recent") return new Date(b.inspectionDate || 0).getTime() - new Date(a.inspectionDate || 0).getTime();
-            if (sortValue === "oldest") return new Date(a.inspectionDate || 0).getTime() - new Date(b.inspectionDate || 0).getTime();
-            if (sortValue === "defects_high") return (b.defectCount || 0) - (a.defectCount || 0);
-            return 0;
-          }}
-          selectable
-          selectedIds={selectedIds}
-          onSelectionChange={setSelectedIds}
-          getItemId={(row) => row.id}
-          renderBulkActions={(ids, clearSelection) => (
-            <>
-              <button
-                onClick={() => {
-                  toast.success(`Exported ${ids.length} Quality Report(s)`);
-                  clearSelection();
-                }}
-                className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 text-gray-700 transition-colors border-b border-gray-50"
-              >
-                Export Selected ({ids.length})
-              </button>
-              <button
-                onClick={() => {
-                  toast.success(`Marked ${ids.length} Report(s) as Passed`);
-                  clearSelection();
-                }}
-                className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 text-gray-700 transition-colors"
-              >
-                Mark as Passed
-              </button>
-            </>
-          )}
+  const dateFilterControls = (
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg border border-gray-200 bg-white text-[12px] text-gray-600">
+        <span className="font-medium text-gray-400">From</span>
+        <input
+          type="date"
+          value={dateFrom}
+          onChange={(e) => setDateFrom(e.target.value)}
+          aria-label="Filter from date"
+          className="bg-transparent text-gray-800 font-medium focus:outline-none cursor-pointer"
         />
+      </div>
+      <div className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg border border-gray-200 bg-white text-[12px] text-gray-600">
+        <span className="font-medium text-gray-400">To</span>
+        <input
+          type="date"
+          value={dateTo}
+          onChange={(e) => setDateTo(e.target.value)}
+          aria-label="Filter to date"
+          className="bg-transparent text-gray-800 font-medium focus:outline-none cursor-pointer"
+        />
+      </div>
+      {(dateFrom || dateTo) && (
+        <button
+          type="button"
+          onClick={() => {
+            setDateFrom("");
+            setDateTo("");
+          }}
+          className="h-9 px-2.5 rounded-lg border border-gray-200 bg-white text-[12px] font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-50 cursor-pointer"
+        >
+          Clear
+        </button>
       )}
     </div>
+  );
+
+  return (
+    <DashboardLayout hideHeader>
+      <ManagementListShell
+        title="Quality Reports"
+        subtitle="Quality inspection report rollup"
+        headerExtra={dateFilterControls}
+        onExport={() => handleExport()}
+        disableCsvDatePrompt
+        kpiCards={kpiCards}
+        activeKpiId={activeFilter}
+        onKpiSelect={(id) => setActiveFilter(id)}
+        searchPlaceholder="Search inspection, job, inspector..."
+        searchPredicate={searchPredicate}
+        statusOptions={STATUS_OPTIONS}
+        activeStatus={activeFilter}
+        onStatusChange={setActiveFilter}
+        statusPredicate={statusPredicate}
+        data={sortedReports}
+        columns={columns}
+        getRowKey={(row) => row.id}
+        pageSize={12}
+        emptyTitle="No quality reports found"
+        emptyDescription="Try adjusting your date range, search term, or result filter."
+      />
     </DashboardLayout>
   );
 };

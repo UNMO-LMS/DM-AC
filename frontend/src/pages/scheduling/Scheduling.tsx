@@ -34,6 +34,7 @@ import { filterAssignmentsForSchedulingBoard, productionJobKey } from "../../lib
 import { useSchedulingEventSounds, playSchedulingOpCreatedSound } from "../../hooks/useSchedulingEventSounds";
 import { SchedulingSoundSettingsPanel } from "../../components/scheduling/SchedulingSoundSettingsPanel";
 import { SchedulingSoundUnlockOverlay } from "../../components/scheduling/SchedulingSoundUnlockOverlay";
+import { NotificationBellButton } from "../../components/notifications/NotificationBellButton";
 import { isSchedulingAudioUnlocked, unlockSchedulingAudio } from "../../lib/schedulingAudio";
 
 export type SchedulingPageVariant = "default" | "live";
@@ -105,7 +106,7 @@ export const Scheduling: React.FC<{ variant?: SchedulingPageVariant }> = ({ vari
   const [refreshing, setRefreshing] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
   const [showSummaryMetrics, setShowSummaryMetrics] = useState(false);
-  const [allJobsExpanded, setAllJobsExpanded] = useState(true);
+  const [allJobsExpanded, setAllJobsExpanded] = useState(false);
   /** Wired for future DnD; also set true while assign/unassign is mid-flight. */
   const [isDragInProgress, setIsDragInProgress] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(() => {
@@ -255,6 +256,13 @@ export const Scheduling: React.FC<{ variant?: SchedulingPageVariant }> = ({ vari
     return () => document.removeEventListener("fullscreenchange", handleFSChange);
   }, []);
 
+  useEffect(() => {
+    if (!isLiveBoard) return;
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+  }, [isLiveBoard]);
+
   const handleRefresh = async () => {
     setRefreshing(true);
     setIsDragInProgress(true);
@@ -301,7 +309,7 @@ export const Scheduling: React.FC<{ variant?: SchedulingPageVariant }> = ({ vari
         <Loader2 className="w-10 h-10 text-[#A00000] animate-spin" />
       </div>
     );
-    return isLiveBoard ? <div className="min-h-screen bg-[#F8F9FA]">{loader}</div> : <DashboardLayout>{loader}</DashboardLayout>;
+    return isLiveBoard ? <div className="min-h-screen bg-[#F8F9FA]">{loader}</div> : <DashboardLayout hideHeader>{loader}</DashboardLayout>;
   }
 
   if (error) {
@@ -318,7 +326,7 @@ export const Scheduling: React.FC<{ variant?: SchedulingPageVariant }> = ({ vari
         </button>
       </div>
     );
-    return isLiveBoard ? <div className="min-h-screen bg-[#F8F9FA]">{errBlock}</div> : <DashboardLayout>{errBlock}</DashboardLayout>;
+    return isLiveBoard ? <div className="min-h-screen bg-[#F8F9FA]">{errBlock}</div> : <DashboardLayout hideHeader>{errBlock}</DashboardLayout>;
   }
 
   const liveBoardToolbar = (
@@ -382,6 +390,18 @@ export const Scheduling: React.FC<{ variant?: SchedulingPageVariant }> = ({ vari
           </button>
         )}
         <SchedulingSoundSettingsPanel compact />
+        <button
+          type="button"
+          onClick={toggleFullScreen}
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 border border-gray-200 bg-white rounded-xl text-xs font-semibold hover:bg-gray-50 text-gray-700 cursor-pointer"
+        >
+          {isFullScreen ? (
+            <Minimize2 className="w-3.5 h-3.5 text-gray-500" />
+          ) : (
+            <Maximize2 className="w-3.5 h-3.5 text-gray-500" />
+          )}
+          <span>{isFullScreen ? "Exit Full" : "Full Screen"}</span>
+        </button>
       </div>
     </div>
   );
@@ -391,7 +411,12 @@ export const Scheduling: React.FC<{ variant?: SchedulingPageVariant }> = ({ vari
       <>
         <SchedulingSoundUnlockOverlay
           required={!audioReady}
-          onUnlocked={() => setAudioReady(true)}
+          onUnlocked={() => {
+            setAudioReady(true);
+            if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+              document.documentElement.requestFullscreen().catch(() => {});
+            }
+          }}
         />
         <div className="min-h-screen bg-[#F8F9FA] p-4 md:p-6 flex flex-col gap-4">
           {liveBoardToolbar}
@@ -425,8 +450,22 @@ export const Scheduling: React.FC<{ variant?: SchedulingPageVariant }> = ({ vari
   }
 
   return (
-    <DashboardLayout disableScroll>
-      <div className="flex flex-col w-full h-[calc(100vh-64px)] bg-white overflow-hidden">
+    <DashboardLayout hideHeader disableScroll>
+      <div className="flex flex-col w-full h-screen bg-[#F8FAFC] overflow-hidden">
+        {/* Top Page Header matching Quotation / SO style */}
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 lg:px-7 py-3.5 bg-white border-b border-gray-200/80 shrink-0">
+          <div>
+            <h1 className="text-[22px] sm:text-[24px] font-bold text-[#111827] tracking-tight leading-tight">
+              Machine Scheduling
+            </h1>
+            <p className="text-[12.5px] text-gray-500 mt-0.5 leading-snug">
+              Shop floor scheduling, resource allocation & live status
+            </p>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <NotificationBellButton />
+          </div>
+        </div>
         {/* Top Secondary Toolbar matching Replica Design */}
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-2.5 border-b border-gray-100 bg-white shrink-0">
           {/* Left Side: Category tabs & Live refresh indicator */}
@@ -513,7 +552,15 @@ export const Scheduling: React.FC<{ variant?: SchedulingPageVariant }> = ({ vari
             {/* Live board Button */}
             <button
               type="button"
-              onClick={() => window.open("/app/scheduling/live", "_blank", "noopener,noreferrer")}
+              onClick={() => {
+                const w = window.screen.availWidth;
+                const h = window.screen.availHeight;
+                window.open(
+                  "/app/scheduling/live",
+                  "_blank",
+                  `popup=yes,width=${w},height=${h},left=0,top=0,noopener,noreferrer`
+                );
+              }}
               className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white border border-gray-200 rounded-md text-xs font-medium text-[#DC2626] hover:bg-red-50/40 transition-colors shadow-2xs cursor-pointer"
             >
               <Video className="w-3.5 h-3.5 text-[#DC2626]" />

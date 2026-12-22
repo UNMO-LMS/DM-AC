@@ -4,10 +4,8 @@ import { Toaster } from "react-hot-toast";
 import { ChatAppWrapper } from "./components/chat/ChatAppWrapper";
 import siLogoCollapsed from "./assets/si-logo-collapsed.png";
 import { CustomerDashboard } from "./pages/customers/CustomerDashboard";
-import { CustomerList } from "./pages/customers/CustomerList";
 import { CustomerForm } from "./pages/customers/CustomerForm";
 import { VendorDashboard } from "./pages/vendors/VendorDashboard";
-import { VendorList } from "./pages/vendors/VendorList";
 import { VendorForm } from "./pages/vendors/VendorForm";
 import { VendorNdaReviewPage } from "./pages/vendors/VendorNdaReviewPage";
 import { VendorNdaPublicPage } from "./pages/vendorNda/VendorNdaPublicPage";
@@ -244,13 +242,13 @@ function AppRoutes() {
 
         {/* Customers Module */}
         <Route path="/customers" element={<CustomerDashboard />} />
-        <Route path="/customers/list" element={<CustomerList />} />
+        <Route path="/customers/list" element={<Navigate to="/customers" replace />} />
         <Route path="/customers/add" element={<RemountByParam Component={CustomerForm} />} />
         <Route path="/customers/edit/:id" element={<RemountByParam Component={CustomerForm} />} />
 
         {/* Vendors Module */}
         <Route path="/vendors" element={<VendorDashboard />} />
-        <Route path="/vendors/list" element={<VendorList />} />
+        <Route path="/vendors/list" element={<Navigate to="/vendors" replace />} />
         <Route path="/vendors/add" element={<RemountByParam Component={VendorForm} />} />
         <Route path="/vendors/edit/:id/nda-review" element={<VendorNdaReviewPage />} />
         <Route path="/vendors/edit/:id" element={<RemountByParam Component={VendorForm} />} />

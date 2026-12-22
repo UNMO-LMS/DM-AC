@@ -1,9 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Clock, Coffee, Users } from "lucide-react";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
-import { StatCard, type StatCardData } from "../../components/dashboard/StatCards";
+import {
+  ManagementKpiCards,
+  type ManagementKpiCardItem,
+} from "../../components/dashboard/ManagementKpiCards";
+import { NotificationBellButton } from "../../components/notifications/NotificationBellButton";
 import { calculateTrendData } from "../../lib/trendUtils";
 import { useEmployees } from "../../hooks/useEmployees";
 import { useCurrentUser } from "../../hooks/useCurrentUser";
@@ -14,15 +17,22 @@ import { showSuccessToast } from "../../components/ui/CustomToast";
 import { AttendanceManagement } from "../../components/employees/AttendanceManagement";
 import { EmployeeDirectoryTable } from "../../components/employees/EmployeeDirectoryTable";
 import { EmployeeDirectorySidebar } from "../../components/employees/EmployeeDirectorySidebar";
-import { EmployeeRoleHistoryModal, type EmployeeRoleHistoryRow } from "../../components/employees/EmployeeRoleHistoryModal";
+import {
+  EmployeeRoleHistoryModal,
+  type EmployeeRoleHistoryRow,
+} from "../../components/employees/EmployeeRoleHistoryModal";
 import { EmployeeForm } from "./EmployeeForm";
-import { EmployeePendingDeletionsModal, type PendingDeletionUser } from "../../components/employees/EmployeePendingDeletionsModal";
+import {
+  EmployeePendingDeletionsModal,
+  type PendingDeletionUser,
+} from "../../components/employees/EmployeePendingDeletionsModal";
 
 export const EmployeeList: React.FC = () => {
   const { user } = useCurrentUser();
   const canManageAccounts = user?.role === "director" || user?.role === "admin";
   const [searchParams, setSearchParams] = useSearchParams();
   const [addOpen, setAddOpen] = useState(false);
+  const [activeKpi, setActiveKpi] = useState("all");
   const [historyOpen, setHistoryOpen] = useState(false);
   const [roleHistoryRows, setRoleHistoryRows] = useState<EmployeeRoleHistoryRow[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -199,7 +209,8 @@ export const EmployeeList: React.FC = () => {
   const handleApproveDeletion = (id: number) => {
     showConfirmModal({
       title: "Approve Permanent Deletion?",
-      message: "This employee will be permanently removed from the system. This action cannot be undone.",
+      message:
+        "This employee will be permanently removed from the system. This action cannot be undone.",
       confirmText: "Permanently Delete",
       cancelText: "Cancel",
       type: "danger",
@@ -209,7 +220,9 @@ export const EmployeeList: React.FC = () => {
           showSuccessToast("Employee permanently deleted");
           loadPendingDeletions();
         } catch (err: any) {
-          toast.error(err?.response?.data?.message || "Failed to permanently delete employee");
+          toast.error(
+            err?.response?.data?.message || "Failed to permanently delete employee"
+          );
         }
       },
     });
@@ -218,7 +231,8 @@ export const EmployeeList: React.FC = () => {
   const handleRejectDeletion = (id: number) => {
     showConfirmModal({
       title: "Reject Deletion & Restore?",
-      message: "This employee will be restored and will be able to access the system again.",
+      message:
+        "This employee will be restored and will be able to access the system again.",
       confirmText: "Restore Employee",
       cancelText: "Cancel",
       type: "info",
@@ -237,9 +251,9 @@ export const EmployeeList: React.FC = () => {
 
   if (loading) {
     return (
-      <DashboardLayout>
-        <div className="flex items-center justify-center h-full p-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#A00000]" />
+      <DashboardLayout hideHeader>
+        <div className="flex items-center justify-center h-full min-h-[60vh] p-12">
+          <div className="animate-spin rounded-full h-11 w-11 border-b-2 border-[#9E0000]" />
         </div>
       </DashboardLayout>
     );
@@ -247,14 +261,16 @@ export const EmployeeList: React.FC = () => {
 
   if (error) {
     return (
-      <DashboardLayout>
-        <div className="flex flex-col items-center justify-center h-full p-12 text-center max-w-lg mx-auto">
-          <p className="text-lg font-semibold text-gray-900 mb-2">Could not load employees</p>
+      <DashboardLayout hideHeader>
+        <div className="flex flex-col items-center justify-center h-full min-h-[60vh] p-12 text-center max-w-lg mx-auto">
+          <p className="text-lg font-semibold text-gray-900 mb-2">
+            Could not load employees
+          </p>
           <p className="text-sm text-gray-500 mb-6">{error}</p>
           <button
             type="button"
             onClick={() => refetchEmployees()}
-            className="px-5 py-2.5 bg-[#A00000] text-white rounded-full text-sm font-semibold hover:bg-[#8A0E1A]"
+            className="px-4 py-2 bg-[#9E0000] text-white rounded-lg text-sm font-semibold hover:bg-[#820000] cursor-pointer"
           >
             Retry
           </button>
@@ -263,116 +279,177 @@ export const EmployeeList: React.FC = () => {
     );
   }
 
-  const allTrend = calculateTrendData(employees, "createdAt");
-  const activeTrend = calculateTrendData(employees, "createdAt", undefined, (e) => e.approvalStatus === "approved");
-  const onBreakTrend = calculateTrendData(employees, "createdAt", undefined, (e) => e.approvalStatus === "pending");
-  const inactiveTrend = calculateTrendData(employees, "createdAt", undefined, (e) => e.approvalStatus === "rejected");
+  const approvedCount = employees.filter((e) => e.approvalStatus === "approved").length;
+  const pendingCount = employees.filter((e) => e.approvalStatus === "pending").length;
+  const blockedOrRejectedCount = employees.filter((e) =>
+    ["blocked", "rejected"].includes(e.approvalStatus || "")
+  ).length;
 
-  const statCards: StatCardData[] = [
+  const allTrend = calculateTrendData(employees, "createdAt");
+  const activeTrend = calculateTrendData(
+    employees,
+    "createdAt",
+    undefined,
+    (e) => e.approvalStatus === "approved"
+  );
+  const pendingTrend = calculateTrendData(
+    employees,
+    "createdAt",
+    undefined,
+    (e) => e.approvalStatus === "pending"
+  );
+  const inactiveTrend = calculateTrendData(
+    employees,
+    "createdAt",
+    undefined,
+    (e) => ["blocked", "rejected"].includes(e.approvalStatus || "")
+  );
+
+  const kpiCards: ManagementKpiCardItem[] = [
     {
-      title: "Total Employees",
-      value: stats.total,
-      subtitle: "Registered staff accounts",
-      percentage: allTrend.percentage,
-      icon: <Users className="text-[#A00000] w-[26px] h-[26px]" strokeWidth={2} />,
-      iconBgColor: "bg-[#FDF4F6]",
+      id: "all",
+      label: "All Employees",
+      count: stats.total,
+      amount: "Registered staff",
+      changePercent: allTrend.percentage,
       sparklineData: allTrend.sparklineData,
-      sparklineColor: "#A00000",
-      gradientClass: "bg-[radial-gradient(circle_at_100%_100%,_#ffe4e6_0%,_transparent_60%)]",
+      accentColor: "#9E0000",
+      activeBackground: "linear-gradient(135deg, #A80000 0%, #8A0000 100%)",
     },
     {
-      title: "Active Now",
-      value: stats.activeNow,
-      subtitle: "Currently clocked in",
-      percentage: activeTrend.percentage,
-      icon: <Clock className="text-[#7C3AED] w-[26px] h-[26px]" strokeWidth={2} />,
-      iconBgColor: "bg-[#F3E8FF]",
+      id: "approved",
+      label: "Approved",
+      count: approvedCount,
+      amount: `${stats.activeNow} clocked in`,
+      changePercent: activeTrend.percentage,
       sparklineData: activeTrend.sparklineData,
-      sparklineColor: "#7C3AED",
-      gradientClass: "bg-[radial-gradient(circle_at_100%_100%,_#ede9fe_0%,_transparent_60%)]",
+      accentColor: "#15803D",
+      activeBackground: "linear-gradient(135deg, #16A34A 0%, #15803D 100%)",
     },
     {
-      title: "On Break",
-      value: stats.onBreak,
-      subtitle: "Pending approvals",
-      percentage: onBreakTrend.percentage,
-      icon: <Coffee className="text-[#059669] w-[26px] h-[26px]" strokeWidth={2} />,
-      iconBgColor: "bg-[#ECFDF5]",
-      sparklineData: onBreakTrend.sparklineData,
-      sparklineColor: "#059669",
-      gradientClass: "bg-[radial-gradient(circle_at_100%_100%,_#d1fae5_0%,_transparent_60%)]",
+      id: "pending",
+      label: "Pending",
+      count: pendingCount,
+      amount: "Awaiting approval",
+      changePercent: pendingTrend.percentage,
+      sparklineData: pendingTrend.sparklineData,
+      accentColor: "#C26D1F",
+      activeBackground: "linear-gradient(135deg, #D97706 0%, #B45309 100%)",
     },
     {
-      title: "Avg Hours Today",
-      value: stats.avgHoursToday,
-      subtitle: "Completed sessions",
-      percentage: inactiveTrend.percentage,
-      icon: <Clock className="text-[#D97706] w-[26px] h-[26px]" strokeWidth={2} />,
-      iconBgColor: "bg-[#FFFBEB]",
+      id: "blocked",
+      label: "Blocked / Rejected",
+      count: blockedOrRejectedCount,
+      amount: "Restricted access",
+      changePercent: inactiveTrend.percentage,
       sparklineData: inactiveTrend.sparklineData,
-      sparklineColor: "#D97706",
-      gradientClass: "bg-[radial-gradient(circle_at_100%_100%,_#fef3c7_0%,_transparent_60%)]",
+      accentColor: "#C81E1E",
+      activeBackground: "linear-gradient(135deg, #DC2626 0%, #B91C1C 100%)",
+    },
+    {
+      id: "hours",
+      label: "Avg Hours Today",
+      count: stats.avgHoursToday,
+      amount: `${stats.onBreak} on break`,
+      sparklineData: allTrend.sparklineData,
+      accentColor: "#2563EB",
+      activeBackground: "linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)",
     },
   ];
 
+  const displayedEmployees =
+    activeKpi === "approved"
+      ? employees.filter((e) => e.approvalStatus === "approved")
+      : activeKpi === "pending"
+        ? employees.filter((e) => e.approvalStatus === "pending")
+        : activeKpi === "blocked"
+          ? employees.filter((e) =>
+              ["blocked", "rejected"].includes(e.approvalStatus || "")
+            )
+          : employees;
+
   return (
-    <DashboardLayout>
-      <div className="p-4 sm:p-6 md:p-8 w-full min-w-0 max-w-[1600px] mx-auto">
+    <DashboardLayout hideHeader>
+      <div className="p-4 sm:p-6 lg:p-8 w-full max-w-[1600px] mx-auto space-y-5">
+        {/* Header Bar */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h1 className="text-[22px] sm:text-[24px] font-bold text-[#111827] tracking-tight leading-tight">
+              Employee Management
+            </h1>
+            <p className="text-[13px] text-gray-500 mt-0.5">
+              HR overview — roles, attendance and staff management
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+            <div className="inline-flex items-center rounded-lg bg-gray-100 p-0.5 border border-gray-200/80">
+              <span className="h-8 px-3 rounded-md bg-white text-[#9E0000] shadow-xs text-[12.5px] font-semibold inline-flex items-center">
+                Directory
+              </span>
+              <Link
+                to="/team"
+                className="h-8 px-3 rounded-md text-[12.5px] font-semibold text-gray-600 hover:text-gray-900 inline-flex items-center"
+              >
+                Teams
+              </Link>
+              <Link
+                to="/employees/attendance"
+                className="h-8 px-3 rounded-md text-[12.5px] font-semibold text-gray-600 hover:text-gray-900 inline-flex items-center"
+              >
+                Attendance
+              </Link>
+              <Link
+                to="/employees/hierarchy"
+                className="h-8 px-3 rounded-md text-[12.5px] font-semibold text-gray-600 hover:text-gray-900 inline-flex items-center"
+              >
+                Hierarchy
+              </Link>
+            </div>
+
+            {user?.role === "director" && (
+              <button
+                type="button"
+                onClick={handleOpenPendingDeletions}
+                className="h-9 px-3.5 rounded-lg border border-red-200 bg-white text-[#9E0000] text-[13px] font-semibold hover:bg-red-50 transition-colors cursor-pointer"
+              >
+                Pending Deletions
+              </button>
+            )}
+            {canManageAccounts && (
+              <button
+                type="button"
+                onClick={handleOpenRoleHistory}
+                className="h-9 px-3.5 rounded-lg border border-gray-200 bg-white text-gray-700 text-[13px] font-semibold hover:bg-gray-50 transition-colors cursor-pointer"
+              >
+                Role History
+              </button>
+            )}
+            <NotificationBellButton />
+            {canManageAccounts && (
+              <button
+                type="button"
+                onClick={() => setAddOpen(true)}
+                className="inline-flex items-center justify-center h-9 px-4 rounded-lg bg-[#9E0000] hover:bg-[#820000] text-white text-[13px] font-semibold transition-colors shadow-[0_1px_2px_rgba(16,24,40,0.08)] cursor-pointer"
+              >
+                New Employee
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* 5 KPI Sparkline Cards */}
+        <ManagementKpiCards
+          cards={kpiCards}
+          activeId={activeKpi}
+          onSelect={(id) => {
+            if (id === "hours") return;
+            setActiveKpi(id);
+          }}
+        />
+
         <div className="flex flex-col xl:flex-row gap-6 items-start">
-          <div className="flex-1 min-w-0 space-y-6 pb-8">
-            <div className="flex justify-between items-center flex-wrap gap-4">
-              <div>
-                <p className="text-sm text-gray-500">HR overview — roles and staff management</p>
-                <div className="mt-3 inline-flex max-w-full overflow-x-auto custom-scrollbar rounded-xl sm:rounded-full border border-gray-200 bg-white p-0.5 text-xs sm:text-sm font-semibold">
-                  <span className="px-4 py-1.5 rounded-full bg-[#A00000] text-white">Directory</span>
-                  <Link
-                    to="/team"
-                    className="px-4 py-1.5 rounded-full text-gray-600 hover:bg-gray-50"
-                  >
-                    Teams
-                  </Link>
-                  <Link
-                    to="/employees/attendance"
-                    className="px-4 py-1.5 rounded-full text-gray-600 hover:bg-gray-50"
-                  >
-                    Attendance
-                  </Link>
-                  <Link
-                    to="/employees/hierarchy"
-                    className="px-4 py-1.5 rounded-full text-gray-600 hover:bg-gray-50"
-                  >
-                    Hierarchy
-                  </Link>
-                </div>
-              </div>
-              <div className="flex items-center gap-3 flex-wrap">
-                {user?.role === "director" && (
-                  <button
-                    type="button"
-                    onClick={handleOpenPendingDeletions}
-                    className="flex items-center gap-2 px-4 py-2.5 border border-red-200 text-[#A00000] rounded-full text-sm font-semibold hover:bg-red-50"
-                  >
-                    Pending Deletions
-                  </button>
-                )}
-                {canManageAccounts && (
-                  <button
-                    type="button"
-                    onClick={handleOpenRoleHistory}
-                    className="flex items-center gap-2 px-4 py-2.5 border border-[#A00000] text-[#A00000] rounded-full text-sm font-semibold hover:bg-[#FDF4F6]"
-                  >
-                    View Role History
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
-              {statCards.map((card, idx) => (
-                <StatCard key={card.title} {...card} index={idx} />
-              ))}
-            </div>
-
+          <div className="flex-1 min-w-0 space-y-5 pb-6">
             <EmployeeDirectorySidebar
               employees={employees}
               attendance={attendance}
@@ -425,10 +502,11 @@ export const EmployeeList: React.FC = () => {
                     try {
                       await clockService.deleteSession(id);
                       showSuccessToast("Session deleted");
-                      // Keep the user's selected From/To range (don't reset to today)
                       loadAttendance();
                     } catch (err: any) {
-                      toast.error(err?.response?.data?.message || "Failed to delete session");
+                      toast.error(
+                        err?.response?.data?.message || "Failed to delete session"
+                      );
                     }
                   },
                 });
@@ -436,7 +514,7 @@ export const EmployeeList: React.FC = () => {
             />
 
             <EmployeeDirectoryTable
-              employees={employees}
+              employees={displayedEmployees}
               onBlock={handleBlock}
               onUnblock={handleUnblock}
               onApprove={handleApprove}
@@ -458,6 +536,7 @@ export const EmployeeList: React.FC = () => {
           </div>
         </div>
       </div>
+
       <EmployeeRoleHistoryModal
         open={historyOpen}
         onClose={() => setHistoryOpen(false)}

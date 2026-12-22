@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { AlertTriangle, Tag } from "lucide-react";
+import { Plus, RefreshCw } from "lucide-react";
 import { DashboardLayout } from "../layout/DashboardLayout";
+import { NotificationBellButton } from "../notifications/NotificationBellButton";
 import { DataTable, type ColumnDef } from "../ui/DataTable";
 import { StatusBadge } from "../ui/StatusBadge";
 import { useItemsCatalog } from "../../hooks/useItems";
@@ -434,9 +436,40 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
     ) : null;
 
   return (
-    <DashboardLayout>
+        <DashboardLayout hideHeader>
       <div className={`flex flex-col min-h-0 h-full w-full max-w-[1920px] mx-auto ${mode === "items-v2" ? "items-fp" : ""} ${mode === "items-v2" && entering ? "items-enter" : ""}`}>
-        <div className="px-4 sm:px-6 md:px-8 pt-4 sm:pt-6 pb-4 w-full min-w-0 shrink-0">
+        <div className="px-4 sm:px-6 md:px-8 pt-5 pb-3 w-full min-w-0 shrink-0 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-[22px] sm:text-[24px] font-bold text-[#111827] tracking-tight leading-tight">
+              {mode === "inventory-v2" ? "Inventory Management" : "Items Management"}
+            </h1>
+            <p className="text-[12.5px] text-gray-500 mt-0.5 leading-snug">
+              {mode === "inventory-v2"
+                ? "Stock levels, locations and inventory adjustments"
+                : "Catalog items, specifications and pricing"}
+            </p>
+          </div>
+          <div className="items-head-actions flex items-center gap-3 flex-wrap justify-end">
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="flex items-center shrink-0 whitespace-nowrap px-5 py-2.5 bg-white border border-gray-300 text-gray-800 rounded-full text-[14px] font-semibold hover:bg-gray-50 transition-colors"
+            >
+              <RefreshCw className="w-4 h-4 mr-2" strokeWidth={2.5} />
+              Refresh Data
+            </button>
+            <button
+              type="button"
+              onClick={() => setCreateOpen(true)}
+              className="flex items-center shrink-0 whitespace-nowrap px-6 py-2.5 bg-[#A00000] text-white rounded-full text-[14px] font-semibold hover:bg-[#8A0E1A] transition-colors shadow-[inset_4px_4px_12px_5px_#FF000096]"
+            >
+              <Plus className="w-4 h-4 mr-2" strokeWidth={2.5} />
+              {mode === "inventory-v2" ? "Create Inventory" : "Create Item"}
+            </button>
+            <NotificationBellButton />
+          </div>
+        </div>
+        <div className="px-4 sm:px-6 md:px-8 pb-4 w-full min-w-0 shrink-0">
           <ItemsSummaryCards
             summary={summary}
             highlight={summaryHighlight}

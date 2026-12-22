@@ -31,7 +31,7 @@ export const SetupPage: React.FC = () => {
   const showMachineSetup = tab === "machines" && isAdminDirector;
 
   return (
-    <DashboardLayout>
+    <DashboardLayout hideHeader>
       <div className="p-6 max-w-[1700px] mx-auto min-h-screen flex flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">

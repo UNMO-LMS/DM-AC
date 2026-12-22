@@ -132,7 +132,7 @@ export const NotificationsPage: React.FC = () => {
   };
 
   return (
-    <DashboardLayout>
+    <DashboardLayout hideHeader>
       <div className="min-h-[calc(100vh-96px)] p-6 lg:p-8">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
           <div>

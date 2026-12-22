@@ -41,7 +41,7 @@ export const HierarchyPage: React.FC = () => {
   };
 
   return (
-    <DashboardLayout>
+    <DashboardLayout hideHeader>
       <div className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
           <div>

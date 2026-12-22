@@ -57,14 +57,14 @@ const LOADERS: Array<{ match: (pathname: string) => boolean; load: DashboardRepo
   {
     match: (pathname) => {
       const p = pathname.replace(/\/+$/, "") || "/";
-      return p === "/vendors" || p === "/vendors/list";
+      return p === "/vendors";
     },
     load: buildVendorAnalyticsReport,
   },
   {
     match: (pathname) => {
       const p = pathname.replace(/\/+$/, "") || "/";
-      return p === "/customers" || p === "/customers/list";
+      return p === "/customers";
     },
     load: buildCustomerAnalyticsReport,
   },

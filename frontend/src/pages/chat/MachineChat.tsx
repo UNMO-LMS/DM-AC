@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
+import { NotificationBellButton } from "../../components/notifications/NotificationBellButton";
 import { MachinistLayout } from "../../components/machinist/MachinistLayout";
 import { ChatShell } from "../../components/chat/ChatShell";
 import { useChat } from "../../contexts/ChatContext";
@@ -40,10 +41,31 @@ export const MachineChat: React.FC<{ machinistPortal?: boolean }> = ({ machinist
     <LayoutComponent
       title={isMachinistView ? "Chat" : undefined}
       subtitle={isMachinistView ? "Team messaging & shop-floor discussions" : undefined}
-      {...(!isMachinistView ? { disableScroll: true } : {})}
+      {...(!isMachinistView ? { disableScroll: true, hideHeader: true } : {})}
     >
-      <div className="bg-[#F7F7F8] h-[calc(100vh-76px)] p-3 md:p-4 flex flex-col min-h-0 overflow-hidden flex-1">
-        <ChatShell mode="full" />
+      <div
+        className={
+          isMachinistView
+            ? "bg-[#F7F7F8] h-[calc(100vh-76px)] p-3 md:p-4 flex flex-col min-h-0 overflow-hidden flex-1"
+            : "bg-[#F8FAFC] h-screen flex flex-col min-h-0 overflow-hidden flex-1"
+        }
+      >
+        {!isMachinistView && (
+          <div className="flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-7 py-3.5 bg-white border-b border-gray-200/80 shrink-0">
+            <div>
+              <h1 className="text-[22px] sm:text-[24px] font-bold text-[#111827] tracking-tight leading-tight">
+                Team Chat
+              </h1>
+              <p className="text-[12.5px] text-gray-500 mt-0.5 leading-snug">
+                Team messaging & shop-floor discussions
+              </p>
+            </div>
+            <NotificationBellButton />
+          </div>
+        )}
+        <div className={isMachinistView ? "flex-1 min-h-0 flex flex-col" : "p-3 md:p-4 flex-1 min-h-0 flex flex-col"}>
+          <ChatShell mode="full" />
+        </div>
       </div>
     </LayoutComponent>
   );

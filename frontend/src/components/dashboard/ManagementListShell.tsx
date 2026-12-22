@@ -18,6 +18,7 @@ import {
   ManagementKpiCards,
   type ManagementKpiCardItem,
 } from "./ManagementKpiCards";
+import { NotificationBellButton } from "../notifications/NotificationBellButton";
 import { DashboardReportDownloadButton } from "../reports/DashboardReportDownloadButton";
 import { SalesOrderReportDownloadModal } from "../salesOrders/SalesOrderReportDownloadModal";
 import { filterRowsByDateRange } from "../../lib/csvDateRangeFilter";
@@ -192,6 +193,7 @@ export function ManagementListShell<T>({
 
         <div className="flex items-center gap-2.5">
           {headerExtra}
+          <NotificationBellButton />
           {onExport && (
             <div ref={exportMenuRef} className="relative">
               <button

@@ -303,36 +303,3 @@ export function useVendors(): UseVendorsResult {
 
   return { loading, error, stats, vendors, user, refetch };
 }
-
-/** Lightweight hook for the vendor list page. */
-export function useVendorList() {
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [vendors, setVendors] = useState<Vendor[]>([]);
-  const [reloadKey, setReloadKey] = useState(0);
-
-  const refetch = useCallback(() => setReloadKey((k) => k + 1), []);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        setError(null);
-        const res = await vendorService.getAllVendors();
-        if (cancelled) return;
-        if (res.ok) setVendors(res.vendors ?? []);
-        else throw new Error(res.message || "Could not load vendors");
-      } catch (err: any) {
-        if (cancelled) return;
-        setError(err?.response?.data?.message || err?.message || "Could not load vendors");
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [reloadKey]);
-
-  return { loading, error, vendors, refetch };
-}

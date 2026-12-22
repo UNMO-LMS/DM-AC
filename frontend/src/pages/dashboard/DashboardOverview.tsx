@@ -337,7 +337,7 @@ export const DashboardOverview: React.FC = () => {
 
   if (loading) {
     return (
-      <DashboardLayout>
+      <DashboardLayout showHeader>
         <DashboardSkeleton />
 
       </DashboardLayout>
@@ -346,7 +346,7 @@ export const DashboardOverview: React.FC = () => {
 
   if (error || !data) {
     return (
-      <DashboardLayout>
+      <DashboardLayout showHeader>
         <div className="flex flex-col items-center justify-center h-full p-12 text-center">
           <p className="text-lg font-semibold text-gray-900 mb-2">Could not load dashboard</p>
           <p className="text-sm text-gray-500 mb-6">{error || "Unknown error"}</p>
@@ -375,7 +375,7 @@ export const DashboardOverview: React.FC = () => {
   ];
 
   return (
-    <DashboardLayout>
+    <DashboardLayout showHeader>
       <div className="dash-page-root p-4 sm:p-6 max-w-[1600px] mx-auto space-y-6">
         {/* Greeting */}
         <div className="flex flex-wrap items-start justify-between gap-3">

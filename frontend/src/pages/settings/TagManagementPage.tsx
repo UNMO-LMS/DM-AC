@@ -238,7 +238,7 @@ export function TagManagementPage() {
   };
 
   return (
-    <DashboardLayout>
+    <DashboardLayout hideHeader>
       <div className="p-4 md:p-6 max-w-[1400px] mx-auto space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">

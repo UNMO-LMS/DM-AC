@@ -1,33 +1,35 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  AlertCircle,
+  Bot,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Download,
+  ExternalLink,
   FileText,
+  Gauge,
+  HelpCircle,
   Loader2,
   Search,
-  ThumbsUp,
   ThumbsDown,
-  Sparkles,
-  Bot,
+  ThumbsUp,
   User,
-  ExternalLink,
   X,
-  Clock,
-  Gauge,
-  CheckCircle2,
-  AlertCircle,
-  HelpCircle,
-  Hash,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
-import { DataTable, type ColumnDef } from "../../components/ui/DataTable";
+import {
+  ManagementKpiCards,
+  type ManagementKpiCardItem,
+} from "../../components/dashboard/ManagementKpiCards";
+import { NotificationBellButton } from "../../components/notifications/NotificationBellButton";
 import {
   adminAiChatHistoryApi,
+  type AiChatFeedbackType,
   type AiChatLogContextType,
   type AiChatLogRow,
-  type AiChatFeedbackType,
 } from "../../api/adminAiChatHistoryService";
 
 const PAGE_SIZE = 50;
@@ -50,17 +52,19 @@ const CONTEXT_OPTIONS: { value: AiChatLogContextType; label: string }[] = [
 
 const FEEDBACK_OPTIONS: { value: AiChatFeedbackType; label: string }[] = [
   { value: "", label: "All Feedback" },
-  { value: "thumbs_up", label: "👍 Thumbs Up (Correct)" },
-  { value: "thumbs_down", label: "👎 Thumbs Down (Failed / Fix Needed)" },
-  { value: "unrated", label: "⏳ Unrated" },
+  { value: "thumbs_up", label: "Thumbs Up (Correct)" },
+  { value: "thumbs_down", label: "Thumbs Down (Failed)" },
+  { value: "unrated", label: "Unrated" },
 ];
 
 const CONFIDENCE_OPTIONS = [
-  { value: "", label: "All Confidence Scores" },
-  { value: "high", label: "High Confidence (≥ 9.0)" },
-  { value: "medium", label: "Medium Confidence (7.0 – 8.9)" },
-  { value: "low", label: "Low Confidence (< 7.0)" },
+  { value: "", label: "All Confidence" },
+  { value: "high", label: "High (≥ 9.0)" },
+  { value: "medium", label: "Medium (7.0 – 8.9)" },
+  { value: "low", label: "Low (< 7.0)" },
 ];
+
+const flatSpark = (val: number) => [val, val, val, val, val, val, val];
 
 function fmtWhen(iso: string): string {
   const d = new Date(iso);
@@ -77,7 +81,7 @@ function fmtWhen(iso: string): string {
 function renderConfidenceBadge(score: number | null) {
   if (score == null) {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-500 border border-gray-200">
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-500">
         <HelpCircle className="w-3 h-3" />
         Unscored
       </span>
@@ -87,23 +91,23 @@ function renderConfidenceBadge(score: number | null) {
   const num = Number(score);
   if (num >= 9.0) {
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs">
-        <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#DCFCE7] text-[#15803D]">
+        <CheckCircle2 className="w-3 h-3" />
         {num.toFixed(1)}/10 High
       </span>
     );
   }
   if (num >= 7.0) {
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200 shadow-2xs">
-        <Gauge className="w-3 h-3 text-sky-600" />
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#EFF6FF] text-[#2563EB]">
+        <Gauge className="w-3 h-3" />
         {num.toFixed(1)}/10 Moderate
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 shadow-2xs">
-      <AlertCircle className="w-3 h-3 text-rose-600" />
+    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#FEE2E2] text-[#DC2626]">
+      <AlertCircle className="w-3 h-3" />
       {num.toFixed(1)}/10 Low
     </span>
   );
@@ -116,8 +120,6 @@ export const AiChatLogViewerPage: React.FC = () => {
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState<"csv" | "md" | null>(null);
-
-  // Selected row for full modal preview
   const [inspectRow, setInspectRow] = useState<AiChatLogRow | null>(null);
 
   const [contextType, setContextType] = useState<AiChatLogContextType>("");
@@ -189,11 +191,9 @@ export const AiChatLogViewerPage: React.FC = () => {
     if (!targetRow) return;
     const newFeedback = targetRow.feedback === feedbackType ? null : feedbackType;
 
-    // Optimistic UI update
     setRows((prev) =>
       prev.map((r) => (r.id === rowId ? { ...r, feedback: newFeedback } : r))
     );
-
     if (inspectRow && inspectRow.id === rowId) {
       setInspectRow((prev) => (prev ? { ...prev, feedback: newFeedback } : null));
     }
@@ -201,9 +201,9 @@ export const AiChatLogViewerPage: React.FC = () => {
     try {
       await adminAiChatHistoryApi.updateFeedback(rowId, newFeedback);
       if (newFeedback === "thumbs_up") {
-        toast.success("Marked as Correct (Thumbs Up) 👍");
+        toast.success("Marked as Correct (Thumbs Up)");
       } else if (newFeedback === "thumbs_down") {
-        toast.success("Marked as Failed (Thumbs Down) 👎");
+        toast.success("Marked as Failed (Thumbs Down)");
       } else {
         toast.success("Feedback cleared");
       }
@@ -246,7 +246,6 @@ export const AiChatLogViewerPage: React.FC = () => {
     }
   };
 
-  // Quick feedback counts in current view
   const stats = useMemo(() => {
     let thumbsUp = 0;
     let thumbsDown = 0;
@@ -269,197 +268,159 @@ export const AiChatLogViewerPage: React.FC = () => {
     return { thumbsUp, thumbsDown, unrated, avgScore };
   }, [rows]);
 
-  const columns: ColumnDef<AiChatLogRow>[] = useMemo(
-    () => [
-      {
-        header: "User Question",
-        cell: (row) => (
-          <div className="space-y-1.5 py-1 min-w-[280px] max-w-xl">
-            <div className="font-semibold text-gray-950 text-[13.5px] leading-relaxed break-words">
-              {row.message}
-            </div>
-            <div className="flex items-center gap-2 text-xs text-gray-500 flex-wrap">
-              <span className="inline-flex items-center gap-1 font-medium text-gray-700">
-                <User className="w-3 h-3 text-gray-400" />
-                {row.userName || `User #${row.userId}`}
-              </span>
-              <span>•</span>
-              <span className="inline-flex items-center gap-1 text-gray-400">
-                <Clock className="w-3 h-3" />
-                {fmtWhen(row.createdAt)}
-              </span>
-              {row.sessionId && (
-                <>
-                  <span>•</span>
-                  <span className="font-mono text-[10px] text-gray-400">
-                    sid: {row.sessionId.slice(0, 8)}…
-                  </span>
-                </>
-              )}
-            </div>
-          </div>
-        ),
-      },
-      {
-        header: "Feedback",
-        cell: (row) => (
-          <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
-            <button
-              type="button"
-              onClick={() => void handleRowFeedbackToggle(row.id, "thumbs_up")}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                row.feedback === "thumbs_up"
-                  ? "bg-emerald-600 text-white shadow-xs"
-                  : "bg-gray-100 text-gray-600 hover:bg-emerald-50 hover:text-emerald-700"
-              }`}
-              title="Mark response as Correct / Helpful"
-            >
-              <ThumbsUp className="w-3.5 h-3.5" />
-              <span>Correct</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void handleRowFeedbackToggle(row.id, "thumbs_down")}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                row.feedback === "thumbs_down"
-                  ? "bg-rose-600 text-white shadow-xs"
-                  : "bg-gray-100 text-gray-600 hover:bg-rose-50 hover:text-rose-700"
-              }`}
-              title="Mark response as Failed / Needs Fix"
-            >
-              <ThumbsDown className="w-3.5 h-3.5" />
-              <span>Failed</span>
-            </button>
-          </div>
-        ),
-      },
-      {
-        header: "Accuracy / Confidence",
-        cell: (row) => renderConfidenceBadge(row.confidenceScore),
-      },
-      {
-        header: "Context",
-        cell: (row) => (
-          <span className="inline-flex rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700 uppercase tracking-tight">
-            {row.contextType || "general"}
-          </span>
-        ),
-      },
-      {
-        header: "Response Preview & Action",
-        cell: (row) => (
-          <div className="flex items-center justify-between gap-3 min-w-[200px]">
-            <div className="text-xs text-gray-500 line-clamp-2 max-w-[240px]">
-              {row.responsePreview || "(No response)"}
-            </div>
-            <button
-              type="button"
-              onClick={() => setInspectRow(row)}
-              className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50 shrink-0 shadow-2xs cursor-pointer"
-            >
-              View Full
-              <ExternalLink className="w-3 h-3 text-gray-400" />
-            </button>
-          </div>
-        ),
-      },
-    ],
-    [rows]
-  );
+  const kpiCards: ManagementKpiCardItem[] = [
+    {
+      id: "",
+      label: "All Questions",
+      count: total,
+      amount: "All logged turns",
+      sparklineData: flatSpark(total),
+      accentColor: "#9E0000",
+      activeBackground: "linear-gradient(135deg, #A80000 0%, #8A0000 100%)",
+    },
+    {
+      id: "thumbs_up",
+      label: "Correct (Thumbs Up)",
+      count: stats.thumbsUp,
+      amount: "Verified answers",
+      sparklineData: flatSpark(stats.thumbsUp),
+      accentColor: "#15803D",
+      activeBackground: "linear-gradient(135deg, #16A34A 0%, #15803D 100%)",
+    },
+    {
+      id: "thumbs_down",
+      label: "Failed (Thumbs Down)",
+      count: stats.thumbsDown,
+      amount: "Needs fix",
+      sparklineData: flatSpark(stats.thumbsDown),
+      accentColor: "#C81E1E",
+      activeBackground: "linear-gradient(135deg, #DC2626 0%, #B91C1C 100%)",
+    },
+    {
+      id: "unrated",
+      label: "Unrated",
+      count: stats.unrated,
+      amount: "Pending review",
+      sparklineData: flatSpark(stats.unrated),
+      accentColor: "#C26D1F",
+      activeBackground: "linear-gradient(135deg, #D97706 0%, #B45309 100%)",
+    },
+    {
+      id: "avg",
+      label: "Avg Accuracy",
+      count: stats.avgScore === "—" ? "—" : `${stats.avgScore}/10`,
+      amount: "Confidence score",
+      sparklineData: flatSpark(
+        stats.avgScore === "—" ? 0 : Number(stats.avgScore)
+      ),
+      accentColor: "#2563EB",
+      activeBackground: "linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)",
+    },
+  ];
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
-    <DashboardLayout>
-      <div className="p-6 space-y-6">
-        {/* Top Header */}
-        <div className="flex flex-wrap items-start justify-between gap-4">
+    <DashboardLayout hideHeader>
+      <div className="p-4 sm:p-6 lg:p-8 w-full max-w-[1600px] mx-auto space-y-5">
+        {/* Header Bar */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-xl bg-[#8B0000] text-white flex items-center justify-center shadow-sm">
-                <Sparkles className="w-5 h-5" />
-              </div>
-              <h1 className="text-2xl font-bold text-gray-900">AI Chat & Feedback Logs</h1>
-            </div>
-            <p className="text-sm text-gray-500 mt-1">
-              Audit incoming user questions in bulk, evaluate accuracy scores, and filter by Thumbs Up/Down feedback to train and fix AI responses.
+            <h1 className="text-[22px] sm:text-[24px] font-bold text-[#111827] tracking-tight leading-tight">
+              AI Chat & Feedback Logs
+            </h1>
+            <p className="text-[13px] text-gray-500 mt-0.5">
+              Audit user questions, evaluate accuracy scores, and review feedback
             </p>
           </div>
-
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+            <NotificationBellButton />
             <button
               type="button"
               onClick={() => void exportFiltered("csv")}
               disabled={!!exporting}
-              className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60 shadow-2xs cursor-pointer"
+              className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-gray-200 bg-white text-[13px] font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60 shadow-[0_1px_2px_rgba(16,24,40,0.02)] cursor-pointer"
             >
-              {exporting === "csv" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+              {exporting === "csv" ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Download className="w-4 h-4 text-gray-500" />
+              )}
               Export CSV
             </button>
             <button
               type="button"
               onClick={() => void exportFiltered("md")}
               disabled={!!exporting}
-              className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60 shadow-2xs cursor-pointer"
+              className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-gray-200 bg-white text-[13px] font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60 shadow-[0_1px_2px_rgba(16,24,40,0.02)] cursor-pointer"
             >
-              {exporting === "md" ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
+              {exporting === "md" ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <FileText className="w-4 h-4 text-gray-500" />
+              )}
               Export Markdown
             </button>
           </div>
         </div>
 
-        {/* Quick Metrics Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-2xs">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-gray-500 uppercase tracking-tight">Total Questions</span>
-              <Hash className="w-4 h-4 text-gray-400" />
+        {/* 5 KPI Sparkline Cards */}
+        <ManagementKpiCards
+          cards={kpiCards}
+          activeId={feedbackFilter}
+          onSelect={(id) => {
+            if (id === "avg") return;
+            setPage(1);
+            setFeedbackFilter(id as AiChatFeedbackType);
+          }}
+        />
+
+        {/* Search + Filter Bar */}
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-2.5">
+          <div className="relative flex-1 min-w-0 flex gap-2">
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && applySearch()}
+                placeholder="Search questions & responses..."
+                className="w-full h-10 pl-10 pr-9 rounded-lg bg-white border border-gray-200 text-[13px] text-gray-800 placeholder:text-gray-400 focus:outline-none focus:border-[#9E0000]/50 focus:ring-2 focus:ring-[#9E0000]/10 transition-all shadow-[0_1px_2px_rgba(16,24,40,0.02)]"
+              />
+              {searchInput && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchInput("");
+                    setSearch("");
+                    setPage(1);
+                  }}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded text-gray-400 hover:text-gray-600 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
-            <div className="text-2xl font-bold text-gray-900 mt-2">{total.toLocaleString()}</div>
-            <div className="text-[11px] text-gray-400 mt-0.5">Logged across all users</div>
+            <button
+              type="button"
+              onClick={applySearch}
+              className="h-10 px-4 rounded-lg bg-[#9E0000] hover:bg-[#820000] text-white text-[13px] font-semibold transition-colors cursor-pointer shrink-0"
+            >
+              Search
+            </button>
           </div>
 
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 shadow-2xs">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-emerald-800 uppercase tracking-tight">Correct (Thumbs Up)</span>
-              <ThumbsUp className="w-4 h-4 text-emerald-600" />
-            </div>
-            <div className="text-2xl font-bold text-emerald-700 mt-2">{stats.thumbsUp}</div>
-            <div className="text-[11px] text-emerald-600 mt-0.5">Verified accurate answers</div>
-          </div>
-
-          <div className="rounded-2xl border border-rose-200 bg-rose-50/50 p-4 shadow-2xs">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-rose-800 uppercase tracking-tight">Failed (Thumbs Down)</span>
-              <ThumbsDown className="w-4 h-4 text-rose-600" />
-            </div>
-            <div className="text-2xl font-bold text-rose-700 mt-2">{stats.thumbsDown}</div>
-            <div className="text-[11px] text-rose-600 mt-0.5">Needs model/context training</div>
-          </div>
-
-          <div className="rounded-2xl border border-sky-200 bg-sky-50/50 p-4 shadow-2xs">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-sky-800 uppercase tracking-tight">Avg Accuracy Score</span>
-              <Gauge className="w-4 h-4 text-sky-600" />
-            </div>
-            <div className="text-2xl font-bold text-sky-700 mt-2">{stats.avgScore} <span className="text-sm font-normal text-sky-600">/ 10</span></div>
-            <div className="text-[11px] text-sky-600 mt-0.5">Calculated confidence score</div>
-          </div>
-        </div>
-
-        {/* Filter Bar */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-2xs">
-          {/* Feedback Filter */}
-          <label className="flex flex-col gap-1 text-xs font-semibold text-gray-600">
-            <span>Feedback Status</span>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <select
               value={feedbackFilter}
               onChange={(e) => {
                 setPage(1);
                 setFeedbackFilter(e.target.value as AiChatFeedbackType);
               }}
-              className="rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-900 bg-white focus:ring-2 focus:ring-[#8B0000]/20 focus:border-[#8B0000]"
+              aria-label="Feedback filter"
+              className="h-10 px-3 rounded-lg bg-white border border-gray-200 text-[13px] font-medium text-gray-700 focus:outline-none focus:border-[#9E0000]/50 cursor-pointer"
             >
               {FEEDBACK_OPTIONS.map((opt) => (
                 <option key={opt.value || "all"} value={opt.value}>
@@ -467,18 +428,15 @@ export const AiChatLogViewerPage: React.FC = () => {
                 </option>
               ))}
             </select>
-          </label>
 
-          {/* Confidence Score Filter */}
-          <label className="flex flex-col gap-1 text-xs font-semibold text-gray-600">
-            <span>Accuracy / Confidence</span>
             <select
               value={confidenceTier}
               onChange={(e) => {
                 setPage(1);
                 setConfidenceTier(e.target.value);
               }}
-              className="rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-900 bg-white focus:ring-2 focus:ring-[#8B0000]/20 focus:border-[#8B0000]"
+              aria-label="Confidence filter"
+              className="h-10 px-3 rounded-lg bg-white border border-gray-200 text-[13px] font-medium text-gray-700 focus:outline-none focus:border-[#9E0000]/50 cursor-pointer"
             >
               {CONFIDENCE_OPTIONS.map((opt) => (
                 <option key={opt.value || "all"} value={opt.value}>
@@ -486,18 +444,15 @@ export const AiChatLogViewerPage: React.FC = () => {
                 </option>
               ))}
             </select>
-          </label>
 
-          {/* Context Filter */}
-          <label className="flex flex-col gap-1 text-xs font-semibold text-gray-600">
-            <span>Context Type</span>
             <select
               value={contextType}
               onChange={(e) => {
                 setPage(1);
                 setContextType(e.target.value as AiChatLogContextType);
               }}
-              className="rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-900 bg-white focus:ring-2 focus:ring-[#8B0000]/20 focus:border-[#8B0000]"
+              aria-label="Context filter"
+              className="h-10 px-3 rounded-lg bg-white border border-gray-200 text-[13px] font-medium text-gray-700 focus:outline-none focus:border-[#9E0000]/50 cursor-pointer"
             >
               {CONTEXT_OPTIONS.map((opt) => (
                 <option key={opt.value || "all"} value={opt.value}>
@@ -505,11 +460,7 @@ export const AiChatLogViewerPage: React.FC = () => {
                 </option>
               ))}
             </select>
-          </label>
 
-          {/* From Date */}
-          <label className="flex flex-col gap-1 text-xs font-semibold text-gray-600">
-            <span>From Date</span>
             <input
               type="date"
               value={from}
@@ -517,13 +468,9 @@ export const AiChatLogViewerPage: React.FC = () => {
                 setPage(1);
                 setFrom(e.target.value);
               }}
-              className="rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-900 bg-white focus:ring-2 focus:ring-[#8B0000]/20 focus:border-[#8B0000]"
+              aria-label="From date"
+              className="h-10 px-2.5 rounded-lg bg-white border border-gray-200 text-[12.5px] text-gray-700 focus:outline-none focus:border-[#9E0000]/50"
             />
-          </label>
-
-          {/* To Date */}
-          <label className="flex flex-col gap-1 text-xs font-semibold text-gray-600">
-            <span>To Date</span>
             <input
               type="date"
               value={to}
@@ -531,133 +478,249 @@ export const AiChatLogViewerPage: React.FC = () => {
                 setPage(1);
                 setTo(e.target.value);
               }}
-              className="rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-900 bg-white focus:ring-2 focus:ring-[#8B0000]/20 focus:border-[#8B0000]"
+              aria-label="To date"
+              className="h-10 px-2.5 rounded-lg bg-white border border-gray-200 text-[12.5px] text-gray-700 focus:outline-none focus:border-[#9E0000]/50"
             />
-          </label>
-
-          {/* Search Message */}
-          <label className="flex flex-col gap-1 text-xs font-semibold text-gray-600 lg:col-span-2">
-            <span>Search Questions & Responses</span>
-            <div className="flex gap-2">
-              <input
-                type="search"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && applySearch()}
-                placeholder="e.g. Job #201, customer status, quotation..."
-                className="flex-1 rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-900 bg-white focus:ring-2 focus:ring-[#8B0000]/20 focus:border-[#8B0000]"
-              />
-              <button
-                type="button"
-                onClick={applySearch}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#8B0000] px-4 py-2 text-sm font-semibold text-white hover:bg-[#700000] shadow-xs cursor-pointer"
-              >
-                <Search className="w-4 h-4" />
-                Search
-              </button>
-            </div>
-          </label>
+          </div>
         </div>
 
-        {/* Main Bulk Questions Data Table */}
-        <div className="rounded-2xl border border-gray-200 bg-white overflow-hidden shadow-2xs">
+        {/* Table Card */}
+        <div className="bg-white rounded-[12px] border border-gray-200/90 shadow-[0_1px_2px_rgba(16,24,40,0.03)] overflow-hidden">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-20 text-gray-500 gap-3">
-              <Loader2 className="w-7 h-7 animate-spin text-[#8B0000]" />
-              <span className="text-sm font-medium">Loading user questions & feedback logs…</span>
+              <Loader2 className="w-7 h-7 animate-spin text-[#9E0000]" />
+              <span className="text-[13px] font-medium">
+                Loading user questions & feedback logs…
+              </span>
             </div>
           ) : rows.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 text-center">
-              <Bot className="w-10 h-10 text-gray-300 mb-2" />
-              <h3 className="text-base font-bold text-gray-800">No questions found</h3>
-              <p className="text-xs text-gray-500 max-w-sm mt-1">
+            <div className="py-16 px-4 text-center">
+              <Bot className="w-10 h-10 text-gray-300 mx-auto mb-2" />
+              <p className="text-[14px] font-semibold text-gray-700">
+                No questions found
+              </p>
+              <p className="text-[12.5px] text-gray-400 mt-1">
                 No matching chat logs were found for the selected filters.
               </p>
             </div>
           ) : (
-            <DataTable columns={columns} data={rows} />
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-gray-200/80 bg-[#FAFAFA]">
+                      <th className="py-3 px-4 text-[12px] font-medium text-gray-500 tracking-tight">
+                        User Question
+                      </th>
+                      <th className="py-3 px-4 text-[12px] font-medium text-gray-500 tracking-tight whitespace-nowrap">
+                        Feedback
+                      </th>
+                      <th className="py-3 px-4 text-[12px] font-medium text-gray-500 tracking-tight whitespace-nowrap">
+                        Confidence
+                      </th>
+                      <th className="py-3 px-4 text-[12px] font-medium text-gray-500 tracking-tight whitespace-nowrap">
+                        Context
+                      </th>
+                      <th className="py-3 px-4 text-[12px] font-medium text-gray-500 tracking-tight">
+                        Response Preview
+                      </th>
+                      <th className="py-3 px-4 text-[12px] font-medium text-gray-500 tracking-tight text-center whitespace-nowrap">
+                        Action
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((row) => (
+                      <tr
+                        key={row.id}
+                        onClick={() => setInspectRow(row)}
+                        className="border-b border-gray-100 last:border-b-0 hover:bg-gray-50/70 transition-colors cursor-pointer"
+                      >
+                        <td className="py-3 px-4 align-middle min-w-[260px] max-w-xl">
+                          <div className="font-semibold text-[#111827] text-[13px] leading-snug break-words">
+                            {row.message}
+                          </div>
+                          <div className="flex items-center gap-2 text-[11px] text-gray-400 mt-1 flex-wrap">
+                            <span className="inline-flex items-center gap-1 font-medium text-gray-600">
+                              <User className="w-3 h-3 text-gray-400" />
+                              {row.userName || `User #${row.userId}`}
+                            </span>
+                            <span>•</span>
+                            <span className="inline-flex items-center gap-1">
+                              <Clock className="w-3 h-3" />
+                              {fmtWhen(row.createdAt)}
+                            </span>
+                            {row.sessionId && (
+                              <>
+                                <span>•</span>
+                                <span className="font-mono text-[10px]">
+                                  sid: {row.sessionId.slice(0, 8)}…
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        </td>
+                        <td
+                          className="py-3 px-4 align-middle whitespace-nowrap"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void handleRowFeedbackToggle(row.id, "thumbs_up")
+                              }
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-semibold transition-all cursor-pointer ${
+                                row.feedback === "thumbs_up"
+                                  ? "bg-[#15803D] text-white"
+                                  : "bg-gray-100 text-gray-600 hover:bg-emerald-50 hover:text-emerald-700"
+                              }`}
+                              title="Mark response as Correct / Helpful"
+                            >
+                              <ThumbsUp className="w-3.5 h-3.5" />
+                              <span>Correct</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void handleRowFeedbackToggle(row.id, "thumbs_down")
+                              }
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-semibold transition-all cursor-pointer ${
+                                row.feedback === "thumbs_down"
+                                  ? "bg-[#DC2626] text-white"
+                                  : "bg-gray-100 text-gray-600 hover:bg-rose-50 hover:text-rose-700"
+                              }`}
+                              title="Mark response as Failed / Needs Fix"
+                            >
+                              <ThumbsDown className="w-3.5 h-3.5" />
+                              <span>Failed</span>
+                            </button>
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 align-middle whitespace-nowrap">
+                          {renderConfidenceBadge(row.confidenceScore)}
+                        </td>
+                        <td className="py-3 px-4 align-middle whitespace-nowrap">
+                          <span className="inline-flex rounded-full bg-gray-100 px-2.5 py-0.5 text-[11.5px] font-semibold text-gray-700 uppercase tracking-tight">
+                            {row.contextType || "general"}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 align-middle min-w-[200px] max-w-[260px]">
+                          <div className="text-[12.5px] text-gray-500 line-clamp-2">
+                            {row.responsePreview || "(No response)"}
+                          </div>
+                        </td>
+                        <td
+                          className="py-3 px-4 align-middle text-center whitespace-nowrap"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setInspectRow(row)}
+                            className="inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white px-2.5 py-1 text-[12px] font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
+                          >
+                            View Full
+                            <ExternalLink className="w-3 h-3 text-gray-400" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Pagination Footer */}
+              <div className="flex flex-wrap items-center justify-between px-4 py-3 border-t border-gray-100 text-[12.5px] text-gray-500 gap-3">
+                <span>
+                  Showing {rows.length} of {total.toLocaleString()} question
+                  {total === 1 ? "" : "s"}
+                  {search || contextType || feedbackFilter || confidenceTier || from || to
+                    ? " (filtered)"
+                    : ""}
+                </span>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={page <= 1 || loading}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-[12.5px] font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-40 cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    Previous
+                  </button>
+                  <span className="text-[12px] font-semibold text-gray-700 px-2 tabular-nums">
+                    Page {page} of {totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={!hasMore || loading}
+                    onClick={() => setPage((p) => p + 1)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-[12.5px] font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-40 cursor-pointer"
+                  >
+                    Next
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </>
           )}
-        </div>
-
-        {/* Pagination Footer */}
-        <div className="flex flex-wrap items-center justify-between text-sm text-gray-600 gap-4">
-          <span className="font-medium">
-            Showing {rows.length} of {total.toLocaleString()} question{total === 1 ? "" : "s"}
-            {search || contextType || feedbackFilter || confidenceTier || from || to ? " (filtered)" : ""}
-          </span>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={page <= 1 || loading}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="inline-flex items-center gap-1 rounded-xl border border-gray-200 bg-white px-3.5 py-1.5 font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-40 shadow-2xs cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" />
-              Previous
-            </button>
-            <span className="text-xs font-semibold px-2">
-              Page {page} of {totalPages}
-            </span>
-            <button
-              type="button"
-              disabled={!hasMore || loading}
-              onClick={() => setPage((p) => p + 1)}
-              className="inline-flex items-center gap-1 rounded-xl border border-gray-200 bg-white px-3.5 py-1.5 font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-40 shadow-2xs cursor-pointer"
-            >
-              Next
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
         </div>
       </div>
 
       {/* Inspect Response Modal */}
       {inspectRow && (
         <div className="fixed inset-0 z-[120] bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl border border-gray-200 overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95">
-            {/* Modal Header */}
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl border border-gray-200 overflow-hidden flex flex-col max-h-[85vh]">
             <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-[#8B0000] text-white flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-[#9E0000] text-white flex items-center justify-center">
                   <Bot className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-gray-900">AI Chat Turn #{inspectRow.id}</h3>
-                  <p className="text-xs text-gray-500">{fmtWhen(inspectRow.createdAt)} • {inspectRow.userName || `User #${inspectRow.userId}`}</p>
+                  <h3 className="text-base font-bold text-gray-900">
+                    AI Chat Turn #{inspectRow.id}
+                  </h3>
+                  <p className="text-xs text-gray-500">
+                    {fmtWhen(inspectRow.createdAt)} •{" "}
+                    {inspectRow.userName || `User #${inspectRow.userId}`}
+                  </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setInspectRow(null)}
-                className="p-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 cursor-pointer"
+                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Modal Content */}
-            <div className="p-6 overflow-y-auto space-y-5 custom-red-scrollbar">
-              {/* Question */}
+            <div className="p-6 overflow-y-auto space-y-5">
               <div>
                 <label className="text-xs font-bold text-gray-500 uppercase tracking-tight block mb-1.5">
                   User Question
                 </label>
-                <div className="p-3.5 bg-gray-50 rounded-2xl border border-gray-200 text-sm font-semibold text-gray-900 whitespace-pre-wrap">
+                <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-200 text-sm font-semibold text-gray-900 whitespace-pre-wrap">
                   {inspectRow.message}
                 </div>
               </div>
 
-              {/* Accuracy & Score Bar */}
-              <div className="flex items-center justify-between gap-4 p-3 bg-gray-50/80 rounded-2xl border border-gray-200">
+              <div className="flex items-center justify-between gap-4 p-3 bg-gray-50/80 rounded-xl border border-gray-200">
                 <div className="flex items-center gap-3">
                   <div>
-                    <span className="text-[11px] text-gray-500 block font-medium">Confidence Score</span>
+                    <span className="text-[11px] text-gray-500 block font-medium">
+                      Confidence Score
+                    </span>
                     {renderConfidenceBadge(inspectRow.confidenceScore)}
                   </div>
                   <div className="border-l border-gray-200 pl-3">
-                    <span className="text-[11px] text-gray-500 block font-medium">Context Type</span>
-                    <span className="text-xs font-bold text-gray-800 uppercase">{inspectRow.contextType || "General"}</span>
+                    <span className="text-[11px] text-gray-500 block font-medium">
+                      Context Type
+                    </span>
+                    <span className="text-xs font-bold text-gray-800 uppercase">
+                      {inspectRow.contextType || "General"}
+                    </span>
                   </div>
                 </div>
 
@@ -665,10 +728,12 @@ export const AiChatLogViewerPage: React.FC = () => {
                   <span className="text-[11px] text-gray-500 mr-1">Feedback:</span>
                   <button
                     type="button"
-                    onClick={() => void handleRowFeedbackToggle(inspectRow.id, "thumbs_up")}
-                    className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    onClick={() =>
+                      void handleRowFeedbackToggle(inspectRow.id, "thumbs_up")
+                    }
+                    className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       inspectRow.feedback === "thumbs_up"
-                        ? "bg-emerald-600 text-white shadow-xs"
+                        ? "bg-[#15803D] text-white"
                         : "bg-white border border-gray-200 text-gray-700 hover:bg-emerald-50 hover:text-emerald-700"
                     }`}
                   >
@@ -677,10 +742,12 @@ export const AiChatLogViewerPage: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => void handleRowFeedbackToggle(inspectRow.id, "thumbs_down")}
-                    className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    onClick={() =>
+                      void handleRowFeedbackToggle(inspectRow.id, "thumbs_down")
+                    }
+                    className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       inspectRow.feedback === "thumbs_down"
-                        ? "bg-rose-600 text-white shadow-xs"
+                        ? "bg-[#DC2626] text-white"
                         : "bg-white border border-gray-200 text-gray-700 hover:bg-rose-50 hover:text-rose-700"
                     }`}
                   >
@@ -690,29 +757,26 @@ export const AiChatLogViewerPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Full AI Response */}
               <div>
                 <label className="text-xs font-bold text-gray-500 uppercase tracking-tight block mb-1.5">
                   Full AI Response
                 </label>
-                <div className="p-4 bg-white rounded-2xl border border-gray-200 text-sm text-gray-800 leading-relaxed whitespace-pre-wrap font-sans shadow-2xs">
+                <div className="p-4 bg-white rounded-xl border border-gray-200 text-sm text-gray-800 leading-relaxed whitespace-pre-wrap font-sans">
                   {inspectRow.response || "(No response captured)"}
                 </div>
               </div>
 
-              {/* Session ID / Metadata */}
               <div className="text-xs text-gray-400 flex items-center justify-between border-t border-gray-100 pt-3">
                 <span>Session ID: {inspectRow.sessionId || "N/A"}</span>
                 <span>Tokens: {inspectRow.tokensUsed ?? "N/A"}</span>
               </div>
             </div>
 
-            {/* Modal Footer */}
             <div className="px-6 py-3.5 border-t border-gray-100 bg-gray-50 flex justify-end">
               <button
                 type="button"
                 onClick={() => setInspectRow(null)}
-                className="px-4 py-2 bg-gray-900 hover:bg-black text-white text-xs font-bold rounded-xl transition-all shadow-xs cursor-pointer"
+                className="px-4 py-2 bg-gray-900 hover:bg-black text-white text-xs font-bold rounded-lg transition-all cursor-pointer"
               >
                 Close
               </button>

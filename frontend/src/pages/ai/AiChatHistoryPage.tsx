@@ -118,7 +118,7 @@ export const AiChatHistoryPage: React.FC = () => {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
-    <DashboardLayout>
+    <DashboardLayout hideHeader>
       <div className="max-w-3xl mx-auto px-4 py-8">
         <div className="flex items-center justify-between gap-4 mb-6">
           <div className="flex items-center gap-3">

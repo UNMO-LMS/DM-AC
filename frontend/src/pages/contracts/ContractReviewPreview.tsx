@@ -77,7 +77,7 @@ export const ContractReviewPreview: React.FC = () => {
 
   if (loading) {
     return (
-      <DashboardLayout>
+      <DashboardLayout hideHeader>
         <div className="flex items-center justify-center h-full p-12">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#A00000]" />
         </div>
@@ -87,7 +87,7 @@ export const ContractReviewPreview: React.FC = () => {
 
   if (!data) {
     return (
-      <DashboardLayout>
+      <DashboardLayout hideHeader>
         <div className="p-12 text-center text-gray-500">Contract not found.</div>
       </DashboardLayout>
     );
@@ -100,7 +100,7 @@ export const ContractReviewPreview: React.FC = () => {
   const supply = reviews.supplyChain || {};
 
   return (
-    <DashboardLayout>
+    <DashboardLayout hideHeader>
       <div className="p-6 max-w-[1400px] mx-auto space-y-6">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>

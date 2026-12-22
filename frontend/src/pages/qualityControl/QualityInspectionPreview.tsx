@@ -85,7 +85,7 @@ export const QualityInspectionPreview: React.FC = () => {
 
   if (loading) {
     return (
-      <DashboardLayout>
+      <DashboardLayout hideHeader>
         <div className="flex items-center justify-center h-full p-12">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#A00000]" />
         </div>
@@ -95,7 +95,7 @@ export const QualityInspectionPreview: React.FC = () => {
 
   if (!inspection) {
     return (
-      <DashboardLayout>
+      <DashboardLayout hideHeader>
         <div className="p-12 text-center text-gray-500">Inspection not found.</div>
       </DashboardLayout>
     );
@@ -108,7 +108,7 @@ export const QualityInspectionPreview: React.FC = () => {
     : "0.0";
 
   return (
-    <DashboardLayout>
+    <DashboardLayout hideHeader>
       <div className="p-4 sm:p-6 max-w-[1200px] mx-auto space-y-6">
         <div className="flex items-start justify-between gap-4 flex-wrap print:hidden">
           <div>

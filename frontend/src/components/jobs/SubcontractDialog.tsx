@@ -23,8 +23,6 @@ const DIALOG_CSS = `
 `;
 
 const EASE = [0.22, 1, 0.36, 1] as const;
-const initials = (name: string) =>
-  name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("");
 
 export const SubcontractDialog: React.FC<Props> = ({
   open, vendors, loadingVendors, initialVendorId, onClose, onConfirm,

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { MachinistLayout } from "../../components/machinist/MachinistLayout";
+import { NotificationBellButton } from "../../components/notifications/NotificationBellButton";
 import { calendarService } from "../../api/calendarService";
 import { useCalendar } from "../../hooks/useCalendar";
 import { CalendarSidebar } from "../../components/calendar/CalendarSidebar";
@@ -355,8 +356,30 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
   const LayoutComponent = isMachinistPortalView ? MachinistLayout : DashboardLayout;
 
   return (
-    <LayoutComponent {...(isMachinistPortalView ? { title: "Calendar", subtitle: "Your schedule and leave requests" } : {})}>
-      <div className="p-4 sm:p-6 flex flex-col max-w-[1800px] mx-auto w-full min-w-0">
+    <LayoutComponent {...(isMachinistPortalView ? { title: "Calendar", subtitle: "Your schedule and leave requests" } : { hideHeader: true })}>
+      <div className="p-4 sm:p-6 flex flex-col max-w-[1800px] mx-auto w-full min-w-0 gap-4">
+        {!isMachinistPortalView && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="text-[22px] sm:text-[24px] font-bold text-[#111827] tracking-tight leading-tight">
+                Calendar & Events
+              </h1>
+              <p className="text-[12.5px] text-gray-500 mt-0.5 leading-snug">
+                Events, tasks, deadlines & team schedules
+              </p>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <NotificationBellButton />
+              <button
+                type="button"
+                onClick={() => openCreate("event")}
+                className="inline-flex items-center justify-center h-9 px-4 rounded-lg bg-[#9E0000] hover:bg-[#820000] text-white text-[13px] font-semibold transition-colors shadow-[0_1px_2px_rgba(16,24,40,0.08)] cursor-pointer"
+              >
+                New Event
+              </button>
+            </div>
+          </div>
+        )}
         <div className="flex flex-col lg:flex-row gap-6 flex-1 min-w-0">
 
           {/* Calendar Sidebar */}
