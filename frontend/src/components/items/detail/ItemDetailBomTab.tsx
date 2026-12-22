@@ -1,4 +1,8 @@
 import React, { Fragment, useEffect, useState, useCallback } from "react";
+import { ItemTabSkeleton } from "./ItemTabSkeleton";
+import { ArrowDown as BomSortDesc, ArrowUp as BomSortAsc, ArrowUpDown as BomSortNone } from "lucide-react";
+import { BoxedPager } from "../../ui/pagination";
+import "../../../styles/bom-table.css";
 import { useSearchParams } from "react-router-dom";
 import { Loader2, Layers, List, Edit2, Save, X, Trash2, Scissors, Calculator, Lightbulb, Plus } from "lucide-react";
 import toast from "react-hot-toast";
@@ -178,6 +182,11 @@ export const ItemDetailBomTab: React.FC<Props> = ({
   const [editingId, setEditingId] = useState<number | null>(null);
   const [bomSearch, setBomSearch] = useState("");
   const [bomSort, setBomSort] = useState<{ key: "name" | "category" | "qty" | "uom"; asc: boolean } | null>(null);
+  const [bomPage, setBomPage] = useState(1);
+  const [bomPageSize, setBomPageSize] = useState(10);
+  useEffect(() => {
+    setBomPage(1);
+  }, [bomSearch, bomSort, isExplodedView]);
   const [editForm, setEditForm] = useState({
     quantity: 1,
     unit_of_measure: "Pieces",
@@ -953,7 +962,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
   };
 
   if (loading && bom.length === 0) {
-    return <div className="p-8 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-gray-400" /></div>;
+    return <ItemTabSkeleton tab="bom" />;
   }
 
   // Same path for all lines: line cost = unit price × qty (live while editing).
@@ -997,18 +1006,30 @@ export const ItemDetailBomTab: React.FC<Props> = ({
       return bomSort.asc ? diff : -diff;
     });
   }
+  // Pagination: sirf V2 table mein; totals poori BOM par hi rehte hain.
+  const bomTotalPages = rawMaterialPickerV2 ? Math.max(1, Math.ceil(viewRows.length / bomPageSize)) : 1;
+  const bomCurrentPage = Math.min(bomPage, bomTotalPages);
+  const bomPageStart = rawMaterialPickerV2 ? (bomCurrentPage - 1) * bomPageSize : 0;
+  const bomPageRows: any[] = rawMaterialPickerV2 ? viewRows.slice(bomPageStart, bomPageStart + bomPageSize) : viewRows;
   const bomSortHead = (key: "name" | "category" | "qty" | "uom", label: string) => (
     <button
       type="button"
       disabled={isExplodedView}
       onClick={() => setBomSort((s) => ({ key, asc: s?.key === key ? !s.asc : true }))}
-      className="font-medium enabled:hover:text-[#0F172A]"
+      data-active={bomSort?.key === key && !isExplodedView}
+      className="bom-sort"
     >
       {label}
-      {bomSort?.key === key && !isExplodedView ? <span className="ml-1">{bomSort.asc ? "\u2191" : "\u2193"}</span> : null}
+      {isExplodedView ? null : bomSort?.key !== key ? (
+        <BomSortNone className="size-3 shrink-0 opacity-40" aria-hidden />
+      ) : bomSort.asc ? (
+        <BomSortAsc className="size-3 shrink-0" aria-hidden />
+      ) : (
+        <BomSortDesc className="size-3 shrink-0" aria-hidden />
+      )}
     </button>
   );
-  const bomTableMinWidth = rawMaterialPickerV2 ? "min-w-[1780px]" : "min-w-[1480px]";
+  const bomTableMinWidth = rawMaterialPickerV2 ? "min-w-[1040px]" : "min-w-[1480px]";
   const bomActionsColClass = rawMaterialPickerV2
     ? "w-[11rem] min-w-[11rem] shrink-0"
     : "w-28 shrink-0";
@@ -1676,12 +1697,12 @@ export const ItemDetailBomTab: React.FC<Props> = ({
             <div
               className={
                 rawMaterialPickerV2
-                  ? `rounded-[6px] border border-[#CBD5E1] bg-white overflow-hidden ${bomTableMinWidth}`
+                  ? `bom-grid rounded-[10px] border border-[#CBD5E1] bg-white overflow-hidden ${bomTableMinWidth}`
                   : "contents"
               }
             >
             <div
-              className={`flex items-center px-3 sm:px-4 py-2.5 w-full ${
+              className={`bom-head flex items-center px-3 sm:px-4 py-2.5 w-full ${
                 rawMaterialPickerV2
                   ? "h-12 bg-white text-[13px] font-medium text-[#64748B] border-b border-[#E2E8F0]"
                   : `mb-2 ${bomTableMinWidth}`
@@ -1799,7 +1820,8 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                   {bomQuery ? "No matching components." : "No components in BOM."}
                 </div>
               ) : (
-                viewRows.map((row: any, index: number) => {
+                bomPageRows.map((row: any, pageIndex: number) => {
+                  const index = bomPageStart + pageIndex;
                   const isEditing = editingId === row.id && !isExplodedView;
                   const coverPath = resolveBomRowCoverPath(row.componentItem, row.itemImage);
                   const imgSrc = coverPath ? getItemImageSrc(coverPath) : null;
@@ -1913,7 +1935,7 @@ export const ItemDetailBomTab: React.FC<Props> = ({
                   return (
                   <Fragment key={rowKey}>
                     <div
-                      className={`flex items-center p-3 w-full ${
+                      className={`bom-row flex items-center p-3 w-full ${
                         rawMaterialPickerV2
                           ? "border-b border-[#E2E8F0] last:border-b-0 bg-white py-4 transition-colors hover:bg-[#F8FAFC]"
                           : `bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-md transition-shadow ${bomTableMinWidth}`
@@ -2681,6 +2703,38 @@ export const ItemDetailBomTab: React.FC<Props> = ({
             </div>
             </div>
             </div>
+            {rawMaterialPickerV2 ? (
+              <div className="flex flex-col items-center justify-between gap-3 border-t border-[#E2E8F0] bg-white px-4 py-3 md:flex-row">
+                <div className="flex items-center gap-3 text-[13px] text-gray-500">
+                  <span>
+                    Showing {viewRows.length === 0 ? 0 : bomPageStart + 1}-{bomPageStart + bomPageRows.length} of{" "}
+                    {viewRows.length} records
+                  </span>
+                  <select
+                    aria-label="Rows per page"
+                    value={bomPageSize}
+                    onChange={(e) => {
+                      setBomPageSize(Number(e.target.value));
+                      setBomPage(1);
+                    }}
+                    className="h-8 rounded-lg border border-gray-200 bg-white px-2 text-[13px]"
+                  >
+                    {[10, 25, 50].map((n) => (
+                      <option key={n} value={n}>
+                        {n} / page
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <BoxedPager
+                  page={bomCurrentPage}
+                  total={bomTotalPages}
+                  items={Array.from({ length: bomTotalPages }, (_, i) => ({ label: i + 1, targetPage: i + 1 }))}
+                  onPage={setBomPage}
+                />
+              </div>
+            ) : null}
+
             {rawMaterialPickerV2 ? (
               <footer className="px-3.5 sm:px-4 py-3 border-t border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div className="flex items-center gap-3 flex-wrap">

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Loader2, Plus } from "lucide-react";
+import { ItemTabSkeleton } from "./ItemTabSkeleton";
+import { Plus } from "lucide-react";
 import toast from "react-hot-toast";
 import { useCad } from "../../../hooks/useCad";
 import { cadService } from "../../../api/cadService";
@@ -108,10 +109,7 @@ export const ItemDetailCadTab: React.FC<Props> = ({ item }) => {
   // while a modal is open (refetch used to set loading=true and remount the STEP parser).
   if (loading && !viewerModel) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 gap-3">
-        <Loader2 className="w-8 h-8 text-[#BF0B1B] animate-spin" />
-        <span className="text-sm text-gray-500">Loading 3D models…</span>
-      </div>
+      <ItemTabSkeleton tab="cadmodel" />
     );
   }
 

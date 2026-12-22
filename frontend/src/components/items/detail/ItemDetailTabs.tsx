@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { ItemTabSkeleton } from "./ItemTabSkeleton";
 import { Link } from "react-router-dom";
-import { Loader2, FileText, Download, Filter, Search, ChevronDown } from "lucide-react";
+import { FileText, Download, Filter, Search, ChevronDown } from "lucide-react";
 import { itemService } from "../../../api/itemService";
 import { formatItemCurrency, formatItemDate, itemStatusColor } from "../../../lib/itemDetailUtils";
 import { exportToCsv } from "../../../lib/exportCsv";
@@ -421,7 +422,7 @@ export const ItemDetailCertificationsTab: React.FC<Props> = ({ item }) => {
     }
   };
 
-  if (loading) return <Loading />;
+  if (loading) return <Loading tab="certifications" />;
 
   return (
     <div className="flex flex-col gap-6">
@@ -497,12 +498,7 @@ export const ItemDetailCertificationsTab: React.FC<Props> = ({ item }) => {
   );
 };
 
-const Loading = () => (
-  <div className="flex flex-col items-center justify-center py-20 gap-3">
-    <Loader2 className="w-8 h-8 text-[#BF0B1B] animate-spin" />
-    <span className="text-sm text-gray-500">Loading…</span>
-  </div>
-);
+const Loading = ({ tab = "sales" }: { tab?: string }) => <ItemTabSkeleton tab={tab} />;
 
 const EmptyState = ({ title, subtitle }: { title: string; subtitle: string }) => (
   <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">

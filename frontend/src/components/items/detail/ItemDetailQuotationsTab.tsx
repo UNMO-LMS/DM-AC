@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { ItemTabSkeleton } from "./ItemTabSkeleton";
 import { Link } from "react-router-dom";
-import { Loader2, Download, Filter, Search, ChevronDown } from "lucide-react";
+import { Download, Filter, Search, ChevronDown } from "lucide-react";
 import toast from "react-hot-toast";
 import { itemService } from "../../../api/itemService";
 import { formatItemCurrency, formatItemDate } from "../../../lib/itemDetailUtils";
@@ -137,9 +138,7 @@ export const ItemDetailQuotationsTab: React.FC<Props> = ({ item }) => {
 
   if (loading) {
     return (
-      <div className="p-8 flex justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
-      </div>
+      <ItemTabSkeleton tab="quotations" />
     );
   }
 

@@ -104,7 +104,7 @@ describe("WholeBomSuggestionPanel", () => {
     expect(bomService.postWholeBomSuggestion).not.toHaveBeenCalled();
     expect(screen.queryByText(/expensive band/i)).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Suggestion — whole BOM/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Suggestion: whole BOM/i }));
     await waitFor(() => {
       expect(bomService.postWholeBomSuggestion).toHaveBeenCalled();
     });

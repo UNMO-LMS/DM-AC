@@ -1,0 +1,40 @@
+/* wbs-motion: buttons, dropdowns and text animation (frontend only) */
+@keyframes wbsTextIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes wbsSweep { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* Click: button and its text dip, then fade back. :where() keeps existing styles stronger. */
+:where(button, summary, [role="button"], [role="tab"], a[href]) {
+  transition: opacity 220ms ease, scale 160ms ease, background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+:where(button, summary, [role="button"], [role="tab"]):where(:not(:disabled)):active {
+  opacity: 0.65;
+  scale: 0.97;
+}
+
+/* Dropdowns, menus, popovers: opacity only, so their positioning is not disturbed */
+:where([role="menu"], [role="listbox"], .app-anchored-panel:not(.tb-menu), details[open] > :not(summary)) {
+  animation: wbsTextIn 220ms ease-out;
+}
+
+/* Page headings and tab content */
+:where(main h1, main h2, main h3, main h4, [role="tabpanel"]) { animation: wbsTextIn 350ms ease-out; }
+
+.wbs-text-in { animation: wbsTextIn 350ms ease-out both; }
+
+/* Recalculating: shimmer over the old numbers */
+.wbs-busy { position: relative; opacity: 0.6; transition: opacity 200ms ease; }
+.wbs-busy::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 30%, rgba(255,255,255,0.85) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: wbsSweep 1.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(button, summary, [role="button"], [role="tab"], a[href]) { transition: none; }
+  :where([role="menu"], [role="listbox"], .app-anchored-panel, details[open] > :not(summary), main h1, main h2, main h3, main h4, [role="tabpanel"]),
+  .wbs-text-in, .wbs-busy::after { animation: none; }
+}

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Loader2, Plus, Trash2, Edit2, Save, X } from "lucide-react";
+import { ItemTabSkeleton } from "./ItemTabSkeleton";
+import { Plus, Trash2, Edit2, Save, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { itemService } from "../../../api/itemService";
 import { formatItemCurrency } from "../../../lib/itemDetailUtils";
@@ -126,7 +127,7 @@ export const ItemDetailVendorsTab: React.FC<Props> = ({ item }) => {
   };
 
   if (loading && vendors.length === 0) {
-    return <div className="p-8 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-gray-400" /></div>;
+    return <ItemTabSkeleton tab="vendors" />;
   }
 
   return (

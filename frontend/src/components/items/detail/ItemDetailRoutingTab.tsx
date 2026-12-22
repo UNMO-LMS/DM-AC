@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState, useRef } from "react";
+import { ItemTabSkeleton } from "./ItemTabSkeleton";
 import {
   ChevronDown,
   ChevronUp,
@@ -1146,7 +1147,7 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
   };
 
   if (loading && ops.length === 0 && localDraftOps.length === 0) {
-    return <div className="p-8 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-gray-400" /></div>;
+    return <ItemTabSkeleton tab="routing" />;
   }
 
   const summaryOps = orderedOps.filter((op) => {

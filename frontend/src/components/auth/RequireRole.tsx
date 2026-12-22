@@ -2,6 +2,7 @@ import React from "react";
 import { Navigate } from "react-router-dom";
 import { DashboardLayout } from "../layout/DashboardLayout";
 import { useCurrentUser, type CurrentUserRole } from "../../hooks/useCurrentUser";
+import { PageSkeleton } from "../ui/Skeleton";
 
 interface Props {
   roles: CurrentUserRole[];
@@ -20,9 +21,7 @@ export const RequireRole: React.FC<Props> = ({ roles, children, fallback = "/das
   if (loading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center h-full p-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#A00000]" />
-        </div>
+        <PageSkeleton />
       </DashboardLayout>
     );
   }

@@ -1,0 +1,69 @@
+/* BOM Items table: "Cost by quantity" jaisa look, screen ke andar fit (sirf design) */
+.bom-grid { font-family: Inter, sans-serif; }
+
+.bom-grid .bom-head,
+.bom-grid .bom-row {
+  display: grid;
+  /* #, component, category, grade, od, id, stock, qty, reusable, reorder, uom, price, status, notes, actions */
+  grid-template-columns:
+    32px minmax(0, 2.4fr) minmax(0, 1fr) minmax(0, .9fr) minmax(0, .6fr) minmax(0, .6fr) minmax(0, .8fr)
+    minmax(0, .6fr) minmax(0, .8fr) minmax(0, .75fr) minmax(0, .65fr) minmax(0, 1fr) minmax(0, .95fr) minmax(0, 1fr) 104px;
+  align-items: stretch;
+  height: auto;
+  padding: 0;
+}
+
+.bom-grid .bom-head > *,
+.bom-grid .bom-row > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 0;
+  padding: 8px 4px;
+  overflow-wrap: anywhere;
+  border-right: 1px solid #E2E8F0;
+}
+.bom-grid .bom-head > :last-child,
+.bom-grid .bom-row > :last-child { border-right: 0; }
+.bom-grid .bom-head > :nth-child(2),
+.bom-grid .bom-row > :nth-child(2) { justify-content: flex-start; padding-left: 8px; }
+
+/* Header */
+.bom-grid .bom-head { background: #F8FAFC; border-bottom: 1px solid #CBD5E1; min-height: 38px; }
+.bom-grid .bom-head,
+.bom-grid .bom-head > * {
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 600;
+  text-transform: uppercase;
+  text-align: center;
+  color: #64748B;
+}
+.bom-grid .bom-sort { display: inline-flex; align-items: center; gap: 3px; text-transform: uppercase; font-weight: 600; }
+.bom-grid .bom-sort:enabled:hover, .bom-grid .bom-sort[data-active="true"] { color: #A00000; }
+.bom-grid .bom-head > :has(.bom-sort[data-active="true"]) { background: rgba(160,0,0,.1); box-shadow: inset 0 -2px 0 #A00000; }
+
+/* Sorted column tint */
+.bom-grid:has(.bom-head > :nth-child(2) [data-active="true"]) .bom-row > :nth-child(2),
+.bom-grid:has(.bom-head > :nth-child(3) [data-active="true"]) .bom-row > :nth-child(3),
+.bom-grid:has(.bom-head > :nth-child(8) [data-active="true"]) .bom-row > :nth-child(8),
+.bom-grid:has(.bom-head > :nth-child(11) [data-active="true"]) .bom-row > :nth-child(11) { background: rgba(160,0,0,.05); }
+
+/* Body: text do size chota */
+.bom-grid .bom-row { border-bottom: 1px solid #F1F5F9; }
+.bom-grid .bom-row,
+.bom-grid .bom-row :is(div, span, p, button, input, select, label) { font-size: 11px; line-height: 15px; }
+.bom-grid .bom-row h4 { font-size: 12px; line-height: 16px; }
+.bom-grid .bom-row p,
+.bom-grid .bom-row [class*="text-[10px]"] { font-size: 10px; line-height: 14px; }
+.bom-grid .bom-row p { white-space: normal; }
+
+.bom-grid .bom-row > :nth-child(2) { gap: 8px; }
+.bom-grid .bom-row > :nth-child(2) > div:first-child { width: 32px; height: 32px; }
+.bom-grid .bom-row > :nth-child(3) span,
+.bom-grid .bom-row > :nth-child(13) span.inline-flex { padding: 2px 6px; font-size: 10px; text-align: center; }
+.bom-grid .bom-row > :nth-child(14) > button { padding-left: 4px; padding-right: 4px; }
+.bom-grid .bom-row > :last-child { flex-wrap: wrap; align-content: center; gap: 3px; }
+.bom-grid .bom-row > :last-child button { padding: 4px; }
+.bom-grid .bom-row > :last-child svg { width: 14px; height: 14px; }

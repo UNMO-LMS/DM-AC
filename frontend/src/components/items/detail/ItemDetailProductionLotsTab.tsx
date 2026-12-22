@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronRight, Factory, Loader2 } from "lucide-react";
+import { SkeletonRows } from "./ItemTabSkeleton";
+import { ChevronDown, ChevronRight, Factory } from "lucide-react";
 import { Link } from "react-router-dom";
 import { itemService } from "../../../api/itemService";
 import { formatItemDate } from "../../../lib/itemDetailUtils";
@@ -139,9 +140,7 @@ export const ItemDetailProductionLotsTab: React.FC<Props> = ({ item }) => {
 
       <div className="border-t border-[#E2E8F0]">
         {loading ? (
-          <div className="flex justify-center p-12">
-            <Loader2 className="h-8 w-8 animate-spin text-[#A00000]" />
-          </div>
+          <SkeletonRows cols={7} />
         ) : failed ? (
           <p className="m-0 p-10 text-center text-[14px] text-[#A00000]">Could not load production lots. Refresh the page to try again.</p>
         ) : lots.length === 0 ? (

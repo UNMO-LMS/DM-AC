@@ -1,7 +1,9 @@
 import { ChevronLeft, ChevronRight, ChevronsUpDown, Columns3, Download, Search } from "lucide-react";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronUp, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Skeleton } from "../../../components/ui/v-skeleton-8-utils/skeleton";
 import { bomService, type WholeBomLineCoverageRow } from "../../../api/bomService";
 import { formatItemCurrency } from "../../../lib/itemDetailUtils";
 
@@ -15,11 +17,58 @@ type Props = {
 
 const headingClass = "m-0 mb-2 text-[14px] font-semibold text-[#0F172A]";
 
+// Server text may contain long dashes; show plain punctuation instead.
+const plain = (text: string) => text.replace(/\s*\u2014\s*/g, ", ").replace(/\u2013/g, "-");
+
+// Right arrow = closed, down arrow = open.
+function Arrow({ open }: { open: boolean }) {
+  return (
+    <ChevronRight
+      aria-hidden
+      className={`h-4 w-4 shrink-0 transition-transform duration-300 motion-reduce:transition-none ${open ? "rotate-90" : ""}`}
+    />
+  );
+}
+
+function Collapse({ open, children }: { open: boolean; children: React.ReactNode }) {
+  const reduce = useReducedMotion();
+  return (
+    <AnimatePresence initial={false}>
+      {open && (
+        <motion.div
+          initial={{ height: 0, opacity: 0, overflow: "hidden" }}
+          animate={{ height: "auto", opacity: 1, transitionEnd: { overflow: "visible" } }}
+          exit={{ height: 0, opacity: 0, overflow: "hidden" }}
+          transition={{ duration: reduce ? 0 : 0.32, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {children}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+function PanelShimmer() {
+  return (
+    <div className="grid gap-4" role="status" aria-label="Loading suggestion">
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-[76px]" />
+        ))}
+      </div>
+      <Skeleton className="h-14" />
+      {[0, 1, 2, 3].map((i) => (
+        <Skeleton key={i} className="h-11" />
+      ))}
+    </div>
+  );
+}
+
 function Stat({ label, value, note }: { label: string; value: React.ReactNode; note?: string }) {
   return (
     <div className="rounded-[6px] border border-[#CBD5E1] bg-white px-3.5 py-2">
       <div className="text-[11px] font-medium leading-[13px] text-[#64748B]">{label}</div>
-      <div className="mt-1 text-[18px] font-semibold leading-6 tabular-nums text-[#0F172A]">{value}</div>
+      <div key={String(value)} className="wbs-text-in mt-1 text-[18px] font-semibold leading-6 tabular-nums text-[#0F172A]">{value}</div>
       {note ? <div className="mt-0.5 text-[11px] leading-[15px] text-[#94A3B8]">{note}</div> : null}
     </div>
   );
@@ -124,7 +173,7 @@ function CoverageTable({ rows, label }: { rows: WholeBomLineCoverageRow[]; label
   const [page, setPage] = useState(1);
 
   const textOf = (row: WholeBomLineCoverageRow, key: CoverageKey) =>
-    String(key === "status" ? label(row.status) : (row[key] ?? ""));
+    plain(String(key === "status" ? label(row.status) : (row[key] ?? "")));
   const columns = COVERAGE_COLUMNS.filter((c) => !hidden.includes(c.key));
   const found = rows.filter((row) =>
     COVERAGE_COLUMNS.some((c) => textOf(row, c.key).toLowerCase().includes(query.trim().toLowerCase()))
@@ -177,9 +226,10 @@ function CoverageTable({ rows, label }: { rows: WholeBomLineCoverageRow[]; label
             </button>
           </>
         )}
-        <details className="relative ml-auto">
+        <details className="group relative ml-auto">
           <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-[10px] border border-[#CBD5E1] px-3 text-[13px] font-medium hover:bg-[#FDF2F2]">
             <Columns3 className="h-4 w-4" /> Columns
+            <ChevronRight aria-hidden className="h-4 w-4 transition-transform duration-300 group-open:rotate-90" />
           </summary>
           <div className="absolute right-0 z-20 mt-1.5 min-w-[180px] rounded-[12px] border border-[#E2E8F0] bg-white p-1 shadow-lg">
             {COVERAGE_COLUMNS.map((c) => (
@@ -244,7 +294,7 @@ function CoverageTable({ rows, label }: { rows: WholeBomLineCoverageRow[]; label
                   <td className="px-3 py-2.5">
                     <input
                       type="checkbox"
-                      aria-label={`Select ${row.label}`}
+                      aria-label={`Select ${plain(row.label)}`}
                       className="h-4 w-4 accent-[#A00000]"
                       checked={isSelected}
                       onChange={() => setSelected((s) => (isSelected ? s.filter((k) => k !== row.lineKey) : [...s, row.lineKey]))}
@@ -369,11 +419,11 @@ export const WholeBomSuggestionPanel: React.FC<Props> = ({
           onClick={() => setPanelOpen((o) => !o)}
           aria-expanded={panelOpen}
         >
-          {panelOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-          Suggestion — whole BOM
+          <Arrow open={panelOpen} />
+          Suggestion: whole BOM
         </button>
         {panelOpen && (
-          <div className="flex items-center gap-2">
+          <div className="wbs-text-in flex items-center gap-2">
             {loading && <Loader2 className="h-4 w-4 animate-spin text-[#A00000]" />}
             <label className="whitespace-nowrap text-[13px] font-medium text-[#475569]">
               Assemblies
@@ -391,17 +441,19 @@ export const WholeBomSuggestionPanel: React.FC<Props> = ({
         )}
       </div>
 
-      {panelOpen && (
+      <Collapse open={panelOpen}>
         <div className="space-y-4 border-t border-[rgba(160,0,0,0.12)] p-3.5 sm:p-4">
           <p className="m-0 text-[12px] leading-5 text-[#64748B]">
-            Advisory only — does not change the BOM, quotes or orders.
-            {data?.stockIgnoredNote && <span className="block">{data.stockIgnoredNote}</span>}
+            Advisory only: it does not change the BOM, quotes or orders.
+            {data?.stockIgnoredNote && <span className="wbs-text-in block">{plain(data.stockIgnoredNote)}</span>}
           </p>
 
           {error && <p className="m-0 text-[14px] text-[#A00000]">{error}</p>}
 
+          {!error && !data && <PanelShimmer />}
+
           {requested && !error && (
-            <>
+            <div className={`space-y-4 wbs-text-in ${loading ? "wbs-busy" : ""}`} aria-busy={loading}>
               <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
                 <Stat
                   label="Total BOM cost"
@@ -410,14 +462,14 @@ export const WholeBomSuggestionPanel: React.FC<Props> = ({
                 />
                 <Stat label="Per assembly" value={formatItemCurrency(requested.unitCost)} />
                 <Stat label="Bars / sheets / billets" value={requested.barsAndSheetsToBuy} />
-                <Stat label="Scrap models" value={(data.formsWithScrapModel ?? []).join(", ") || "—"} />
+                <Stat label="Scrap models" value={(data.formsWithScrapModel ?? []).join(", ") || "None"} />
               </div>
 
               {data.recommendations && (
                 <div className="rounded-[6px] border border-[#CBD5E1] border-l-4 border-l-[#A00000] bg-[#FFFAFA] px-3.5 py-3">
-                  <p className="m-0 text-[14px] font-semibold text-[#0F172A]">{data.recommendations.headline}</p>
+                  <p className="m-0 text-[14px] font-semibold text-[#0F172A]">{plain(data.recommendations.headline)}</p>
                   {data.recommendations.supportingLines.map((line) => (
-                    <p key={line} className="m-0 mt-1 text-[12px] text-[#475569]">{line}</p>
+                    <p key={line} className="m-0 mt-1 text-[12px] text-[#475569]">{plain(line)}</p>
                   ))}
                 </div>
               )}
@@ -432,15 +484,15 @@ export const WholeBomSuggestionPanel: React.FC<Props> = ({
                 onClick={() => setLinesOpen((o) => !o)}
                 aria-expanded={linesOpen}
               >
-                {linesOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                <Arrow open={linesOpen} />
                 Per-line detail at requested quantity
               </button>
-              {linesOpen && (
+              <Collapse open={linesOpen}>
                 <div className="space-y-2">
                   {requested.lineEvals.map((line) => (
                     <div key={line.lineKey} className="rounded-[6px] border border-[#CBD5E1] px-3.5 py-2.5 text-[12px]">
                       <div className="text-[13px] font-semibold text-[#0F172A]">
-                        {line.label}
+                        {plain(line.label)}
                         {line.role === "tooling" && <span className="ml-2 font-normal text-[#64748B]">(info only)</span>}
                       </div>
                       <div className="mt-1 grid grid-cols-2 gap-2 text-[#475569] sm:grid-cols-4">
@@ -459,7 +511,7 @@ export const WholeBomSuggestionPanel: React.FC<Props> = ({
                     </div>
                   ))}
                 </div>
-              )}
+              </Collapse>
 
               {scrapRows.length > 0 && (
                 <div>
@@ -467,17 +519,17 @@ export const WholeBomSuggestionPanel: React.FC<Props> = ({
                   <ul className="m-0 space-y-1 pl-5 text-[13px] text-[#475569]">
                     {scrapRows.map((r) => (
                       <li key={r.lineKey}>
-                        {r.label} — {formatItemCurrency(r.costedScrap)} at {r.assemblyQty} assemblies (
+                        {plain(r.label)}: {formatItemCurrency(r.costedScrap)} at {r.assemblyQty} assemblies (
                         {r.pieces} pieces)
                       </li>
                     ))}
                   </ul>
                 </div>
               )}
-            </>
+            </div>
           )}
         </div>
-      )}
+      </Collapse>
     </section>
   );
 };

@@ -1,5 +1,5 @@
 import { TabFade } from "../../components/ui/tab-fade";
-import { ItemPageSkeleton } from "../../components/ui/inventory-reveal";
+import { ItemDetailSkeleton } from "../../components/items/detail/ItemTabSkeleton";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ChevronRight, Pencil, Printer } from "lucide-react";
@@ -173,7 +173,7 @@ const ItemDetailPage: React.FC = () => {
   if (loading) {
     return (
       <DashboardLayout hideHeader>
-        <ItemPageSkeleton />
+        <ItemDetailSkeleton tab={tabParam} />
       </DashboardLayout>
     );
   }
