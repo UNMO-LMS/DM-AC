@@ -1,554 +1,450 @@
-# change2.ps1 - Bottom-left profile menu ka color sidebar jaisa (dark + red). Sirf frontend.
-# change1.ps1 pehle chal chuka hona chahiye.
-# Chalayein (Code2 folder se):  powershell -ExecutionPolicy Bypass -File .\change2.ps1
-# Wapas lene ke liye:           powershell -ExecutionPolicy Bypass -File .\change2.ps1 -Undo
+# change3.ps1 - Item list ka delete popup: browser confirm() ki jagah themed AlertDialog. Sirf frontend.
+# Chalayein (Code2 folder se):  powershell -ExecutionPolicy Bypass -File .\change3.ps1
+# Wapas lene ke liye:           powershell -ExecutionPolicy Bypass -File .\change3.ps1 -Undo
 param([switch]$Undo)
 $ErrorActionPreference = 'Stop'
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $root = (Get-Location).Path
+if (-not (Test-Path (Join-Path $root 'frontend\src'))) { $root = $PSScriptRoot }
+if (-not (Test-Path (Join-Path $root 'frontend\src'))) { Write-Host 'ERROR: Ye script Code2 folder se chalayein.' -ForegroundColor Red; exit 1 }
 
-$oldDrop = @'
-import React, { useState, useRef, useEffect, useId } from "react";
-import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "motion/react";
-import { ChevronDown, ChevronRight, User as UserIcon, LogOut, Repeat } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import { api } from "../../lib/api";
-import { notifyAuthLogout } from "../../lib/profileSync";
-import { useCurrentUser } from "../../hooks/useCurrentUser";
-import { EmployeeAvatar } from "../shared/EmployeeAvatar";
+$backup  = Join-Path $root '.change3-backup'
+$menu    = 'frontend\src\components\items\ItemRowMenuV2.tsx'
+$cssFile = 'frontend\src\index.css'
+$newFiles = @(
+  'frontend\src\components\ui\shadcn-button.tsx',
+  'frontend\src\components\ui\alert-dialog.tsx',
+  'frontend\src\components\items\DeleteItemDialog.tsx'
+)
+$editFiles = @($menu, $cssFile, 'frontend\package.json', 'package-lock.json')
 
-interface ProfileDropdownProps {
-  /** Custom trigger (sidebar bottom-left). Diya ho to menu button ke upar khulta hai. */
-  renderTrigger?: (state: { isOpen: boolean; toggle: (event: React.MouseEvent<HTMLElement>) => void }) => React.ReactNode;
-  /** Menu se koi item chunne par (mobile drawer band karne ke liye). */
-  onNavigate?: () => void;
+function Full($rel) { Join-Path $root $rel }
+function Fail($msg) { Write-Host "ERROR: $msg" -ForegroundColor Red; exit 1 }
+function ReadLf($rel) { [IO.File]::ReadAllText((Full $rel)).Replace("`r`n", "`n") }
+function WriteText($rel, $text, $crlf) {
+  $text = $text.Replace("`r`n", "`n")
+  if ($crlf) { $text = $text.Replace("`n", "`r`n") }
+  [IO.File]::WriteAllText((Full $rel), $text, $utf8)
 }
-
-interface MenuItem {
-  id: string;
-  label: string;
-  icon: React.ElementType;
-  danger?: boolean;
-  onSelect: () => void;
-}
-
-export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({ renderTrigger, onNavigate }) => {
-  const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const [position, setPosition] = useState({ left: 0, bottom: 0 });
-  const [active, setActive] = useState(-1);
-  const [openedByKeyboard, setOpenedByKeyboard] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const menuId = useId();
-  const highlightId = useId();
-  const navigate = useNavigate();
-  const { user, loading } = useCurrentUser();
-
-  const closeMenu = () => {
-    setIsProfileOpen(false);
-    setActive(-1);
-  };
-
-  useEffect(() => {
-    if (!isProfileOpen) return;
-    const close = () => {
-      setIsProfileOpen(false);
-      setActive(-1);
-    };
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as Node;
-      if (dropdownRef.current?.contains(target) || menuRef.current?.contains(target)) return;
-      close();
-    };
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      close();
-      dropdownRef.current?.querySelector("button")?.focus();
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleEscape);
-    window.addEventListener("resize", close);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleEscape);
-      window.removeEventListener("resize", close);
-    };
-  }, [isProfileOpen]);
-
-  const toggle = (event: React.MouseEvent<HTMLElement>) => {
-    if (isProfileOpen) {
-      closeMenu();
-      return;
-    }
-    if (renderTrigger) {
-      const rect = event.currentTarget.getBoundingClientRect();
-      setPosition({ left: rect.left, bottom: window.innerHeight - rect.top + 8 });
-    }
-    // Enter/Space se khola ho to pehle item par focus jaye (detail 0 = keyboard).
-    setOpenedByKeyboard(event.detail === 0);
-    setIsProfileOpen(true);
-  };
-
-  const handleLogout = async () => {
-    try {
-      await api.post("/api/auth/logout", {});
-    } catch (err) {
-      console.error(err);
-    } finally {
-      onNavigate?.();
-      notifyAuthLogout();
-      navigate("/login", { replace: true });
-    }
-  };
-
-  const goTo = (path: string) => {
-    closeMenu();
-    onNavigate?.();
-    navigate(path);
-  };
-
-  const canSwitchToMachinist =
-    !!user?.alsoMachinistApproved && (user.role === "admin" || user.role === "director" || user.role === "machinist");
-
-  const items: MenuItem[] = [
-    { id: "profile", label: "Profile", icon: UserIcon, onSelect: () => goTo("/profile") },
-    ...(canSwitchToMachinist
-      ? [{ id: "machinist", label: "Switch to Machinist", icon: Repeat, onSelect: () => goTo("/machinist-portal/dashboard") }]
-      : []),
-    { id: "logout", label: "Logout", icon: LogOut, danger: true, onSelect: handleLogout },
-  ];
-
-  const handleMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "Tab") {
-      closeMenu();
-      return;
-    }
-    const last = items.length - 1;
-    let next: number;
-    if (event.key === "ArrowDown") next = active >= last ? 0 : active + 1;
-    else if (event.key === "ArrowUp") next = active <= 0 ? last : active - 1;
-    else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = last;
-    else return;
-    event.preventDefault();
-    event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')[next]?.focus();
-  };
-
-  const avatarSrc = user?.profileImage || user?.avatarUrl || null;
-  const offsetY = renderTrigger ? 6 : -6;
-
-  const menu = (
-    <AnimatePresence>
-      {isProfileOpen && (
-        <motion.div
-          ref={menuRef}
-          id={menuId}
-          role="menu"
-          aria-label="Account"
-          onKeyDown={handleMenuKeyDown}
-          initial={{ opacity: 0, y: offsetY, scale: 0.97 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: offsetY, scale: 0.97 }}
-          transition={{ type: "spring", stiffness: 420, damping: 30 }}
-          style={{ ...(renderTrigger ? position : {}), transformOrigin: renderTrigger ? "bottom left" : "top right" }}
-          className={`w-64 rounded-3xl border border-zinc-200/80 bg-white p-1.5 text-left shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-8px_rgba(0,0,0,0.25)] ${
-            renderTrigger ? "fixed z-[100000]" : "absolute right-0 top-full z-[10050] mt-2"
-          }`}
-        >
-          <div className="flex items-center gap-3 rounded-2xl bg-zinc-50 px-3 py-2.5">
-            <span className="relative shrink-0">
-              <EmployeeAvatar
-                name={user?.fullName || "User"}
-                avatarUrl={avatarSrc}
-                avatarPresetId={user?.avatarPresetId || null}
-                size="sm"
-                pending={loading && !user}
-              />
-              <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-zinc-50 bg-emerald-500" />
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold text-zinc-800">{user?.fullName || "User"}</span>
-              <span className="block truncate text-xs text-zinc-500">{user?.email || ""}</span>
-            </span>
-          </div>
-
-          <div className="mt-1" onMouseLeave={() => setActive(-1)}>
-            {items.map((item, index) => {
-              const Icon = item.icon;
-              const isActive = active === index;
-              return (
-                <React.Fragment key={item.id}>
-                  {item.danger && <div role="separator" className="mx-2 my-1 h-px bg-zinc-100" />}
-                  <button
-                    type="button"
-                    role="menuitem"
-                    autoFocus={openedByKeyboard && index === 0}
-                    onMouseEnter={() => setActive(index)}
-                    onFocus={() => setActive(index)}
-                    onClick={item.onSelect}
-                    className={`relative flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium outline-none ${
-                      item.danger ? "text-rose-600" : isActive ? "text-zinc-900" : "text-zinc-600"
-                    }`}
-                  >
-                    {isActive && (
-                      <motion.span
-                        layoutId={highlightId}
-                        transition={{ type: "spring", stiffness: 500, damping: 38 }}
-                        className={`absolute inset-0 rounded-xl ${item.danger ? "bg-rose-50" : "bg-zinc-100"}`}
-                      />
-                    )}
-                    <Icon className={`relative h-4 w-4 ${item.danger ? "text-rose-500" : isActive ? "text-zinc-700" : "text-zinc-400"}`} />
-                    <span className="relative flex-1">{item.label}</span>
-                    {!item.danger && (
-                      <ChevronRight
-                        className={`relative h-3.5 w-3.5 text-zinc-400 transition-all ${isActive ? "translate-x-0 opacity-100" : "-translate-x-1 opacity-0"}`}
-                      />
-                    )}
-                  </button>
-                </React.Fragment>
-              );
-            })}
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
-
-  if (renderTrigger) {
-    // Portal: sidebar ka overflow-hidden menu ko kaat na de.
-    return (
-      <div ref={dropdownRef}>
-        {renderTrigger({ isOpen: isProfileOpen, toggle })}
-        {createPortal(menu, document.body)}
-      </div>
-    );
+function IsCrlf($rel) { [IO.File]::ReadAllText((Full $rel)).Contains("`r`n") }
+function Swap($text, $old, $new, $label) {
+  $old = $old.Replace("`r`n", "`n"); $new = $new.Replace("`r`n", "`n")
+  $first = $text.IndexOf($old, [StringComparison]::Ordinal)
+  if ($first -lt 0 -or $text.IndexOf($old, $first + 1, [StringComparison]::Ordinal) -ge 0) {
+    Fail "ItemRowMenuV2.tsx mein '$label' wala hissa match nahi hua. Koi file change nahi hui."
   }
+  return $text.Replace($old, $new)
+}
 
-  return (
-    <div className={`relative ${isProfileOpen ? "z-[10050]" : "z-30"}`} ref={dropdownRef}>
-      <button
-        type="button"
-        onClick={toggle}
-        aria-label="Account menu"
-        aria-haspopup="menu"
-        aria-expanded={isProfileOpen}
-        aria-controls={menuId}
-        className="flex items-center space-x-2.5 p-1 rounded-full hover:bg-gray-50 transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/70"
-      >
-        <EmployeeAvatar
-          name={user?.fullName || "User"}
-          avatarUrl={avatarSrc}
-          avatarPresetId={user?.avatarPresetId || null}
-          size="sm"
-          pending={loading && !user}
-        />
-        <ChevronDown className={`h-[18px] w-[18px] text-gray-400 transition-transform duration-200 ${isProfileOpen ? "rotate-180" : ""}`} strokeWidth={2.5} />
-      </button>
+if ($Undo) {
+  if (-not (Test-Path $backup)) { Fail 'Backup nahi mila, undo nahi ho sakta.' }
+  foreach ($f in $editFiles) {
+    $b = Join-Path $backup ($f -replace '[\\/]', '__')
+    if (Test-Path $b) { Copy-Item $b (Full $f) -Force }
+  }
+  foreach ($f in $newFiles) { if (Test-Path (Full $f)) { Remove-Item (Full $f) -Force } }
+  Push-Location $root
+  npm install --ignore-scripts
+  Pop-Location
+  Remove-Item $backup -Recurse -Force
+  Write-Host 'change3 wapas le li gayi.' -ForegroundColor Green
+  exit 0
+}
 
-      {menu}
-    </div>
-  );
-};
+$buttonCode = @'
+import * as React from "react"
+import { Slot } from "@radix-ui/react-slot"
+import { cva, type VariantProps } from "class-variance-authority"
+
+import { cn } from "@/lib/utils"
+
+const buttonVariants = cva(
+  "inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+  {
+    variants: {
+      variant: {
+        default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        destructive:
+          "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+        outline:
+          "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
+        secondary:
+          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        ghost: "hover:bg-accent hover:text-accent-foreground",
+        link: "text-primary underline-offset-4 hover:underline",
+      },
+      size: {
+        default: "h-10 px-4 py-2",
+        sm: "h-9 rounded-md px-3",
+        lg: "h-11 rounded-md px-8",
+        icon: "h-10 w-10",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+      size: "default",
+    },
+  },
+)
+
+export interface ButtonProps
+  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
+    VariantProps<typeof buttonVariants> {
+  asChild?: boolean
+}
+
+const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+  ({ className, variant, size, asChild = false, ...props }, ref) => {
+    const Comp = asChild ? Slot : "button"
+    return (
+      <Comp
+        className={cn(buttonVariants({ variant, size, className }))}
+        ref={ref}
+        {...props}
+      />
+    )
+  },
+)
+Button.displayName = "Button"
+
+export { Button, buttonVariants }
+
 '@
 
-$newDrop = @'
-import React, { useState, useRef, useEffect, useId } from "react";
-import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "motion/react";
-import { ChevronDown, ChevronRight, User as UserIcon, LogOut, Repeat } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import { api } from "../../lib/api";
-import { notifyAuthLogout } from "../../lib/profileSync";
-import { useCurrentUser } from "../../hooks/useCurrentUser";
-import { EmployeeAvatar } from "../shared/EmployeeAvatar";
+$alertCode = @'
+"use client"
 
-interface ProfileDropdownProps {
-  /** Custom trigger (sidebar bottom-left). Diya ho to menu button ke upar khulta hai. */
-  renderTrigger?: (state: { isOpen: boolean; toggle: (event: React.MouseEvent<HTMLElement>) => void }) => React.ReactNode;
-  /** Menu se koi item chunne par (mobile drawer band karne ke liye). */
-  onNavigate?: () => void;
-}
+import * as React from "react"
+import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog"
 
-interface MenuItem {
-  id: string;
-  label: string;
-  icon: React.ElementType;
-  danger?: boolean;
-  onSelect: () => void;
-}
+import { cn } from "@/lib/utils"
+import { buttonVariants } from "@/components/ui/shadcn-button"
 
-export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({ renderTrigger, onNavigate }) => {
-  const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const [position, setPosition] = useState({ left: 0, bottom: 0 });
-  const [active, setActive] = useState(-1);
-  const [openedByKeyboard, setOpenedByKeyboard] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const menuId = useId();
-  const highlightId = useId();
-  const navigate = useNavigate();
-  const { user, loading } = useCurrentUser();
+const AlertDialog = AlertDialogPrimitive.Root
+const AlertDialogTrigger = AlertDialogPrimitive.Trigger
+const AlertDialogPortal = AlertDialogPrimitive.Portal
 
-  const closeMenu = () => {
-    setIsProfileOpen(false);
-    setActive(-1);
-  };
+const AlertDialogOverlay = React.forwardRef<
+  React.ElementRef<typeof AlertDialogPrimitive.Overlay>,
+  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Overlay>
+>(({ className, ...props }, ref) => (
+  <AlertDialogPrimitive.Overlay
+    data-app-alert="overlay"
+    className={cn("fixed inset-0 z-[100000] bg-black/60", className)}
+    {...props}
+    ref={ref}
+  />
+))
+AlertDialogOverlay.displayName = AlertDialogPrimitive.Overlay.displayName
 
-  useEffect(() => {
-    if (!isProfileOpen) return;
-    const close = () => {
-      setIsProfileOpen(false);
-      setActive(-1);
-    };
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as Node;
-      if (dropdownRef.current?.contains(target) || menuRef.current?.contains(target)) return;
-      close();
-    };
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      close();
-      dropdownRef.current?.querySelector("button")?.focus();
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleEscape);
-    window.addEventListener("resize", close);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleEscape);
-      window.removeEventListener("resize", close);
-    };
-  }, [isProfileOpen]);
-
-  const toggle = (event: React.MouseEvent<HTMLElement>) => {
-    if (isProfileOpen) {
-      closeMenu();
-      return;
-    }
-    if (renderTrigger) {
-      const rect = event.currentTarget.getBoundingClientRect();
-      setPosition({ left: rect.left, bottom: window.innerHeight - rect.top + 8 });
-    }
-    // Enter/Space se khola ho to pehle item par focus jaye (detail 0 = keyboard).
-    setOpenedByKeyboard(event.detail === 0);
-    setIsProfileOpen(true);
-  };
-
-  const handleLogout = async () => {
-    try {
-      await api.post("/api/auth/logout", {});
-    } catch (err) {
-      console.error(err);
-    } finally {
-      onNavigate?.();
-      notifyAuthLogout();
-      navigate("/login", { replace: true });
-    }
-  };
-
-  const goTo = (path: string) => {
-    closeMenu();
-    onNavigate?.();
-    navigate(path);
-  };
-
-  const canSwitchToMachinist =
-    !!user?.alsoMachinistApproved && (user.role === "admin" || user.role === "director" || user.role === "machinist");
-
-  const items: MenuItem[] = [
-    { id: "profile", label: "Profile", icon: UserIcon, onSelect: () => goTo("/profile") },
-    ...(canSwitchToMachinist
-      ? [{ id: "machinist", label: "Switch to Machinist", icon: Repeat, onSelect: () => goTo("/machinist-portal/dashboard") }]
-      : []),
-    { id: "logout", label: "Logout", icon: LogOut, danger: true, onSelect: handleLogout },
-  ];
-
-  const handleMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "Tab") {
-      closeMenu();
-      return;
-    }
-    const last = items.length - 1;
-    let next: number;
-    if (event.key === "ArrowDown") next = active >= last ? 0 : active + 1;
-    else if (event.key === "ArrowUp") next = active <= 0 ? last : active - 1;
-    else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = last;
-    else return;
-    event.preventDefault();
-    event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')[next]?.focus();
-  };
-
-  const avatarSrc = user?.profileImage || user?.avatarUrl || null;
-  const offsetY = renderTrigger ? 6 : -6;
-
-  // Sidebar wala menu sidebar jaisa dark, top-right wala light.
-  const dark = !!renderTrigger;
-
-  const menu = (
-    <AnimatePresence>
-      {isProfileOpen && (
-        <motion.div
-          ref={menuRef}
-          id={menuId}
-          role="menu"
-          aria-label="Account"
-          onKeyDown={handleMenuKeyDown}
-          initial={{ opacity: 0, y: offsetY, scale: 0.97 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: offsetY, scale: 0.97 }}
-          transition={{ type: "spring", stiffness: 420, damping: 30 }}
-          style={{ ...(renderTrigger ? position : {}), transformOrigin: renderTrigger ? "bottom left" : "top right" }}
-          className={`w-64 rounded-3xl border p-1.5 text-left ${
-            dark
-              ? "fixed z-[100000] border-[#ff2a2a]/30 bg-[#0a0000] shadow-[0_0_18px_rgba(255,42,42,0.22)]"
-              : "absolute right-0 top-full z-[10050] mt-2 border-zinc-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-8px_rgba(0,0,0,0.25)]"
-          }`}
-        >
-          <div className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 ${dark ? "bg-white/10" : "bg-zinc-50"}`}>
-            <span className="relative shrink-0">
-              <EmployeeAvatar
-                name={user?.fullName || "User"}
-                avatarUrl={avatarSrc}
-                avatarPresetId={user?.avatarPresetId || null}
-                size="sm"
-                pending={loading && !user}
-              />
-              <span className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 bg-emerald-500 ${dark ? "border-[#0a0000]" : "border-zinc-50"}`} />
-            </span>
-            <span className="min-w-0">
-              <span className={`block truncate text-sm font-semibold ${dark ? "text-white" : "text-zinc-800"}`}>{user?.fullName || "User"}</span>
-              <span className={`block truncate text-xs ${dark ? "text-white/60" : "text-zinc-500"}`}>{user?.email || ""}</span>
-            </span>
-          </div>
-
-          <div className="mt-1" onMouseLeave={() => setActive(-1)}>
-            {items.map((item, index) => {
-              const Icon = item.icon;
-              const isActive = active === index;
-              return (
-                <React.Fragment key={item.id}>
-                  {item.danger && <div role="separator" className={`mx-2 my-1 h-px ${dark ? "bg-white/10" : "bg-zinc-100"}`} />}
-                  <button
-                    type="button"
-                    role="menuitem"
-                    autoFocus={openedByKeyboard && index === 0}
-                    onMouseEnter={() => setActive(index)}
-                    onFocus={() => setActive(index)}
-                    onClick={item.onSelect}
-                    className={`relative flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium outline-none ${
-                      item.danger
-                        ? dark ? "text-[#ff6b6b]" : "text-rose-600"
-                        : dark
-                          ? isActive ? "text-white" : "text-white/80"
-                          : isActive ? "text-zinc-900" : "text-zinc-600"
-                    }`}
-                  >
-                    {isActive && (
-                      <motion.span
-                        layoutId={highlightId}
-                        transition={{ type: "spring", stiffness: 500, damping: 38 }}
-                        className={`absolute inset-0 rounded-xl ${dark ? "bg-[#ff2a2a]/20" : item.danger ? "bg-rose-50" : "bg-zinc-100"}`}
-                      />
-                    )}
-                    <Icon
-                      className={`relative h-4 w-4 ${
-                        item.danger
-                          ? dark ? "text-[#ff6b6b]" : "text-rose-500"
-                          : dark
-                            ? isActive ? "text-white" : "text-white/60"
-                            : isActive ? "text-zinc-700" : "text-zinc-400"
-                      }`}
-                    />
-                    <span className="relative flex-1">{item.label}</span>
-                    {!item.danger && (
-                      <ChevronRight
-                        className={`relative h-3.5 w-3.5 text-zinc-400 transition-all ${isActive ? "translate-x-0 opacity-100" : "-translate-x-1 opacity-0"}`}
-                      />
-                    )}
-                  </button>
-                </React.Fragment>
-              );
-            })}
-          </div>
-        </motion.div>
+const AlertDialogContent = React.forwardRef<
+  React.ElementRef<typeof AlertDialogPrimitive.Content>,
+  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Content>
+>(({ className, ...props }, ref) => (
+  <AlertDialogPortal>
+    <AlertDialogOverlay />
+    <AlertDialogPrimitive.Content
+      ref={ref}
+      data-app-alert="content"
+      className={cn(
+        "fixed left-[50%] top-[50%] z-[100000] grid w-[calc(100%-2rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg",
+        className
       )}
-    </AnimatePresence>
-  );
+      {...props}
+    />
+  </AlertDialogPortal>
+))
+AlertDialogContent.displayName = AlertDialogPrimitive.Content.displayName
 
-  if (renderTrigger) {
-    // Portal: sidebar ka overflow-hidden menu ko kaat na de.
-    return (
-      <div ref={dropdownRef}>
-        {renderTrigger({ isOpen: isProfileOpen, toggle })}
-        {createPortal(menu, document.body)}
-      </div>
-    );
-  }
+const AlertDialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+  <div className={cn("flex flex-col space-y-2 text-center sm:text-left", className)} {...props} />
+)
+AlertDialogHeader.displayName = "AlertDialogHeader"
 
-  return (
-    <div className={`relative ${isProfileOpen ? "z-[10050]" : "z-30"}`} ref={dropdownRef}>
-      <button
-        type="button"
-        onClick={toggle}
-        aria-label="Account menu"
-        aria-haspopup="menu"
-        aria-expanded={isProfileOpen}
-        aria-controls={menuId}
-        className="flex items-center space-x-2.5 p-1 rounded-full hover:bg-gray-50 transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/70"
-      >
-        <EmployeeAvatar
-          name={user?.fullName || "User"}
-          avatarUrl={avatarSrc}
-          avatarPresetId={user?.avatarPresetId || null}
-          size="sm"
-          pending={loading && !user}
-        />
-        <ChevronDown className={`h-[18px] w-[18px] text-gray-400 transition-transform duration-200 ${isProfileOpen ? "rotate-180" : ""}`} strokeWidth={2.5} />
-      </button>
+const AlertDialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+  <div className={cn("flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2", className)} {...props} />
+)
+AlertDialogFooter.displayName = "AlertDialogFooter"
 
-      {menu}
-    </div>
-  );
-};
+const AlertDialogTitle = React.forwardRef<
+  React.ElementRef<typeof AlertDialogPrimitive.Title>,
+  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Title>
+>(({ className, ...props }, ref) => (
+  <AlertDialogPrimitive.Title ref={ref} className={cn("text-lg font-semibold", className)} {...props} />
+))
+AlertDialogTitle.displayName = AlertDialogPrimitive.Title.displayName
+
+const AlertDialogDescription = React.forwardRef<
+  React.ElementRef<typeof AlertDialogPrimitive.Description>,
+  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Description>
+>(({ className, ...props }, ref) => (
+  <AlertDialogPrimitive.Description ref={ref} className={cn("text-sm text-muted-foreground", className)} {...props} />
+))
+AlertDialogDescription.displayName = AlertDialogPrimitive.Description.displayName
+
+const AlertDialogAction = React.forwardRef<
+  React.ElementRef<typeof AlertDialogPrimitive.Action>,
+  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Action>
+>(({ className, ...props }, ref) => (
+  <AlertDialogPrimitive.Action ref={ref} className={cn(buttonVariants(), className)} {...props} />
+))
+AlertDialogAction.displayName = AlertDialogPrimitive.Action.displayName
+
+const AlertDialogCancel = React.forwardRef<
+  React.ElementRef<typeof AlertDialogPrimitive.Cancel>,
+  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Cancel>
+>(({ className, ...props }, ref) => (
+  <AlertDialogPrimitive.Cancel
+    ref={ref}
+    className={cn(buttonVariants({ variant: "outline" }), "mt-2 sm:mt-0", className)}
+    {...props}
+  />
+))
+AlertDialogCancel.displayName = AlertDialogPrimitive.Cancel.displayName
+
+export {
+  AlertDialog,
+  AlertDialogPortal,
+  AlertDialogOverlay,
+  AlertDialogTrigger,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogFooter,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogAction,
+  AlertDialogCancel,
+}
+
 '@
 
-function ConvertTo-Lf([string]$text) { return $text.Replace("`r`n", "`n") }
+$dialogCode = @'
+import React from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import type { CatalogItem } from "../../types/item.types";
 
-function Read-Source([string]$relative) {
-    $path = Join-Path $root $relative
-    if (-not (Test-Path -LiteralPath $path)) { throw "File nahi mili: $path (Code2 folder se chalayein)" }
-    $raw = [IO.File]::ReadAllText($path, $utf8)
-    return @{ Path = $path; Crlf = $raw.Contains("`r`n"); Text = (ConvertTo-Lf $raw) }
+export interface DeleteTarget {
+  id: CatalogItem["id"];
+  name: string;
+  isGroup: boolean;
 }
 
-function Update-Block($file, [string]$from, [string]$to, [string]$label) {
-    $from = ConvertTo-Lf $from
-    $to = ConvertTo-Lf $to
-    # Naya block pehle se laga ho to skip (import wala naya block purane ko bhi apne andar rakhta hai).
-    if ($file.Text.Contains($to)) { Write-Host "  Skip (pehle se hai): $label" -ForegroundColor Yellow; return }
-    $first = $file.Text.IndexOf($from, [StringComparison]::Ordinal)
-    if ($first -lt 0 -or $first -ne $file.Text.LastIndexOf($from, [StringComparison]::Ordinal)) {
-        throw "Code match nahi hua: $label. Koi file change nahi ki gayi."
+interface Props {
+  target: DeleteTarget | null;
+  deleting: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+  returnFocusRef: React.RefObject<HTMLButtonElement | null>;
+}
+
+export const DeleteItemDialog: React.FC<Props> = ({ target, deleting, onCancel, onConfirm, returnFocusRef }) => (
+  <AlertDialog
+    open={target !== null}
+    onOpenChange={(open) => {
+      if (!open && !deleting) onCancel();
+    }}
+  >
+    <AlertDialogContent
+      className="text-left"
+      onCloseAutoFocus={(e) => {
+        e.preventDefault();
+        returnFocusRef.current?.focus();
+      }}
+    >
+      <AlertDialogHeader>
+        <AlertDialogTitle className="break-words text-gray-900">
+          Delete &ldquo;{target?.name}&rdquo;?
+        </AlertDialogTitle>
+        <AlertDialogDescription className="text-gray-500">
+          {target?.isGroup
+            ? "This also deletes all sizes with no PO/GRN links. This cannot be undone."
+            : "This item will be removed from your item list. This cannot be undone."}
+        </AlertDialogDescription>
+      </AlertDialogHeader>
+      <AlertDialogFooter>
+        <AlertDialogCancel
+          disabled={deleting}
+          className="border-gray-300 bg-white text-gray-700 hover:bg-gray-50 hover:text-gray-900"
+        >
+          Cancel
+        </AlertDialogCancel>
+        <AlertDialogAction
+          disabled={deleting}
+          className="bg-[#A00000] font-semibold text-white hover:bg-[#800000]"
+          onClick={(e) => {
+            // Request poori hone tak dialog khula rahe
+            e.preventDefault();
+            onConfirm();
+          }}
+        >
+          {deleting ? "Deleting..." : "Delete item"}
+        </AlertDialogAction>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>
+);
+
+'@
+
+$oldImport = @'
+import type { CatalogItem } from "../../types/item.types";
+
+'@
+
+$newImport = @'
+import type { CatalogItem } from "../../types/item.types";
+import { DeleteItemDialog, type DeleteTarget } from "./DeleteItemDialog";
+
+'@
+
+$oldDelete = @'
+  const handleDelete = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setOpen(false);
+    const isGradeHubRow = Boolean(item.v2GradeHub?.materialGrade);
+    const isV2GroupParent =
+      mode === "inventory-v2" && Boolean(item.isGroup ?? item.is_group) && !isGradeHubRow;
+    const confirmMsg = isV2GroupParent
+      ? `Delete "${item.itemName || item.itemId}" and all sizes with no PO/GRN links? This cannot be undone.`
+      : `Delete "${item.itemName || item.itemId}"? This cannot be undone.`;
+    if (!window.confirm(confirmMsg)) return;
+    try {
+      if (isV2GroupParent) {
+        await inventoryV2GroupService.deleteGroup(item.id);
+      } else {
+        await itemService.remove(item.id);
+      }
+      toast.success("Item deleted");
+      onDeleted?.();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Failed to delete item");
     }
-    $file.Text = $file.Text.Replace($from, $to)
-    Write-Host "  OK: $label" -ForegroundColor Green
+  };
+
+
+'@
+
+$newDelete = @'
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  // Item ko dialog khulte waqt save karte hain, taake list refresh ho to bhi wahi item delete ho
+  const handleDelete = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setOpen(false);
+    const isGradeHubRow = Boolean(item.v2GradeHub?.materialGrade);
+    setDeleteTarget({
+      id: item.id,
+      name: String(item.itemName || item.itemId),
+      isGroup: mode === "inventory-v2" && Boolean(item.isGroup ?? item.is_group) && !isGradeHubRow,
+    });
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    try {
+      if (deleteTarget.isGroup) {
+        await inventoryV2GroupService.deleteGroup(deleteTarget.id);
+      } else {
+        await itemService.remove(deleteTarget.id);
+      }
+      toast.success("Item deleted");
+      onDeleted?.();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Failed to delete item");
+    } finally {
+      setDeleting(false);
+      setDeleteTarget(null);
+    }
+  };
+
+
+'@
+
+$oldEnd = @'
+        document.body
+      )}
+    </div>
+
+'@
+
+$newEnd = @'
+        document.body
+      )}
+
+      <DeleteItemDialog
+        target={deleteTarget}
+        deleting={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+        returnFocusRef={buttonRef}
+      />
+    </div>
+
+'@
+
+$cssCode = @'
+
+/* change3: delete confirm dialog ki entry animation */
+[data-app-alert="overlay"][data-state="open"] { animation: app-alert-fade 150ms ease-out; }
+[data-app-alert="content"][data-state="open"] { animation: app-alert-in 180ms ease-out; }
+@keyframes app-alert-fade { from { opacity: 0; } }
+@keyframes app-alert-in { from { opacity: 0; transform: translate(-50%, -48%) scale(0.96); } }
+@media (prefers-reduced-motion: reduce) {
+  [data-app-alert][data-state="open"] { animation: none; }
 }
 
-$drop = Read-Source 'frontend/src/components/layout/ProfileDropdown.tsx'
-$from = $oldDrop; $to = $newDrop
-if ($Undo) { $from = $newDrop; $to = $oldDrop }
+'@
 
-$current = $drop.Text.TrimEnd()
-if ($current -ceq (ConvertTo-Lf $to).TrimEnd()) {
-    Write-Host 'Pehle se laga hua hai, kuch change nahi hua.' -ForegroundColor Yellow
-    return
+# ---- Step 1: pehle sab check (abhi kuch likha nahi jata) ----
+foreach ($f in @($menu, $cssFile, 'frontend\package.json')) { if (-not (Test-Path (Full $f))) { Fail "$f nahi mili." } }
+$menuText = ReadLf $menu
+if ($menuText.Contains('DeleteItemDialog')) { Write-Host 'change3 pehle se lagi hui hai.' -ForegroundColor Yellow; exit 0 }
+foreach ($f in $newFiles) { if (Test-Path (Full $f)) { Fail "$f pehle se mojood hai. Overwrite nahi karunga." } }
+# here-string ke aakhir mein newline wapas lagana
+$menuText = Swap $menuText ($oldImport.TrimEnd() + "`n") ($newImport.TrimEnd() + "`n") 'import'
+$menuText = Swap $menuText ($oldDelete.TrimEnd() + "`n") ($newDelete.TrimEnd() + "`n") 'handleDelete'
+$menuText = Swap $menuText ($oldEnd.TrimEnd() + "`n") ($newEnd.TrimEnd() + "`n") 'menu ka end'
+Write-Host '[1/4] Files check ho gayin.'
+
+# ---- Step 2: backup ----
+New-Item -ItemType Directory -Force -Path $backup | Out-Null
+[IO.File]::WriteAllText((Join-Path $backup '.gitignore'), "*`n", $utf8)
+foreach ($f in $editFiles) {
+  if (Test-Path (Full $f)) { Copy-Item (Full $f) (Join-Path $backup ($f -replace '[\\/]', '__')) -Force }
 }
-if ($current -cne (ConvertTo-Lf $from).TrimEnd()) {
-    throw 'ProfileDropdown.tsx expected halat mein nahi (kya change1.ps1 chalaya tha?). Koi file change nahi ki gayi.'
+Write-Host '[2/4] Backup .change3-backup mein ban gaya.'
+
+# ---- Step 3: npm packages ----
+Push-Location $root
+npm install '@radix-ui/react-alert-dialog@^1' '@radix-ui/react-slot@^1' --workspace=frontend --ignore-scripts
+$code = $LASTEXITCODE
+Pop-Location
+if ($code -ne 0) {
+  foreach ($f in @('frontend\package.json', 'package-lock.json')) {
+    $b = Join-Path $backup ($f -replace '[\\/]', '__')
+    if (Test-Path $b) { Copy-Item $b (Full $f) -Force }
+  }
+  Fail 'npm install fail hua. Code change nahi hua. Dev server band karke dobara chalayein.'
 }
-$text = (ConvertTo-Lf $to) + "`n"
-if ($drop.Crlf) { $text = $text.Replace("`n", "`r`n") }
-[IO.File]::WriteAllText($drop.Path, $text, $utf8)
-if ($Undo) { Write-Host 'Undo ho gaya.' -ForegroundColor Green } else { Write-Host 'Done! Ctrl+F5 karein.' -ForegroundColor Green }
+Write-Host '[3/4] Packages install ho gaye.'
+
+# ---- Step 4: code likhna ----
+WriteText $newFiles[0] $buttonCode $false
+WriteText $newFiles[1] $alertCode $false
+WriteText $newFiles[2] $dialogCode $false
+WriteText $menu $menuText (IsCrlf $menu)
+$cssCrlf = IsCrlf $cssFile
+$cssText = ReadLf $cssFile
+if (-not $cssText.Contains('app-alert-in')) { WriteText $cssFile ($cssText.TrimEnd() + "`n" + $cssCode) $cssCrlf }
+Write-Host '[4/4] Done. change3 lag gayi.' -ForegroundColor Green

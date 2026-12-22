@@ -12,6 +12,7 @@ import toast from "react-hot-toast";
 import { itemService } from "../../api/itemService";
 import { inventoryV2GroupService } from "../../api/inventoryV2GroupService";
 import type { CatalogItem } from "../../types/item.types";
+import { DeleteItemDialog, type DeleteTarget } from "./DeleteItemDialog";
 
 export type ItemDetailTab =
   | "details"
@@ -148,26 +149,37 @@ export const ItemRowMenuV2: React.FC<Props> = ({ item, mode, onDeleted }) => {
     }
   };
 
-  const handleDelete = async (e: React.MouseEvent) => {
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  // Item ko dialog khulte waqt save karte hain, taake list refresh ho to bhi wahi item delete ho
+  const handleDelete = (e: React.MouseEvent) => {
     e.stopPropagation();
     setOpen(false);
     const isGradeHubRow = Boolean(item.v2GradeHub?.materialGrade);
-    const isV2GroupParent =
-      mode === "inventory-v2" && Boolean(item.isGroup ?? item.is_group) && !isGradeHubRow;
-    const confirmMsg = isV2GroupParent
-      ? `Delete "${item.itemName || item.itemId}" and all sizes with no PO/GRN links? This cannot be undone.`
-      : `Delete "${item.itemName || item.itemId}"? This cannot be undone.`;
-    if (!window.confirm(confirmMsg)) return;
+    setDeleteTarget({
+      id: item.id,
+      name: String(item.itemName || item.itemId),
+      isGroup: mode === "inventory-v2" && Boolean(item.isGroup ?? item.is_group) && !isGradeHubRow,
+    });
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
     try {
-      if (isV2GroupParent) {
-        await inventoryV2GroupService.deleteGroup(item.id);
+      if (deleteTarget.isGroup) {
+        await inventoryV2GroupService.deleteGroup(deleteTarget.id);
       } else {
-        await itemService.remove(item.id);
+        await itemService.remove(deleteTarget.id);
       }
       toast.success("Item deleted");
       onDeleted?.();
     } catch (err: any) {
       toast.error(err?.response?.data?.message || "Failed to delete item");
+    } finally {
+      setDeleting(false);
+      setDeleteTarget(null);
     }
   };
 
@@ -224,6 +236,14 @@ export const ItemRowMenuV2: React.FC<Props> = ({ item, mode, onDeleted }) => {
         </div>,
         document.body
       )}
+
+      <DeleteItemDialog
+        target={deleteTarget}
+        deleting={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+        returnFocusRef={buttonRef}
+      />
     </div>
   );
 };
