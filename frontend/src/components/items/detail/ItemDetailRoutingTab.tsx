@@ -1559,7 +1559,14 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
                 >
                   {(dragControls) => (
                   <>
-                  <SlowBorderBeam seed={Number(op.id) || idx} />
+                  <SlowBorderBeam
+                    name={String(
+                      (op.isSubcontracted ? op.vendorName || op.vendor?.vendorName : linkedMachine?.name || categoryName) ||
+                        op.operationName ||
+                        op.name ||
+                        ""
+                    )}
+                  />
                   {resourceDropOpId === op.id && (
                     <div className="pointer-events-none absolute inset-x-0 -top-2 z-20 flex h-1 items-center justify-center rounded-full bg-[#A00000]">
                       <span className="rounded-full bg-[#A00000] px-3 py-0.5 text-[11px] font-semibold text-white shadow">
@@ -1618,8 +1625,8 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
                         <div className={`w-8 h-8 rounded-full ${opTheme.numberBg} flex items-center justify-center font-extrabold text-xs shrink-0 shadow-sm`}>
                           {idx + 1}
                         </div>
-                        <div className="min-w-0">
-                          <h4 className="text-base font-bold text-[#1F192F] truncate flex items-center gap-2">
+                        <div className="w-[260px] max-w-full min-w-0">
+                          <h4 className="text-base font-bold text-[#1F192F] flex items-center justify-between gap-2">
                             <span className="truncate">{op.operationName || op.name || "—"}</span>
                             {isLocalRoutingDraftId(op.id) && (
                               <span
@@ -1630,7 +1637,7 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
                               </span>
                             )}
                           </h4>
-                        <div data-one-tone className="grid grid-cols-[auto_auto] justify-start items-center gap-x-3 gap-y-1 whitespace-nowrap text-sm text-gray-500 mt-1">
+                        <div data-one-tone className="grid grid-cols-[auto_1fr] justify-items-start items-center gap-x-3 gap-y-1 whitespace-nowrap text-sm text-gray-500 mt-1">
                             <span className="inline-flex items-center gap-2 min-w-0">
                               {op.isSubcontracted ? (
                                 <>
@@ -1886,9 +1893,14 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
                               className="rounded border-gray-300 text-[#BF0B1B] focus:ring-[#BF0B1B]"
                               onChange={(e) => {
                                 const current = resolveResourceSelectValue(op, machines);
-                                if (current && e.target.checked) {
+                                if (!e.target.checked) return;
+                                e.target.checked = false;
+                                if (isLocalRoutingDraftId(op.id)) {
+                                  toast.error("This step is not saved yet. Enter setup and runtime above zero to save it, then refresh the rate.", { id: "refresh-rate" });
+                                } else if (!current) {
+                                  toast.error("Select a machine or work category first.", { id: "refresh-rate" });
+                                } else {
                                   void handleInlineResourceChange(op.id, current, true);
-                                  e.target.checked = false;
                                 }
                               }}
                             />

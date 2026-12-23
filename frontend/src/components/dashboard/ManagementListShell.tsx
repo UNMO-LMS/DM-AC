@@ -1,7 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { BoxedPager } from "../ui/pagination";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -28,6 +32,8 @@ export interface ManagementTableColumn<T> {
   className?: string;
   headerClassName?: string;
   cell: (item: T) => React.ReactNode;
+  /** ledgerStyle mein is column par sorting ke liye value. */
+  sortValue?: (item: T) => string | number;
 }
 
 export interface ManagementStatusOption {
@@ -79,6 +85,8 @@ interface ManagementListShellProps<T> {
   getRowLink?: (item: T) => string;
   onRowClick?: (item: T) => void;
   pageSize?: number;
+  /** Inventory ke Transaction Ledger jaisa table: sorting, rows per page, boxed pager. */
+  ledgerStyle?: boolean;
   emptyTitle?: string;
   emptyDescription?: string;
 }
@@ -123,6 +131,7 @@ export function ManagementListShell<T>({
   getRowLink,
   onRowClick,
   pageSize = 12,
+  ledgerStyle = false,
   emptyTitle = "No records found",
   emptyDescription = "Try adjusting your search or status filter.",
 }: ManagementListShellProps<T>) {
@@ -163,16 +172,32 @@ export function ManagementListShell<T>({
     setPage(1);
   }, [activeStatus, searchTerm, data.length]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredData.length / pageSize));
+  const [sort, setSort] = useState<{ header: string; asc: boolean } | null>(null);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const size = ledgerStyle ? rowsPerPage : pageSize;
+
+  // sort na chuna ho to data usi tarteeb mein rehta hai jis mein aaya
+  const sortValue = columns.find((c) => c.header === sort?.header)?.sortValue;
+  const sortedData =
+    sort && sortValue
+      ? [...filteredData].sort((a, b) => {
+          const x = sortValue(a);
+          const y = sortValue(b);
+          const result =
+            typeof x === "number" && typeof y === "number"
+              ? x - y
+              : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: "base" });
+          return sort.asc ? result : -result;
+        })
+      : filteredData;
+
+  const totalPages = Math.max(1, Math.ceil(filteredData.length / size));
   const safePage = Math.min(page, totalPages);
-  const startIdx = (safePage - 1) * pageSize;
-  const paginatedRows = useMemo(
-    () => filteredData.slice(startIdx, startIdx + pageSize),
-    [filteredData, startIdx, pageSize]
-  );
+  const startIdx = (safePage - 1) * size;
+  const paginatedRows = sortedData.slice(startIdx, startIdx + size);
 
   const rangeStart = filteredData.length === 0 ? 0 : startIdx + 1;
-  const rangeEnd = Math.min(startIdx + pageSize, filteredData.length);
+  const rangeEnd = Math.min(startIdx + size, filteredData.length);
   const pageTokens = useMemo(() => buildPageNumbers(safePage, totalPages), [safePage, totalPages]);
 
   const activeStatusLabel =
@@ -344,8 +369,36 @@ export function ManagementListShell<T>({
         <div className="w-full overflow-x-auto">
           <table className="w-full border-collapse text-left">
             <thead>
-              <tr className="border-b border-gray-200/90 bg-white">
-                {columns.map((col, idx) => (
+              <tr className={ledgerStyle ? "border-b border-[#CBD5E1] bg-slate-50" : "border-b border-gray-200/90 bg-white"}>
+                {ledgerStyle && columns.map((col) => {
+                  const active = sort?.header === col.header;
+                  const Icon = !active ? ArrowUpDown : sort?.asc ? ArrowUp : ArrowDown;
+                  const label = `flex w-full items-center gap-1.5 whitespace-nowrap px-4 py-3 text-xs font-semibold uppercase ${active ? "text-[#A00000]" : "text-slate-500"}`;
+                  return (
+                    <th
+                      key={col.header}
+                      aria-sort={active ? (sort?.asc ? "ascending" : "descending") : "none"}
+                      className={`border-r border-slate-200 last:border-r-0 p-0 ${active ? "bg-[#A00000]/10 shadow-[inset_0_-2px_0_#A00000]" : ""} ${col.className || ""} !px-0`}
+                    >
+                      {col.sortValue ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSort({ header: col.header, asc: active ? !sort?.asc : true });
+                            setPage(1);
+                          }}
+                          className={`${label} cursor-pointer hover:text-[#A00000]`}
+                        >
+                          {col.header}
+                          <Icon className={`size-3.5 ${active ? "" : "opacity-40"}`} aria-hidden />
+                        </button>
+                      ) : (
+                        <span className={`${label} justify-center`}>{col.header}</span>
+                      )}
+                    </th>
+                  );
+                })}
+                {!ledgerStyle && columns.map((col, idx) => (
                   <th
                     key={idx}
                     className={`px-4 py-3.5 text-[12.5px] font-semibold text-[#111827] whitespace-nowrap border-r border-gray-100 last:border-r-0 ${
@@ -383,7 +436,9 @@ export function ManagementListShell<T>({
                       {columns.map((col, idx) => (
                         <td
                           key={idx}
-                          className={`px-4 py-3 text-[13px] text-gray-700 align-middle border-r border-gray-100 last:border-r-0 ${
+                          className={`px-4 py-3 text-[13px] text-gray-700 align-middle border-r last:border-r-0 ${
+                            ledgerStyle ? "border-slate-200" : "border-gray-100"
+                          } ${ledgerStyle && sort?.header === col.header ? "bg-[#A00000]/[0.05]" : ""} ${
                             col.className || ""
                           }`}
                         >
@@ -400,15 +455,51 @@ export function ManagementListShell<T>({
 
         {/* Pagination Footer */}
         <div className="px-4 py-3 border-t border-gray-100 bg-white flex flex-wrap items-center justify-between gap-3 text-[12.5px] text-gray-500">
-          <div>
+          <div className="flex items-center gap-3">
+            <span>
             Showing{" "}
             <span className="font-medium text-gray-700">
               {rangeStart}–{rangeEnd}
             </span>{" "}
             of <span className="font-medium text-gray-700">{filteredData.length}</span> records
+            </span>
+            {ledgerStyle && (
+              <select
+                aria-label="Rows per page"
+                value={rowsPerPage}
+                onChange={(e) => {
+                  setRowsPerPage(Number(e.target.value));
+                  setPage(1);
+                }}
+                className="h-8 rounded-lg border border-gray-200 bg-white px-2 text-sm"
+              >
+                {[10, 25, 50].map((n) => (
+                  <option key={n} value={n}>
+                    {n} / page
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
-          <div className="flex items-center gap-1">
+          {ledgerStyle && (
+            <BoxedPager
+              page={safePage}
+              total={totalPages}
+              items={pageTokens.map((tok, i) =>
+                tok === "ellipsis"
+                  ? {
+                      label: -i,
+                      isEllipsis: true,
+                      targetPage: i < pageTokens.indexOf(safePage) ? Math.max(1, safePage - 2) : Math.min(totalPages, safePage + 2),
+                    }
+                  : { label: tok, targetPage: tok }
+              )}
+              onPage={setPage}
+            />
+          )}
+
+          <div className={ledgerStyle ? "hidden" : "flex items-center gap-1"}>
             <button
               type="button"
               onClick={() => setPage(1)}

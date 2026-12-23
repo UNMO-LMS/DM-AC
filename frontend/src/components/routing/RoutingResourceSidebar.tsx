@@ -5,6 +5,7 @@ import { ExternalLink } from "lucide-react";
 import { formatItemCurrency, machineDetailUrl } from "../../lib/itemDetailUtils";
 import { EntityAvatar } from "../shared/EntityAvatar";
 import { VendorAvatar } from "../shared/VendorAvatar";
+import { SlowBorderBeam } from "../ui/slow-border-beam";
 
 export type RoutingSidebarTab = "Machines" | "Processes" | "Subcontractors";
 
@@ -180,8 +181,9 @@ export const RoutingResourceSidebar: React.FC<Props> = ({
                     draggable
                     onDragStart={(e) => setRoutingDragData(e, payload)}
                     onClick={() => onPick?.(payload)}
-                    className="flex flex-1 items-center gap-3 p-3 bg-white border border-gray-200 rounded-xl hover:border-[#A00000]/50 hover:shadow-sm transition-all text-left cursor-grab active:cursor-grabbing min-w-0"
+                    className="relative flex flex-1 items-center gap-3 p-3 bg-white border border-gray-200 rounded-xl hover:border-[#A00000]/50 hover:shadow-sm transition-all text-left cursor-grab active:cursor-grabbing min-w-0"
                   >
+                    <SlowBorderBeam name={m.name || ""} compact />
                     <EntityAvatar
                       imageUrl={m.imageUrl}
                       name={m.name || "Machine"}
@@ -237,8 +239,9 @@ export const RoutingResourceSidebar: React.FC<Props> = ({
                   draggable
                   onDragStart={(e) => setRoutingDragData(e, payload)}
                   onClick={() => onPick?.(payload)}
-                  className="flex items-center gap-3 p-3 bg-white border border-gray-200 rounded-xl hover:border-[#A00000]/50 hover:shadow-sm transition-all text-left cursor-grab active:cursor-grabbing"
+                  className="relative flex items-center gap-3 p-3 bg-white border border-gray-200 rounded-xl hover:border-[#A00000]/50 hover:shadow-sm transition-all text-left cursor-grab active:cursor-grabbing"
                 >
+                  <SlowBorderBeam name={m.name || ""} compact />
                   <EntityAvatar
                     imageUrl={m.imageUrl}
                     name={m.name || "Process"}
@@ -283,8 +286,9 @@ export const RoutingResourceSidebar: React.FC<Props> = ({
                     draggable
                     onDragStart={(e) => setRoutingDragData(e, payload)}
                     onClick={() => onPick?.(payload)}
-                    className="flex items-center gap-3 p-3 bg-white border border-gray-200 rounded-xl hover:border-[#A00000]/50 hover:shadow-sm transition-all text-left cursor-grab active:cursor-grabbing min-w-0"
+                    className="relative flex items-center gap-3 p-3 bg-white border border-gray-200 rounded-xl hover:border-[#A00000]/50 hover:shadow-sm transition-all text-left cursor-grab active:cursor-grabbing min-w-0"
                   >
+                    <SlowBorderBeam name={m.name || ""} compact />
                     <EntityAvatar
                       imageUrl={m.imageUrl}
                       name={m.name || "Machine"}
@@ -314,8 +318,9 @@ export const RoutingResourceSidebar: React.FC<Props> = ({
                     draggable
                     onDragStart={(e) => setRoutingDragData(e, payload)}
                     onClick={() => onPick?.(payload)}
-                    className="flex items-center gap-3 p-3 bg-white border border-gray-200 rounded-xl hover:border-[#A00000]/50 hover:shadow-sm transition-all text-left cursor-grab active:cursor-grabbing min-w-0"
+                    className="relative flex items-center gap-3 p-3 bg-white border border-gray-200 rounded-xl hover:border-[#A00000]/50 hover:shadow-sm transition-all text-left cursor-grab active:cursor-grabbing min-w-0"
                   >
+                    <SlowBorderBeam name={name} compact />
                     <VendorAvatar logoUrl={v.profilePicture} name={name} size="sm" />
                     <div className="min-w-0">
                       <h4 className="text-sm font-bold text-[#1F192F] truncate">{name}</h4>

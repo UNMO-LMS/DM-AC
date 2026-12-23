@@ -238,6 +238,7 @@ export const SalesOrderDashboard: React.FC = () => {
   const columns: ManagementTableColumn<SalesOrder>[] = [
     {
       header: "SO Number",
+      sortValue: (o) => o.sales_order_number || `SO-${o.id}`,
       className: "w-[130px] whitespace-nowrap",
       cell: (o) => (
         <div className="flex items-center gap-1.5 flex-wrap">
@@ -254,6 +255,7 @@ export const SalesOrderDashboard: React.FC = () => {
     },
     {
       header: "Customer",
+      sortValue: (o) => o.customer?.customerName || o.customer_name || "",
       className: "min-w-[220px]",
       cell: (o) => {
         const name =
@@ -319,6 +321,7 @@ export const SalesOrderDashboard: React.FC = () => {
     },
     {
       header: "Amount",
+      sortValue: (o) => Number(o.total_amount ?? 0),
       className: "w-[115px] whitespace-nowrap",
       cell: (o) => (
         <span className="text-[13px] font-medium text-gray-800 tabular-nums">
@@ -328,6 +331,7 @@ export const SalesOrderDashboard: React.FC = () => {
     },
     {
       header: "Payment",
+      sortValue: (o) => String(o.payment_status || "unpaid"),
       className: "w-[135px] whitespace-nowrap",
       cell: (o) => {
         const hasInv = soHasInvoice[o.id] === true;
@@ -386,6 +390,7 @@ export const SalesOrderDashboard: React.FC = () => {
     },
     {
       header: "Shipped",
+      sortValue: (o) => String(o.shipped_status || "not shipped"),
       className: "w-[125px] whitespace-nowrap",
       cell: (o) => (
         <span className="text-[13px] text-gray-600">
@@ -415,6 +420,7 @@ export const SalesOrderDashboard: React.FC = () => {
     },
     {
       header: "Owner",
+      sortValue: (o) => o.sales_person || "",
       className: "w-[165px]",
       cell: (o) => {
         const name = o.sales_person;
@@ -452,6 +458,7 @@ export const SalesOrderDashboard: React.FC = () => {
     },
     {
       header: "Created",
+      sortValue: (o) => new Date(o.created_at || 0).getTime(),
       className: "w-[115px] whitespace-nowrap",
       cell: (o) => (
         <span className="text-[13px] text-gray-700">{fmtDate(o.created_at)}</span>
@@ -459,6 +466,7 @@ export const SalesOrderDashboard: React.FC = () => {
     },
     {
       header: "Status",
+      sortValue: (o) => String(o.status || "draft"),
       className: "w-[130px] whitespace-nowrap",
       cell: (o) => {
         const key = (o.status || "draft").toLowerCase().replace(/_/g, " ");
@@ -593,7 +601,7 @@ export const SalesOrderDashboard: React.FC = () => {
         columns={columns}
         getRowKey={(o) => o.id}
         getRowLink={(o) => `/sales-orders/edit/${o.id}`}
-        pageSize={11}
+        ledgerStyle
         emptyTitle="No sales orders found"
         emptyDescription="Try clearing your search term or selecting a different status."
       />
