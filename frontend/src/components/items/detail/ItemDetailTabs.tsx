@@ -1,16 +1,14 @@
+import toast from "react-hot-toast";
 import React, { useEffect, useMemo, useState } from "react";
 import { ItemTabSkeleton } from "./ItemTabSkeleton";
 import { Link } from "react-router-dom";
-import { FileText, Download, Filter, Search, ChevronDown, ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import { Download, Filter, Search, ChevronDown, ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { BoxedPager } from "../../ui/pagination";
 import { itemService } from "../../../api/itemService";
 import { formatItemCurrency, formatItemDate, itemStatusColor } from "../../../lib/itemDetailUtils";
 import { exportToCsv } from "../../../lib/exportCsv";
 import { bucketOf } from "../../../hooks/useSalesOrders";
 import type { CatalogItem } from "../../../types/item.types";
-import { FileUpload } from "../../forms/FileUpload";
-import type { AttachedFile } from "../../forms/FileUpload";
-import toast from "react-hot-toast";
 
 interface Props {
   item: CatalogItem;
@@ -446,125 +444,7 @@ const OrderTable = ({
   );
 };
 
-export const ItemDetailCertificationsTab: React.FC<Props> = ({ item }) => {
-  const [certs, setCerts] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      setLoading(true);
-      try {
-        const data = await itemService.getConsolidatedCertifications(item.id);
-        const list = data?.certifications ?? data?.items ?? (Array.isArray(data) ? data : []);
-        if (!cancelled) setCerts(list);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [item.id]);
-
-  const [uploading, setUploading] = useState(false);
-  const [files, setFiles] = useState<AttachedFile[]>([]);
-  const [notes, setNotes] = useState("");
-
-  const handleUpload = async () => {
-    if (!files.length) return;
-    setUploading(true);
-    try {
-      for (const f of files) {
-        await itemService.uploadCertification(item.id, f.file, notes);
-      }
-      toast.success("Certifications uploaded successfully");
-      setFiles([]);
-      setNotes("");
-      const data = await itemService.getConsolidatedCertifications(item.id);
-      setCerts(data?.certifications ?? data?.items ?? (Array.isArray(data) ? data : []));
-    } catch (err: any) {
-      toast.error(err.message || "Failed to upload");
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  if (loading) return <Loading tab="certifications" />;
-
-  return (
-    <div className="flex flex-col gap-6">
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-100">
-          <h3 className="text-lg font-semibold text-[#1F192F]">Certifications ({certs.length})</h3>
-        </div>
-        {!certs.length ? (
-          <EmptyState title="No certifications" subtitle="No certification documents linked to this item." />
-        ) : (
-          <ul className="divide-y divide-gray-100">
-            {certs.map((c: any, i: number) => (
-              <li key={i} className="px-6 py-4 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  {(c.url || c.path) && /\.(jpg|jpeg|png|gif|webp)$/i.test(c.url || c.path) ? (
-                    <div className="w-12 h-12 rounded-lg bg-gray-100 flex items-center justify-center overflow-hidden shrink-0 border border-gray-200">
-                      <img src={`/${(c.url || c.path).replace(/^\//, "")}`} alt="preview" className="w-full h-full object-cover" />
-                    </div>
-                  ) : (
-                    <div className="w-12 h-12 rounded-lg bg-gray-100 flex items-center justify-center shrink-0 border border-gray-200">
-                      <FileText className="w-5 h-5 text-gray-400" />
-                    </div>
-                  )}
-                  <div>
-                    <div className="font-medium text-gray-900">{c.name || c.title || c.type || `Certification ${i + 1}`}</div>
-                    {c.notes && <p className="text-xs text-gray-500 mt-1">{c.notes}</p>}
-                  </div>
-                </div>
-                {c.url || c.path ? (
-                  <a
-                    href={`/${(c.url || c.path).replace(/^\//, "")}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-sm font-semibold text-[#BF0B1B] hover:underline"
-                  >
-                    View
-                  </a>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
-        <h4 className="text-sm font-semibold text-gray-900 mb-4">Upload New Certification</h4>
-        <FileUpload
-          files={files}
-          onFilesSelect={(newFiles) => setFiles([...files, ...newFiles])}
-          onFileRemove={(index) => setFiles(files.filter((_, i) => i !== index))}
-        />
-        {files.length > 0 && (
-          <div className="mt-4 flex flex-col gap-3">
-            <input
-              type="text"
-              placeholder="Notes (optional)"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
-            />
-            <button
-              type="button"
-              onClick={handleUpload}
-              disabled={uploading}
-              className="px-4 py-2 bg-[#A00000] text-white rounded-lg text-sm font-semibold hover:bg-[#8A0E1A] disabled:opacity-50"
-            >
-              {uploading ? "Uploading..." : "Upload Certification"}
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-};
+export { ItemDetailCertificationsTab } from "./ItemDetailCertificationsTab";
 
 const Loading = ({ tab = "sales" }: { tab?: string }) => <ItemTabSkeleton tab={tab} />;
 

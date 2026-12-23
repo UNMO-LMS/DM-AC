@@ -304,7 +304,7 @@ const ItemDetailPage: React.FC = () => {
           <div
             className={
               activeTab === "bom" ? "min-h-[300px]" : 
-              (activeTab === "details" && itemsV2DetailsChrome) || activeTab === "production"
+              (activeTab === "details" && itemsV2DetailsChrome) || activeTab === "production" || activeTab === "cadmodel" || activeTab === "certifications"
                 ? "min-h-[300px]"
                 : "bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6 min-h-[300px] sm:min-h-[500px]"
             }

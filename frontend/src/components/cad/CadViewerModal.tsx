@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Download, Loader2, Trash2, Upload, X } from "lucide-react";
 import toast from "react-hot-toast";
+import { createPortal } from "react-dom";
 import type { CadModel } from "../../types/cad.types";
 import { cadService } from "../../api/cadService";
 import { validateStepFile } from "../../lib/cadUtils";
@@ -98,15 +99,15 @@ export const CadViewerModal: React.FC<Props> = ({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/55 p-4 sm:p-6" onClick={onClose}>
+  return createPortal(
+    <div className="fixed inset-0 z-[9000] flex items-center justify-center bg-black/60 p-3 sm:p-8 lg:px-28" onClick={onClose}>
       <div
-        className="bg-white rounded-2xl w-full max-w-[1200px] max-h-[94vh] flex flex-col overflow-hidden shadow-2xl"
+        className="bg-white rounded-2xl w-full max-w-[1120px] h-[86vh] flex flex-col overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 sm:px-5 py-3 sm:py-4 border-b border-gray-200 shrink-0">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 sm:px-5 py-2.5 min-h-[57px] border-b border-[rgba(160,0,0,0.12)] bg-[linear-gradient(90deg,rgba(160,0,0,0.09)_0%,rgba(160,0,0,0.03)_100%)] shrink-0">
           <div className="min-w-0">
             <h3 className="text-base font-semibold text-gray-900 truncate">
               {title || `${activeModel.fileName} — 3D Model`}
@@ -120,7 +121,7 @@ export const CadViewerModal: React.FC<Props> = ({
                   type="button"
                   disabled={busy}
                   onClick={() => fileRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-semibold hover:bg-gray-50 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-semibold hover:bg-gray-50 disabled:opacity-50"
                 >
                   <Upload className="w-3.5 h-3.5" />
                   Replace
@@ -138,7 +139,7 @@ export const CadViewerModal: React.FC<Props> = ({
             )}
             <a
               href={activeModel.rawUrl}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50"
             >
               <Download className="w-3.5 h-3.5" />
               Download
@@ -200,6 +201,7 @@ export const CadViewerModal: React.FC<Props> = ({
           }}
         />
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

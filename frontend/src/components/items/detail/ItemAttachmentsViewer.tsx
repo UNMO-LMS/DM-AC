@@ -41,11 +41,15 @@ interface Props {
   readOnly?: boolean;
   currentCoverImage?: string | null;
   onSetCoverImage?: (path: string) => void;
+  /** Hide the remove button for files that are linked from elsewhere. */
+  canRemove?: (file: QuotationFile) => boolean;
+  /** Extra details shown under the preview for the selected file. */
+  renderCaption?: (file: QuotationFile) => React.ReactNode;
 }
 
 /** Stored names look like 1797416417330-108302198-Report.pdf; show only the real name. */
 const displayName = (f: QuotationFile) =>
-  (f.name || f.path.split("/").pop() || f.path).replace(/^\d{10,}-\d+-/, "");
+  (f.name || f.path.split("/").pop() || f.path).replace(/^(\d{10,}-\d+-)+/, "");
 
 const kindOf = (f: QuotationFile) => {
   if (isImagePathNormalized(f.path)) return "image";
@@ -74,6 +78,8 @@ export const ItemAttachmentsViewer: React.FC<Props> = ({
   readOnly = false,
   currentCoverImage,
   onSetCoverImage,
+  canRemove,
+  renderCaption,
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
@@ -199,6 +205,7 @@ export const ItemAttachmentsViewer: React.FC<Props> = ({
               ) : null}
               {!readOnly && (
                 <>
+                  {(!canRemove || canRemove(active)) && (
                   <Popconfirm
                     title="Remove this file?"
                     description={displayName(active)}
@@ -207,6 +214,7 @@ export const ItemAttachmentsViewer: React.FC<Props> = ({
                   >
                     <Button htmlType="button" danger title="Remove file" icon={<Trash2 className="w-4 h-4" />} />
                   </Popconfirm>
+                  )}
                   <Button
                     htmlType="button"
                     type="primary"
@@ -300,6 +308,7 @@ export const ItemAttachmentsViewer: React.FC<Props> = ({
                 })}
               </div>
             </div>
+            {renderCaption?.(active)}
           </div>
         )}
       </div>

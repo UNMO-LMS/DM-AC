@@ -3,7 +3,7 @@ import { inv2SectionCardClass, inv2SectionCardHeaderClass } from "../inventoryV2
 
 type Props = {
   iconSrc: string;
-  title: string;
+  title: React.ReactNode;
   subtitle?: string;
   headerRight?: React.ReactNode;
   children: React.ReactNode;
