@@ -11,8 +11,9 @@ import {
   PauseCircle,
   Gauge,
   Plus,
-  TrendingUp,
-  TrendingDown,
+  ArrowUp,
+  ArrowDown,
+  ChevronsUpDown,
   Lock,
   Search,
   ChevronDown,
@@ -29,6 +30,8 @@ import { useMachinistPortal } from "../../hooks/useMachinistPortal";
 import { EmployeeAvatar } from "../../components/shared/EmployeeAvatar";
 import { formatOperationCode, formatProductionJobId } from "../../lib/jobUtils";
 import { readTerminalSession } from "./shopFloor/terminalSession";
+import { classifyOpJobStatusIcon, jobStatusIconFromKey } from "../../lib/jobStatusIcon";
+import "./machinistDashboard.css";
 import type { MachinistAssignment } from "../../types/machinist.types";
 import {
   formatMachinistRuntimeDisplay,
@@ -200,23 +203,14 @@ const StatCard: React.FC<{
   value: string | number;
   label: string;
   sub: string;
-  delta?: number;
-}> = ({ icon: Icon, color, bg, value, label, sub, delta }) => (
-  <div className="bg-white rounded-2xl border-2 border-gray-200 shadow-sm p-4">
-    <div className="flex items-center justify-between">
-      <span className="h-9 w-9 rounded-full flex items-center justify-center" style={{ background: bg }}>
-        <Icon className="w-4 h-4" style={{ color }} />
-      </span>
-      {delta != null && (
-        <span className={`inline-flex items-center gap-0.5 text-[11px] font-bold ${delta >= 0 ? "text-[#10B981]" : "text-[#DC2626]"}`}>
-          {delta >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-          {delta >= 0 ? "+" : ""}{delta}
-        </span>
-      )}
-    </div>
-    <p className="text-2xl font-bold text-gray-900 mt-3">{value}</p>
-    <p className="text-sm font-semibold text-gray-700">{label}</p>
-    <p className="text-[11px] text-gray-400">{sub}</p>
+}> = ({ icon: Icon, color, bg, value, label, sub }) => (
+  <div className="mp-stat">
+    <span className="mp-stat__icon" style={{ background: bg }}>
+      <Icon className="w-4 h-4" style={{ color }} />
+    </span>
+    <p className="mp-stat__value">{value}</p>
+    <p className="mp-stat__label">{label}</p>
+    <p className="mp-stat__sub">{sub}</p>
   </div>
 );
 
@@ -287,6 +281,7 @@ export const MachinistDashboard: React.FC = () => {
   const scopedMachineId = urlMachineId || terminalMachineId;
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [sort, setSort] = useState<{ key: "job" | "machine" | "progress" | "eta"; dir: 1 | -1 } | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [actorRole, setActorRole] = useState<string | null>(null);
   const [addMachineOpen, setAddMachineOpen] = useState(false);
@@ -484,15 +479,46 @@ export const MachinistDashboard: React.FC = () => {
     });
   }, [assignments, tableFilter, search]);
 
+  const sorted = useMemo(() => {
+    if (!sort) return filtered;
+    const value = (a: (typeof filtered)[number]): string | number => {
+      if (sort.key === "job") return String(a.job?.job_number || a.job_number || a.job_id);
+      if (sort.key === "machine") return a.machine_name || "";
+      if (sort.key === "progress") return bucketOf(a) === "complete" ? 100 : (a.operation_progress ?? 0);
+      return a.production_due_date ? new Date(a.production_due_date).getTime() : Number.MAX_SAFE_INTEGER;
+    };
+    return [...filtered].sort(
+      (a, b) => sort.dir * String(value(a)).localeCompare(String(value(b)), undefined, { numeric: true }),
+    );
+  }, [filtered, sort]);
+
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const pageRows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const pageRows = sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const setupLockedHintJob = useMemo(
     () => filtered.find((a) => isSetupLockedToOther(a)),
     [filtered]
   );
 
-  useEffect(() => setPage(1), [tableFilter, search, dropdownMode]);
+  useEffect(() => setPage(1), [tableFilter, search, dropdownMode, sort]);
+
+  // Click: ascending, phir descending, phir default order
+  const sortTh = (key: NonNullable<typeof sort>["key"], label: string) => {
+    const on = sort?.key === key ? sort.dir : 0;
+    const Icon = on === 1 ? ArrowUp : on === -1 ? ArrowDown : ChevronsUpDown;
+    return (
+      <th className="px-3 py-3 font-semibold" aria-sort={on === 1 ? "ascending" : on === -1 ? "descending" : "none"}>
+        <button
+          type="button"
+          className="mp-sort"
+          onClick={() => setSort(on === 0 ? { key, dir: 1 } : on === 1 ? { key, dir: -1 } : null)}
+        >
+          {label}
+          <Icon className="w-3 h-3" />
+        </button>
+      </th>
+    );
+  };
 
   if (!authChecked) {
     return (
@@ -525,8 +551,8 @@ export const MachinistDashboard: React.FC = () => {
         )
       }
     >
-      <div className="p-5 space-y-5">
-        <div className="bg-white rounded-2xl border-2 border-gray-200 shadow-sm p-5">
+      <div className="mp-dash p-5 space-y-5">
+        <div className="mp-machinebar bg-white rounded-2xl border-2 border-gray-200 shadow-sm p-5">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div>
               <h2 className="text-base font-semibold text-gray-900">
@@ -581,29 +607,29 @@ export const MachinistDashboard: React.FC = () => {
         </div>
 
         {/* Stat cards - Clickable filters */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3">
-          <div onClick={() => setTableFilter("all")} className="cursor-pointer">
-            <StatCard icon={Boxes} color="#2563EB" bg="#EFF6FF" value={total} label="Total Jobs" sub="This Month" delta={8} />
+        <div className="mp-kpis">
+          <div role="button" tabIndex={0} onClick={() => setTableFilter("all")} onKeyDown={(e) => e.key === "Enter" && setTableFilter("all")} className={`mp-kpi${tableFilter === "all" ? " is-active" : ""}`}>
+            <StatCard icon={Boxes} color="#2563EB" bg="#EFF6FF" value={total} label="Total Jobs" sub="In this queue" />
           </div>
-          <div onClick={() => setTableFilter("running")} className="cursor-pointer">
-            <StatCard icon={PlayCircle} color="#059669" bg="#ECFDF5" value={statusCounts.running} label="Running Jobs" sub={`Across ${activeMachines} Machines`} delta={8} />
+          <div role="button" tabIndex={0} onClick={() => setTableFilter("running")} onKeyDown={(e) => e.key === "Enter" && setTableFilter("running")} className={`mp-kpi${tableFilter === "running" ? " is-active" : ""}`}>
+            <StatCard icon={PlayCircle} color="#059669" bg="#ECFDF5" value={statusCounts.running} label="Running Jobs" sub={`Across ${activeMachines} Machines`} />
           </div>
-          <div onClick={() => setTableFilter("pending")} className="cursor-pointer">
-            <StatCard icon={Clock} color="#F59E0B" bg="#FFFBEB" value={statusCounts.pending} label="Pending Jobs" sub="Awaiting Assignment" delta={-8} />
+          <div role="button" tabIndex={0} onClick={() => setTableFilter("pending")} onKeyDown={(e) => e.key === "Enter" && setTableFilter("pending")} className={`mp-kpi${tableFilter === "pending" ? " is-active" : ""}`}>
+            <StatCard icon={Clock} color="#F59E0B" bg="#FFFBEB" value={statusCounts.pending} label="Pending Jobs" sub="Awaiting Assignment" />
           </div>
-          <div onClick={() => setTableFilter("complete")} className="cursor-pointer">
-            <StatCard icon={CheckCircle2} color="#059669" bg="#ECFDF5" value={statusCounts.complete} label="Completed Jobs" sub="Total Completed" delta={8} />
+          <div role="button" tabIndex={0} onClick={() => setTableFilter("complete")} onKeyDown={(e) => e.key === "Enter" && setTableFilter("complete")} className={`mp-kpi${tableFilter === "complete" ? " is-active" : ""}`}>
+            <StatCard icon={CheckCircle2} color="#059669" bg="#ECFDF5" value={statusCounts.complete} label="Completed Jobs" sub="Total Completed" />
           </div>
-          <div onClick={() => setTableFilter("late")} className="cursor-pointer">
-            <StatCard icon={AlertTriangle} color="#DC2626" bg="#FEF2F2" value={lateJobs} label="Late Jobs" sub="Past Due Date" delta={-8} />
+          <div role="button" tabIndex={0} onClick={() => setTableFilter("late")} onKeyDown={(e) => e.key === "Enter" && setTableFilter("late")} className={`mp-kpi${tableFilter === "late" ? " is-active" : ""}`}>
+            <StatCard icon={AlertTriangle} color="#DC2626" bg="#FEF2F2" value={lateJobs} label="Late Jobs" sub="Past Due Date" />
           </div>
-          <StatCard icon={Cpu} color="#7C3AED" bg="#F3E8FF" value={activeMachines} label="Active Machines" sub={`Of ${activeMachines} Total`} delta={8} />
-          <StatCard icon={PauseCircle} color="#64748B" bg="#F1F5F9" value={idleMachines} label="Idle Machine" sub="Awaiting Jobs" delta={8} />
-          <StatCard icon={Gauge} color="#DB2777" bg="#FCE7F3" value={`${efficiency}%`} label="Prod. Efficiency" sub="vs last week" delta={8} />
+          <StatCard icon={Cpu} color="#7C3AED" bg="#F3E8FF" value={activeMachines} label="Active Machines" sub={`Of ${activeMachines} Total`} />
+          <StatCard icon={PauseCircle} color="#64748B" bg="#F1F5F9" value={idleMachines} label="Idle Machine" sub="Awaiting Jobs" />
+          <StatCard icon={Gauge} color="#DB2777" bg="#FCE7F3" value={`${efficiency}%`} label="Prod. Efficiency" sub="Completed of total" />
         </div>
 
         {/* Production Jobs table with Filter Tabs */}
-        <div className="bg-white rounded-2xl border-2 border-gray-200 shadow-sm">
+        <div className="mp-table bg-white rounded-2xl border-2 border-gray-200 shadow-sm">
           <div className="flex flex-wrap items-center justify-between px-5 py-4 border-b border-gray-100 gap-3">
             <div className="flex items-center gap-3 flex-wrap">
               <div className="flex items-center gap-2">
@@ -652,7 +678,7 @@ export const MachinistDashboard: React.FC = () => {
             </div>
 
             {/* Table Filter Tabs */}
-            <div className="flex items-center gap-1.5 flex-wrap bg-gray-50 p-1 rounded-xl border border-gray-200 text-xs">
+            <div className="mp-tabs flex items-center gap-1.5 flex-wrap bg-gray-50 p-1 rounded-xl border border-gray-200 text-xs">
               <button
                 type="button"
                 onClick={() => setTableFilter("all")}
@@ -725,16 +751,16 @@ export const MachinistDashboard: React.FC = () => {
                 <thead>
                   <tr className="text-[11px] uppercase tracking-wide text-gray-400 border-b border-gray-100 bg-gray-50/50">
                     <th className="w-8 px-3 py-3"></th>
-                    <th className="px-3 py-3 font-semibold">Job ID</th>
+                    {sortTh("job", "Job ID")}
                     <th className="px-3 py-3 font-semibold">Part & Item</th>
-                    <th className="px-3 py-3 font-semibold">Machine</th>
+                    {sortTh("machine", "Machine")}
                     <th className="px-3 py-3 font-semibold">Operator</th>
                     <th className="px-3 py-3 font-semibold">Status</th>
                     <th className="px-3 py-3 font-semibold">Queue</th>
                     <th className="px-3 py-3 font-semibold">Setup</th>
                     <th className="px-3 py-3 font-semibold">Runtime</th>
-                    <th className="px-3 py-3 font-semibold">Progress</th>
-                    <th className="px-3 py-3 font-semibold">ETA</th>
+                    {sortTh("progress", "Progress")}
+                    {sortTh("eta", "ETA")}
                     <th className="w-8 px-3 py-3"></th>
                   </tr>
                 </thead>
@@ -857,7 +883,13 @@ export const MachinistDashboard: React.FC = () => {
                           </td>
                           <td className="px-3 py-3">
                             <div className="flex flex-col gap-1 items-start">
-                              {statusPill(a)}
+                              <span className="mp-status">
+                                {(() => {
+                                  const key = classifyOpJobStatusIcon(a as Parameters<typeof classifyOpJobStatusIcon>[0]);
+                                  return key ? <img src={jobStatusIconFromKey(key).src} alt="" width={16} height={16} /> : null;
+                                })()}
+                                {statusPill(a)}
+                              </span>
                               {(() => {
                                 const issues = (a as any).active_machine_issues || (a.active_machine_issue ? [a.active_machine_issue] : []);
                                 const openCount = Array.isArray(issues) ? issues.filter((i: any) => i && i.status === "open").length : (a.active_machine_issue ? 1 : 0);
