@@ -9,6 +9,7 @@ import type { CardItem, LoginKind, Status, View } from "./shopFloor/types";
 import { COPYRIGHT, STATUS_LABEL, STATUS_ORDER, UPDATED_LABEL, VIEW_TEXT } from "./shopFloor/data";
 import { Header } from "./shopFloor/Header";
 import { ItemCard } from "./shopFloor/ItemCard";
+import { StatusIcon } from "./shopFloor/StatusIcon";
 import { LoginPanel } from "./shopFloor/LoginPanel";
 import { storeTerminalSession } from "./shopFloor/terminalSession";
 import "./shopFloor/machinistShopFloor.css";
@@ -227,7 +228,7 @@ export const MachinistLogin: React.FC = () => {
           <ul className="legend">
             {STATUS_ORDER.map((s) => (
               <li key={s}>
-                <span className={`legend__dot legend__dot--${s}`} />
+                <StatusIcon status={s} />
                 {STATUS_LABEL[s]}
               </li>
             ))}
@@ -285,7 +286,11 @@ export const MachinistLogin: React.FC = () => {
         )}
 
         <motion.section
+          key={view}
           className={`grid grid--${layout}`}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.35, ease: "easeOut" }}
           aria-label={text.nounTitle + "s"}
         >
           {!hasLoaded &&

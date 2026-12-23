@@ -1,7 +1,7 @@
+import { StatusIcon } from "./StatusIcon";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import type { CardItem, View } from "./types";
-import { motion } from "motion/react";
 import { Menu, X } from "lucide-react";
 import ampracoreLogo from "../../../assets/ampra-white.png";
 import { APP_SUBTITLE, STATUS_LABEL } from "./data";
@@ -184,7 +184,7 @@ function ItemSearch({ items, placeholder, onSelect, onClear }: SearchProps) {
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => choose(item)}
               >
-                <span className={`legend__dot legend__dot--${item.status}`} aria-hidden="true" />
+                <StatusIcon status={item.status} statusHint={item.statusHint} />
                 <span className="search__text">
                   <span className="search__name">
                     {item.name.toLowerCase().includes(q) ? (
@@ -221,7 +221,6 @@ interface Props {
 export function Header({ view, items, onSelect, onClearSearch }: Props) {
   const placeholder = view === "machines" ? "Search machines..." : "Search processes...";
   const [compact, setCompact] = useState(false);
-  const [hovered, setHovered] = useState<View | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
 
@@ -238,8 +237,6 @@ export function Header({ view, items, onSelect, onClearSearch }: Props) {
 
   useEffect(() => setMenuOpen(false), [view]);
 
-  const pill = hovered ?? view;
-
   return (
     <header ref={navRef} className={`mpnav${compact ? " mpnav--compact" : ""}`}>
       <div className="mpnav__brand">
@@ -247,28 +244,22 @@ export function Header({ view, items, onSelect, onClearSearch }: Props) {
         <p className="mpnav__sub">{APP_SUBTITLE}</p>
       </div>
 
-      <nav
-        className={`mpnav__links${menuOpen ? " is-open" : ""}`}
-        aria-label="Switch view"
-        onMouseLeave={() => setHovered(null)}
-      >
+      <nav className={`mpnav__links mpseg${menuOpen ? " is-open" : ""}`} aria-label="Switch view">
+        {/* Sliding pill: active view ke peeche */}
+        <span
+          className="mpseg__pill"
+          aria-hidden="true"
+          style={{ transform: `translateX(${VIEWS.findIndex((v) => v.key === view) * 100}%)` }}
+        />
         {VIEWS.map((v) => (
           <a
             key={v.key}
             href={v.href}
-            className={`mpnav__link${view === v.key ? " is-active" : ""}`}
+            className={`mpseg__item${view === v.key ? " is-active" : ""}`}
             aria-current={view === v.key ? "page" : undefined}
-            onMouseEnter={() => setHovered(v.key)}
             onClick={() => setMenuOpen(false)}
           >
-            {pill === v.key && (
-              <motion.span
-                layoutId="mpnav-pill"
-                className="mpnav__pill"
-                transition={{ type: "spring", stiffness: 420, damping: 36 }}
-              />
-            )}
-            <span className="mpnav__text">{v.label}</span>
+            {v.label}
           </a>
         ))}
       </nav>

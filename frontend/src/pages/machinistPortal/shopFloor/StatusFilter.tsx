@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Popover } from "antd";
-import { Activity, Check, ChevronDown, CircleCheck, Clock, Filter, OctagonAlert, Wrench } from "lucide-react";
+import { Check, ChevronDown, Filter } from "lucide-react";
+import { StatusIcon } from "./StatusIcon";
 import type { Status } from "./types";
 import { STATUS_LABEL, STATUS_ORDER } from "./data";
 
@@ -8,14 +9,6 @@ type Props = {
   value: Status[];
   counts: Record<Status, number>;
   onChange: (next: Status[]) => void;
-};
-
-const ICONS: Record<Status, typeof Activity> = {
-  running: Activity,
-  waiting: Clock,
-  pending: Wrench,
-  available: CircleCheck,
-  down: OctagonAlert,
 };
 
 export function StatusFilter({ value, counts, onChange }: Props) {
@@ -30,7 +23,6 @@ export function StatusFilter({ value, counts, onChange }: Props) {
     <div className="mpf" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
       <div className="mpf__list" role="group" aria-label="Filter by status">
         {STATUS_ORDER.map((s) => {
-          const Icon = ICONS[s];
           const on = value.includes(s);
           return (
             <button
@@ -41,7 +33,7 @@ export function StatusFilter({ value, counts, onChange }: Props) {
               className={`mpf__item mpf__item--${s}`}
               onClick={() => toggle(s)}
             >
-              <Icon size={16} className="mpf__icon" aria-hidden="true" />
+              <StatusIcon status={s} size={16} />
               <span className="mpf__label">{STATUS_LABEL[s]}</span>
               <span className="mpf__count">{counts[s]}</span>
               <Check size={15} className="mpf__check" aria-hidden="true" />

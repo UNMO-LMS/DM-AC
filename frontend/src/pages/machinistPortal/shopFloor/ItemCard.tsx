@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { KeyboardEvent } from "react";
 import type { CardItem } from "./types";
-import { StatusBadge } from "./StatusBadge";
+import { StatusTab } from "./StatusTab";
+import { badgeLabelFor } from "./data";
 import { CheckIcon, UserPlusIcon } from "./icons";
 
 // Asli image na mile to naam se local picture, warna company icon
@@ -60,12 +61,14 @@ export function ItemCard({ item, tick, selected, onSelect }: Props) {
   const footerAccent = item.footer.kind === "text" && item.footer.accent;
 
   return (
+    <>
+    <StatusTab status={item.status} statusHint={item.statusHint} />
     <div
       className={`card card--${item.status}${selected ? " card--selected" : ""}`}
       role="button"
       tabIndex={0}
       aria-pressed={selected}
-      aria-label={`${item.name}, ${item.subtitle}`}
+      aria-label={`${item.name}, ${item.subtitle}, ${badgeLabelFor(item.status, item.statusHint)}`}
       onClick={() => onSelect(item.id)}
       onKeyDown={handleKey}
     >
@@ -119,8 +122,6 @@ export function ItemCard({ item, tick, selected, onSelect }: Props) {
       <h3 className="card__name">{item.name}</h3>
       <p className="card__sub">{item.subtitle}</p>
 
-      <StatusBadge status={item.status} statusHint={item.statusHint} />
-
       {item.jobText ? (
         <div className="card__job">
           <span className="card__jobtext">{item.jobText}</span>
@@ -152,5 +153,6 @@ export function ItemCard({ item, tick, selected, onSelect }: Props) {
         <span className={footerAccent ? "card__right card__right--accent" : "card__right"}>{footerText}</span>
       </div>
     </div>
+    </>
   );
 }
