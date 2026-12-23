@@ -1,106 +1,157 @@
-# change7 - Item ke Sales tab ka table Inventory ke Transaction Ledger jaisa (sirf frontend)
-# Usage (Code2 folder se):  powershell -ExecutionPolicy Bypass -File .\change7.ps1
+# change3 - Item ke Quotations tab ko Transaction Ledger jaisa card (i button ke saath). Sirf frontend.
+# Usage (Code2 folder se):  powershell -ExecutionPolicy Bypass -File .\change3.ps1
 param([switch]$NoBuild)
 $ErrorActionPreference = 'Stop'
 $root = (Get-Location).Path
 if (-not (Test-Path (Join-Path $root 'frontend\src'))) { $root = $PSScriptRoot }
-$rel = 'frontend\src\components\items\detail\ItemDetailTabs.tsx'
+$rel = 'frontend\src\components\items\detail\ItemDetailQuotationsTab.tsx'
 $path = Join-Path $root $rel
 if (-not (Test-Path $path)) { throw "$rel nahi mili. Script Code2 folder se chalayein." }
-$utf8 = New-Object System.Text.UTF8Encoding($false)
-$raw = [IO.File]::ReadAllText($path, $utf8)
-if ($raw.Contains('ORDER_COLUMNS')) { Write-Host 'change7 pehle se apply hai.' -ForegroundColor Yellow; return }
-$crlf = $raw.Contains("`r`n")
-$script:text = $raw.Replace("`r`n", "`n")
 
-function Swap([string]$old, [string]$new) {
-  $old = $old.Replace("`r`n", "`n"); $new = $new.Replace("`r`n", "`n")
-  if (-not $script:text.Contains($old)) { throw "Code match nahi hua: $($old.Trim().Split("`n")[0]). Kuch change nahi hua." }
-  $script:text = $script:text.Replace($old, $new)
+$code = @'
+import React, { useEffect, useMemo, useState } from "react";
+import { ItemTabSkeleton } from "./ItemTabSkeleton";
+import { Link } from "react-router-dom";
+import { Download, Filter, Search, ChevronDown, ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import { BoxedPager } from "../../ui/pagination";
+import toast from "react-hot-toast";
+import { itemService } from "../../../api/itemService";
+import { formatItemCurrency, formatItemDate } from "../../../lib/itemDetailUtils";
+import { exportToCsv } from "../../../lib/exportCsv";
+import type { CatalogItem } from "../../../types/item.types";
+
+interface Props {
+  item: CatalogItem;
 }
 
-Swap @'
-import { FileText, Download, Filter, Search, ChevronDown } from "lucide-react";
-'@ @'
-import { FileText, Download, Filter, Search, ChevronDown, ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
-import { BoxedPager } from "../../ui/pagination";
-'@
-Swap @'
-const PAGE_SIZE = 10;
+/** Normalize GET /api/items/:id/quotations payload (flat) + legacy nested shapes. */
+function quotationId(q: any): number | undefined {
+  const id = q?.id ?? q?.quotationId ?? q?.quotation?.id;
+  return id != null && !Number.isNaN(Number(id)) ? Number(id) : undefined;
+}
 
-'@ @'
-const ORDER_COLUMNS: { key: keyof OrderRow; label: string; right?: boolean }[] = [
-  { key: "number", label: "Order #" },
-  { key: "party", label: "Party" },
-  { key: "status", label: "Status" },
-  { key: "sortDate", label: "Order Date" },
-  { key: "sortDelivery", label: "Delivery" },
-  { key: "qty", label: "Qty", right: true },
-  { key: "reservedQty", label: "Reserved Qty", right: true },
-  { key: "sortLine", label: "Line Total", right: true },
-  { key: "sortTotal", label: "Order Total", right: true },
+function quotationNumber(q: any): string {
+  const num =
+    q?.quotationNumber ||
+    q?.quoteNumber ||
+    q?.quotation?.quotation_number ||
+    q?.quotation?.quoteNumber;
+  if (num) return String(num).startsWith("#") ? String(num) : `#${num}`;
+  const id = quotationId(q);
+  return id != null ? `#Q-${id}` : "\u2014";
+}
+
+function customerName(q: any): string {
+  return q?.customerName || q?.quotation?.customer?.name || q?.quotation?.customer_name || "\u2014";
+}
+
+function quoteDate(q: any): string | null | undefined {
+  return q?.quotedDate || q?.quotation?.quoted_date || q?.quotation?.createdAt || q?.createdAt;
+}
+
+function validUntil(q: any): string | null | undefined {
+  return q?.expirationDate || q?.quotation?.expiration_date || q?.quotation?.validUntil || q?.deliveryDate;
+}
+
+function quantity(q: any): number {
+  return Number(q?.itemQuantity ?? q?.quantity) || 0;
+}
+
+function unitPrice(q: any): number {
+  return Number(q?.itemPrice ?? q?.unitPrice ?? q?.price) || 0;
+}
+
+function lineTotal(q: any): number {
+  const total = q?.itemTotal;
+  if (total != null && !Number.isNaN(Number(total))) return Number(total);
+  return quantity(q) * unitPrice(q);
+}
+
+function statusLabel(q: any): string {
+  return q.quotation?.status || q.status || "Pending";
+}
+
+function isCompletedStatus(status: string) {
+  const s = status.toLowerCase();
+  return s === "completed" || s === "accepted" || s === "active";
+}
+
+const time = (v?: string | null) => new Date(v || 0).getTime() || 0;
+
+const COLUMNS: { label: string; right?: boolean; value: (q: any) => string | number }[] = [
+  { label: "Customer", value: customerName },
+  { label: "Quotation #", value: quotationNumber },
+  { label: "Quote Date", value: (q) => time(quoteDate(q)) },
+  { label: "Valid Until", value: (q) => time(validUntil(q)) },
+  { label: "Quantity", value: quantity, right: true },
+  { label: "Unit Price", value: unitPrice, right: true },
+  { label: "Status", value: statusLabel },
+  { label: "Total Price", value: lineTotal, right: true },
 ];
 
-'@
-Swap @'
-  link: string;
-};
-'@ @'
-  link: string;
-  sortDate: number;
-  sortDelivery: number;
-  sortLine: number;
-  sortTotal: number;
-};
-'@
-Swap @'
-    link: `/sales-orders/edit/${o.id}`,
+export const ItemDetailQuotationsTab: React.FC<Props> = ({ item }) => {
+  const [quotations, setQuotations] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "pending">("all");
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [page, setPage] = useState(1);
 
-'@ @'
-    link: `/sales-orders/edit/${o.id}`,
-    sortDate: new Date(o.orderDate || 0).getTime() || 0,
-    sortDelivery: new Date(o.deliveryDate || 0).getTime() || 0,
-    sortLine: Number(o.itemTotal ?? 0),
-    sortTotal: Number(o.orderTotal ?? 0),
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      try {
+        const data = await itemService.getQuotations(item.id);
+        if (!cancelled) setQuotations(data || []);
+      } catch (err) {
+        console.error(err);
+        if (!cancelled) toast.error("Failed to load quotations");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [item.id]);
 
-'@
-Swap @'
-        link: `/purchase-orders/edit/${o.id}`,
+  useEffect(() => {
+    setPage(1);
+  }, [search, statusFilter, item.id]);
 
-'@ @'
-        link: `/purchase-orders/edit/${o.id}`,
-        sortDate: new Date(o.orderDate || o.createdDate || 0).getTime() || 0,
-        sortDelivery: new Date(o.expectedReceiveDate || o.deliveryDate || 0).getTime() || 0,
-        sortLine: Number(o.itemTotal ?? o.lineTotal ?? 0),
-        sortTotal: Number(o.orderTotal ?? o.totalAmount ?? 0),
+  const filtered = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return quotations.filter((q) => {
+      const status = statusLabel(q);
+      if (statusFilter === "active" && !isCompletedStatus(status)) return false;
+      if (statusFilter === "pending" && isCompletedStatus(status)) return false;
+      if (!term) return true;
+      const hay = [customerName(q), quotationNumber(q), quotationId(q), status]
+        .filter((v) => v != null && v !== "\u2014")
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(term);
+    });
+  }, [quotations, search, statusFilter]);
 
-'@
-Swap @'
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const pageRows = showToolbar
-    ? filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
-    : filtered;
-  const from = filtered.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
-  const to = Math.min(safePage * PAGE_SIZE, filtered.length);
-
-
-'@ @'
-  const [sort, setSort] = useState<{ key: keyof OrderRow; asc: boolean } | null>(null);
+  const [sort, setSort] = useState<{ label: string; asc: boolean } | null>(null);
   const [pageSize, setPageSize] = useState(10);
 
   // sort na chuna ho to server wali tarteeb rehti hai
-  const sorted = sort
-    ? [...filtered].sort((a, b) => {
-        const x = a[sort.key] ?? "";
-        const y = b[sort.key] ?? "";
-        const result =
-          typeof x === "number" && typeof y === "number"
-            ? x - y
-            : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: "base" });
-        return sort.asc ? result : -result;
-      })
-    : filtered;
+  const sortColumn = COLUMNS.find((c) => c.label === sort?.label);
+  const sorted =
+    sort && sortColumn
+      ? [...filtered].sort((a, b) => {
+          const x = sortColumn.value(a);
+          const y = sortColumn.value(b);
+          const result =
+            typeof x === "number" && typeof y === "number"
+              ? x - y
+              : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: "base" });
+          return sort.asc ? result : -result;
+        })
+      : filtered;
 
   const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -108,49 +159,135 @@ Swap @'
   const pageRows = sorted.slice(start, start + pageSize);
   const from = sorted.length === 0 ? 0 : start + 1;
   const to = start + pageRows.length;
-  // zyada pages hon to sirf current ke aas paas 5 number
   const firstPage = Math.max(1, Math.min(safePage - 2, totalPages - 4));
   const pageItems = Array.from({ length: Math.min(5, totalPages) }, (_, i) => ({ label: firstPage + i, targetPage: firstPage + i }));
-  const cell = (key: keyof OrderRow, extra = "") =>
-    `border-r border-slate-200 last:border-r-0 px-4 py-3 ${sort?.key === key ? "bg-[#A00000]/[0.05]" : ""} ${extra}`;
+  const cell = (label: string, extra = "") =>
+    `border-r border-slate-200 last:border-r-0 px-4 py-3 ${sort?.label === label ? "bg-[#A00000]/[0.05]" : ""} ${extra}`;
 
+  const handleExport = () => {
+    if (!filtered.length) {
+      toast.error("No quotations to export");
+      return;
+    }
+    exportToCsv(`item-${item.id}-quotations`, filtered, [
+      { header: "Customer", value: (q) => customerName(q) },
+      { header: "Quotation #", value: (q) => quotationNumber(q) },
+      { header: "Quote Date", value: (q) => formatItemDate(quoteDate(q)) },
+      { header: "Valid Until", value: (q) => formatItemDate(validUntil(q)) },
+      { header: "Quantity", value: (q) => quantity(q) },
+      { header: "Unit Price", value: (q) => unitPrice(q) },
+      { header: "Status", value: (q) => statusLabel(q) },
+      { header: "Total Price", value: (q) => lineTotal(q) },
+    ]);
+    toast.success(`Exported ${filtered.length} quotation(s)`);
+  };
 
-'@
-Swap @'
-        <div className="overflow-x-auto min-w-0 max-w-full">
-          <table className="w-full text-sm min-w-[800px]">
-            <thead className="bg-gray-50 border-b border-gray-200">
-              <tr>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Order #</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Party</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Status</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Order Date</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Delivery</th>
-                <th className="text-[#1F192F] text-right px-4 py-3 text-xs font-semibold uppercase">Qty</th>
-                <th className="text-amber-800 text-right px-4 py-3 text-xs font-bold uppercase">Reserved Qty</th>
-                <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Line Total</th>
-                <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Order Total</th>
-              </tr>
-            </thead>
+  if (loading) {
+    return (
+      <ItemTabSkeleton tab="quotations" />
+    );
+  }
 
-'@ @'
-        <div className="ledger-scroll overflow-x-auto min-w-0 max-w-full">
+  return (
+    <div className="bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col min-h-[300px]">
+      <div className="px-3.5 py-2.5 min-h-[57px] flex flex-wrap items-center justify-between gap-2 rounded-t-xl border-b border-[rgba(160,0,0,0.12)] bg-[linear-gradient(90deg,rgba(160,0,0,0.09)_0%,rgba(160,0,0,0.03)_100%)]">
+        <div className="flex items-center gap-2">
+          <h3 className="text-[16px] leading-6 font-semibold text-[#0F172A]">Quotations</h3>
+          <span className="group relative inline-flex">
+            <button
+              type="button"
+              aria-label="About Quotations"
+              aria-describedby="quotations-info"
+              className="flex size-5 items-center justify-center rounded-full border border-[#A00000]/40 bg-white font-serif text-xs font-bold italic text-[#A00000] hover:bg-[#A00000] hover:text-white focus-visible:ring-2 focus-visible:ring-[#A00000]/30"
+            >
+              i
+            </button>
+            <span
+              id="quotations-info"
+              role="tooltip"
+              className="pointer-events-none invisible absolute left-1/2 top-full z-20 mt-2 w-60 -translate-x-1/2 rounded-lg bg-[#0F172A] px-3 py-2 text-xs font-normal leading-5 text-white opacity-0 shadow-lg transition-opacity duration-200 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
+            >
+              Quotations linked to this item.
+            </span>
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setFilterOpen((o) => !o)}
+              className="flex items-center gap-2 px-4 py-1.5 bg-white border border-gray-200 text-gray-700 text-sm font-semibold rounded-lg hover:bg-gray-50 transition-colors"
+            >
+              <Filter className="w-4 h-4" />
+              {statusFilter === "all" ? "Filter" : statusFilter === "active" ? "Active" : "Pending"}
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${filterOpen ? "rotate-180" : ""}`} />
+            </button>
+            {filterOpen && (
+              <div className="absolute right-0 mt-2 w-44 bg-white border border-gray-100 rounded-xl shadow-lg z-20 overflow-hidden">
+                {[
+                  { value: "all" as const, label: "All Statuses" },
+                  { value: "active" as const, label: "Active" },
+                  { value: "pending" as const, label: "Pending" },
+                ].map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => {
+                      setStatusFilter(opt.value);
+                      setFilterOpen(false);
+                    }}
+                    className={`w-full text-left px-4 py-2.5 text-sm border-b border-gray-50 last:border-0 hover:bg-gray-50 ${
+                      statusFilter === opt.value ? "text-[#A00000] font-bold bg-red-50/50" : "text-gray-700"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={handleExport}
+            className="flex items-center gap-2 px-4 py-1.5 bg-white border border-gray-200 text-gray-700 text-sm font-semibold rounded-lg hover:bg-gray-50 transition-colors"
+          >
+            <Download className="w-4 h-4" /> Export CSV
+          </button>
+        </div>
+      </div>
+
+      <div className="px-3.5 py-2.5 border-b border-[#CBD5E1]">
+        <div className="relative w-full max-w-md">
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Quick Search"
+            className="block w-full pl-3 pr-10 py-2 border border-gray-200 rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#A00000]/15 focus:border-[#A00000] bg-white"
+          />
+          <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+            <Search className="h-4 w-4 text-gray-400" />
+          </div>
+        </div>
+      </div>
+
+        <div className="ledger-scroll overflow-x-auto">
           <table className="w-full text-sm min-w-[800px]">
             <thead className="bg-slate-50 border-b border-[#CBD5E1]">
               <tr>
-                {ORDER_COLUMNS.map(({ key, label, right }) => {
-                  const active = sort?.key === key;
+                {COLUMNS.map(({ label, right }) => {
+                  const active = sort?.label === label;
                   const Icon = !active ? ArrowUpDown : sort?.asc ? ArrowUp : ArrowDown;
                   return (
                     <th
-                      key={key}
+                      key={label}
                       aria-sort={active ? (sort?.asc ? "ascending" : "descending") : "none"}
                       className={`border-r border-slate-200 last:border-r-0 p-0 ${active ? "bg-[#A00000]/10 shadow-[inset_0_-2px_0_#A00000]" : ""}`}
                     >
                       <button
                         type="button"
                         onClick={() => {
-                          setSort({ key, asc: active ? !sort?.asc : true });
+                          setSort({ label, asc: active ? !sort?.asc : true });
                           setPage(1);
                         }}
                         className={`flex w-full items-center gap-1.5 whitespace-nowrap px-4 py-3 text-xs font-semibold uppercase hover:text-[#A00000] ${
@@ -165,112 +302,66 @@ Swap @'
                 })}
               </tr>
             </thead>
-
-'@
-Swap @'
-            <tbody>
-
-'@ @'
             <tbody className="divide-y divide-slate-100">
+              {pageRows.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="px-6 py-12 text-center text-gray-500">
+                    No quotations found for this item.
+                  </td>
+                </tr>
+              ) : (
+                pageRows.map((q: any, index: number) => {
+                  const qty = quantity(q);
+                  const price = unitPrice(q);
+                  const total = lineTotal(q);
+                  const status = statusLabel(q);
+                  const completed = isCompletedStatus(status);
+                  const id = quotationId(q);
+                  const rowKey = q.quotationItemId ?? id ?? index;
 
-'@
-Swap @'
-className="border-b border-gray-50 hover:bg-gray-50 cursor-pointer"
-'@ @'
-className="hover:bg-slate-50 cursor-pointer"
-'@
-Swap @'
-<td className="px-4 py-3">
-                      <Link
-'@ @'
-<td className={cell("number")}>
-                      <Link
-'@
-Swap @'
-<td className="px-4 py-3">{r.party || "—"}
-'@ @'
-<td className={cell("party")}>{r.party || "—"}
-'@
-Swap @'
-<td className="px-4 py-3">
-                      <span
-'@ @'
-<td className={cell("status")}>
-                      <span
-'@
-Swap @'
-<td className="px-4 py-3 text-gray-600">{r.date}
-'@ @'
-<td className={cell("sortDate", "text-gray-600")}>{r.date}
-'@
-Swap @'
-<td className="px-4 py-3 text-gray-600">{r.delivery}
-'@ @'
-<td className={cell("sortDelivery", "text-gray-600")}>{r.delivery}
-'@
-Swap @'
-<td className="px-4 py-3 text-right">{r.qty
-'@ @'
-<td className={cell("qty", "text-right tabular-nums")}>{r.qty
-'@
-Swap @'
-<td className="px-4 py-3 text-right font-bold text-amber-700">
-'@ @'
-<td className={cell("reservedQty", "text-right font-bold text-amber-700 tabular-nums")}>
-'@
-Swap @'
-<td className="px-4 py-3 text-right font-semibold">{r.lineTotal}
-'@ @'
-<td className={cell("sortLine", "text-right font-semibold tabular-nums")}>{r.lineTotal}
-'@
-Swap @'
-<td className="px-4 py-3 text-right font-semibold">{r.orderTotal}
-'@ @'
-<td className={cell("sortTotal", "text-right font-semibold tabular-nums")}>{r.orderTotal}
-'@
-Swap @'
-        {showToolbar && (
-          <div className="px-6 py-4 border-t border-gray-200 flex flex-wrap items-center justify-between gap-3 bg-white">
-            <span className="text-sm font-medium text-gray-500">
-              Showing {from}-{to} of {filtered.length} Orders
-            </span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={safePage <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="w-8 h-8 flex items-center justify-center rounded border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-40"
-              >
-                {"<"}
-              </button>
-              <button
-                type="button"
-                className="w-8 h-8 flex items-center justify-center rounded bg-[#BF0B1B] text-white font-medium text-sm"
-              >
-                {safePage}
-              </button>
-              <button
-                type="button"
-                disabled={safePage >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="w-8 h-8 flex items-center justify-center rounded border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-40"
-              >
-                {">"}
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-};
+                  return (
+                    <tr
+                      key={rowKey}
+                      className="hover:bg-slate-50"
+                    >
+                      <td className={cell("Customer", "whitespace-nowrap font-semibold text-[#1F192F]")}>{customerName(q)}</td>
+                      <td className={cell("Quotation #", "whitespace-nowrap text-[#BF0B1B] font-semibold")}>
+                        {id != null ? (
+                          <Link to={`/quotations/edit/${id}`} className="hover:underline">
+                            {quotationNumber(q)}
+                          </Link>
+                        ) : (
+                          quotationNumber(q)
+                        )}
+                      </td>
+                      <td className={cell("Quote Date", "text-gray-600")}>{formatItemDate(quoteDate(q))}</td>
+                      <td className={cell("Valid Until", "text-gray-600")}>{formatItemDate(validUntil(q))}</td>
+                      <td className={cell("Quantity", "text-right tabular-nums")}>{qty}</td>
+                      <td className={cell("Unit Price", "text-right tabular-nums")}>{formatItemCurrency(price)}</td>
+                      <td className={cell("Status", "")}>
+                        {completed ? (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-green-100 text-green-700 text-xs font-semibold">
+                            <span className="w-1.5 h-1.5 rounded-full bg-green-600" /> Active
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-yellow-100 text-yellow-700 text-xs font-semibold">
+                            <span className="w-1.5 h-1.5 rounded-full bg-yellow-600" /> Pending
+                          </span>
+                        )}
+                      </td>
+                      <td className={cell("Total Price", "text-right font-semibold tabular-nums")}>{formatItemCurrency(total)}</td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
 
-
-'@ @'
-        <div className="flex flex-col items-center justify-between gap-3 border-t border-gray-100 bg-white px-6 py-3 md:flex-row">
+        <div className="flex flex-col items-center justify-between gap-3 border-t border-gray-100 bg-white rounded-b-xl px-6 py-3 md:flex-row">
           <div className="flex items-center gap-3 text-sm text-gray-500">
             <span>
-              Showing {from}-{to} of {filtered.length} Orders
+              Showing {from}-{to} of {filtered.length} Quotations
             </span>
             <select
               aria-label="Rows per page"
@@ -290,16 +381,12 @@ Swap @'
           </div>
           <BoxedPager page={safePage} total={totalPages} items={pageItems} onPage={setPage} />
         </div>
-      </div>
     </div>
   );
 };
-
-
 '@
 
-if ($crlf) { $script:text = $script:text.Replace("`n", "`r`n") }
-[IO.File]::WriteAllText($path, $script:text, $utf8)
+[IO.File]::WriteAllText($path, $code.Replace("`r`n", "`n") + "`n", (New-Object System.Text.UTF8Encoding($false)))
 Write-Host "Updated: $rel" -ForegroundColor Green
 
 if (-not $NoBuild) {
@@ -309,4 +396,4 @@ if (-not $NoBuild) {
     if ($LASTEXITCODE -ne 0) { throw 'Build fail hui. Upar wala error bhejein.' }
   } finally { Pop-Location }
 }
-Write-Host 'change7 apply ho gaya.' -ForegroundColor Green
+Write-Host 'change3 apply ho gaya.' -ForegroundColor Green

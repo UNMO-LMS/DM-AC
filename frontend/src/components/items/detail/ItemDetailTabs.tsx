@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { ItemTabSkeleton } from "./ItemTabSkeleton";
 import { Link } from "react-router-dom";
-import { FileText, Download, Filter, Search, ChevronDown } from "lucide-react";
+import { FileText, Download, Filter, Search, ChevronDown, ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import { BoxedPager } from "../../ui/pagination";
 import { itemService } from "../../../api/itemService";
 import { formatItemCurrency, formatItemDate, itemStatusColor } from "../../../lib/itemDetailUtils";
 import { exportToCsv } from "../../../lib/exportCsv";
@@ -18,7 +19,17 @@ interface Props {
 export { ItemDetailBomTab } from "./ItemDetailBomTab";
 export { ItemDetailRoutingTab } from "./ItemDetailRoutingTab";
 
-const PAGE_SIZE = 10;
+const ORDER_COLUMNS: { key: keyof OrderRow; label: string; right?: boolean }[] = [
+  { key: "number", label: "Order #" },
+  { key: "party", label: "Party" },
+  { key: "status", label: "Status" },
+  { key: "sortDate", label: "Order Date" },
+  { key: "sortDelivery", label: "Delivery" },
+  { key: "qty", label: "Qty", right: true },
+  { key: "reservedQty", label: "Reserved Qty", right: true },
+  { key: "sortLine", label: "Line Total", right: true },
+  { key: "sortTotal", label: "Order Total", right: true },
+];
 
 type OrderRow = {
   id: number;
@@ -33,6 +44,10 @@ type OrderRow = {
   lineTotal: string;
   orderTotal: string;
   link: string;
+  sortDate: number;
+  sortDelivery: number;
+  sortLine: number;
+  sortTotal: number;
 };
 
 export const ItemDetailSalesTab: React.FC<Props> = ({ item }) => {
@@ -70,6 +85,10 @@ export const ItemDetailSalesTab: React.FC<Props> = ({ item }) => {
     lineTotal: formatItemCurrency(o.itemTotal),
     orderTotal: formatItemCurrency(o.orderTotal),
     link: `/sales-orders/edit/${o.id}`,
+    sortDate: new Date(o.orderDate || 0).getTime() || 0,
+    sortDelivery: new Date(o.deliveryDate || 0).getTime() || 0,
+    sortLine: Number(o.itemTotal ?? 0),
+    sortTotal: Number(o.orderTotal ?? 0),
   }));
 
   return (
@@ -122,6 +141,10 @@ export const ItemDetailPurchasingTab: React.FC<Props> = ({ item }) => {
         lineTotal: formatItemCurrency(o.itemTotal ?? o.lineTotal),
         orderTotal: formatItemCurrency(o.orderTotal ?? o.totalAmount),
         link: `/purchase-orders/edit/${o.id}`,
+        sortDate: new Date(o.orderDate || o.createdDate || 0).getTime() || 0,
+        sortDelivery: new Date(o.expectedReceiveDate || o.deliveryDate || 0).getTime() || 0,
+        sortLine: Number(o.itemTotal ?? o.lineTotal ?? 0),
+        sortTotal: Number(o.orderTotal ?? o.totalAmount ?? 0),
       }))}
     />
   );
@@ -186,13 +209,33 @@ const OrderTable = ({
     });
   }, [rows, search, statusFilter]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const pageRows = showToolbar
-    ? filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
+  const [sort, setSort] = useState<{ key: keyof OrderRow; asc: boolean } | null>(null);
+  const [pageSize, setPageSize] = useState(10);
+
+  // sort na chuna ho to server wali tarteeb rehti hai
+  const sorted = sort
+    ? [...filtered].sort((a, b) => {
+        const x = a[sort.key] ?? "";
+        const y = b[sort.key] ?? "";
+        const result =
+          typeof x === "number" && typeof y === "number"
+            ? x - y
+            : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: "base" });
+        return sort.asc ? result : -result;
+      })
     : filtered;
-  const from = filtered.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
-  const to = Math.min(safePage * PAGE_SIZE, filtered.length);
+
+  const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const start = (safePage - 1) * pageSize;
+  const pageRows = sorted.slice(start, start + pageSize);
+  const from = sorted.length === 0 ? 0 : start + 1;
+  const to = start + pageRows.length;
+  // zyada pages hon to sirf current ke aas paas 5 number
+  const firstPage = Math.max(1, Math.min(safePage - 2, totalPages - 4));
+  const pageItems = Array.from({ length: Math.min(5, totalPages) }, (_, i) => ({ label: firstPage + i, targetPage: firstPage + i }));
+  const cell = (key: keyof OrderRow, extra = "") =>
+    `border-r border-slate-200 last:border-r-0 px-4 py-3 ${sort?.key === key ? "bg-[#A00000]/[0.05]" : ""} ${extra}`;
 
   const handleExport = () => {
     if (!filtered.length) {
@@ -218,20 +261,38 @@ const OrderTable = ({
   }
 
   return (
-    <div className="bg-transparent flex flex-col gap-4 min-h-[320px]">
+    <div className="bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col min-h-[300px]">
       {showToolbar && (
         <>
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-            <div>
-              <h3 className="text-xl font-bold text-[#1F192F]">{title}</h3>
-              {subtitle ? <p className="text-sm text-gray-500 mt-1">{subtitle}</p> : null}
+          <div className="px-3.5 py-2.5 min-h-[57px] flex flex-wrap items-center justify-between gap-2 rounded-t-xl border-b border-[rgba(160,0,0,0.12)] bg-[linear-gradient(90deg,rgba(160,0,0,0.09)_0%,rgba(160,0,0,0.03)_100%)]">
+            <div className="flex items-center gap-2">
+              <h3 className="text-[16px] leading-6 font-semibold text-[#0F172A]">{title}</h3>
+              {subtitle ? (
+                <span className="group relative inline-flex">
+                  <button
+                    type="button"
+                    aria-label={`About ${title}`}
+                    aria-describedby="orders-info"
+                    className="flex size-5 items-center justify-center rounded-full border border-[#A00000]/40 bg-white font-serif text-xs font-bold italic text-[#A00000] hover:bg-[#A00000] hover:text-white focus-visible:ring-2 focus-visible:ring-[#A00000]/30"
+                  >
+                    i
+                  </button>
+                  <span
+                    id="orders-info"
+                    role="tooltip"
+                    className="pointer-events-none invisible absolute left-1/2 top-full z-20 mt-2 w-60 -translate-x-1/2 rounded-lg bg-[#0F172A] px-3 py-2 text-xs font-normal leading-5 text-white opacity-0 shadow-lg transition-opacity duration-200 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
+                  >
+                    {subtitle}
+                  </span>
+                </span>
+              ) : null}
             </div>
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
                 <button
                   type="button"
                   onClick={() => setFilterOpen((o) => !o)}
-                  className="flex items-center gap-2 px-4 py-2 bg-[#F0F0F0] text-gray-700 text-sm font-semibold rounded-full hover:bg-[#E5E5E5] transition-colors"
+                  className="flex items-center gap-2 px-4 py-1.5 bg-white border border-gray-200 text-gray-700 text-sm font-semibold rounded-lg hover:bg-gray-50 transition-colors"
                 >
                   <Filter className="w-4 h-4" />
                   {statusFilter === "all"
@@ -264,49 +325,65 @@ const OrderTable = ({
               <button
                 type="button"
                 onClick={handleExport}
-                className="flex items-center gap-2 px-4 py-2 bg-[#F0F0F0] text-gray-700 text-sm font-semibold rounded-full hover:bg-[#E5E5E5] transition-colors"
+                className="flex items-center gap-2 px-4 py-1.5 bg-white border border-gray-200 text-gray-700 text-sm font-semibold rounded-lg hover:bg-gray-50 transition-colors"
               >
                 <Download className="w-4 h-4" /> Export CSV
               </button>
             </div>
           </div>
-          <div className="relative w-full max-w-md">
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Quick Search"
-              className="block w-full pl-5 pr-10 py-2.5 border border-gray-200 shadow-sm rounded-full text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300/60 bg-white"
-            />
-            <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
-              <Search className="h-4 w-4 text-gray-400" />
+          <div className="px-3.5 py-2.5 border-b border-[#CBD5E1]">
+            <div className="relative w-full max-w-md">
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Quick Search"
+                className="block w-full pl-3 pr-10 py-2 border border-gray-200 rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#A00000]/15 focus:border-[#A00000] bg-white"
+              />
+              <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                <Search className="h-4 w-4 text-gray-400" />
+              </div>
             </div>
           </div>
         </>
       )}
-
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         {!showToolbar && (
           <div className="px-6 py-4 border-b border-gray-100">
             <h3 className="text-lg font-semibold text-[#1F192F]">{title}</h3>
           </div>
         )}
-        <div className="overflow-x-auto min-w-0 max-w-full">
+        <div className="ledger-scroll overflow-x-auto min-w-0 max-w-full">
           <table className="w-full text-sm min-w-[800px]">
-            <thead className="bg-gray-50 border-b border-gray-200">
+            <thead className="bg-slate-50 border-b border-[#CBD5E1]">
               <tr>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Order #</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Party</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Status</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Order Date</th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Delivery</th>
-                <th className="text-[#1F192F] text-right px-4 py-3 text-xs font-semibold uppercase">Qty</th>
-                <th className="text-amber-800 text-right px-4 py-3 text-xs font-bold uppercase">Reserved Qty</th>
-                <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Line Total</th>
-                <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Order Total</th>
+                {ORDER_COLUMNS.map(({ key, label, right }) => {
+                  const active = sort?.key === key;
+                  const Icon = !active ? ArrowUpDown : sort?.asc ? ArrowUp : ArrowDown;
+                  return (
+                    <th
+                      key={key}
+                      aria-sort={active ? (sort?.asc ? "ascending" : "descending") : "none"}
+                      className={`border-r border-slate-200 last:border-r-0 p-0 ${active ? "bg-[#A00000]/10 shadow-[inset_0_-2px_0_#A00000]" : ""}`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSort({ key, asc: active ? !sort?.asc : true });
+                          setPage(1);
+                        }}
+                        className={`flex w-full items-center gap-1.5 whitespace-nowrap px-4 py-3 text-xs font-semibold uppercase hover:text-[#A00000] ${
+                          right ? "justify-end" : "justify-start"
+                        } ${active ? "text-[#A00000]" : "text-slate-500"}`}
+                      >
+                        {label}
+                        <Icon className={`size-3.5 ${active ? "" : "opacity-40"}`} aria-hidden />
+                      </button>
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-slate-100">
               {pageRows.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="px-4 py-12 text-center text-gray-500">
@@ -315,14 +392,14 @@ const OrderTable = ({
                 </tr>
               ) : (
                 pageRows.map((r) => (
-                  <tr key={r.id} className="border-b border-gray-50 hover:bg-gray-50 cursor-pointer">
-                    <td className="px-4 py-3">
+                  <tr key={r.id} className="hover:bg-slate-50 cursor-pointer">
+                    <td className={cell("number")}>
                       <Link to={r.link} className="font-semibold text-[#1F192F] hover:text-[#BF0B1B]">
                         {r.number}
                       </Link>
                     </td>
-                    <td className="px-4 py-3">{r.party || "—"}</td>
-                    <td className="px-4 py-3">
+                    <td className={cell("party", "whitespace-nowrap")}>{r.party || "—"}</td>
+                    <td className={cell("status")}>
                       <span
                         className="px-2 py-1 rounded text-xs font-medium text-white"
                         style={{ background: itemStatusColor(r.status) }}
@@ -330,50 +407,41 @@ const OrderTable = ({
                         {r.status || "Pending"}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-gray-600">{r.date}</td>
-                    <td className="px-4 py-3 text-gray-600">{r.delivery}</td>
-                    <td className="px-4 py-3 text-right">{r.qty ?? 0}</td>
-                    <td className="px-4 py-3 text-right font-bold text-amber-700">{r.reservedQty ?? 0}</td>
-                    <td className="px-4 py-3 text-right font-semibold">{r.lineTotal}</td>
-                    <td className="px-4 py-3 text-right font-semibold">{r.orderTotal}</td>
+                    <td className={cell("sortDate", "text-gray-600")}>{r.date}</td>
+                    <td className={cell("sortDelivery", "text-gray-600")}>{r.delivery}</td>
+                    <td className={cell("qty", "text-right tabular-nums")}>{r.qty ?? 0}</td>
+                    <td className={cell("reservedQty", "text-right font-bold text-amber-700 tabular-nums")}>{r.reservedQty ?? 0}</td>
+                    <td className={cell("sortLine", "text-right font-semibold tabular-nums")}>{r.lineTotal}</td>
+                    <td className={cell("sortTotal", "text-right font-semibold tabular-nums")}>{r.orderTotal}</td>
                   </tr>
                 ))
               )}
             </tbody>
           </table>
         </div>
-        {showToolbar && (
-          <div className="px-6 py-4 border-t border-gray-200 flex flex-wrap items-center justify-between gap-3 bg-white">
-            <span className="text-sm font-medium text-gray-500">
+        <div className="flex flex-col items-center justify-between gap-3 border-t border-gray-100 bg-white rounded-b-xl px-6 py-3 md:flex-row">
+          <div className="flex items-center gap-3 text-sm text-gray-500">
+            <span>
               Showing {from}-{to} of {filtered.length} Orders
             </span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={safePage <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="w-8 h-8 flex items-center justify-center rounded border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-40"
-              >
-                {"<"}
-              </button>
-              <button
-                type="button"
-                className="w-8 h-8 flex items-center justify-center rounded bg-[#BF0B1B] text-white font-medium text-sm"
-              >
-                {safePage}
-              </button>
-              <button
-                type="button"
-                disabled={safePage >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="w-8 h-8 flex items-center justify-center rounded border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-40"
-              >
-                {">"}
-              </button>
-            </div>
+            <select
+              aria-label="Rows per page"
+              value={pageSize}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value));
+                setPage(1);
+              }}
+              className="h-8 rounded-lg border border-gray-200 bg-white px-2 text-sm"
+            >
+              {[10, 25, 50].map((n) => (
+                <option key={n} value={n}>
+                  {n} / page
+                </option>
+              ))}
+            </select>
           </div>
-        )}
-      </div>
+          <BoxedPager page={safePage} total={totalPages} items={pageItems} onPage={setPage} />
+        </div>
     </div>
   );
 };
