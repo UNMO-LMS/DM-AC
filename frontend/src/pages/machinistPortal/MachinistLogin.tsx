@@ -9,6 +9,7 @@ import type { CardItem, LoginKind, Status, View } from "./shopFloor/types";
 import { COPYRIGHT, STATUS_LABEL, STATUS_ORDER, UPDATED_LABEL, VIEW_TEXT } from "./shopFloor/data";
 import { Header } from "./shopFloor/Header";
 import { ItemCard } from "./shopFloor/ItemCard";
+import { FadeText } from "./shopFloor/FadeText";
 import { StatusIcon } from "./shopFloor/StatusIcon";
 import { LoginPanel } from "./shopFloor/LoginPanel";
 import { storeTerminalSession } from "./shopFloor/terminalSession";
@@ -258,7 +259,7 @@ export const MachinistLogin: React.FC = () => {
         <ol className="guide" aria-label="Login steps">
           <li className={selected ? "is-done" : "is-now"} aria-current={selected ? undefined : "step"}>
             <span className="guide__num">1</span>
-            {selected ? `${selected.name} selected` : `Click your ${text.noun} card below`}
+            <FadeText text={selected ? `${selected.name} selected` : `Click your ${text.noun} card below`} />
           </li>
           <li className={selected ? "is-now" : ""} aria-current={selected ? "step" : undefined}>
             <span className="guide__num">2</span>

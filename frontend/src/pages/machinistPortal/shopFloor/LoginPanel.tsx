@@ -78,7 +78,7 @@ export function LoginPanel({ view, selected, onChangeSelection, onLogin }: Props
       <p className="login__sub">
         {hasSelection
           ? `Enter your ${PIN_LENGTH}-digit PIN to clock in`
-          : `Select your ${noun} on the left to continue`}
+          : `Select your ${noun} to continue`}
       </p>
 
       {hasSelection && selected ? (
