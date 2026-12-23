@@ -997,3 +997,139 @@
 @keyframes mp-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .machinist-shop-floor .shimmer { animation: none; } }
 /* <<< machinist-shimmer */
+
+/* >>> machinist-navbar */
+.machinist-shop-floor .mpnav { position: sticky; top: .5rem; z-index: 40; flex: none; display: flex; align-items: center; gap: 1rem; width: 100%; min-height: 4.25rem; margin: 0 auto; padding: .5rem .25rem; border: 1px solid transparent; border-radius: 1rem; transition: width .35s ease, padding .35s ease, border-radius .35s ease, background-color .25s, box-shadow .25s, border-color .25s; }
+.machinist-shop-floor .mpnav--compact { width: 96%; padding: .5rem .85rem; border-radius: 999px; background: rgba(15,27,50,.82); border-color: rgba(255,255,255,.10); box-shadow: 0 16px 40px rgba(0,0,0,.45); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.machinist-shop-floor .mpnav__brand { display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; min-width: 0; margin-right: auto; }
+.machinist-shop-floor .mpnav__logo { display: block; height: 1.6rem; width: auto; max-width: 100%; object-fit: contain; user-select: none; transition: height .35s ease; }
+.machinist-shop-floor .mpnav__sub { color: var(--muted); font-size: .72rem; white-space: nowrap; overflow: hidden; max-height: 1.2rem; transition: max-height .3s, opacity .2s; }
+.machinist-shop-floor .mpnav--compact .mpnav__logo { height: 1.3rem; }
+.machinist-shop-floor .mpnav--compact .mpnav__sub { max-height: 0; opacity: 0; }
+.machinist-shop-floor .mpnav__links { display: flex; gap: .25rem; }
+.machinist-shop-floor .mpnav__link { position: relative; padding: .5rem 1.05rem; border-radius: 999px; color: var(--muted); font-size: .85rem; font-weight: 600; text-decoration: none; transition: color .15s; }
+.machinist-shop-floor .mpnav__link:hover, .machinist-shop-floor .mpnav__link.is-active { color: #fff; }
+.machinist-shop-floor .mpnav__pill { position: absolute; inset: 0; border-radius: 999px; background: #1d2d4f; }
+.machinist-shop-floor .mpnav__link.is-active .mpnav__pill { background: var(--down); }
+.machinist-shop-floor .mpnav__text { position: relative; z-index: 1; }
+.machinist-shop-floor .mpnav .search { width: clamp(11rem, 22vw, 19rem); }
+.machinist-shop-floor .mpnav .search__input { height: 2.6rem; border-radius: 999px; }
+.machinist-shop-floor .mpnav__burger { display: none; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; border: 1px solid var(--card-line); border-radius: .7rem; background: #0e182c; }
+.machinist-shop-floor .floor__tools { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.1rem; padding-bottom: .75rem; border-bottom: 1px solid var(--card-line); }
+.machinist-shop-floor .floor__tools .legend { margin-left: 0; margin-right: auto; justify-content: flex-start; }
+.machinist-shop-floor .floor__tools .layouttoggle { align-self: center; margin-left: auto; }
+@media (max-width: 760px) {
+  .machinist-shop-floor .mpnav { flex-wrap: wrap; gap: .6rem; background: rgba(10,18,32,.94); }
+  .machinist-shop-floor .mpnav--compact { width: 100%; border-radius: 1rem; }
+  .machinist-shop-floor .mpnav__burger { display: grid; }
+  .machinist-shop-floor .mpnav .search { order: 3; flex: none; width: 100%; }
+  .machinist-shop-floor .mpnav__links { display: none; order: 4; width: 100%; flex-direction: column; }
+  .machinist-shop-floor .mpnav__links.is-open { display: flex; }
+}
+/* <<< machinist-navbar */
+
+/* >>> machinist-img-shimmer */
+.machinist-shop-floor .art { position: relative; }
+.machinist-shop-floor .art .art__shimmer { position: absolute; inset: 0; border-radius: inherit; }
+.machinist-shop-floor .art img { opacity: 0; transition: opacity .6s ease-in-out, transform .25s ease; }
+.machinist-shop-floor .art img.is-loaded { opacity: 1; }
+.machinist-shop-floor .skel__foot { display: flex; align-items: center; gap: .55rem; padding-top: .55rem; border-top: 1px solid var(--card-line); }
+.machinist-shop-floor .skel--avatar { width: 1.6rem; height: 1.6rem; border-radius: 50%; }
+.machinist-shop-floor .skel--name { width: 45%; height: .7rem; }
+.machinist-shop-floor .skel--time { width: 3.5rem; height: .7rem; margin-left: auto; }
+/* <<< machinist-img-shimmer */
+
+/* >>> machinist-status-filter */
+.machinist-shop-floor .mpf-trigger { align-self: center; display: inline-flex; align-items: center; gap: .5rem; height: 2.25rem; padding: 0 .9rem; border: 1px dashed #4b6cb0; border-radius: .6rem; background: transparent; color: #eef2f9; font-size: .82rem; font-weight: 600; transition: background .15s; }
+.machinist-shop-floor .mpf-trigger:hover { background: #12203c; }
+.machinist-shop-floor .mpf-trigger.is-on { border-style: solid; background: #1a2a4a; }
+.machinist-shop-floor .mpf-trigger__chev { opacity: .7; transition: transform .2s; }
+.machinist-shop-floor .mpf-trigger[aria-expanded="true"] .mpf-trigger__chev { transform: rotate(180deg); }
+/* Popover body par render hota hai, is liye yeh scoped nahi */
+.mpf-pop .ant-popover-container, .mpf-pop .ant-popover-inner { padding: 0; overflow: hidden; background: #0f1b32; border: 1px solid #263a5f; border-radius: .75rem; box-shadow: 0 18px 40px rgba(0,0,0,.5); }
+.mpf { width: 15rem; color: #eef2f9; font-size: 13px; }
+.mpf button { font: inherit; border: 0; background: transparent; cursor: pointer; }
+.mpf button:focus-visible { outline: 2px solid #60a5fa; outline-offset: -2px; }
+.mpf__list { display: flex; flex-direction: column; gap: 2px; padding: 6px; }
+.mpf__item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: 8px; color: #eef2f9; text-align: left; }
+.mpf__item:hover, .mpf__item[aria-checked="true"] { background: #17284a; }
+.mpf__item--running .mpf__icon { color: #22c55e; }
+.mpf__item--waiting .mpf__icon { color: #f59e0b; }
+.mpf__item--pending .mpf__icon { color: #3b82f6; }
+.mpf__item--available .mpf__icon { color: #14b8a6; }
+.mpf__item--down .mpf__icon { color: #ef4444; }
+.mpf__label { flex: 1; }
+.mpf__count { min-width: 1.6rem; padding: 0 6px; border-radius: 99px; background: rgba(255,255,255,.08); color: #aab6cf; font-size: 11px; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+.mpf__check { flex: none; opacity: 0; }
+.mpf__item[aria-checked="true"] .mpf__check { opacity: 1; }
+.mpf__foot { display: flex; gap: 4px; padding: 6px; border-top: 1px solid #263a5f; }
+.mpf__action { flex: 1; padding: 6px 0; border-radius: 7px; color: #aab6cf; font-size: 12px; }
+.mpf__action:hover { background: #17284a; color: #fff; }
+.mpf__action--clear { color: #f87171; }
+.mpf__action--clear:hover { background: rgba(239,68,68,.12); color: #fca5a5; }
+.mpf__action:disabled { opacity: .4; cursor: not-allowed; background: transparent; }
+.machinist-shop-floor .floor__tools { column-gap: .75rem; }
+.machinist-shop-floor .floor__tools .legend { flex: 1 1 14rem; min-width: 0; margin-right: 0; }
+/* <<< machinist-status-filter */
+
+/* >>> machinist-morph */
+.machinist-shop-floor .slot { display: flex; flex-direction: column; position: relative; min-width: 0; }
+.machinist-shop-floor .slot > .card { flex: 1; }
+.machinist-shop-floor .stackslot { transition: none; }
+.machinist-shop-floor .grid--list > .slot > .card { display: grid; grid-template-columns: 7rem minmax(0, 1fr); column-gap: 1rem; align-content: center; }
+.machinist-shop-floor .grid--list > .slot > .card > * { grid-column: 2; }
+.machinist-shop-floor .grid--list > .slot > .card > .art { grid-column: 1; grid-row: 1 / span 7; height: 100%; max-height: 9rem; margin: 0; align-self: center; }
+.machinist-shop-floor .grid.grid--stack + .stackdots::after { content: "Swipe to navigate"; width: 100%; text-align: center; color: var(--muted); font-size: .72rem; }
+.machinist-shop-floor .grid--list > .slot > .card > .badge { justify-self: start; }
+/* <<< machinist-morph */
+
+/* >>> machinist-beam-search */
+.machinist-shop-floor .search__input { padding-right: 4.2rem; }
+.machinist-shop-floor .search__kbd { position: absolute; right: .7rem; padding: .1rem .4rem; border: 1px solid rgba(255,255,255,.14); border-radius: .35rem; color: var(--muted); font-size: .65rem; font-weight: 600; line-height: 1.4; font-family: inherit; pointer-events: none; }
+.machinist-shop-floor .search:focus-within .search__kbd { opacity: 0; }
+.machinist-shop-floor .search__clear { right: .6rem; display: grid; place-items: center; }
+.machinist-shop-floor .search:focus-within::after { animation: mp-beam-travel 2.4s ease-in-out infinite alternate; }
+.machinist-shop-floor .search:focus-within::before { animation: mp-beam-travel 2.4s ease-in-out infinite alternate; }
+.machinist-shop-floor .search__mark { background: transparent; color: #60a5fa; }
+@keyframes mp-beam-travel { 0% { background-position: 0 0; background-size: 30% 100%; } 50% { background-size: 65% 100%; } 100% { background-position: 100% 0; background-size: 30% 100%; } }
+@media (max-width: 760px) { .machinist-shop-floor .search__kbd { display: none; } }
+@media (prefers-reduced-motion: reduce) { .machinist-shop-floor .search:focus-within::before, .machinist-shop-floor .search:focus-within::after { animation: none; background-size: 100% 100%; } }
+/* <<< machinist-beam-search */
+
+/* >>> machinist-morph-extra */
+.machinist-shop-floor .grid { position: relative; }
+/* <<< machinist-morph-extra */
+
+/* >>> machinist-search-ring */
+/* Speed: 9s ko bara karein to aur slow. Brightness: opacity kam/zyada karein. */
+@property --mp-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+.machinist-shop-floor .search.search::before { content: none; }
+.machinist-shop-floor .search.search::after {
+  content: ""; position: absolute; inset: 0; height: auto; border-radius: .75rem; padding: 1.5px; pointer-events: none; z-index: 1;
+  background: conic-gradient(from var(--mp-angle), transparent 0deg, #22d3ee 60deg, #6366f1 120deg, #ec4899 170deg, transparent 240deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  filter: none; opacity: .45; animation: mp-ring 9s linear infinite;
+}
+.machinist-shop-floor .mpnav .search.search::after { border-radius: 999px; }
+.machinist-shop-floor .search.search:focus-within::after { opacity: .65; animation: mp-ring 9s linear infinite; }
+@keyframes mp-ring { to { --mp-angle: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .machinist-shop-floor .search.search::after, .machinist-shop-floor .search.search:focus-within::after { animation: none; } }
+/* <<< machinist-search-ring */
+
+/* >>> machinist-keys-led */
+.machinist-shop-floor .side .key.is-pressed:not(:disabled) { transform: translateY(4px); box-shadow: 0 0 0 #a3a3a3; background: linear-gradient(180deg, #e5e5e5, #f5f5f5); }
+/* Login button par LED: PIN poora hone par jalti hai */
+.machinist-shop-floor .side .btn--primary::after { content: ""; position: absolute; right: 1.1rem; top: 50%; width: .55rem; height: .55rem; margin-top: -.275rem; border-radius: 50%; background: #b8bfca; box-shadow: inset 0 1px 2px rgba(0,0,0,.3); transition: background .3s, box-shadow .3s; }
+.machinist-shop-floor .side .btn--primary.btn--ready::after { background: #67e8f9; box-shadow: 0 0 6px 2px rgba(103,232,249,.7); animation: mp-led 2.4s ease-in-out infinite; }
+@keyframes mp-led { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .machinist-shop-floor .side .btn--primary.btn--ready::after { animation: none; } }
+/* <<< machinist-keys-led */
+
+/* >>> machinist-card-lens */
+.machinist-shop-floor { --art-h: 150px; }
+.machinist-shop-floor .art { position: relative; background: radial-gradient(ellipse at 50% 60%, #243554, #101a2b 75%); }
+.machinist-shop-floor .card:hover .art img { transform: none; }
+.machinist-shop-floor .art img.art__lens { position: absolute; inset: 0; padding: 4px; opacity: 0; pointer-events: none; background: #16233d; transform: scale(1.9); transform-origin: var(--lx, 50%) var(--ly, 50%); -webkit-mask-image: radial-gradient(circle 42px at var(--lx, 50%) var(--ly, 50%), #000 98%, transparent 100%); mask-image: radial-gradient(circle 42px at var(--lx, 50%) var(--ly, 50%), #000 98%, transparent 100%); transition: opacity .25s; }
+@media (hover: hover) { .machinist-shop-floor .art:hover img.art__lens, .machinist-shop-floor .card:hover .art:hover img.art__lens { opacity: 1; transform: scale(1.9); } }
+/* <<< machinist-card-lens */

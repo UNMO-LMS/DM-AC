@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
+import fs from 'fs'
 
 // All React-owned page prefixes. The Vite dev server rewrites these to /app/
 // so that HMR and asset resolution work correctly. Express proxies /app/* to
@@ -47,8 +48,19 @@ export default defineConfig({
     react(),
     {
       name: 'rewrite-routes',
+      // publicDir false hai, is liye build mein images khud copy karni parti hain
+      closeBundle() {
+        const from = path.resolve(__dirname, 'public/images');
+        const to = path.resolve(__dirname, 'dist/images');
+        if (fs.existsSync(path.resolve(__dirname, 'dist'))) fs.cpSync(from, to, { recursive: true });
+      },
       configureServer(server) {
         server.middlewares.use((req, _res, next) => {
+          // Machine / process images frontend/public/images mein hain
+          if (req.url?.startsWith('/app/images/') || req.url?.startsWith('/images/')) {
+            req.url = '/app/public' + req.url.replace(/^\/app/, '');
+            return next();
+          }
           if (req.url) {
             // Legacy dashboard shell/assets — must NOT rewrite to /app (iframe + static files)
             if (

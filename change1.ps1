@@ -1,81 +1,101 @@
-# change8 - Loading ke waqt shimmer skeleton cards. Sirf frontend.
-# Code2 folder se:  powershell -ExecutionPolicy Bypass -File .\change8.ps1
-# Wapas karna ho:   powershell -ExecutionPolicy Bypass -File .\change8.ps1 -Undo
-param([switch]$Undo)
+# change9 - Machine card images load hon (vite config) + card par zoom lens. Sirf frontend.
+# Code2 folder se:  powershell -ExecutionPolicy Bypass -File .\change9.ps1
+# Chalane ke baad frontend dev server band kar ke dobara chalayein.
 $ErrorActionPreference = 'Stop'
 $root = (Get-Location).Path
 if (-not (Test-Path (Join-Path $root 'frontend\src'))) { $root = $PSScriptRoot }
-$dir = Join-Path $root 'frontend\src\pages\machinistPortal'
-$tsxPath = Join-Path $dir 'MachinistLogin.tsx'
-$cssPath = Join-Path $dir 'shopFloor\machinistShopFloor.css'
+$vitePath = Join-Path $root 'frontend\vite.config.ts'
+$dir = Join-Path $root 'frontend\src\pages\machinistPortal\shopFloor'
+$cardPath = Join-Path $dir 'ItemCard.tsx'
+$cssPath = Join-Path $dir 'machinistShopFloor.css'
+foreach ($p in @($vitePath, $cardPath, $cssPath)) {
+  if (-not (Test-Path $p)) { Write-Host "File nahi mili: $p" -ForegroundColor Red; exit 1 }
+}
 $utf8 = New-Object System.Text.UTF8Encoding($false)
-$raw = [IO.File]::ReadAllText($tsxPath)
-$nl = if ($raw.Contains("`r`n")) { "`r`n" } else { "`n" }
-$tsx = $raw.Replace("`r`n", "`n")
-$css = [IO.File]::ReadAllText($cssPath)
 function LF($s) { $s.Replace("`r`n", "`n") }
-
-$pairs = @(
-  @{ old = (LF '  const [tick, setTick] = useState(0);'); new = (LF @'
-  const [tick, setTick] = useState(0);
-  const [hasLoaded, setHasLoaded] = useState(false);
-'@) },
-  @{ old = (LF '      setTick(0);'); new = (LF @'
-      setTick(0);
-      setHasLoaded(true);
-'@) },
-  @{ old = "`n          {visibleItems.map("; new = (LF @'
-
-          {!hasLoaded &&
-            !loadError &&
-            Array.from({ length: 6 }, (_, n) => (
-              <div key={`skel-${n}`} className="skelcard" aria-hidden="true">
-                <span className="shimmer skel--art" />
-                <span className="shimmer skel--title" />
-                <span className="shimmer skel--sub" />
-                <span className="shimmer skel--badge" />
-                <span className="shimmer skel--line" />
-                <span className="shimmer skel--bar" />
-                <span className="shimmer skel--foot" />
-              </div>
-            ))}
-          {visibleItems.map(
-'@).TrimEnd("`n") }
-)
-
-$start = '/* >>> machinist-shimmer */'
-$end = '/* <<< machinist-shimmer */'
-$block = LF @'
-/* >>> machinist-shimmer */
-.machinist-shop-floor .skelcard { display: flex; flex-direction: column; gap: .55rem; padding: 1rem; border-radius: 1rem; border: 1px solid var(--card-line); background: var(--card); }
-.machinist-shop-floor .shimmer { display: block; flex: none; border-radius: 6px; background: linear-gradient(90deg, rgba(255,255,255,.06) 25%, rgba(255,255,255,.14) 50%, rgba(255,255,255,.06) 75%); background-size: 200% 100%; animation: mp-shimmer 1.5s ease-in-out infinite; }
-.machinist-shop-floor .skel--art { height: 8rem; border-radius: 10px; }
-.machinist-shop-floor .skel--title { height: 1rem; width: 70%; }
-.machinist-shop-floor .skel--sub { height: .75rem; width: 45%; }
-.machinist-shop-floor .skel--badge { height: 1.2rem; width: 6rem; border-radius: 99px; }
-.machinist-shop-floor .skel--line { height: .75rem; width: 90%; }
-.machinist-shop-floor .skel--bar { height: 6px; }
-.machinist-shop-floor .skel--foot { height: 2rem; }
-.machinist-shop-floor .grid--stack > .skelcard ~ .skelcard { display: none; }
-@keyframes mp-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-@media (prefers-reduced-motion: reduce) { .machinist-shop-floor .shimmer { animation: none; } }
-/* <<< machinist-shimmer */
-'@
-
-$applied = $tsx.Contains('const [hasLoaded,')
-if ($Undo -and -not $applied) { Write-Host 'Kuch undo karne ko nahi.'; return }
-if (-not $Undo -and $applied) { Write-Host 'Already applied.'; return }
-foreach ($p in $pairs) {
-  $from = if ($Undo) { $p.new } else { $p.old }
-  $to = if ($Undo) { $p.old } else { $p.new }
-  if (-not $tsx.Contains($from)) { throw 'MachinistLogin.tsx expected jaisa nahi. Koi file change nahi hui.' }
-  $tsx = $tsx.Replace($from, $to)
+function Swap($text, $old, $new, $name) {
+  $old = LF $old
+  $i = $text.IndexOf($old, [StringComparison]::Ordinal)
+  if ($i -lt 0) { Write-Host "Code match nahi hua: $name. Koi file change nahi ki." -ForegroundColor Red; exit 1 }
+  return $text.Substring(0, $i) + (LF $new) + $text.Substring($i + $old.Length)
 }
-if ($Undo) {
-  $css = [regex]::Replace($css, '(\r?\n)?' + [regex]::Escape($start) + '[\s\S]*?' + [regex]::Escape($end) + '(\r?\n)?', '')
-} else {
-  $css = $css + "`n" + $block + "`n"
+
+$viteRaw = [IO.File]::ReadAllText($vitePath)
+$cardRaw = [IO.File]::ReadAllText($cardPath)
+$cssRaw = [IO.File]::ReadAllText($cssPath)
+if ($cssRaw.Contains('/* >>> machinist-card-lens */')) { Write-Host 'Pehle se applied hai.' -ForegroundColor Yellow; exit 0 }
+$vite = LF $viteRaw
+$card = LF $cardRaw
+
+$vite = Swap $vite "import path from 'path'" "import path from 'path'
+import fs from 'fs'" 'vite import'
+
+$vite = Swap $vite "      name: 'rewrite-routes'," "      name: 'rewrite-routes',
+      // publicDir false hai, is liye build mein images khud copy karni parti hain
+      closeBundle() {
+        const from = path.resolve(__dirname, 'public/images');
+        const to = path.resolve(__dirname, 'dist/images');
+        if (fs.existsSync(path.resolve(__dirname, 'dist'))) fs.cpSync(from, to, { recursive: true });
+      }," 'vite plugin'
+
+$vite = Swap $vite '        server.middlewares.use((req, _res, next) => {
+' '        server.middlewares.use((req, _res, next) => {
+          // Machine / process images frontend/public/images mein hain
+          if (req.url?.startsWith(''/app/images/'') || req.url?.startsWith(''/images/'')) {
+            req.url = ''/app/public'' + req.url.replace(/^\/app/, '''');
+            return next();
+          }
+' 'vite middleware'
+
+$card = Swap $card '      <div className="art">' '      <div
+        className="art"
+        onPointerMove={(e) => {
+          const box = e.currentTarget.getBoundingClientRect();
+          e.currentTarget.style.setProperty("--lx", `${e.clientX - box.left}px`);
+          e.currentTarget.style.setProperty("--ly", `${e.clientY - box.top}px`);
+        }}
+      >' 'ItemCard art'
+
+$card = Swap $card '            onError={() => setImgFailed(true)}
+          />
+        )}
+' '            onError={(e) => {
+              // Asli image na mile to company icon dikhayein
+              const img = e.currentTarget;
+              if (!img.src.endsWith("/ampracore-icon.png")) img.src = "/app/images/ampracore-icon.png";
+              else setImgFailed(true);
+            }}
+          />
+        )}
+        {!imgFailed && (
+          <img
+            className="art__lens"
+            src={item.image}
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            draggable={false}
+            onError={(e) => {
+              e.currentTarget.style.display = "none";
+            }}
+          />
+        )}
+' 'ItemCard image'
+
+$newCss = '/* >>> machinist-card-lens */
+.machinist-shop-floor { --art-h: 150px; }
+.machinist-shop-floor .art { position: relative; background: radial-gradient(ellipse at 50% 60%, #243554, #101a2b 75%); }
+.machinist-shop-floor .card:hover .art img { transform: none; }
+.machinist-shop-floor .art img.art__lens { position: absolute; inset: 0; padding: 4px; opacity: 0; pointer-events: none; background: #16233d; transform: scale(1.9); transform-origin: var(--lx, 50%) var(--ly, 50%); -webkit-mask-image: radial-gradient(circle 42px at var(--lx, 50%) var(--ly, 50%), #000 98%, transparent 100%); mask-image: radial-gradient(circle 42px at var(--lx, 50%) var(--ly, 50%), #000 98%, transparent 100%); transition: opacity .25s; }
+@media (hover: hover) { .machinist-shop-floor .art:hover img.art__lens, .machinist-shop-floor .card:hover .art:hover img.art__lens { opacity: 1; transform: scale(1.9); } }
+/* <<< machinist-card-lens */'
+
+function Save($p, $text, $raw) {
+  if ($raw.Contains("`r`n")) { $text = $text.Replace("`n", "`r`n") }
+  [IO.File]::WriteAllText($p, $text, $utf8)
+  Write-Host "Updated: $p" -ForegroundColor Green
 }
-[IO.File]::WriteAllText($tsxPath, $tsx.Replace("`n", $nl), $utf8)
-[IO.File]::WriteAllText($cssPath, $css, $utf8)
-if ($Undo) { Write-Host 'Undo ho gaya.' } else { Write-Host 'change8 apply ho gaya. Browser mein Ctrl+F5 karein.' }
+Save $vitePath $vite $viteRaw
+Save $cardPath $card $cardRaw
+Save $cssPath ((LF $cssRaw).TrimEnd() + "`n`n" + (LF $newCss) + "`n") $cssRaw
+Write-Host 'Ho gaya. Ab frontend dev server restart karein.' -ForegroundColor Cyan

@@ -20,6 +20,7 @@ interface Props {
 
 export function ItemCard({ item, tick, selected, onSelect }: Props) {
   const [imgFailed, setImgFailed] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
 
   const handleKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === "Enter" || e.key === " ") {
@@ -49,14 +50,45 @@ export function ItemCard({ item, tick, selected, onSelect }: Props) {
         </span>
       )}
 
-      <div className="art">
+      <div
+        className="art"
+        onPointerMove={(e) => {
+          const box = e.currentTarget.getBoundingClientRect();
+          e.currentTarget.style.setProperty("--lx", `${e.clientX - box.left}px`);
+          e.currentTarget.style.setProperty("--ly", `${e.clientY - box.top}px`);
+        }}
+      >
+        {!imgFailed && !imgLoaded && <span className="shimmer art__shimmer" aria-hidden="true" />}
         {!imgFailed && (
           <img
+            className={imgLoaded ? "is-loaded" : ""}
+            ref={(el) => {
+              if (el?.complete && el.naturalWidth > 0) setImgLoaded(true);
+            }}
+            onLoad={() => setImgLoaded(true)}
             src={item.image}
             alt={item.name}
             loading="lazy"
             draggable={false}
-            onError={() => setImgFailed(true)}
+            onError={(e) => {
+              // Asli image na mile to company icon dikhayein
+              const img = e.currentTarget;
+              if (!img.src.endsWith("/ampracore-icon.png")) img.src = "/app/images/ampracore-icon.png";
+              else setImgFailed(true);
+            }}
+          />
+        )}
+        {!imgFailed && (
+          <img
+            className="art__lens"
+            src={item.image}
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            draggable={false}
+            onError={(e) => {
+              e.currentTarget.style.display = "none";
+            }}
           />
         )}
       </div>

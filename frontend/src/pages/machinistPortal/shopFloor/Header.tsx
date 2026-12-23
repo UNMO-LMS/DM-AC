@@ -1,8 +1,10 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import type { CardItem, View } from "./types";
+import { motion } from "motion/react";
+import { Menu, X } from "lucide-react";
 import ampracoreLogo from "../../../assets/ampra-white.png";
-import { APP_SUBTITLE, STATUS_LABEL, STATUS_ORDER, UPDATED_LABEL } from "./data";
+import { APP_SUBTITLE, STATUS_LABEL } from "./data";
 
 const VIEWS: { key: View; label: string; href: string }[] = [
   { key: "machines", label: "Machines", href: "#/machines" },
@@ -33,6 +35,26 @@ function ItemSearch({ items, placeholder, onSelect, onClear }: SearchProps) {
   const [active, setActive] = useState(0);
   const wrapRef = useRef<HTMLDivElement>(null);
   const listId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Ctrl+K (Mac par Cmd+K) se search focus ho
+  useEffect(() => {
+    const onShortcut = (e: globalThis.KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        inputRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onShortcut);
+    return () => window.removeEventListener("keydown", onShortcut);
+  }, []);
+
+  const clear = () => {
+    setQuery("");
+    setOpen(false);
+    setActive(0);
+    onClear?.();
+  };
 
   const q = query.trim().toLowerCase();
 
@@ -65,7 +87,8 @@ function ItemSearch({ items, placeholder, onSelect, onClear }: SearchProps) {
 
   const handleKey = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Escape") {
-      setOpen(false);
+      e.preventDefault();
+      clear();
       return;
     }
     if (!results.length) return;
@@ -105,6 +128,7 @@ function ItemSearch({ items, placeholder, onSelect, onClear }: SearchProps) {
       </svg>
 
       <input
+        ref={inputRef}
         className="search__input"
         type="text"
         role="combobox"
@@ -126,19 +150,23 @@ function ItemSearch({ items, placeholder, onSelect, onClear }: SearchProps) {
         onKeyDown={handleKey}
       />
 
-      {query && (
+      {query ? (
         <button
           type="button"
           className="search__clear"
           aria-label="Clear search"
+          onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
-            setQuery("");
-            setOpen(false);
-            onClear?.();
+            clear();
+            inputRef.current?.focus();
           }}
         >
-          ×
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
         </button>
+      ) : (
+        <kbd className="search__kbd" aria-hidden="true">Ctrl K</kbd>
       )}
 
       {showList && (
@@ -158,7 +186,19 @@ function ItemSearch({ items, placeholder, onSelect, onClear }: SearchProps) {
               >
                 <span className={`legend__dot legend__dot--${item.status}`} aria-hidden="true" />
                 <span className="search__text">
-                  <span className="search__name">{item.name}</span>
+                  <span className="search__name">
+                    {item.name.toLowerCase().includes(q) ? (
+                      <>
+                        {item.name.slice(0, item.name.toLowerCase().indexOf(q))}
+                        <mark className="search__mark">
+                          {item.name.slice(item.name.toLowerCase().indexOf(q), item.name.toLowerCase().indexOf(q) + q.length)}
+                        </mark>
+                        {item.name.slice(item.name.toLowerCase().indexOf(q) + q.length)}
+                      </>
+                    ) : (
+                      item.name
+                    )}
+                  </span>
                   <span className="search__sub">{item.subtitle}</span>
                 </span>
                 <span className="search__status">{STATUS_LABEL[item.status]}</span>
@@ -179,56 +219,77 @@ interface Props {
 }
 
 export function Header({ view, items, onSelect, onClearSearch }: Props) {
-  const placeholder = view === "machines" ? "Search machines…" : "Search processes…";
+  const placeholder = view === "machines" ? "Search machines..." : "Search processes...";
+  const [compact, setCompact] = useState(false);
+  const [hovered, setHovered] = useState<View | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
+
+  // Desktop par .floor scroll hota hai, mobile par window.
+  useEffect(() => {
+    const onScroll = () => {
+      const top = Math.max(navRef.current?.parentElement?.scrollTop ?? 0, window.scrollY);
+      setCompact((was) => (was ? top > 16 : top > 56));
+    };
+    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    onScroll();
+    return () => document.removeEventListener("scroll", onScroll, { capture: true });
+  }, []);
+
+  useEffect(() => setMenuOpen(false), [view]);
+
+  const pill = hovered ?? view;
 
   return (
-    <>
-      <header className="floor__top">
-        <div className="brandblock">
-          <img className="brand__logo" src={ampracoreLogo} alt="Ampracore" draggable={false} />
-          <p className="brand__sub">{APP_SUBTITLE}</p>
-        </div>
-
-        <div className="top__right">
-          <ItemSearch
-            key={view}
-            items={items}
-            placeholder={placeholder}
-            onSelect={onSelect}
-            onClear={onClearSearch}
-          />
-        </div>
-      </header>
-
-      <div className="floor__bar">
-        <div className="viewbar">
-          <nav className="viewtoggle" aria-label="Switch view">
-            {VIEWS.map((v) => (
-              <a
-                key={v.key}
-                href={v.href}
-                className={`viewtoggle__btn${view === v.key ? " is-active" : ""}`}
-                aria-current={view === v.key ? "page" : undefined}
-              >
-                {v.label}
-              </a>
-            ))}
-          </nav>
-          <span className="updated">
-            <span className="livedot" aria-hidden="true" />
-            {UPDATED_LABEL}
-          </span>
-        </div>
-
-        <ul className="legend">
-          {STATUS_ORDER.map((s) => (
-            <li key={s}>
-              <span className={`legend__dot legend__dot--${s}`} />
-              {STATUS_LABEL[s]}
-            </li>
-          ))}
-        </ul>
+    <header ref={navRef} className={`mpnav${compact ? " mpnav--compact" : ""}`}>
+      <div className="mpnav__brand">
+        <img className="mpnav__logo" src={ampracoreLogo} alt="Ampracore" draggable={false} />
+        <p className="mpnav__sub">{APP_SUBTITLE}</p>
       </div>
-    </>
+
+      <nav
+        className={`mpnav__links${menuOpen ? " is-open" : ""}`}
+        aria-label="Switch view"
+        onMouseLeave={() => setHovered(null)}
+      >
+        {VIEWS.map((v) => (
+          <a
+            key={v.key}
+            href={v.href}
+            className={`mpnav__link${view === v.key ? " is-active" : ""}`}
+            aria-current={view === v.key ? "page" : undefined}
+            onMouseEnter={() => setHovered(v.key)}
+            onClick={() => setMenuOpen(false)}
+          >
+            {pill === v.key && (
+              <motion.span
+                layoutId="mpnav-pill"
+                className="mpnav__pill"
+                transition={{ type: "spring", stiffness: 420, damping: 36 }}
+              />
+            )}
+            <span className="mpnav__text">{v.label}</span>
+          </a>
+        ))}
+      </nav>
+
+      <ItemSearch
+        key={view}
+        items={items}
+        placeholder={placeholder}
+        onSelect={onSelect}
+        onClear={onClearSearch}
+      />
+
+      <button
+        type="button"
+        className="mpnav__burger"
+        aria-label={menuOpen ? "Close menu" : "Open menu"}
+        aria-expanded={menuOpen}
+        onClick={() => setMenuOpen((o) => !o)}
+      >
+        {menuOpen ? <X size={20} /> : <Menu size={20} />}
+      </button>
+    </header>
   );
 }
