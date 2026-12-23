@@ -916,3 +916,84 @@
   border-color: #2b4066;
   background: #101e38;
 }
+/* >>> machinist-3d-keys */
+.machinist-shop-floor .key,
+.machinist-shop-floor .side .btn { position: relative; border: 1px solid #d4d4d4; border-radius: .75rem; background: linear-gradient(180deg, #ffffff, #f1f1f2); color: #404040; box-shadow: 0 4px 0 #a3a3a3, 0 6px 10px rgba(0,0,0,.12); transition: transform 75ms ease-out, box-shadow 75ms ease-out; }
+.machinist-shop-floor .key { min-height: 3.25rem; font-weight: 700; }
+.machinist-shop-floor .key::before { content: ""; position: absolute; top: .25rem; left: .6rem; right: .6rem; height: 1px; background: linear-gradient(90deg, transparent, rgba(0,0,0,.12), transparent); }
+.machinist-shop-floor .key:not(:disabled):active,
+.machinist-shop-floor .side .btn:not(:disabled):active { transform: translateY(4px); box-shadow: 0 0 0 #a3a3a3; background: linear-gradient(180deg, #e5e5e5, #f5f5f5); }
+.machinist-shop-floor .key:disabled,
+.machinist-shop-floor .side .btn:disabled { opacity: .6; box-shadow: 0 4px 0 #cfcfd2; }
+.machinist-shop-floor .pad { row-gap: .7rem; }
+
+/* Machines / Processes toggle - dark keys */
+.machinist-shop-floor .viewtoggle { gap: .4rem; padding: .4rem .4rem .6rem; border-radius: .85rem; background: #0a0f1a; }
+.machinist-shop-floor .viewtoggle__btn { border-radius: .6rem; background: linear-gradient(180deg, #262f42, #171e2d); box-shadow: 0 4px 0 #05080f; transition: transform 75ms ease-out, box-shadow 75ms ease-out; }
+.machinist-shop-floor .viewtoggle__btn.is-active { background: linear-gradient(180deg, #f25555, #dc3636); box-shadow: 0 4px 0 #8f1d1d; }
+.machinist-shop-floor .viewtoggle__btn:active { transform: translateY(4px); box-shadow: 0 0 0 transparent; }
+/* <<< machinist-3d-keys */
+
+/* >>> machinist-btn-hover-fix */
+.machinist-shop-floor .side .btn.btn--primary.btn--ready { background: linear-gradient(180deg, #b32424, #9b1c1c); border-color: #9b1c1c; color: #fff; box-shadow: 0 4px 0 #5f1010, 0 6px 10px rgba(0,0,0,.15); }
+.machinist-shop-floor .side .btn.btn--primary.btn--ready:not(:disabled):hover { background: linear-gradient(180deg, #951d1d, #831818); color: #fff; }
+.machinist-shop-floor .side .btn.btn--primary.btn--ready:not(:disabled):active { background: #831818; box-shadow: none; }
+.machinist-shop-floor .side .btn.btn--outline:not(:disabled):hover { background: #e9eaee; color: #111827; }
+/* <<< machinist-btn-hover-fix */
+
+/* >>> machinist-layout */
+.machinist-shop-floor .layouttoggle { display: inline-flex; align-self: flex-end; gap: .25rem; padding: .25rem; border-radius: .7rem; background: #0e182c; border: 1px solid var(--card-line); }
+.machinist-shop-floor .layouttoggle__btn { border: 0; border-radius: .5rem; padding: .4rem 1rem; background: transparent; color: var(--muted); font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; }
+.machinist-shop-floor .layouttoggle__btn.is-active { background: var(--down); color: #fff; }
+.machinist-shop-floor .grid > .card { animation: mp-card-in .25s ease-out both; }
+@keyframes mp-card-in { from { opacity: 0; transform: scale(.94); } }
+.machinist-shop-floor .grid.grid--list { grid-template-columns: minmax(0, 1fr); }
+.machinist-shop-floor .grid--list > .card { display: grid; grid-template-columns: 7rem minmax(0, 1fr); column-gap: 1rem; align-content: center; }
+.machinist-shop-floor .grid--list > .card > * { grid-column: 2; }
+.machinist-shop-floor .grid--list > .card > .art { grid-column: 1; grid-row: 1 / span 7; height: 100%; max-height: 9rem; margin: 0; align-self: center; }
+@media (prefers-reduced-motion: reduce) { .machinist-shop-floor .grid > .card { animation: none; } }
+/* <<< machinist-layout */
+
+/* >>> machinist-search-beam */
+.machinist-shop-floor .search::after { content: ""; position: absolute; left: 1.1rem; right: 1.1rem; bottom: -1px; height: 2px; border-radius: 2px; pointer-events: none; opacity: 0; background: linear-gradient(90deg, transparent, #22d3ee, #6366f1, #ec4899, #f59e0b, transparent) no-repeat; background-size: 45% 100%; background-position: -80% 0; filter: drop-shadow(0 0 5px rgba(99,102,241,.9)); transition: opacity .25s; }
+.machinist-shop-floor .search:focus-within::after { opacity: 1; animation: mp-beam 2.2s linear infinite; }
+@keyframes mp-beam { from { background-position: -80% 0; } to { background-position: 180% 0; } }
+@media (prefers-reduced-motion: reduce) { .machinist-shop-floor .search:focus-within::after { animation: none; background-size: 100% 100%; background-position: 0 0; } }
+/* <<< machinist-search-beam */
+
+/* >>> machinist-stack */
+.machinist-shop-floor .layouttoggle__btn { display: grid; place-items: center; padding: .5rem .65rem; }
+.machinist-shop-floor .grid.grid--stack { display: block; position: relative; width: min(100%, 19rem); height: 30rem; margin: 0 auto; flex: none; }
+.machinist-shop-floor .stackslot { position: absolute; top: 0; left: 0; width: calc(100% - 36px); height: 27rem; transition: transform .35s cubic-bezier(.3,1.4,.5,1), opacity .25s; }
+.machinist-shop-floor .stackslot > .card { height: 100%; }
+.machinist-shop-floor .stackslot--top { cursor: grab; touch-action: pan-y; user-select: none; }
+.machinist-shop-floor .stackdots { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
+.machinist-shop-floor .stackdots button { width: .5rem; height: .5rem; padding: 0; border: 0; border-radius: 99px; background: #33415e; cursor: pointer; transition: width .2s; }
+.machinist-shop-floor .stackdots button.is-active { width: 1.2rem; background: var(--down); }
+
+/* Search: reference jaisi box aur neeche beam */
+.machinist-shop-floor .search { width: clamp(14rem, 28vw, 24rem); }
+.machinist-shop-floor .search__input { height: 3rem; border-radius: .75rem; background: #0a0a0a; border-color: rgba(255,255,255,.14); }
+.machinist-shop-floor .search__input:focus { background: #0a0a0a; border-color: rgba(255,255,255,.24); }
+.machinist-shop-floor .search::before, .machinist-shop-floor .search::after { content: ""; position: absolute; left: .75rem; right: .75rem; bottom: 0; pointer-events: none; z-index: 1; opacity: 0; background: linear-gradient(90deg, transparent, #22d3ee, #3b82f6, #a855f7, #ec4899, #f97316, transparent) no-repeat; background-size: 40% 100%; background-position: -70% 0; transition: opacity .3s; }
+.machinist-shop-floor .search::after { height: 2px; }
+.machinist-shop-floor .search::before { height: 14px; filter: blur(9px); }
+.machinist-shop-floor .search:focus-within::after { opacity: 1; animation: mp-beam2 2.4s linear infinite; }
+.machinist-shop-floor .search:focus-within::before { opacity: .75; animation: mp-beam2 2.4s linear infinite; }
+@keyframes mp-beam2 { from { background-position: -70% 0; } to { background-position: 170% 0; } }
+/* <<< machinist-stack */
+
+/* >>> machinist-shimmer */
+.machinist-shop-floor .skelcard { display: flex; flex-direction: column; gap: .55rem; padding: 1rem; border-radius: 1rem; border: 1px solid var(--card-line); background: var(--card); }
+.machinist-shop-floor .shimmer { display: block; flex: none; border-radius: 6px; background: linear-gradient(90deg, rgba(255,255,255,.06) 25%, rgba(255,255,255,.14) 50%, rgba(255,255,255,.06) 75%); background-size: 200% 100%; animation: mp-shimmer 1.5s ease-in-out infinite; }
+.machinist-shop-floor .skel--art { height: 8rem; border-radius: 10px; }
+.machinist-shop-floor .skel--title { height: 1rem; width: 70%; }
+.machinist-shop-floor .skel--sub { height: .75rem; width: 45%; }
+.machinist-shop-floor .skel--badge { height: 1.2rem; width: 6rem; border-radius: 99px; }
+.machinist-shop-floor .skel--line { height: .75rem; width: 90%; }
+.machinist-shop-floor .skel--bar { height: 6px; }
+.machinist-shop-floor .skel--foot { height: 2rem; }
+.machinist-shop-floor .grid--stack > .skelcard ~ .skelcard { display: none; }
+@keyframes mp-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .machinist-shop-floor .shimmer { animation: none; } }
+/* <<< machinist-shimmer */

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Grid3X3, Layers, LayoutList } from "lucide-react";
 import { machinistPortalService } from "../../api/machinistPortalService";
 import { normalizeEntityImageUrl } from "../../components/shared/EntityAvatar";
 import { queueLoginSuccessToast } from "../../lib/appToast";
@@ -10,6 +11,7 @@ import { ItemCard } from "./shopFloor/ItemCard";
 import { LoginPanel } from "./shopFloor/LoginPanel";
 import { storeTerminalSession } from "./shopFloor/terminalSession";
 import "./shopFloor/machinistShopFloor.css";
+import { StatusFilter } from "./shopFloor/StatusFilter";
 
 function readView(): View {
   return window.location.hash === "#/processes" ? "processes" : "machines";
@@ -86,6 +88,34 @@ export const MachinistLogin: React.FC = () => {
   const [processId, setProcessId] = useState<string | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [layout, setLayout] = useState<"stack" | "grid" | "list">(() => {
+    const saved = window.localStorage.getItem("mp-layout");
+    return saved === "stack" || saved === "list" ? saved : "grid";
+  }); /* layout-toggle */
+  const [activeIndex, setActiveIndex] = useState(0);
+  const swiped = useRef(false);
+  const startSwipe = (e: React.PointerEvent<HTMLDivElement>, total: number) => {
+    const el = e.currentTarget;
+    const startX = e.clientX;
+    swiped.current = false;
+    const move = (ev: PointerEvent) => {
+      el.style.translate = `${ev.clientX - startX}px`;
+    };
+    const stop = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", stop);
+      window.removeEventListener("pointercancel", stop);
+      el.style.translate = "";
+      const dx = ev.clientX - startX;
+      if (ev.type !== "pointerup" || Math.abs(dx) < 50) return;
+      swiped.current = true;
+      setActiveIndex((i) => ((i % total) + (dx < 0 ? 1 : total - 1)) % total);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", stop);
+    window.addEventListener("pointercancel", stop);
+  }; /* card-stack */
   const [loadError, setLoadError] = useState<string | null>(null);
   const panelRef = useRef<HTMLElement | null>(null);
 
@@ -96,6 +126,7 @@ export const MachinistLogin: React.FC = () => {
       setProcesses((data.processes || []).map((item) => mapApiItem(item as ShopFloorApiItem)));
       setLoadError(null);
       setTick(0);
+      setHasLoaded(true);
     } catch (err: any) {
       setLoadError(err?.response?.data?.message || err?.message || "Failed to load shop floor");
     }
@@ -127,11 +158,12 @@ export const MachinistLogin: React.FC = () => {
   const setSelectedId = view === "machines" ? setMachineId : setProcessId;
   const selected: CardItem | null = items.find((i) => i.id === selectedId) ?? null;
 
+  const [statusFilter, setStatusFilter] = useState<Status[]>([]);
   const visibleItems = useMemo(() => {
-    if (!focusedId) return items;
     const match = items.filter((i) => i.id === focusedId);
-    return match.length ? match : items;
-  }, [items, focusedId]);
+    if (match.length) return match;
+    return statusFilter.length ? items.filter((i) => statusFilter.includes(i.status)) : items;
+  }, [items, focusedId, statusFilter]);
 
   const isFiltered = focusedId !== null && visibleItems.length < items.length;
 
@@ -206,6 +238,11 @@ export const MachinistLogin: React.FC = () => {
           </p>
         )}
 
+        <StatusFilter value={statusFilter} counts={counts} onChange={setStatusFilter} />
+        {statusFilter.length > 0 && visibleItems.length === 0 && (
+          <p className="statusfilter__empty">No {text.nounTitle.toLowerCase()} matches this filter.</p>
+        )}
+
         {isFiltered && (
           <button type="button" className="backbtn" onClick={handleBack}>
             <svg
@@ -225,17 +262,90 @@ export const MachinistLogin: React.FC = () => {
           </button>
         )}
 
-        <section className="grid" aria-label={text.nounTitle + "s"}>
-          {visibleItems.map((item) => (
-            <ItemCard
-              key={item.id}
-              item={item}
-              tick={tick}
-              selected={item.id === selectedId}
-              onSelect={handleSelect}
-            />
+        <div className="layouttoggle" role="group" aria-label="Card layout">
+          {(["stack", "grid", "list"] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              className={`layouttoggle__btn${layout === mode ? " is-active" : ""}`}
+              aria-pressed={layout === mode}
+              aria-label={`${mode} layout`}
+              onClick={() => {
+                setLayout(mode);
+                window.localStorage.setItem("mp-layout", mode);
+              }}
+            >
+              {mode === "stack" ? <Layers size={16} /> : mode === "grid" ? <Grid3X3 size={16} /> : <LayoutList size={16} />}
+            </button>
           ))}
+        </div>
+
+        <section key={layout} className={`grid grid--${layout}`} aria-label={text.nounTitle + "s"}>
+          {!hasLoaded &&
+            !loadError &&
+            Array.from({ length: 6 }, (_, n) => (
+              <div key={`skel-${n}`} className="skelcard" aria-hidden="true">
+                <span className="shimmer skel--art" />
+                <span className="shimmer skel--title" />
+                <span className="shimmer skel--sub" />
+                <span className="shimmer skel--badge" />
+                <span className="shimmer skel--line" />
+                <span className="shimmer skel--bar" />
+                <span className="shimmer skel--foot" />
+              </div>
+            ))}
+          {visibleItems.map((item, index) => {
+            const card = (
+              <ItemCard
+                key={item.id}
+                item={item}
+                tick={tick}
+                selected={item.id === selectedId}
+                onSelect={handleSelect}
+              />
+            );
+            if (layout !== "stack") return card;
+            const total = visibleItems.length;
+            const pos = (index - (activeIndex % total) + total) % total;
+            const depth = Math.min(pos, 3);
+            return (
+              <div
+                key={item.id}
+                className={`stackslot${pos === 0 ? " stackslot--top" : ""}`}
+                style={{
+                  transform: `translate(${depth * 12}px, ${depth * 12}px) rotate(${(depth - 1) * 2}deg)`,
+                  zIndex: total - pos,
+                  opacity: pos > 3 ? 0 : 1,
+                  visibility: pos > 3 ? "hidden" : "visible",
+                }}
+                onPointerDown={pos === 0 ? (e) => startSwipe(e, total) : undefined}
+                onDragStart={(e) => e.preventDefault()}
+                onClickCapture={(e) => {
+                  if (swiped.current) {
+                    e.stopPropagation();
+                    swiped.current = false;
+                  }
+                }}
+              >
+                {card}
+              </div>
+            );
+          })}
         </section>
+
+        {layout === "stack" && visibleItems.length > 1 && (
+          <div className="stackdots">
+            {visibleItems.map((item, index) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-label={`Show ${item.name}`}
+                className={index === activeIndex % visibleItems.length ? "is-active" : ""}
+                onClick={() => setActiveIndex(index)}
+              />
+            ))}
+          </div>
+        )}
 
         <div className="summary">
           <ul>
