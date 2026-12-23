@@ -269,7 +269,7 @@ export const InventoryV2DetailsSizesSection: React.FC<Props> = ({
       const data = err?.response?.data;
       const msg = data?.message || "Failed to update size dimensions";
       const conflictId = data?.itemId;
-      toast.error(conflictId ? `${msg} — see size #${conflictId}` : msg);
+      toast.error(conflictId ? `${msg}, see size #${conflictId}` : msg);
     } finally {
       setSavingSizeId(null);
     }

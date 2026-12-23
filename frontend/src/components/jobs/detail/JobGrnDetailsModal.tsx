@@ -809,7 +809,7 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
         replacementItemId: block.toolItemId ?? undefined,
         replacementQuantity: 0,
       });
-      toast.success("Resources allocated — operation unlocked for the machinist.");
+      toast.success("Resources allocated, operation unlocked for the machinist.");
       if (onSuccess) onSuccess();
     } catch (err: any) {
       toast.error(err?.response?.data?.message || "Could not resolve operation");
@@ -832,7 +832,7 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
     setAllocatingAll(true);
     try {
       const res = await jobService.toggleResourceAllocation(jobId, true);
-      toast.success(res?.message || "Resources allocated — job is ready for production.");
+      toast.success(res?.message || "Resources allocated, job is ready for production.");
       if (onSuccess) onSuccess();
       onClose();
     } catch (err: any) {

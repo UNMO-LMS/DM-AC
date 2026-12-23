@@ -399,7 +399,7 @@ export const TeamsPage: React.FC<{ machinistPortal?: boolean }> = ({ machinistPo
   const confirmToolResolution = async (assignmentId: number) => {
     try {
       await teamOpsService.reviewToolResolution(assignmentId);
-      toast.success("Tool replacement confirmed — job unblocked");
+      toast.success("Tool replacement confirmed, job unblocked");
       await loadOps();
     } catch (err: any) {
       toast.error(err?.response?.data?.message || "Failed to confirm tool resolution");
@@ -412,7 +412,7 @@ export const TeamsPage: React.FC<{ machinistPortal?: boolean }> = ({ machinistPo
     status: "approved" | "rejected"
   ) => {
     if (!appealId || appealId === "undefined" || appealId === "null") {
-      toast.error("This approval is incomplete — refresh the page and try again.");
+      toast.error("This approval is incomplete, refresh the page and try again.");
       await loadOps();
       return;
     }
@@ -437,7 +437,7 @@ export const TeamsPage: React.FC<{ machinistPortal?: boolean }> = ({ machinistPo
   const submitPayslip = async () => {
     const uid = Number(payslipForm.userId);
     if (!uid || uid === myId) {
-      toast.error("Select a team member — you cannot add a payslip for yourself");
+      toast.error("Select a team member, you cannot add a payslip for yourself");
       return;
     }
     if (!payslipForm.periodLabel.trim()) {

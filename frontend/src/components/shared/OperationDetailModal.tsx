@@ -124,7 +124,7 @@ export const OperationDetailModal: React.FC<OperationDetailModalProps> = ({
         await machineService.resolveBreakdown(mid, {
           resolutionNotes: `Machine break resolved by ${userName} from Operation Details modal.`,
         });
-        toast.success("Machine break resolved — machine unlocked.");
+        toast.success("Machine break resolved, machine unlocked.");
       } else {
         await machinistPortalService.resolveIssue(idNum, {
           resolutionNotes: `Issue inspected and resolved by ${userName} from Operation Details modal.`,

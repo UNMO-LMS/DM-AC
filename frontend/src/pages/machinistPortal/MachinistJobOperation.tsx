@@ -865,11 +865,11 @@ export const MachinistJobOperation: React.FC = () => {
   useEffect(() => {
     if (setupCompleted && !prevSetupCompletedRef.current && isSetup) {
       if (isFirstOffRequired && !isFirstOffApproved) {
-        toast("Setup time finished — awaiting First-Off inspection sign-off from Admin or Director.", {
+        toast("Setup time finished, awaiting First-Off inspection sign-off from Admin or Director.", {
           icon: "🛡️",
         });
       } else {
-        toast.success("Setup time finished — switch to Labor and start runtime when ready.");
+        toast.success("Setup time finished, switch to Labor and start runtime when ready.");
         setActivePhaseTab("labor");
       }
     }

@@ -207,7 +207,7 @@ export const ClockIn: React.FC = () => {
         const result = await clockService.clockIn(userId, null, null);
         if (result.alreadyClockedIn) {
           setGreeting(`Hi ${fullName}, you are already clocked in. Please clock out first.`);
-          toast.error(result.message || "Already clocked in — clock out first");
+          toast.error(result.message || "Already clocked in, clock out first");
           return;
         }
         if (!result.ok) throw new Error(result.message || "Clock-in failed");
@@ -224,7 +224,7 @@ export const ClockIn: React.FC = () => {
         const result = await clockService.clockOut(userId, null, null);
         if (result.alreadyClockedOut) {
           setGreeting(`Hi ${fullName}, you are already clocked out. Please clock in first.`);
-          toast.error(result.message || "Already clocked out — clock in first");
+          toast.error(result.message || "Already clocked out, clock in first");
           return;
         }
         if (!result.ok) throw new Error(result.message || "Clock-out failed");
@@ -232,7 +232,7 @@ export const ClockIn: React.FC = () => {
         const hrs = Math.floor(dayMins / 60);
         const m = dayMins % 60;
         setGreeting(`Good Night, ${fullName}! Total working time today: ${hrs} h ${m} m.`);
-        toast.success(`Clocked out — ${hrs}h ${m}m today`);
+        toast.success(`Clocked out, ${hrs}h ${m}m today`);
       }
 
       await loadTodaySessions(userId);

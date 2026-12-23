@@ -52,7 +52,7 @@ export const MachinistRequestModal: React.FC<Props> = ({ isOpen, onClose, onSucc
       return;
     }
     if (!/^\d{4,6}$/.test(pin)) {
-      toast.error("Enter a 4–6 digit PIN");
+      toast.error("Enter a 4-6 digit PIN");
       return;
     }
     if (selected.length === 0) {

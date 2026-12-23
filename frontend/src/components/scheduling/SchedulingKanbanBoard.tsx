@@ -313,7 +313,7 @@ export const SchedulingKanbanBoard: React.FC<Props> = ({
           producedQty: pQty,
           scrappedQty: sQty
         });
-        toast.success("Job moved to new machine — ETA recalculated");
+        toast.success("Job moved to new machine, ETA recalculated");
       }
       setBreakSetupModalState(prev => ({ ...prev, isOpen: false }));
       await onAssignmentsChanged?.();

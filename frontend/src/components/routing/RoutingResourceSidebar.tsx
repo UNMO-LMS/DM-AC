@@ -3,7 +3,6 @@ import { Clock, Hourglass, Search } from "lucide-react";
 import { Link } from "react-router-dom";
 import { ExternalLink } from "lucide-react";
 import { formatItemCurrency, machineDetailUrl } from "../../lib/itemDetailUtils";
-import { getColorForEntity } from "../../lib/entityColor";
 import { EntityAvatar } from "../shared/EntityAvatar";
 import { VendorAvatar } from "../shared/VendorAvatar";
 
@@ -188,7 +187,7 @@ export const RoutingResourceSidebar: React.FC<Props> = ({
                       name={m.name || "Machine"}
                       size="sm"
                       shape="rounded-square"
-                      accentColor={getColorForEntity(m.id)}
+                      accentColor="#475569"
                     />
                     <div className="min-w-0">
                       <h4 className="text-sm font-bold text-[#1F192F] truncate">{m.name}</h4>
@@ -245,7 +244,7 @@ export const RoutingResourceSidebar: React.FC<Props> = ({
                     name={m.name || "Process"}
                     size="sm"
                     shape="rounded-square"
-                    accentColor={getColorForEntity(m.id)}
+                    accentColor="#475569"
                   />
                   <div className="min-w-0">
                     <h4 className="text-sm font-bold text-[#1F192F] truncate">{m.name}</h4>
@@ -291,7 +290,7 @@ export const RoutingResourceSidebar: React.FC<Props> = ({
                       name={m.name || "Machine"}
                       size="sm"
                       shape="rounded-square"
-                      accentColor={getColorForEntity(m.id)}
+                      accentColor="#475569"
                     />
                     <div className="min-w-0">
                       <h4 className="text-sm font-bold text-[#1F192F] truncate">{m.name}</h4>

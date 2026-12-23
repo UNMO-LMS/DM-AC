@@ -370,7 +370,7 @@ export const JobDetail: React.FC = () => {
     const key = `subcon-po-alert-${job.id}`;
     if (sessionStorage.getItem(key)) return;
     sessionStorage.setItem(key, "1");
-    toast("Fully subcontracted job — create a purchase order to track vendor supply.", {
+    toast("Fully subcontracted job, create a purchase order to track vendor supply.", {
       duration: 7000,
       icon: "📋",
     });
@@ -1026,7 +1026,7 @@ export const JobDetail: React.FC = () => {
               unitPrice: Number(comp.componentPrice || 0),
             }));
     if (!lines.length) {
-      toast("No remaining materials to order — assign from stock or all lines are covered.", {
+      toast("No remaining materials to order, assign from stock or all lines are covered.", {
         icon: "ℹ️",
       });
       return;
@@ -1347,7 +1347,7 @@ export const JobDetail: React.FC = () => {
           })
           .filter(Boolean) as Array<{ componentItemId: number; quantityToAdd: number }>,
       });
-      toast.success(res.message || "Replacement allocated — operation unlocked.");
+      toast.success(res.message || "Replacement allocated, operation unlocked.");
       load();
     } catch (err: any) {
       const msg = err?.response?.data?.message || "Failed to allocate replacement";

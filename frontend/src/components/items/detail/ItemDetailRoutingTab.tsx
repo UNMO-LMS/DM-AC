@@ -9,7 +9,6 @@ import {
   Plus,
   Trash2,
   Save,
-  Image as ImageIcon,
   Layers,
   Clock,
   Timer,
@@ -21,8 +20,22 @@ import { routingService } from "../../../api/routingService";
 import { itemService } from "../../../api/itemService";
 import { isMakeItem } from "../../../lib/itemFilters";
 import { formatItemCurrency, machineDetailUrl } from "../../../lib/itemDetailUtils";
-import { getColorForEntity, getEntityPaletteIndex } from "../../../lib/entityColor";
+import { getEntityPaletteIndex } from "../../../lib/entityColor";
 import { EntityAvatar } from "../../shared/EntityAvatar";
+import { ServiceCard } from "../../ui/service-card";
+import { ImageUploadField } from "../../ui/image-uploader";
+import { SlowBorderBeam } from "../../ui/slow-border-beam";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { AnimatePresence, motion, Reorder, useDragControls, type DragControls } from "motion/react";
 import { VendorAvatar } from "../../shared/VendorAvatar";
 import { SearchableVendorSelect } from "../../shared/SearchableVendorSelect";
 import type { CatalogItem } from "../../../types/item.types";
@@ -173,7 +186,7 @@ const OPERATION_COLOR_THEMES_BY_ENTITY_PALETTE: OperationColorTheme[] = [
   {
     numberBg: "bg-gradient-to-br from-indigo-600 to-violet-700 text-white shadow-indigo-500/20",
     borderLeft: "border-l-4 border-l-indigo-500",
-    badgeBg: "bg-indigo-50 text-indigo-700 border-indigo-200",
+    badgeBg: "bg-gray-100 text-gray-600 border-indigo-200",
     accentHex: "#6366F1",
   },
   {
@@ -203,7 +216,7 @@ const OPERATION_COLOR_THEMES_BY_ENTITY_PALETTE: OperationColorTheme[] = [
   {
     numberBg: "bg-gradient-to-br from-purple-600 to-purple-800 text-white shadow-purple-500/20",
     borderLeft: "border-l-4 border-l-purple-500",
-    badgeBg: "bg-purple-50 text-purple-700 border-purple-200",
+    badgeBg: "bg-gray-100 text-gray-600 border-purple-200",
     accentHex: "#7C3AED",
   },
   {
@@ -224,7 +237,7 @@ const OPERATION_COLOR_THEMES: OperationColorTheme[] = [
   {
     numberBg: "bg-gradient-to-br from-indigo-600 to-violet-700 text-white shadow-indigo-500/20",
     borderLeft: "border-l-4 border-l-indigo-600",
-    badgeBg: "bg-indigo-50 text-indigo-700 border-indigo-200",
+    badgeBg: "bg-gray-100 text-gray-600 border-indigo-200",
     accentHex: "#4F46E5",
   },
   {
@@ -242,13 +255,13 @@ const OPERATION_COLOR_THEMES: OperationColorTheme[] = [
   {
     numberBg: "bg-gradient-to-br from-blue-600 to-blue-800 text-white shadow-blue-500/20",
     borderLeft: "border-l-4 border-l-blue-500",
-    badgeBg: "bg-blue-50 text-blue-700 border-blue-200",
+    badgeBg: "bg-gray-100 text-gray-600 border-blue-200",
     accentHex: "#2563EB",
   },
   {
     numberBg: "bg-gradient-to-br from-purple-600 to-purple-800 text-white shadow-purple-500/20",
     borderLeft: "border-l-4 border-l-purple-500",
-    badgeBg: "bg-purple-50 text-purple-700 border-purple-200",
+    badgeBg: "bg-gray-100 text-gray-600 border-purple-200",
     accentHex: "#9333EA",
   },
   {
@@ -316,6 +329,38 @@ interface Props {
   onGoToDetails?: () => void;
 }
 
+type SortableOpProps = Pick<
+  React.HTMLAttributes<HTMLDivElement>,
+  "className" | "onDragOver" | "onDragLeave" | "onDrop"
+> & {
+  value: any;
+  onDragEnd: () => void;
+  children: (controls: DragControls) => React.ReactNode;
+};
+
+/** Card sirf grip handle se uthta hai, taake inputs aur buttons normal chalein. */
+function SortableOp({ children, value, ...props }: SortableOpProps) {
+  const controls = useDragControls();
+  return (
+    <Reorder.Item
+      as="div"
+      value={value}
+      layout="position"
+      dragListener={false}
+      dragControls={controls}
+      whileDrag={{ scale: 1.01 }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.97 }}
+      transition={{ type: "spring", stiffness: 600, damping: 45, mass: 0.6, opacity: { duration: 0.25 } }}
+      style={{ willChange: "transform" }}
+      {...props}
+    >
+      {children(controls)}
+    </Reorder.Item>
+  );
+}
+
 export const ItemDetailRoutingTab: React.FC<Props> = ({
   item,
   onUnsavedLocalDraftsChange,
@@ -335,8 +380,23 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
   const [savingRoutingNotes, setSavingRoutingNotes] = useState(false);
   const [loading, setLoading] = useState(true);
   const [dropActive, setDropActive] = useState(false);
+  useEffect(() => {
+    const reset = () => {
+      setDropActive(false);
+      setResourceDropOpId(null);
+    };
+    window.addEventListener("dragend", reset);
+    window.addEventListener("drop", reset);
+    return () => {
+      window.removeEventListener("dragend", reset);
+      window.removeEventListener("drop", reset);
+    };
+  }, []);
   const [machineSavingId, setMachineSavingId] = useState<number | null>(null);
   const [dragOpId, setDragOpId] = useState<number | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
+  const [previewOps, setPreviewOps] = useState<any[] | null>(null);
+  const previewRef = useRef<any[] | null>(null);
   const [dropOpId, setDropOpId] = useState<number | null>(null);
   const [resourceDropOpId, setResourceDropOpId] = useState<number | null>(null);
   const [timeDrafts, setTimeDrafts] = useState<Record<number, { setup: number; run: number }>>({});
@@ -358,6 +418,30 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
   const expandOp = (opId: number) => {
     if (suppressExpandClickRef.current) return;
     setExpandedOpId((prev) => (prev === opId ? null : opId));
+  };
+
+  const uploadOpImage = async (opId: number, file: File) => {
+
+          const formData = new FormData();
+          formData.append("image", file);
+
+          const toastId = toast.loading("Uploading image...");
+          try {
+            const res = await api.post(`/api/routing/${opId}/image`, formData, {
+              headers: {
+                "Content-Type": "multipart/form-data",
+              },
+            });
+            if (res.data?.ok) {
+              toast.success("Image uploaded successfully", { id: toastId });
+              fetchRouting();
+            } else {
+              toast.error(res.data?.message || "Failed to upload image", { id: toastId });
+            }
+          } catch (err: any) {
+            console.error(err);
+            toast.error(err.response?.data?.message || "Failed to upload image", { id: toastId });
+          }
   };
 
   const handleImageClick = (opId: number) => {
@@ -817,7 +901,7 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
   };
 
   const handleDeleteOp = async (id: number) => {
-    if (!confirm("Are you sure you want to remove this operation?")) return;
+    setPendingDeleteId(null);
     if (isLocalRoutingDraftId(id)) {
       setLocalDraftOps((prev) => prev.filter((o) => o.id !== id));
       toast.success("Removed unsaved step.");
@@ -834,7 +918,7 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
         err?.response?.status === 400 ||
         (apiMsg && /job|assign|cannot delete/i.test(apiMsg))
       ) {
-        toast.error("Job is already running — you can't delete this operation.");
+        toast.error("Job is already running, you can't delete this operation.");
       } else {
         toast.error(apiMsg || "Failed to delete operation.");
       }
@@ -932,7 +1016,7 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
       }));
       await applyResequencedList(resequenced);
       setExpandedOpId(draftId);
-      toast.success("Added operation — complete setup and runtime to save.");
+      toast.success("Added operation, complete setup and runtime to save.");
       void tryPersistLocalDraft(draftId);
     } catch (err: any) {
       console.error(err);
@@ -1005,6 +1089,26 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
       sequence: index + 1,
     }));
     await applyResequencedList(resequenced, dragOpId ?? undefined, "drop");
+  };
+
+  const handleSortEnd = async (movedId: number) => {
+    setDragOpId(null);
+    const next = previewRef.current;
+    previewRef.current = null;
+    if (!next || next.every((op, i) => op.id === orderedOps[i]?.id)) {
+      setPreviewOps(null);
+      return;
+    }
+    const resequenced = next.map((op, index) => ({
+      ...op,
+      operationSequence: index + 1,
+      sequence: index + 1,
+    }));
+    try {
+      await applyResequencedList(resequenced, movedId, "drop");
+    } finally {
+      setPreviewOps(null);
+    }
   };
 
   const handleInlineTimeBlur = async (opId: number, field: "setup" | "run") => {
@@ -1194,61 +1298,66 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
   return (
     <div className="bg-transparent flex flex-col gap-6">
       {/* Top Metrics Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-semibold text-gray-600">Total Operation</span>
-            <div className="w-8 h-8 rounded-full bg-red-50 flex items-center justify-center">
-              <Layers className="w-4 h-4 text-red-600" />
-            </div>
-          </div>
-          <span className="text-2xl font-bold text-[#1F192F]">{totalOps}</span>
-        </div>
-        <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-semibold text-gray-600">Total Setup Time</span>
-            <div className="w-8 h-8 rounded-full bg-emerald-50 flex items-center justify-center">
-              <Clock className="w-4 h-4 text-emerald-600" />
-            </div>
-          </div>
-          <span className="text-2xl font-bold text-[#1F192F]">{formatMin(totalSetupTime)}</span>
-        </div>
-        <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-semibold text-gray-600">Total Runtime</span>
-            <div className="w-8 h-8 rounded-full bg-amber-50 flex items-center justify-center">
-              <Zap className="w-4 h-4 text-amber-600" />
-            </div>
-          </div>
-          <span className="text-2xl font-bold text-[#1F192F]">{formatMin(totalRunTime)}</span>
-        </div>
-        <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-semibold text-gray-600">Total Time</span>
-            <div className="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center">
-              <Timer className="w-4 h-4 text-blue-600" />
-            </div>
-          </div>
-          <span className="text-2xl font-bold text-[#1F192F]">{formatMin(totalTime)}</span>
-        </div>
-        <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-semibold text-gray-600">Total Cost</span>
-            <div className="w-8 h-8 rounded-full bg-purple-50 flex items-center justify-center">
-              <span className="text-purple-600 font-bold text-sm">£</span>
-            </div>
-          </div>
-          <span className="text-2xl font-bold text-[#1F192F]">{formatItemCurrency(totalCost)}</span>
-        </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        {(
+          [
+            { title: "Total Operation", value: totalOps, Icon: Layers, variant: "gray", art: "text-slate-500/30" },
+            { title: "Total Setup Time", value: formatMin(totalSetupTime), Icon: Clock, variant: "default", art: "text-emerald-600/25" },
+            { title: "Total Runtime", value: formatMin(totalRunTime), Icon: Zap, variant: "default", art: "text-amber-500/30" },
+            { title: "Total Time", value: formatMin(totalTime), Icon: Timer, variant: "blue", art: "text-white/25" },
+            { title: "Total Cost", value: formatItemCurrency(totalCost), Icon: null, variant: "red", art: "text-white/25" },
+          ] as const
+        ).map(({ title, value, Icon, variant, art }) => (
+          <ServiceCard
+            key={title}
+            title={title}
+            variant={variant}
+            className="min-h-[140px]"
+            art={
+              Icon ? (
+                <Icon className={`h-28 w-28 ${art}`} strokeWidth={1.25} />
+              ) : (
+                <span className={`block text-[112px] font-bold leading-none ${art}`}>&pound;</span>
+              )
+            }
+          >
+            <AnimatePresence mode="wait">
+              <motion.p
+                key={String(value)}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+                className="mt-4 text-3xl font-bold tracking-tight tabular-nums"
+              >
+                {value}
+              </motion.p>
+            </AnimatePresence>
+          </ServiceCard>
+        ))}
       </div>
 
       {/* Header section */}
-      <div className="flex items-start justify-between">
+      <div className="flex flex-col gap-3 rounded-[10px] border border-[rgba(160,0,0,0.12)] bg-[linear-gradient(90deg,rgba(160,0,0,0.09)_0%,rgba(160,0,0,0.03)_100%)] px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h3 className="text-xl font-bold text-[#1F192F]">Operation Sequence</h3>
-          <p className="text-sm text-gray-500 mt-1">
-            Drag machines, processes, or subcontractors from the left into the sequence.
-          </p>
+          <div className="flex items-center gap-2">
+            <h3 className="text-[16px] leading-6 font-semibold text-[#0F172A]">Operation Sequence</h3>
+            <span className="group relative inline-flex">
+              <button
+                type="button"
+                aria-label="About Operation Sequence"
+                className="flex size-5 items-center justify-center rounded-full border border-[#A00000]/40 bg-white font-serif text-xs font-bold italic text-[#A00000] hover:bg-[#A00000] hover:text-white focus-visible:ring-2 focus-visible:ring-[#A00000]/30"
+              >
+                i
+              </button>
+              <span
+                role="tooltip"
+                className="pointer-events-none invisible absolute left-1/2 top-full z-30 mt-2 w-60 -translate-x-1/2 rounded-lg bg-[#0F172A] px-3 py-2 text-xs font-normal leading-5 text-white opacity-0 shadow-lg transition-opacity duration-200 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
+              >
+                Drag machines, processes, or subcontractors from the left into the sequence.
+              </span>
+            </span>
+          </div>
         </div>
         <button
           type="button"
@@ -1260,8 +1369,8 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
         </button>
       </div>
 
-      <div className="flex flex-col lg:flex-row items-start gap-4 lg:gap-6">
-        <div className="w-full lg:w-80 flex flex-col gap-4 shrink-0 pr-1">
+      <div className="flex flex-col lg:flex-row items-start gap-4">
+        <div className="w-full lg:w-80 flex flex-col gap-4 shrink-0">
           <RoutingResourceSidebar
             machines={machines}
             vendors={vendors}
@@ -1280,9 +1389,9 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
           />
 
           {/* Internal Notes Sidebar Card */}
-          <div className="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <h4 className="text-sm font-bold text-[#1F192F]">Internal Routing Notes</h4>
+          <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm flex flex-col gap-3">
+            <div className="-mx-4 -mt-4 flex items-center justify-between rounded-t-xl border-b border-[rgba(160,0,0,0.12)] bg-[linear-gradient(90deg,rgba(160,0,0,0.09)_0%,rgba(160,0,0,0.03)_100%)] px-4 py-2.5">
+              <h4 className="text-sm font-semibold text-[#0F172A]">Internal Routing Notes</h4>
               <button
                 type="button"
                 onClick={handleSaveRoutingNotes}
@@ -1308,8 +1417,8 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
 
         {/* Main Content (Steps) */}
         <div
-          className={`flex-1 w-full flex flex-col gap-4 min-w-0 rounded-2xl border-2 border-dashed p-1 transition-colors ${
-            dropActive ? "border-[#A00000] bg-[#A00000]/5" : "border-transparent"
+          className={`flex-1 w-full flex flex-col gap-3 min-w-0 rounded-2xl outline-2 outline-dashed outline-offset-4 transition-colors ${
+            dropActive ? "outline-[#A00000] bg-[#A00000]/5" : "outline-transparent"
           }`}
           onDragOver={(e) => {
             e.preventDefault();
@@ -1336,7 +1445,18 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
               <p className="text-sm mt-1">Drag a template from the left sidebar to build the sequence.</p>
             </div>
           ) : (
-            orderedOps.map((op: any, idx: number) => {
+            <Reorder.Group
+              as="div"
+              axis="y"
+              values={previewOps ?? orderedOps}
+              onReorder={(next: any[]) => {
+                previewRef.current = next;
+                setPreviewOps(next);
+              }}
+              className="flex flex-col gap-3"
+            >
+            <AnimatePresence initial={false}>
+            {(previewOps ?? orderedOps).map((op: any, idx: number) => {
               const isExpanded = expandedOpId === op.id;
               const setupMin = getSetupMinutes(op);
               const runtimeMin = getRuntimeMinutes(op);
@@ -1364,18 +1484,20 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
                 linkedMachine?.category === "subcontractor" ||
                 String(op.name || op.operationName || "").toLowerCase().includes("subcontract")
               );
-              const opTheme = getOperationColorThemeFromOp(
-                op,
-                idx,
-                linkedMachine && !isSubconOp ? linkedMachine.id : null
-              );
+              const opTheme = { borderLeft: "", numberBg: "bg-[#A00000] text-white" };
 
               return (
-                <div
+                <SortableOp
                   key={op.id ?? idx}
-                  className={`bg-white border ${opTheme.borderLeft} rounded-2xl p-4 shadow-2xs flex flex-col gap-4 relative transition-all duration-200 hover:shadow-md ${
-                    isDropTarget ? "border-[#A00000] ring-2 ring-[#A00000]/20" : "border-gray-200/90"
-                  } ${isExpanded ? "ring-1 ring-[#A00000]/12 shadow-sm" : ""} ${dragOpId === op.id ? "opacity-60" : ""}`}
+                  value={op}
+                  onDragEnd={() => {
+                    dragLogSessionRef.current.sawDrop = true;
+                    routingDragEnd(dragLogSessionRef.current, "move");
+                    void handleSortEnd(op.id);
+                  }}
+                  className={`bg-white border ${opTheme.borderLeft} rounded-2xl p-4 shadow-2xs flex flex-col gap-4 relative transition-[box-shadow,border-color,opacity] duration-200 hover:shadow-md hover:!border-r-[#A00000]/40 hover:!border-y-[#A00000]/40 ${
+                    isDropTarget ? "border-[#A00000]/50" : "border-gray-200/90"
+                  } ${isExpanded ? "ring-1 ring-[#A00000]/12 shadow-sm" : ""} ${dragOpId === op.id ? "ring-2 ring-[#A00000]/25 shadow-xl" : ""}`}
                   onDragOver={(e) => {
                     e.preventDefault();
                     if (dragOpId) {
@@ -1435,6 +1557,16 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
                     }
                   }}
                 >
+                  {(dragControls) => (
+                  <>
+                  <SlowBorderBeam seed={Number(op.id) || idx} />
+                  {resourceDropOpId === op.id && (
+                    <div className="pointer-events-none absolute inset-x-0 -top-2 z-20 flex h-1 items-center justify-center rounded-full bg-[#A00000]">
+                      <span className="rounded-full bg-[#A00000] px-3 py-0.5 text-[11px] font-semibold text-white shadow">
+                        Drop here
+                      </span>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0 flex-1">
                       <div
@@ -1443,24 +1575,16 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
                         onClick={(e) => e.stopPropagation()}
                       >
                         <div
-                          draggable
-                          onDragStart={(e) => {
-                            e.dataTransfer.setData(ROUTING_OP_DRAG_MIME, String(op.id));
-                            e.dataTransfer.effectAllowed = "move";
+                          onPointerDown={(e) => {
+                            e.preventDefault();
+                            previewRef.current = null;
                             setDragOpId(op.id);
-                            suppressExpandClickRef.current = false;
-                            routingDragStart(dragLogSessionRef.current, op.id, e.dataTransfer.types);
+                            setExpandedOpId((prev) => (prev === op.id ? null : prev));
+                            routingDragStart(dragLogSessionRef.current, op.id, []);
+                            dragControls.start(e);
                           }}
-                          onDragEnd={(e) => {
-                            setDragOpId(null);
-                            setDropOpId(null);
-                            suppressExpandClickRef.current = true;
-                            window.setTimeout(() => {
-                              suppressExpandClickRef.current = false;
-                            }, 0);
-                            routingDragEnd(dragLogSessionRef.current, e.dataTransfer.dropEffect);
-                          }}
-                          className="cursor-grab active:cursor-grabbing px-2.5 flex items-center text-gray-400 hover:text-gray-600 hover:bg-gray-100/80 transition-colors"
+                          onPointerUp={() => setDragOpId(null)}
+                          className="touch-none select-none cursor-grab active:cursor-grabbing px-2.5 flex items-center text-gray-400 hover:text-gray-600 hover:bg-gray-100/80 transition-colors"
                         >
                           <GripVertical className="w-4 h-4" />
                         </div>
@@ -1506,7 +1630,7 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
                               </span>
                             )}
                           </h4>
-                        <div className="flex items-center gap-3 text-sm text-gray-500 mt-1">
+                        <div data-one-tone className="grid grid-cols-[auto_auto] justify-start items-center gap-x-3 gap-y-1 whitespace-nowrap text-sm text-gray-500 mt-1">
                             <span className="inline-flex items-center gap-2 min-w-0">
                               {op.isSubcontracted ? (
                                 <>
@@ -1528,25 +1652,25 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
                                   name={linkedMachine.name || "Machine"}
                                   size="xs"
                                   shape="rounded-square"
-                                  accentColor={getColorForEntity(linkedMachine.id)}
+                                  accentColor="#475569"
                                 />
                               ) : categoryName ? (
                                 <span
-                                  className="truncate font-semibold text-violet-800"
+                                  className="truncate font-semibold text-gray-700"
                                   title="Machine will be chosen automatically when the job is scheduled"
                                 >
                                   {categoryName}
-                                  <span className="text-violet-500 font-medium"> · auto-assign</span>
+                                  <span className="text-gray-400 font-medium"> · auto-assign</span>
                                 </span>
                               ) : null}
                             </span>
                           {linkedMachine && !op.isSubcontracted && statusBadge && machineAvailability && (
                             <span
-                              className={`flex items-center gap-1.5 font-semibold px-2 py-0.5 rounded-full text-xs ${statusBadge.bg} ${statusBadge.text}`}
+                              className={`flex items-center gap-1.5 font-semibold px-2 py-0.5 rounded-full text-xs ${/broken/i.test(machineAvailability.label) ? "bg-red-50 text-red-700" : `${statusBadge.bg} ${statusBadge.text}`}`}
                               title={`Machine is ${machineAvailability.label.toLowerCase()}`}
                             >
                               <span
-                                className={`w-1.5 h-1.5 rounded-full ${statusBadge.dot} ${statusBadge.pulse ? "animate-pulse" : ""}`}
+                                className={`w-1.5 h-1.5 rounded-full ${/broken/i.test(machineAvailability.label) ? "bg-red-500" : statusBadge.dot} ${statusBadge.pulse ? "animate-pulse" : ""}`}
                               />
                               {machineAvailability.label}
                             </span>
@@ -1557,7 +1681,7 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
                               target="_blank"
                               rel="noopener noreferrer"
                               onClick={(e) => e.stopPropagation()}
-                              className="inline-flex items-center gap-1 text-xs font-bold text-[#BF0B1B] hover:underline"
+                              className="col-span-2 inline-flex w-fit items-center gap-1 text-xs font-bold text-[#BF0B1B] hover:underline"
                             >
                               <ExternalLink className="w-3.5 h-3.5" />
                               Cost Calculator
@@ -1570,9 +1694,9 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
 
                     <div className="flex items-center gap-4 shrink-0" onClick={(e) => e.stopPropagation()}>
                       {isSubconOp ? (
-                        <div className="hidden sm:flex items-center gap-3 mr-2">
+                        <div className="hidden sm:flex w-[190px] items-center justify-center gap-3">
                           <div className="text-center">
-                            <div className="text-[10px] font-bold text-indigo-500 uppercase tracking-wider mb-0.5">Subcon ETA</div>
+                            <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Subcon ETA</div>
                             <div className="flex items-center gap-1">
                               <input
                                 type="number"
@@ -1585,17 +1709,17 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
                                   }))
                                 }
                                 onBlur={() => void handleInlineLeadTimeBlur(op.id)}
-                                className="w-16 h-8 px-2 border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100/70 focus:bg-white border-indigo-200 rounded-lg text-sm font-bold text-indigo-950 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
+                                className="w-16 h-8 px-2 border border-gray-200 bg-gray-50/70 hover:bg-gray-100/70 focus:bg-white rounded-lg text-sm font-bold text-gray-900 focus:ring-2 focus:ring-[#BF0B1B]/20 focus:border-[#BF0B1B] outline-none transition-all"
                               />
-                              <span className="text-[10px] text-indigo-600 font-bold">Days</span>
+                              <span className="text-[10px] text-gray-400 font-semibold">Days</span>
                             </div>
                           </div>
                           {savingTimeKey === `${op.id}-leadtime` && (
-                            <Loader2 className="w-4 h-4 animate-spin text-indigo-500" />
+                            <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
                           )}
                         </div>
                       ) : (
-                        <div className="hidden sm:flex items-center gap-3 mr-2">
+                        <div className="relative hidden sm:flex w-[190px] items-center justify-center gap-3">
                           <div className="text-center">
                             <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Setup</div>
                             <div className="flex items-center gap-1">
@@ -1651,15 +1775,15 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
                             </div>
                           </div>
                           {savingTimeKey?.startsWith(`${op.id}-`) && (
-                            <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
+                            <Loader2 className="absolute -right-2 w-4 h-4 animate-spin text-gray-400" />
                           )}
                         </div>
                       )}
-                      <div className="text-right mr-2">
+                      <div className="w-28 shrink-0 whitespace-nowrap text-right">
                         {isSubconOp ? (
                           <>
-                            <div className="text-sm font-extrabold text-indigo-700">Subcon</div>
-                            <div className="text-[10px] font-bold text-indigo-400 uppercase tracking-wider">Vendor Step</div>
+                            <div className="text-sm font-extrabold text-gray-700">Subcon</div>
+                            <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Vendor Step</div>
                           </>
                         ) : (
                           <>
@@ -1673,7 +1797,7 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
                       <div className="inline-flex items-center rounded-xl border border-gray-200 bg-gray-50/60 p-0.5 gap-0.5 shadow-sm">
                         <button
                           type="button"
-                          onClick={() => handleDeleteOp(op.id)}
+                          onClick={() => setPendingDeleteId(op.id)}
                           className="w-9 h-9 rounded-lg text-[#BF0B1B] hover:bg-red-50 flex items-center justify-center transition-colors"
                           title="Delete operation"
                         >
@@ -1693,12 +1817,20 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
                     </div>
                   </div>
 
+                  <AnimatePresence initial={false}>
                   {isExpanded && (
-                    <div className="mt-1 pt-4 border-t border-gray-100 flex flex-col gap-4">
+                    <motion.div
+                      key="details"
+                      initial={{ height: 0, opacity: 0, overflow: "hidden" }}
+                      animate={{ height: "auto", opacity: 1, transitionEnd: { overflow: "visible" } }}
+                      exit={{ height: 0, opacity: 0, overflow: "hidden" }}
+                      transition={{ duration: 0.25, ease: "easeInOut" }}
+                    >
+                    <div data-op-panel className="mt-1 pt-4 border-t border-gray-100 flex flex-col gap-4">
                       <div className="flex flex-wrap items-end gap-4 pb-1">
                         {isSubconOp ? (
                           <div className="flex flex-col gap-1.5 min-w-[220px] flex-1">
-                            <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+                            <span className="text-[13px] font-bold text-gray-900">
                               Subcontractor
                             </span>
                             <SearchableVendorSelect
@@ -1711,14 +1843,14 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
                           </div>
                         ) : (
                           <div className="flex flex-col gap-1.5 min-w-[220px] flex-1">
-                            <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+                            <span className="text-[13px] font-bold text-gray-900">
                               Machine or work category
                             </span>
                             <select
                               value={resolveResourceSelectValue(op, machines)}
                               disabled={machineSavingId === op.id}
                               onChange={(e) => void handleInlineResourceChange(op.id, e.target.value)}
-                              className={`h-9 px-3 text-sm font-semibold text-[#1F192F] border rounded-lg bg-white focus:ring-2 outline-none ${
+                              className={`h-10 px-4 text-sm font-medium text-gray-900 border rounded-full bg-white focus:ring-2 outline-none ${
                                 fieldErrors.machine
                                   ? "border-red-400 focus:border-red-500 focus:ring-red-200"
                                   : "border-gray-200 focus:border-[#BF0B1B] focus:ring-[#BF0B1B]/15"
@@ -1768,14 +1900,14 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
                         )}
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-6 pb-2">
+                      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                         {isSubconOp ? (
-                          <div className="flex items-center gap-3.5 min-w-[200px]">
-                            <div className="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0 shadow-2xs font-extrabold text-sm">
+                          <div className="flex items-start gap-3.5 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+                            <div className="w-11 h-11 rounded-xl bg-gray-100 text-gray-600 flex items-center justify-center shrink-0 shadow-2xs font-extrabold text-sm">
                               LT
                             </div>
                             <div>
-                              <div className="text-xs font-bold text-gray-500 uppercase tracking-wide">Subcon Lead Time (ETA)</div>
+                              <div className="text-[13px] font-bold text-gray-900">Subcon Lead Time (ETA)</div>
                               <div className="flex items-center gap-1.5 mt-1">
                                 <input
                                   type="number"
@@ -1788,7 +1920,7 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
                                     }))
                                   }
                                   onBlur={() => void handleInlineLeadTimeBlur(op.id)}
-                                  className="w-24 h-9 px-2.5 border border-gray-300 rounded-lg text-sm font-bold text-gray-900 focus:ring-2 focus:ring-[#BF0B1B]/20 focus:border-[#BF0B1B] outline-none shadow-xs"
+                                  className="w-24 h-10 px-4 border border-gray-200 rounded-full text-sm font-medium text-gray-900 focus:ring-2 focus:ring-[#BF0B1B]/20 focus:border-[#BF0B1B] outline-none shadow-xs"
                                 />
                                 <span className="text-xs text-gray-600 font-bold">Days</span>
                               </div>
@@ -1797,12 +1929,12 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
                         ) : (
                           /* In-House Machine Setup & Runtime */
                           <>
-                            <div className="flex items-center gap-3.5 min-w-[140px]">
-                              <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0 shadow-2xs">
+                            <div className="flex items-start gap-3.5 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+                              <div className="w-11 h-11 rounded-xl bg-gray-100 text-gray-600 flex items-center justify-center shrink-0 shadow-2xs">
                                 <span className="font-black text-sm">S</span>
                               </div>
                               <div>
-                                <div className="text-xs font-bold text-gray-500 uppercase tracking-wide">Setup Time</div>
+                                <div className="text-[13px] font-bold text-gray-900">Setup Time</div>
                                 <div className="flex items-center gap-1 mt-1">
                                   <input
                                     type="number"
@@ -1819,10 +1951,10 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
                                       }))
                                     }
                                     onBlur={() => void handleInlineTimeBlur(op.id, "setup")}
-                                    className={`w-20 h-9 px-2.5 border rounded-lg text-sm font-bold text-gray-900 focus:ring-2 outline-none shadow-xs ${
+                                    className={`w-24 h-10 px-4 border rounded-full text-sm font-medium text-gray-900 focus:ring-2 outline-none shadow-xs ${
                                       fieldErrors.setup
                                         ? "border-red-400 focus:ring-red-200 focus:border-red-500"
-                                        : "border-gray-300 focus:ring-[#BF0B1B]/20 focus:border-[#BF0B1B]"
+                                        : "border-gray-200 focus:ring-[#BF0B1B]/20 focus:border-[#BF0B1B]"
                                     }`}
                                   />
                                   <span className="text-xs text-gray-500 font-semibold">min</span>
@@ -1833,14 +1965,14 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
                               </div>
                             </div>
 
-                            <div className="w-px h-10 bg-gray-200"></div>
+                            
 
-                            <div className="flex items-center gap-3.5 min-w-[140px]">
-                              <div className="w-11 h-11 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center shrink-0 shadow-2xs">
+                            <div className="flex items-start gap-3.5 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+                              <div className="w-11 h-11 rounded-xl bg-gray-100 text-gray-600 flex items-center justify-center shrink-0 shadow-2xs">
                                 <span className="font-black text-sm">R</span>
                               </div>
                               <div>
-                                <div className="text-xs font-bold text-gray-500 uppercase tracking-wide">Runtime</div>
+                                <div className="text-[13px] font-bold text-gray-900">Runtime</div>
                                 <div className="flex items-center gap-1 mt-1">
                                   <input
                                     type="number"
@@ -1857,10 +1989,10 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
                                       }))
                                     }
                                     onBlur={() => void handleInlineTimeBlur(op.id, "run")}
-                                    className={`w-20 h-9 px-2.5 border rounded-lg text-sm font-bold text-gray-900 focus:ring-2 outline-none shadow-xs ${
+                                    className={`w-24 h-10 px-4 border rounded-full text-sm font-medium text-gray-900 focus:ring-2 outline-none shadow-xs ${
                                       fieldErrors.run
                                         ? "border-red-400 focus:ring-red-200 focus:border-red-500"
-                                        : "border-gray-300 focus:ring-[#BF0B1B]/20 focus:border-[#BF0B1B]"
+                                        : "border-gray-200 focus:ring-[#BF0B1B]/20 focus:border-[#BF0B1B]"
                                     }`}
                                   />
                                   <span className="text-xs text-gray-500 font-semibold">min/u</span>
@@ -1875,16 +2007,16 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
 
                         {!isSubconOp && (
                           <>
-                            <div className="w-px h-10 bg-gray-200"></div>
+                            
 
                             {/* First-Off Section */}
-                            <div className="flex items-center gap-3.5 min-w-[160px]">
+                            <div className="flex items-start gap-3.5 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
                               <button
                                 type="button"
                                 onClick={() => void handleToggleFirstOffInline(op.id, Boolean(op.firstOffRequired))}
                                 className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-all cursor-pointer ${
                                   op.firstOffRequired
-                                    ? "bg-amber-500 text-white font-black shadow-md shadow-amber-500/20 hover:bg-amber-600"
+                                    ? "bg-[#A00000] text-white font-black shadow-sm hover:bg-[#8A0000]"
                                     : "bg-gray-100 text-gray-400 font-bold hover:bg-gray-200"
                                 }`}
                                 title="Click to toggle First-Off requirement"
@@ -1892,7 +2024,7 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
                                 <span className="text-sm font-extrabold">FO</span>
                               </button>
                               <div>
-                                <div className="text-xs font-bold text-gray-500 uppercase tracking-wide">First-Off</div>
+                                <div className="text-[13px] font-bold text-gray-900">First-Off</div>
                                 <label className="inline-flex items-center gap-2 mt-1 cursor-pointer select-none">
                                   <input
                                     type="checkbox"
@@ -1901,7 +2033,7 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
                                     onChange={() => void handleToggleFirstOffInline(op.id, Boolean(op.firstOffRequired))}
                                     className="w-4 h-4 text-[#BF0B1B] rounded focus:ring-[#BF0B1B] cursor-pointer"
                                   />
-                                  <span className={`text-sm font-extrabold ${op.firstOffRequired ? "text-amber-800 font-black" : "text-gray-500"}`}>
+                                  <span className={`text-sm font-medium ${op.firstOffRequired ? "text-[#A00000]" : "text-gray-500"}`}>
                                     {op.firstOffRequired ? "Required" : "Not required"}
                                   </span>
                                 </label>
@@ -1912,49 +2044,32 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
                       </div>
 
                       {/* Reference Image Box */}
-                      {op.imageUrl ? (
-                        <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 flex items-start gap-4">
-                          <div className="w-24 h-24 rounded-lg overflow-hidden border border-gray-200 bg-white flex items-center justify-center shrink-0">
-                            <img
-                              src={op.imageUrl.startsWith("http") ? op.imageUrl : `${window.location.origin}${op.imageUrl}`}
-                              alt={op.operationName || "Operation Step"}
-                              className="max-w-full max-h-full object-contain"
-                            />
-                          </div>
-                          <div>
-                            <h5 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Operation Reference Image</h5>
-                            <p className="text-xs text-gray-400 mb-2">This reference image is shown to machinists on the work center floor.</p>
-                            <button
-                              onClick={() => handleImageClick(op.id)}
-                              className="px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-                            >
-                              Replace Image
-                            </button>
-                          </div>
+                      <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm flex flex-col sm:flex-row items-start gap-4">
+                        <ImageUploadField
+                          className="w-48 shrink-0"
+                          value={
+                            op.imageUrl
+                              ? op.imageUrl.startsWith("http") ? op.imageUrl : `${window.location.origin}${op.imageUrl}`
+                              : null
+                          }
+                          onBrowse={() => handleImageClick(op.id)}
+                          onFile={(file) => void uploadOpImage(op.id, file)}
+                        />
+                        <div>
+                          <h5 className="text-[15px] font-semibold text-[#0F172A] mb-0.5">Reference Image</h5>
+                          <p className="text-[13px] text-gray-500">
+                            {op.imageUrl
+                              ? "This reference image is shown to machinists on the work center floor."
+                              : "Upload a reference image or diagram for this operation step."}
+                          </p>
                         </div>
-                      ) : (
-                        <div className="bg-gray-50 border border-dashed border-gray-200 rounded-xl p-4 flex items-center gap-4">
-                          <div className="w-12 h-12 rounded-lg bg-blue-50 text-blue-500 flex items-center justify-center shrink-0">
-                            <ImageIcon className="w-5 h-5" />
-                          </div>
-                          <div>
-                            <h5 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-0.5">Reference Image</h5>
-                            <p className="text-xs text-gray-400 mb-2">Upload a reference image or diagram for this operation step.</p>
-                            <button
-                              onClick={() => handleImageClick(op.id)}
-                              className="px-3 py-1 bg-white border border-gray-300 rounded-lg text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-                            >
-                              Upload Image
-                            </button>
-                          </div>
-                        </div>
-                      )}
+                      </div>
 
                       {/* Operation Comments / Instructions Box */}
-                      <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 flex flex-col gap-2">
-                        <div className="flex items-center justify-between">
-                          <h5 className="text-xs font-semibold text-gray-700 uppercase tracking-wider">Operation Comments / Instructions</h5>
-                          <span className="text-[11px] text-gray-400">Shop floor notes for operators (saved on blur)</span>
+                      <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm flex flex-col gap-3">
+                        <div className="-mx-4 -mt-4 flex flex-wrap items-center justify-between gap-2 rounded-t-xl border-b border-[rgba(160,0,0,0.12)] bg-[linear-gradient(90deg,rgba(160,0,0,0.09)_0%,rgba(160,0,0,0.03)_100%)] px-4 py-2.5">
+                          <h5 className="text-[15px] font-semibold text-[#0F172A]">Operation Comments / Instructions</h5>
+                          <span className="text-xs text-gray-500">Shop floor notes for operators (saved on blur)</span>
                         </div>
                         <textarea
                           value={notesDrafts[op.id] ?? (op.notes || "")}
@@ -1967,15 +2082,26 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
                           onBlur={() => void handleInlineNotesBlur(op.id)}
                           placeholder="Add operation comments or specific instructions for this step..."
                           rows={3}
-                          className="w-full p-2.5 text-xs border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#BF0B1B]/20 focus:border-[#BF0B1B] focus:outline-none bg-white transition-all"
+                          className="w-full px-4 py-3 text-sm text-gray-900 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-[#BF0B1B]/20 focus:border-[#BF0B1B] focus:outline-none bg-white transition-all"
                         />
                       </div>
 
                     </div>
+                    </motion.div>
                   )}
-                </div>
+                  </AnimatePresence>
+                  </>
+                  )}
+                </SortableOp>
               );
-            })
+            })}
+            </AnimatePresence>
+            </Reorder.Group>
+          )}
+          {dropActive && resourceDropOpId == null && orderedOps.length > 0 && (
+            <div className="pointer-events-none rounded-xl border-2 border-dashed border-[#A00000]/50 bg-[#A00000]/5 py-4 text-center text-[13px] font-semibold text-[#A00000]">
+              Drop here to add at the end
+            </div>
           )}
 
           <button
@@ -2011,32 +2137,44 @@ export const ItemDetailRoutingTab: React.FC<Props> = ({
         ref={fileInputRef}
         className="hidden"
         accept="image/*"
-        onChange={async (e) => {
+        onChange={(e) => {
           const file = e.target.files?.[0];
-          if (!file || !selectedOpIdForImage) return;
-
-          const formData = new FormData();
-          formData.append("image", file);
-
-          const toastId = toast.loading("Uploading image...");
-          try {
-            const res = await api.post(`/api/routing/${selectedOpIdForImage}/image`, formData, {
-              headers: {
-                "Content-Type": "multipart/form-data",
-              },
-            });
-            if (res.data?.ok) {
-              toast.success("Image uploaded successfully", { id: toastId });
-              fetchRouting();
-            } else {
-              toast.error(res.data?.message || "Failed to upload image", { id: toastId });
-            }
-          } catch (err: any) {
-            console.error(err);
-            toast.error(err.response?.data?.message || "Failed to upload image", { id: toastId });
-          }
+          if (file && selectedOpIdForImage) void uploadOpImage(selectedOpIdForImage, file);
         }}
       />
+
+      <AlertDialog
+        open={pendingDeleteId !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDeleteId(null);
+        }}
+      >
+        <AlertDialogContent className="text-left">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="break-words text-gray-900">
+              Delete &ldquo;
+              {String(orderedOps.find((o) => o.id === pendingDeleteId)?.operationName || "this operation")}
+              &rdquo;?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-gray-500">
+              This operation will be removed from the routing. This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="border-gray-300 bg-white text-gray-700 hover:bg-gray-50 hover:text-gray-900">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-[#A00000] font-semibold text-white hover:bg-[#800000]"
+              onClick={() => {
+                if (pendingDeleteId !== null) void handleDeleteOp(pendingDeleteId);
+              }}
+            >
+              Delete operation
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

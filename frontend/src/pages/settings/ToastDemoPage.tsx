@@ -78,7 +78,7 @@ export const ToastDemoPage: React.FC = () => {
           <button
             type="button"
             className="px-4 py-2.5 rounded-xl border border-gray-300 text-sm font-semibold hover:bg-gray-50 sm:col-span-2"
-            onClick={() => toast("Plain toast() call — auto-dismisses in ~3.2s")}
+            onClick={() => toast("Plain toast() call, auto-dismisses in ~3.2s")}
           >
             Plain toast() (info style)
           </button>

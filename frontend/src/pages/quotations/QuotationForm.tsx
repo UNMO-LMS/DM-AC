@@ -2862,7 +2862,7 @@ const QuotationFormScreen: React.FC = () => {
   const confirmRejection = async () => {
     const reason = rejectionReason.trim();
     if (!reason) {
-      toast.error("Please provide a reason for rejection — it will be saved in Internal Notes.");
+      toast.error("Please provide a reason for rejection, it will be saved in Internal Notes.");
       return;
     }
     setStatus("Rejected");

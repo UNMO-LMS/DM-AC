@@ -55,7 +55,7 @@ export const ReportMachineIssueModal: React.FC<Props> = ({
       if (issueSeverity === "critical" && stopOperation) {
         toast.success("Machine Down reported. Operation halted.");
       } else if (issueSeverity === "critical") {
-        toast.success("Machine Down reported. Operation continues — admins alerted.");
+        toast.success("Machine Down reported. Operation continues, admins alerted.");
       } else if (issueSeverity === "quality") {
         toast.success("Quality alert logged for review.");
       } else {

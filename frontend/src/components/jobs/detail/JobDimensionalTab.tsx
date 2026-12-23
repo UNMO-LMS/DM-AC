@@ -989,7 +989,7 @@ export const JobDimensionalTab: React.FC<Props> = ({
       }
       setPendingPanelOpen(true);
       setWorkspaceTab("ballooning");
-      toast.success(`Re-run ready — review ${results.length} balloon(s) then Apply.`);
+      toast.success(`Re-run ready, review ${results.length} balloon(s) then Apply.`);
     } catch (err) {
       toast.error(apiErrorMessage(err, "Re-run failed"));
     } finally {
@@ -1002,7 +1002,7 @@ export const JobDimensionalTab: React.FC<Props> = ({
     if (!draft) return;
     for (const p of pendingLinks) {
       if (p.needsBox || p.status === "ambiguous") {
-        toast.error(`Balloon #${p.balloonRef} is ambiguous — draw a tighter box or type the value.`);
+        toast.error(`Balloon #${p.balloonRef} is ambiguous, draw a tighter box or type the value.`);
         return;
       }
       if (p.action !== "add" && !p.newDimensionText?.trim() && p.status !== "ok") {

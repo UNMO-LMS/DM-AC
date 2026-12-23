@@ -50,7 +50,7 @@ export const KioskUnlockPage: React.FC = () => {
       const data = await clockService.unlockKioskDevice(email.trim(), password);
       if (!data.ok || !data.user) throw new Error(data.message || "Unlock failed");
       clearNetworkLock();
-      toast.success("Kiosk unlocked — tablet locked to Clock In");
+      toast.success("Kiosk unlocked, tablet locked to Clock In");
       navigate("/clock-in", { replace: true });
     } catch (err: unknown) {
       const msg =
