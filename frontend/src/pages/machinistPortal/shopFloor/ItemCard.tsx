@@ -4,6 +4,31 @@ import type { CardItem } from "./types";
 import { StatusBadge } from "./StatusBadge";
 import { CheckIcon, UserPlusIcon } from "./icons";
 
+// Asli image na mile to naam se local picture, warna company icon
+const LOCAL_IMAGES: [RegExp, string][] = [
+  [/hanwha|xd38|xp\s*26|citizen/i, "machines/Hanwha XD38.webp"],
+  [/az-?400/i, "machines/AZ-400A EDM Machine (AZ400A).webp"],
+  [/ga-?43|ona|ad\s*35/i, "machines/GA-43SAL EDM Machine.webp"],
+  [/dnm\s*5700/i, "machines/Doosan DNM5700.webp"],
+  [/puma|gt\s*3100/i, "machines/Puma GT 3100M.webp"],
+  [/sr\s*20/i, "machines/Star SR20.webp"],
+];
+
+function showFallback(img: HTMLImageElement, name: string): boolean {
+  const step = Number(img.dataset.fallback ?? 0);
+  const local = LOCAL_IMAGES.find(([re]) => re.test(name))?.[1];
+  if (step === 0 && local) {
+    img.dataset.fallback = "1";
+    img.src = encodeURI(`/app/images/${local}`);
+  } else if (step < 2) {
+    img.dataset.fallback = "2";
+    img.src = "/app/images/ampracore-icon.png";
+  } else {
+    return false;
+  }
+  return true;
+}
+
 export function formatTime(totalSeconds: number): string {
   const h = Math.floor(totalSeconds / 3600);
   const m = Math.floor((totalSeconds % 3600) / 60);
@@ -72,9 +97,7 @@ export function ItemCard({ item, tick, selected, onSelect }: Props) {
             draggable={false}
             onError={(e) => {
               // Asli image na mile to company icon dikhayein
-              const img = e.currentTarget;
-              if (!img.src.endsWith("/ampracore-icon.png")) img.src = "/app/images/ampracore-icon.png";
-              else setImgFailed(true);
+              if (!showFallback(e.currentTarget, item.name)) setImgFailed(true);
             }}
           />
         )}
@@ -87,7 +110,7 @@ export function ItemCard({ item, tick, selected, onSelect }: Props) {
             loading="lazy"
             draggable={false}
             onError={(e) => {
-              e.currentTarget.style.display = "none";
+              if (!showFallback(e.currentTarget, item.name)) e.currentTarget.style.display = "none";
             }}
           />
         )}

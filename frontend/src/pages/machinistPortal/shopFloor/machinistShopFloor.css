@@ -1133,3 +1133,20 @@
 .machinist-shop-floor .art img.art__lens { position: absolute; inset: 0; padding: 4px; opacity: 0; pointer-events: none; background: #16233d; transform: scale(1.9); transform-origin: var(--lx, 50%) var(--ly, 50%); -webkit-mask-image: radial-gradient(circle 42px at var(--lx, 50%) var(--ly, 50%), #000 98%, transparent 100%); mask-image: radial-gradient(circle 42px at var(--lx, 50%) var(--ly, 50%), #000 98%, transparent 100%); transition: opacity .25s; }
 @media (hover: hover) { .machinist-shop-floor .art:hover img.art__lens, .machinist-shop-floor .card:hover .art:hover img.art__lens { opacity: 1; transform: scale(1.9); } }
 /* <<< machinist-card-lens */
+
+/* >>> machinist-guide */
+.machinist-shop-floor ol.guide { display: flex; flex-wrap: wrap; gap: .6rem; margin: 0; padding: 0; list-style: none; }
+.machinist-shop-floor .guide li { flex: 1 1 14rem; display: flex; align-items: center; gap: .65rem; padding: .7rem .9rem; border-radius: .75rem; border: 1px solid var(--card-line); background: #0e182c; color: var(--muted); font-size: .85rem; font-weight: 600; }
+.machinist-shop-floor .guide__num { flex: none; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: #1d2d4f; }
+.machinist-shop-floor .guide li.is-now { color: #fff; border-color: var(--down); background: rgba(239,68,68,.12); }
+.machinist-shop-floor .guide li.is-now .guide__num { background: var(--down); }
+.machinist-shop-floor .guide li.is-done { color: #86efac; border-color: rgba(34,197,94,.45); }
+.machinist-shop-floor .card::after { content: "Click to select"; display: block; margin-top: .35rem; padding: .45rem; border-radius: .55rem; border: 1px solid #35507f; color: #cfe0ff; font-size: .75rem; font-weight: 700; text-align: center; transition: background .15s, border-color .15s; }
+.machinist-shop-floor .card:hover::after, .machinist-shop-floor .card:focus-visible::after { background: var(--down); border-color: var(--down); color: #fff; }
+.machinist-shop-floor .card[aria-pressed="true"]::after { content: "Selected - now enter your PIN"; background: var(--down); border-color: var(--down); color: #fff; }
+.machinist-shop-floor .grid--list .card::after { grid-column: 2; }
+.machinist-shop-floor .placeholder strong::before { content: "\2190"; display: inline-block; margin-right: .5rem; color: var(--brand-red); animation: mp-point 1.6s ease-in-out infinite; }
+@keyframes mp-point { 50% { transform: translateX(-6px); } }
+@media (max-width: 1023px) { .machinist-shop-floor .placeholder strong::before { content: "\2191"; animation: none; } }
+@media (prefers-reduced-motion: reduce) { .machinist-shop-floor .placeholder strong::before { animation: none; } }
+/* <<< machinist-guide */

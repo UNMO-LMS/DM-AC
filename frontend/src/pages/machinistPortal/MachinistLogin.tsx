@@ -254,6 +254,17 @@ export const MachinistLogin: React.FC = () => {
           <p className="statusfilter__empty">No {text.nounTitle.toLowerCase()} matches this filter.</p>
         )}
 
+        <ol className="guide" aria-label="Login steps">
+          <li className={selected ? "is-done" : "is-now"} aria-current={selected ? undefined : "step"}>
+            <span className="guide__num">1</span>
+            {selected ? `${selected.name} selected` : `Click your ${text.noun} card below`}
+          </li>
+          <li className={selected ? "is-now" : ""} aria-current={selected ? "step" : undefined}>
+            <span className="guide__num">2</span>
+            Enter your PIN on the login panel
+          </li>
+        </ol>
+
         {isFiltered && (
           <button type="button" className="backbtn" onClick={handleBack}>
             <svg
