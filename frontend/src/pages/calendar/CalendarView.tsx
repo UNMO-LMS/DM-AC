@@ -15,6 +15,7 @@ import { EventCreateModal } from "../../components/calendar/EventCreateModal";
 import { EventHoverPopover } from "../../components/calendar/EventHoverPopover";
 import { QuickCreatePopover } from "../../components/calendar/QuickCreatePopover";
 import { CalendarRightPanel } from "../../components/calendar/CalendarRightPanel";
+import { EventTimeline } from "../../components/calendar/EventTimeline";
 import type { CalendarEvent, CalendarEventType } from "../../types/calendar.types";
 import { clampCalendarAnchor, formatDateKey } from "../../lib/calendarUtils";
 import { showSuccessToast } from "../../components/ui/CustomToast";
@@ -480,6 +481,13 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
                 </div>
               </div>
             )}
+
+            <EventTimeline
+              events={filteredByPeople}
+              anchor={anchorDate}
+              selectedDate={selectedDate}
+              onOpen={isMachinistPortalView ? () => { } : openEdit}
+            />
 
             {/* Grid & Right Side Panel Layout */}
             <div className="flex flex-col lg:flex-row gap-6 flex-1 min-w-0">
