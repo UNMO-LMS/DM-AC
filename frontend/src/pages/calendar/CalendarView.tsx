@@ -12,10 +12,9 @@ import { MonthGrid, DayMorePopover } from "../../components/calendar/MonthView";
 import { WeekDayGrid } from "../../components/calendar/WeekDayGrid";
 import { AgendaView } from "../../components/calendar/AgendaView";
 import { EventCreateModal } from "../../components/calendar/EventCreateModal";
-import { EventHoverPopover } from "../../components/calendar/EventHoverPopover";
+import { EventSidebar } from "../../components/calendar/EventSidebar";
 import { QuickCreatePopover } from "../../components/calendar/QuickCreatePopover";
 import { CalendarRightPanel } from "../../components/calendar/CalendarRightPanel";
-import { TearOffPanel } from "../../components/calendar/TearOffPanel";
 import "./calendarPage.css";
 import "./calendarSimple.css";
 import { DateJumper } from "../../components/calendar/DateJumper";
@@ -87,8 +86,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
   }, []);
 
   const [modalOpen, setModalOpen] = useState(false);
-  const [wide, setWide] = useState(false);
-  const [details, setDetails] = useState(false);
   const [modalType, setModalType] = useState<CalendarEventType>("event");
   const [editEvent, setEditEvent] = useState<CalendarEvent | null>(null);
   const [draftTitle, setDraftTitle] = useState("");
@@ -100,7 +97,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
   const [availableEmployeesCount, setAvailableEmployeesCount] = useState(0);
 
   const [hoverEvent, setHoverEvent] = useState<CalendarEvent | null>(null);
-  const [hoverRect, setHoverRect] = useState<DOMRect | null>(null);
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const [moreDay, setMoreDay] = useState<{ day: Date; events: CalendarEvent[]; rect: DOMRect } | null>(null);
@@ -143,20 +139,25 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
     fetchEmployeesCount();
   }, [allEvents, isMachinistPortalView]);
 
-  const handleEventHover = useCallback((ev: CalendarEvent | null, rect?: DOMRect) => {
+  const handleEventHover = useCallback((ev: CalendarEvent | null) => {
     if (hoverTimer.current) clearTimeout(hoverTimer.current);
-    if (!ev) {
-      hoverTimer.current = setTimeout(() => {
-        setHoverEvent(null);
-        setHoverRect(null);
-      }, 100);
-      return;
-    }
-    hoverTimer.current = setTimeout(() => {
-      setHoverEvent(ev);
-      setHoverRect(rect || null);
-    }, 300);
+    if (!ev || pinned.current) return;
+    hoverTimer.current = setTimeout(() => setHoverEvent(ev), 150);
   }, []);
+
+  const [openSignal, setOpenSignal] = useState(0);
+  const pinned = useRef(false);
+  const selectEvent = useCallback((ev: CalendarEvent | null) => {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    pinned.current = Boolean(ev);
+    setHoverEvent(ev);
+    if (ev) setOpenSignal((n) => n + 1);
+  }, []);
+
+  useEffect(() => {
+    pinned.current = false;
+    setHoverEvent(null);
+  }, [selectedDate]);
 
   const openCreate = (type: CalendarEventType) => {
     if (isMachinistPortalView && type !== "absence") return;
@@ -190,7 +191,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
       }
     }
     setEditEvent(ev);
-    setHoverEvent(null);
     setModalOpen(true);
   }, [isMachinistPortalView, navigate]);
 
@@ -280,7 +280,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
       }
       await calendarService.markComplete(ev.id, !ev.isCompleted);
       showSuccessToast(ev.isCompleted ? "Marked incomplete" : "Marked complete");
-      setHoverEvent(null);
       refetch();
     } catch (err: any) {
       toast.error(err?.response?.data?.message || "Failed to update");
@@ -370,26 +369,21 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
     <LayoutComponent {...(isMachinistPortalView ? { title: "Calendar", subtitle: "Your schedule and leave requests" } : { hideHeader: true })}>
       <div className="calx calx-simple p-4 sm:p-6 flex flex-col max-w-[1800px] mx-auto w-full min-w-0 gap-4">
         {!isMachinistPortalView && (
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="calx-head sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 -mx-4 -mt-4 px-4 py-3 sm:-mx-6 sm:-mt-6 sm:px-6 bg-white border-b border-gray-200">
             <div>
-              <h1 className="text-[22px] sm:text-[24px] font-bold text-[#111827] tracking-tight leading-tight">
+              <h1 className="text-2xl font-semibold text-gray-900 leading-tight">
                 Calendar & Events
               </h1>
-              <p className="text-[12.5px] text-gray-500 mt-0.5 leading-snug">
-                Events, tasks, deadlines & team schedules
+              <p className="text-sm text-gray-700 mt-0.5">
+                {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}, {upcomingEventsCount} upcoming, {pendingTasksCount} pending tasks
               </p>
             </div>
             <div className="flex items-center gap-2.5">
               <NotificationBellButton />
-              <TearOffPanel month={anchorDate} />
-              <button type="button" aria-pressed={details} onClick={() => setDetails(!details)} className="h-9 px-3 rounded-lg border border-gray-200 bg-white text-[13px] font-semibold text-gray-700 hover:bg-gray-50">Details</button>
-              <button type="button" aria-pressed={wide} onClick={() => setWide(!wide)} className="h-9 px-3 rounded-lg border border-gray-200 bg-white text-[13px] font-semibold text-gray-700 hover:bg-gray-50">
-                {wide ? "Show sidebar" : "Hide sidebar"}
-              </button>
               <button
                 type="button"
                 onClick={() => openCreate("event")}
-                className="inline-flex items-center justify-center h-9 px-4 rounded-lg bg-[#9E0000] hover:bg-[#820000] text-white text-[13px] font-semibold transition-colors shadow-[0_1px_2px_rgba(16,24,40,0.08)] cursor-pointer"
+                className="inline-flex items-center justify-center h-9 px-4 rounded-lg bg-primary hover:opacity-90 text-white text-[13px] font-semibold transition-colors shadow-[0_1px_2px_rgba(16,24,40,0.08)] cursor-pointer"
               >
                 New Event
               </button>
@@ -399,7 +393,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
         <div className="flex flex-col lg:flex-row gap-6 flex-1 min-w-0">
 
           {/* Calendar Sidebar */}
-          <div className={wide ? "hidden" : "calx-side w-full lg:w-[280px] shrink-0"}>
+          <div className="calx-side w-full lg:w-[280px] shrink-0">
             <CalendarSidebar
               anchor={anchorDate}
               selected={selectedDate}
@@ -495,7 +489,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
 
 
             {/* Grid & Right Side Panel Layout */}
-            <div className="flex flex-col lg:flex-row gap-6 flex-1 min-w-0">
+            <div className="flex flex-col xl:flex-row gap-6 flex-1 min-w-0">
 
               {/* Calendar Grid Container */}
               <div className="calx-board flex-1 flex flex-col min-w-0 basis-0 bg-white rounded-[24px] border border-[#EEEEEF] shadow-sm p-4">
@@ -524,7 +518,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
                         setAnchorDate(d);
                         setView("day");
                       }}
-                      onEventClick={isMachinistPortalView ? () => { } : openEdit}
+                      onEventClick={selectEvent}
                     />
                   )}
                 />
@@ -584,21 +578,21 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
                         setSelectedDate(d);
                         setAnchorDate(d);
                       }}
-                      onEventClick={isMachinistPortalView ? () => { } : openEdit}
+                      onEventClick={selectEvent}
                       onEventHover={handleEventHover}
                       onMoreClick={(day, evs, rect) => {
                         setMoreDay({ day, events: evs, rect });
                       }}
                     />
                   ) : view === "agenda" ? (
-                    <AgendaView anchor={anchorDate} events={filteredByPeople} onEventClick={isMachinistPortalView ? () => { } : openEdit} />
+                    <AgendaView anchor={anchorDate} events={filteredByPeople} onEventClick={selectEvent} />
                   ) : (
                     <WeekDayGrid
                       days={displayDays}
                       events={filteredByPeople}
                       singleColumn={view === "day"}
                       onSlotClick={handleSlotClick}
-                      onEventClick={isMachinistPortalView ? () => { } : openEdit}
+                      onEventClick={selectEvent}
                       onEventHover={handleEventHover}
                       onEventMove={
                         isMachinistPortalView
@@ -639,15 +633,39 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
               </div>
 
               {/* Right Side Info Panel */}
-              {details && <CalendarRightPanel
+              <EventSidebar
+                event={allEvents.find((e) => e.id === hoverEvent?.id) ?? null}
+                day={selectedDate}
+                events={filteredByPeople}
+                readOnly={isMachinistPortalView}
+                onSelect={selectEvent}
+                openSignal={openSignal}
+                onEdit={openEdit}
+                onComplete={handleComplete}
+                onDelete={handleDelete}
+                overview={
+                  <CalendarRightPanel section="timeline"
+                    onSelectDay={(d) => { setSelectedDate(d); setAnchorDate(d); }}
+                    selectedDate={selectedDate}
+                    events={filteredByPeople}
+                    allEvents={allEvents}
+                    onEventClick={selectEvent}
+                    onViewChange={setView}
+                    machinistMode={isMachinistPortalView}
+                  />
+                }
+              />            </div>
+            <div className="mt-4">
+              <CalendarRightPanel
+                section="feed"
                 onSelectDay={(d) => { setSelectedDate(d); setAnchorDate(d); }}
                 selectedDate={selectedDate}
                 events={filteredByPeople}
                 allEvents={allEvents}
-                onEventClick={isMachinistPortalView ? () => { } : openEdit}
+                onEventClick={selectEvent}
                 onViewChange={setView}
                 machinistMode={isMachinistPortalView}
-              />}
+              />
             </div>
 
           </div>
@@ -674,27 +692,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
       />
 
       {/* Popovers / Hover Popovers */}
-      {hoverEvent && hoverRect && (
-        <EventHoverPopover
-          event={hoverEvent}
-          anchor={hoverRect}
-          readOnly={isMachinistPortalView}
-          onEdit={() => openEdit(hoverEvent)}
-          onComplete={() => handleComplete(hoverEvent)}
-          onDelete={() => handleDelete(hoverEvent.id)}
-          onClose={() => {
-            setHoverEvent(null);
-            setHoverRect(null);
-          }}
-          onMouseEnter={() => {
-            if (hoverTimer.current) clearTimeout(hoverTimer.current);
-          }}
-          onMouseLeave={() => {
-            handleEventHover(null);
-          }}
-        />
-      )}
-
       {!isMachinistPortalView && quickCreate && (
         <QuickCreatePopover
           anchor={quickCreate.rect}
@@ -720,7 +717,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
           onClose={() => setMoreDay(null)}
           onEventClick={(ev) => {
             setMoreDay(null);
-            if (!isMachinistPortalView) openEdit(ev);
+            selectEvent(ev);
           }}
         />
       )}

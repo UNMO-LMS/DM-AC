@@ -1,16 +1,37 @@
 .calx.calx-simple .calx-stats { display: none; }
-.calx.calx-simple .calx-board { border: 1px solid #dadce0; border-radius: 12px; box-shadow: none; padding: 12px; }
+.calx.calx-simple .calx-board { border: 1px solid #c4c7cc; border-radius: 12px; box-shadow: none; padding: 12px; }
 .calx.calx-simple .calx-side aside > div.bg-white { border: 0; box-shadow: none; }
 .calx.calx-simple .calx-side aside > div.bg-white::before { display: none; }
-.calx.calx-simple .cal-month { border: 0; border-top: 1px solid #dadce0; border-radius: 0; }
+.calx.calx-simple .cal-month { border: 0; border-top: 1px solid #c4c7cc; border-radius: 0; }
 .calx.calx-simple .cal-strip, .calx.calx-simple .cal-week { display: none; }
 .calx.calx-simple .cal-month__week, .calx.calx-simple .cal-month__grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; }
 .calx.calx-simple .cal-month__week { border: 0; background: none; }
-.calx.calx-simple .cal-month__week div { text-align: center; font-size: 11px; color: #70757a; }
-.calx.calx-simple .cal-day { border: 0; border-right: 1px solid #dadce0; border-bottom: 1px solid #dadce0; border-radius: 0; background: #fff; box-shadow: none; text-align: center; transform: none; }
+.calx.calx-simple .cal-month__week div { text-align: center; font-size: 11px; color: #374151; }
+.calx.calx-simple .cal-day { border: 0; border-right: 1px solid #c4c7cc; border-bottom: 1px solid #c4c7cc; border-radius: 0; background: #fff; box-shadow: none; text-align: center; transform: none; }
 .calx.calx-simple .cal-day:hover { background: #f8f9fa; }
-.calx.calx-simple .cal-day.is-selected { background: #fdf2f2; }
+.calx.calx-simple .cal-day.is-selected { background: hsl(var(--primary) / .07); }
 .calx.calx-simple .cal-day .cal-day__num, .calx.calx-simple .cal-day .cal-more { color: #3c4043; }
-.calx.calx-simple .cal-day.is-today .cal-day__num { background: #9e0000; color: #fff; }
+.calx.calx-simple .cal-day.is-today .cal-day__num { background: hsl(var(--primary)); color: #fff; }
 .calx.calx-simple .cal-day__list { text-align: left; }
 .calx.calx-simple .cal-chip { border-radius: 4px; background: color-mix(in srgb, var(--tone) 14%, #fff); }
+.calx.calx-simple, .calx.calx-simple :is(button, input, select, .cal-month) { font-family: Inter, system-ui, sans-serif; }
+.calx.calx-simple :is(.text-gray-400, .text-gray-500) { color: #4b5563; }
+.calx.calx-simple :is(input, select, button.border) { border-color: #9ca3af; color: #111827; }
+.calx.calx-simple input::placeholder { color: #6b7280; }
+.calx.calx-simple .calx-head h1 { margin: 0; }
+.calx.calx-simple .calx-board > header { margin: 0; padding: 0; }
+.calx.calx-simple .calx-tools button { height: 2.25rem; }
+.calx.calx-simple .cal-month__week div { font-size: 12px; font-weight: 600; }
+.calx.calx-simple .cal-day .cal-day__num { color: #111827; font-weight: 600; }
+.calx.calx-simple .cal-day.is-today .cal-day__num { color: #fff; }
+.calx.calx-simple .cal-day.is-outside > * { opacity: .65; }
+.calx.calx-simple .cal-chip { color: #111827; font-size: 12px; }
+.calx.calx-simple, .calx.calx-simple *, .cal-pop, .cal-pop * { font-family: Inter, system-ui, sans-serif; letter-spacing: normal; }
+.calx.calx-simple { line-height: 1.5; font-variant-numeric: tabular-nums; }
+.calx.calx-simple .calx-head h1 { font-size: 1.25rem; font-weight: 600; }
+.calx.calx-simple .calx-board > header :is(button, input, select) { font-size: .875rem; font-weight: 500; }
+.calx.calx-simple .calx-board > header > div > div > button { font-size: 1.125rem; font-weight: 600; }
+.calx.calx-simple :is(button, a, input, select):focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
+.calx.calx-simple .calx-fade { animation: calx-fade .2s ease; }
+@keyframes calx-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .calx.calx-simple .calx-fade { animation: none; } }

@@ -1,0 +1,18 @@
+.evs { position: fixed; z-index: 40; left: .75rem; right: .75rem; bottom: 0; background: #f8fafc; border: 1px solid #d1d5db; border-radius: 12px 12px 0 0; }
+.evs-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .5rem; padding: .75rem 1rem; font-size: .8125rem; font-weight: 600; color: #111827; }
+.evs-body { display: none; max-height: 60vh; overflow-y: auto; scrollbar-gutter: stable; padding: 0 .75rem .75rem; }
+.evs.is-open .evs-body { display: block; }
+.evs-stack { display: flex; flex-direction: column; gap: .75rem; margin-bottom: .75rem; }
+.evs-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; }
+.evs-content { padding: .75rem 1rem; font-size: .875rem; line-height: 1.5; color: #1f2937; }
+.evs-title { font-size: 1rem; font-weight: 600; line-height: 1.4; color: #111827; overflow-wrap: anywhere; }
+.evs-row { display: flex; gap: .75rem; padding: .25rem 0; }
+.evs-row dt { font-size: .75rem; color: #4b5563; }
+.evs-row dd { font-weight: 500; overflow-wrap: anywhere; }
+.evs-dot { display: inline-block; width: 8px; height: 8px; flex-shrink: 0; border-radius: 99px; }
+.evs-overview > * { width: 100% !important; }
+@media (min-width: 1280px) {
+  .evs { position: sticky; top: 5.5rem; z-index: 1; align-self: flex-start; width: 320px; flex-shrink: 0; background: none; border: 0; }
+  .evs-handle { display: none; }
+  .evs-body { display: block; max-height: calc(100vh - 6.5rem); padding: 0; }
+}

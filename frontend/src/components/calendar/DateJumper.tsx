@@ -73,7 +73,7 @@ export function DateJumper({ title, selected, events, onOpenDay, onEventClick }:
   return (
     <div ref={ref} className="relative">
       <button type="button" aria-expanded={open} onClick={toggle} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xl text-gray-800 hover:bg-gray-100">
-        {title} <ChevronDown className="w-4 h-4" />
+        <span key={title} className="calx-fade">{title}</span> <ChevronDown className="w-4 h-4" />
       </button>
 
       {open && (
@@ -103,7 +103,7 @@ export function DateJumper({ title, selected, events, onOpenDay, onEventClick }:
                 <div key={offset} className={offset ? "hidden md:block" : ""}>
                   <p className="text-center text-sm font-medium mb-1">{first.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</p>
                   <div className="grid grid-cols-7 text-center text-xs">
-                    {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <span key={i} className="py-1 text-gray-400">{d}</span>)}
+                    {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <span key={i} className="py-1 text-gray-600">{d}</span>)}
                     {Array.from({ length: 42 }, (_, i) => {
                       const day = addDays(start, i);
                       if (day.getMonth() !== first.getMonth()) return <span key={i} />;
@@ -118,10 +118,10 @@ export function DateJumper({ title, selected, events, onOpenDay, onEventClick }:
                           aria-pressed={edge || inside}
                           disabled={!isWithinCalendarNavBounds(day)}
                           onClick={() => pick(day)}
-                          className={`relative h-8 disabled:opacity-30 ${edge ? "rounded-lg bg-[#9E0000] text-white" : inside ? "bg-red-50" : "rounded-lg hover:bg-gray-100"} ${isToday(day) && !edge ? "font-bold text-[#9E0000]" : ""}`}
+                          className={`relative h-8 disabled:opacity-30 ${edge ? "rounded-lg bg-primary text-white" : inside ? "bg-primary/10" : "rounded-lg hover:bg-gray-100"} ${isToday(day) && !edge ? "font-bold text-primary" : ""}`}
                         >
                           {day.getDate()}
-                          {busy && <span className={`absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full ${edge ? "bg-white" : "bg-[#9E0000]"}`} />}
+                          {busy && <span className={`absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full ${edge ? "bg-white" : "bg-primary"}`} />}
                         </button>
                       );
                     })}
@@ -134,14 +134,14 @@ export function DateJumper({ title, selected, events, onOpenDay, onEventClick }:
           <div className="mt-3 border-t border-gray-100 pt-2">
             <div className="flex items-center justify-between gap-2 text-xs text-gray-500">
               <span>{short(from)}{to ? ` to ${short(to)}` : ""} ({found.length} items)</span>
-              <button type="button" onClick={() => { onOpenDay(from); setOpen(false); }} className="rounded-full bg-[#9E0000] px-3 py-1.5 font-semibold text-white">Open day</button>
+              <button type="button" onClick={() => { onOpenDay(from); setOpen(false); }} className="rounded-full bg-primary px-3 py-1.5 font-semibold text-white">Open day</button>
             </div>
             <ul className="mt-2 max-h-40 overflow-y-auto">
               {found.map((ev) => (
                 <li key={ev.id}>
                   <button type="button" onClick={() => { setOpen(false); onEventClick(ev); }} className="flex w-full justify-between gap-3 rounded px-2 py-1 text-left text-sm hover:bg-gray-100">
                     <span className="truncate">{ev.linkedPO?.itemName || ev.title}</span>
-                    <span className="shrink-0 text-xs text-gray-400">{short(new Date(ev.startAt))}</span>
+                    <span className="shrink-0 text-xs text-gray-600">{short(new Date(ev.startAt))}</span>
                   </button>
                 </li>
               ))}

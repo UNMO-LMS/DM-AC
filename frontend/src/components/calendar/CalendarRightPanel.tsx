@@ -1,4 +1,7 @@
 import React, { useEffect, useState } from "react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { ChevronDown } from "lucide-react";
+import { Badge } from "../ui/Badge";
 import { X, Search, Calendar, Activity, CheckSquare } from "lucide-react";
 import { EmployeeAvatar } from "../shared/EmployeeAvatar";
 import { api } from "../../lib/api";
@@ -16,6 +19,7 @@ interface Props {
   onViewChange: (view: "month" | "week" | "day" | "agenda") => void;
   onSelectDay: (d: Date) => void;
   machinistMode?: boolean;
+  section: "timeline" | "feed";
 }
 
 interface ActivityItem {
@@ -101,6 +105,7 @@ export const CalendarRightPanel: React.FC<Props> = ({
   onViewChange,
   onSelectDay,
   machinistMode = false,
+  section,
 }: Props) => {
   const [activities, setActivities] = useState<ActivityItem[]>([]);
   const [allActivities, setAllActivities] = useState<ActivityItem[]>([]);
@@ -108,6 +113,7 @@ export const CalendarRightPanel: React.FC<Props> = ({
   const [showAllTasksModal, setShowAllTasksModal] = useState(false);
   const [activitySearch, setActivitySearch] = useState("");
   const [taskSearch, setTaskSearch] = useState("");
+  const [showDeadlines, setShowDeadlines] = useState(false);
 
   const handleActivityClick = (act: ActivityItem) => {
     const matchedEvent = allEvents.find((e) => String(e.id) === String(act.id));
@@ -129,7 +135,7 @@ export const CalendarRightPanel: React.FC<Props> = ({
 
   // Fetch real activities from notifications (admin calendar only)
   useEffect(() => {
-    if (machinistMode) return;
+    if (machinistMode || section !== "feed") return;
     const fetchActivities = async () => {
       try {
         const [notifRes, empRes] = await Promise.all([
@@ -275,7 +281,7 @@ export const CalendarRightPanel: React.FC<Props> = ({
       }
     };
     fetchActivities();
-  }, [machinistMode, allEvents]);
+  }, [machinistMode, section, allEvents]);
 
   const upcomingDeadlines = allEvents
     .filter((e) => e.type === "task" && !e.isCompleted)
@@ -299,97 +305,87 @@ export const CalendarRightPanel: React.FC<Props> = ({
   );
 
   return (
-    <div className="w-full lg:w-[320px] lg:max-w-[320px] shrink-0 space-y-6 lg:self-start">
-      <ScheduleTimeline
-        selectedDate={selectedDate}
-        events={events}
-        onSelectDay={onSelectDay}
-        onEventClick={onEventClick}
-        onViewAll={() => onViewChange("day")}
-      />
+    <div className="w-full min-w-0 space-y-4">
+      {section === "timeline" && (
+        <ScheduleTimeline
+          selectedDate={selectedDate}
+          events={events}
+          onSelectDay={onSelectDay}
+          onEventClick={onEventClick}
+          onViewAll={() => onViewChange("day")}
+        />
+      )}
 
-      {!machinistMode && (
-        <>
-          <div className="bg-white rounded-[24px] border border-[#EEEEEF] p-4 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-bold text-gray-900 text-sm">Team Activity</h3>
-              <button
-                type="button"
-                onClick={() => setShowAllActivitiesModal(true)}
-                className="text-xs text-[#A00000] font-semibold hover:underline cursor-pointer transition-colors"
-              >
-                View All
-              </button>
+      {section === "feed" && !machinistMode && (
+        <MotionConfig reducedMotion="user" transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}>
+          <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} aria-label="Team Activity" className="rounded-xl border border-gray-200 bg-white p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-base font-semibold text-gray-900">Team Activity</h3>
+              <button type="button" onClick={() => setShowAllActivitiesModal(true)} className="text-sm font-medium text-primary hover:underline">View All</button>
             </div>
-
-            <div className="space-y-3.5 overflow-x-hidden">
-              {activities.length === 0 ? (
-                <p className="text-xs text-gray-400 py-4 text-center">No recent activities</p>
-              ) : (
-                activities.map((act) => (
-                  <div
-                    key={act.id}
-                    onClick={() => handleActivityClick(act)}
-                    className="flex gap-2.5 items-start p-1.5 -mx-1.5 rounded-lg transition-colors cursor-pointer hover:bg-gray-50"
-                  >
-                    <EmployeeAvatar
-                      name={act.userName || "User"}
-                      avatarUrl={act.profileImage || act.avatarUrl || undefined}
-                      avatarPresetId={act.avatarPresetId != null ? String(act.avatarPresetId) : null}
-                      size="sm"
-                      className="!w-9 !h-9 rounded-full shrink-0 border border-gray-200 overflow-hidden shadow-sm"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[11px] leading-relaxed text-gray-800">
-                        <span className="font-bold text-gray-900">{act.userName} </span>
+            {activities.length === 0 ? (
+              <p className="py-3 text-sm text-gray-600">No recent activities</p>
+            ) : (
+              <ol className="ml-4 border-l border-gray-200">
+                {activities.map((act) => (
+                  <li key={act.id}>
+                    <button type="button" onClick={() => handleActivityClick(act)} className="relative flex w-full items-start gap-3 rounded-lg py-2 pr-2 text-left transition-colors hover:bg-gray-50">
+                      <EmployeeAvatar
+                        name={act.userName || "User"}
+                        avatarUrl={act.profileImage || act.avatarUrl || undefined}
+                        avatarPresetId={act.avatarPresetId != null ? String(act.avatarPresetId) : null}
+                        size="sm"
+                        className="!w-8 !h-8 -ml-4 shrink-0 overflow-hidden rounded-full ring-4 ring-white"
+                      />
+                      <span className="min-w-0 flex-1 text-sm text-gray-800">
+                        <span className="font-semibold text-gray-900">{act.userName} </span>
                         {act.action}
-                      </p>
-                      <span className="text-[9px] text-gray-400 block mt-0.5">{act.timeAgo}</span>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
-          <div className="bg-white rounded-[24px] border border-[#EEEEEF] p-4 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-bold text-gray-900 text-sm">Upcoming Deadlines</h3>
-              <button
-                type="button"
-                onClick={() => setShowAllTasksModal(true)}
-                className="text-xs text-[#A00000] font-semibold hover:underline cursor-pointer transition-colors"
-              >
-                All Tasks
-              </button>
-            </div>
-
-            <div className="space-y-3">
-              {upcomingDeadlines.length === 0 ? (
-                <p className="text-xs text-gray-400 py-3 text-center">No upcoming deadlines</p>
-              ) : (
-                upcomingDeadlines.map((dl) => {
-                  const isTodayDeadline = isSameDay(new Date(dl.startAt), new Date());
-                  return (
-                    <div
-                      key={dl.id}
-                      onClick={() => onEventClick(dl)}
-                      className="flex items-center justify-between py-1 px-2 -mx-2 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors border-b border-gray-50 last:border-0"
-                    >
-                      <div className="flex items-center gap-2 min-w-0 pr-2">
-                        <span className="w-2 h-2 rounded-full shrink-0 bg-yellow-500" style={{ background: isTodayDeadline ? "#EF4444" : "#F59E0B" }} />
-                        <span className="text-xs font-medium text-gray-700 truncate">{dl.title}</span>
-                      </div>
-                      <span className={`text-[10px] font-bold shrink-0 ${isTodayDeadline ? "text-red-500" : "text-gray-400"}`}>
-                        {isTodayDeadline ? "Due Today" : new Date(dl.startAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
                       </span>
-                    </div>
-                  );
-                })
-              )}
+                      <span className="shrink-0 text-xs text-gray-600">{act.timeAgo}</span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </motion.section>
+
+          <section aria-label="Upcoming Deadlines" className="border-y border-gray-200">
+            <div className="flex items-center gap-3">
+              <button type="button" aria-expanded={showDeadlines} onClick={() => setShowDeadlines((v) => !v)} className="flex flex-1 items-center gap-2 py-3 text-left text-base font-semibold text-gray-900">
+                <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${showDeadlines ? "rotate-180" : ""}`} />
+                Upcoming Deadlines
+                <Badge>{upcomingDeadlines.length}</Badge>
+              </button>
+              <button type="button" onClick={() => setShowAllTasksModal(true)} className="text-sm font-medium text-primary hover:underline">All Tasks</button>
             </div>
-          </div>
-        </>
+            <AnimatePresence initial={false}>
+              {showDeadlines && (
+                <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+                  {upcomingDeadlines.length === 0 ? (
+                    <p className="pb-3 text-sm text-gray-600">No upcoming deadlines</p>
+                  ) : (
+                    <ul className="divide-y divide-gray-100 pb-2">
+                      {upcomingDeadlines.map((dl) => {
+                        const due = new Date(dl.startAt);
+                        const today = isSameDay(due, new Date());
+                        const late = !today && due < new Date();
+                        return (
+                          <li key={dl.id}>
+                            <button type="button" onClick={() => onEventClick(dl)} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-sm transition-colors hover:bg-gray-100">
+                              <span className="w-24 shrink-0 text-gray-600">{due.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</span>
+                              <span className="min-w-0 flex-1 truncate font-medium text-gray-900">{dl.title}</span>
+                              <Badge variant={late ? "error" : today ? "warning" : "info"}>{late ? "Overdue" : today ? "Due today" : "Upcoming"}</Badge>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </section>
+        </MotionConfig>
       )}
 
       {showAllActivitiesModal && (
