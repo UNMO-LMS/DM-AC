@@ -1,0 +1,37 @@
+/* Colour blobs behind the glass, so the blur has something to show. No external image. */
+.gcal { overflow: hidden; border-radius: 24px; color: #fff; background: radial-gradient(120px 120px at 85% 8%, #fb923c, transparent 70%), radial-gradient(170px 170px at 5% 45%, #db2777, transparent 70%), radial-gradient(200px 180px at 90% 100%, #9e0000, transparent 75%), #2a0a12; box-shadow: 0 16px 32px -12px rgba(60,8,20,.45); }
+.gcal__glass { padding: 16px; background: rgba(10,4,8,.34); backdrop-filter: blur(24px); border: 1px solid rgba(255,255,255,.14); border-radius: inherit; }
+.gcal button { cursor: pointer; }
+.gcal button:disabled { opacity: .25; cursor: not-allowed; }
+.gcal button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.gcal svg { width: 16px; height: 16px; flex-shrink: 0; }
+.gcal__tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(0,0,0,.3); }
+.gcal__tabs button { padding: 4px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; color: rgba(255,255,255,.7); }
+.gcal__tabs button[aria-pressed="true"] { background: #fff; color: #111; font-weight: 700; }
+.gcal__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 16px; }
+.gcal__head p { min-width: 0; font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; animation: gcal-in .3s ease; }
+.gcal__head p span { margin-left: 6px; font-size: 13px; font-weight: 500; letter-spacing: 0; color: rgba(255,255,255,.65); }
+.gcal__head > div { display: flex; gap: 2px; }
+.gcal__head > div button { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 99px; }
+.gcal__head > div button:not(:disabled):hover { background: rgba(255,255,255,.14); }
+.gcal__range { display: block; font-size: 10px; color: rgba(255,255,255,.55); }
+.gcal__strip { display: flex; gap: 8px; margin: 14px -16px 0; padding: 0 16px 12px; overflow-x: auto; scrollbar-width: none; }
+.gcal__strip::-webkit-scrollbar { display: none; }
+.gcal__col { display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0; }
+.gcal__col > span, .gcal__grid > span { font-size: 11px; font-weight: 700; text-align: center; color: rgba(255,255,255,.55); }
+.gcal__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px 2px; margin-top: 14px; }
+.gcal__grid > div { display: flex; justify-content: center; }
+.gcal__day { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 99px; font-size: 13px; font-weight: 600; transition: background .15s; }
+.gcal__day:not(:disabled):hover { background: rgba(255,255,255,.18); }
+.gcal__day.is-outside { color: rgba(255,255,255,.4); }
+.gcal__day.is-today { box-shadow: inset 0 0 0 1.5px #f9a8d4; }
+.gcal__day.is-selected, .gcal__day.is-selected:hover { background: linear-gradient(135deg, #ec4899, #fb923c); color: #fff; box-shadow: 0 6px 14px -4px rgba(236,72,153,.7); }
+.gcal__dots { display: flex; gap: 2px; height: 4px; }
+.gcal__dots i { width: 4px; height: 4px; border-radius: 99px; }
+.gcal__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.2); }
+.gcal__foot button { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: rgba(255,255,255,.75); }
+.gcal__foot button:hover { color: #fff; }
+.gcal__foot .gcal__new { padding: 7px 10px; border-radius: 8px; background: rgba(0,0,0,.28); color: #fff; font-weight: 700; }
+.gcal__foot .gcal__new:hover { background: rgba(0,0,0,.45); }
+@keyframes gcal-in { from { opacity: 0; transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .gcal__head p { animation: none; } .gcal__day { transition: none; } }

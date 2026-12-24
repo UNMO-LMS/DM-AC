@@ -1,0 +1,10 @@
+.toc-host { position: fixed; inset: 0; z-index: 400; display: flex; overflow: auto; padding: 16px; background: rgba(15,8,10,.6); outline: none; }
+.toc-host__box { width: 100%; max-width: 880px; margin: auto; }
+.toc-host__close { display: block; margin: 0 0 8px auto; padding: 6px 14px; border-radius: 99px; background: #fff; color: #111; font-size: 13px; font-weight: 600; }
+.toc-host .bg-card { background-color: hsl(var(--card)); }
+.toc-host .text-card-foreground { color: hsl(var(--card-foreground)); }
+.toc-host .bg-muted { background-color: hsl(var(--muted)); }
+.toc-host .text-muted-foreground { color: hsl(var(--muted-foreground)); }
+.toc-host .border-border { border-color: hsl(var(--border)); }
+.toc-host .bg-card\/\[0\.36\] { background-color: hsl(var(--card) / .36); }
+.toc-host .bg-background\/\[0\.78\] { background-color: hsl(var(--background) / .78); }

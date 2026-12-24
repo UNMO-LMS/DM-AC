@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Plus, Eye, EyeOff, Search, X } from "lucide-react";
 import { layerColor, CAL_COLORS } from "../../lib/calendarTheme";
 import type { CalendarEvent, CalendarEventType } from "../../types/calendar.types";
-import { MiniCalendar } from "./MonthView";
+import { GlassCalendar } from "./GlassCalendar";
 import { employeeService } from "../../api/employeeService";
 import type { Employee } from "../../types/employee.types";
 import { formatAvatarUrl } from "../../lib/calendarUtils";
@@ -75,7 +75,7 @@ export const CalendarSidebar: React.FC<Props> = ({
           Apply for Leave
         </button>
 
-        <MiniCalendar
+        <GlassCalendar
           anchor={anchor}
           selected={selected}
           events={allEvents}
@@ -246,8 +246,9 @@ export const CalendarSidebar: React.FC<Props> = ({
 
   return (
     <aside className="w-full max-w-full overflow-hidden space-y-5">
-      {/* Mini Calendar Picker */}
-      <MiniCalendar
+      {/* Glass Calendar Picker */}
+      <GlassCalendar
+        onCreate={onCreate}
         anchor={anchor}
         selected={selected}
         events={allEvents}

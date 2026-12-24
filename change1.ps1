@@ -1,920 +1,146 @@
-# change16 - Calendar: event timeline carousel (frontend only, backend untouched)
-# Project root (jis mein frontend\src hai) se chalayen:
-#   powershell -ExecutionPolicy Bypass -File .\change16.ps1
+# change18 - Calendar: Tear-off calendar (frontend only)
+# 1) Apna component code "tear-off-calendar.tsx" naam se is script ke saath save karein
+#    (ya poora code copy kar lein, script clipboard se le legi).
+# 2) powershell -ExecutionPolicy Bypass -File .\change2.ps1
 $ErrorActionPreference = 'Stop'
 $root = (Get-Location).Path
 if (-not (Test-Path (Join-Path $root 'frontend/src'))) { $root = $PSScriptRoot }
-$compPath = Join-Path $root 'frontend/src/components/calendar/EventTimeline.tsx'
+$dir = Join-Path $root 'frontend/src/components/calendar'
 $pagePath = Join-Path $root 'frontend/src/pages/calendar/CalendarView.tsx'
-if (-not (Test-Path $pagePath)) { throw "File nahi mili: $pagePath" }
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 
+$srcFile = Join-Path $PSScriptRoot 'tear-off-calendar.tsx'
+if (Test-Path $srcFile) { $src = [IO.File]::ReadAllText($srcFile, $utf8) } else { $src = Get-Clipboard -Raw }
+$end = 'export default TearOffCalendar;'
+if (-not $src -or -not $src.Contains($end) -or -not $src.Contains('"@phosphor-icons/react"')) {
+  throw 'TearOffCalendar ka poora code nahi mila (file ya clipboard). Kuch change nahi kiya.'
+}
+
 $raw = [IO.File]::ReadAllText($pagePath, $utf8)
-$crlf = $raw.Contains("`r`n")
 $page = $raw.Replace("`r`n", "`n")
-
-$component = @'
-// Calendar event timeline (adapted from beui.dev/components/motion/timeline)
-import {
-  animate,
-  type AnimationPlaybackControls,
-  motion,
-  type MotionValue,
-  useMotionValue,
-  useReducedMotion,
-  useTransform,
-} from "motion/react";
-import {
-  type KeyboardEvent as ReactKeyboardEvent,
-  type PointerEvent as ReactPointerEvent,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { cn } from "../../lib/utils";
-import { formatDateKey, formatTimeRange } from "../../lib/calendarUtils";
-import { layerColor } from "../../lib/calendarTheme";
-import type { CalendarEvent } from "../../types/calendar.types";
-
-// Timeline-specific: a release spring that takes the flick velocity, so the
-// track coasts on past the finger and settles onto an event without a step.
-const GLIDE_SPRING = { stiffness: 120, damping: 24, mass: 1 };
-
-// Projected events per unit of release velocity (events/s), capped.
-const FLICK_MOMENTUM = 0.3;
-const MAX_FLICK_EVENTS = 4;
-
-// Pointer travel before a press becomes a drag. Below it the press is a click.
-const DRAG_THRESHOLD = 4;
-
-// Past either end the track follows the pointer at this fraction.
-const RUBBER_BAND = 0.3;
-
-// Neighbours rest at this scale, veiled by SIDE_DIM; the focused event sits
-// at full strength. The card is dimmed by a veil in the stage colour rather
-// than by opacity, so it stays solid and nothing behind shows through it.
-const SIDE_SCALE = 0.72;
-const SIDE_DIM = 0.45;
-
-// Year numerals drift at this fraction of the track speed, so they read as a
-// far layer behind the cards.
-const YEAR_PARALLAX = 0.5;
-
-// Gap above the year numerals, as a fraction of their font size.
-const YEAR_INSET = 0.33;
-
-// Cards sit on the stage middle, between two equal bands: the top one holds
-// the year numerals, and each holds the apex one fan of cables leaves from.
-const CARD_CENTER = 0.5;
-
-// Each gap between cards holds a group of ticks: GAP_TICKS lines spread over
-// GAP_TICK_SPAN of the gap, the middle one taller and brighter. Heights are
-// fractions of the card width so the group scales with the cards.
-const GAP_TICKS = 5;
-const GAP_TICK_SPAN = 0.7;
-const TICK_SHORT = 0.13;
-const TICK_TALL = 0.2;
-
-type TimelineEvent = {
-  /** Stable identity, used for `value` and React keys. */
-  id: string;
-  /** ISO date string or Date. Read in UTC. */
-  date: string | Date;
-  title: string;
-  /** Visual shown inside the card. Keep it non-interactive: the card itself
-   * is the button. */
-  media?: ReactNode;
-  /** Footer line under the media: a stat, a tag, a reaction count. */
-  meta?: ReactNode;
-};
-
-interface TimelineProps {
-  events: TimelineEvent[];
-  /** Focused event id (controlled). */
-  value?: string;
-  /** Initially focused event id (uncontrolled). Defaults to the first event. */
-  defaultValue?: string;
-  onValueChange?: (id: string) => void;
-  /** Card width in px at full size. Shrinks to fit narrow containers. */
-  itemWidth?: number;
-  /** Stage height in px. */
-  height?: number;
-  /** Large year numerals drifting behind the cards. */
-  years?: boolean;
-  /** A group of ticks in each gap between cards. */
-  ruler?: boolean;
-  /** Lines fanning from the top and bottom center to the cards near the center. */
-  cables?: boolean;
-  formatDate?: (date: Date) => string;
-  formatYear?: (date: Date) => string;
-  "aria-label"?: string;
-  /** Click or Enter on the already centered card. */
-  onOpen?: (id: string) => void;
-  className?: string;
+$done = $page.Contains('<TearOffPanel')
+$imp = 'import { EventTimeline } from "../../components/calendar/EventTimeline";'
+$btn = '<button type="button" aria-pressed={wide}'
+if (-not $done -and (-not $page.Contains($imp) -or -not $page.Contains($btn))) {
+  throw 'CalendarView.tsx expected code se match nahi karti. Kuch change nahi kiya.'
 }
 
-const MONTH = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  timeZone: "UTC",
-});
+Write-Host '[Module 1] TearOffCalendar.tsx (aap ka component, demo ke baghair)'
+$comp = $src.Substring(0, $src.IndexOf($end) + $end.Length).Replace('"@phosphor-icons/react"', '"./tearOffIcons"')
+[IO.File]::WriteAllText((Join-Path $dir 'TearOffCalendar.tsx'), $comp + "`n", $utf8)
 
-function toDate(date: string | Date) {
-  return typeof date === "string" ? new Date(date) : date;
-}
+Write-Host '[Module 2] tearOffIcons.tsx (lucide icons, koi nayi package nahi)'
+$icons = @'
+import { Check as C, ChevronLeft, ChevronRight, ChevronsDown, Pin, Plus as P, Trash2, X as Close, type LucideIcon, type LucideProps } from "lucide-react";
 
-function defaultFormatYear(date: Date) {
-  return `'${String(date.getUTCFullYear()).slice(-2)}`;
-}
-
-function defaultFormatDate(date: Date) {
-  return `${MONTH.format(date)} ${date.getUTCDate()} ${defaultFormatYear(date)}`;
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, value));
-}
-
-/** Card center relative to the stage center. Over the first step a card
- * travels `near`, which leaves the same gap beside the bigger focused card
- * as between the smaller cards further out, one `step` apart. */
-function cardX(o: number, { step, near }: Geometry) {
-  const a = Math.abs(o);
-  return Math.sign(o) * (a <= 1 ? a * near : near + (a - 1) * step);
-}
-
-function cardScale(o: number) {
-  return 1 - (1 - SIDE_SCALE) * Math.min(Math.abs(o), 1);
-}
-
-type Geometry = {
-  /** Track px per event. */
-  step: number;
-  /** Card width at full size. */
-  cardWidth: number;
-  /** Distance from the focused card's center to a neighbour's. */
-  near: number;
-  halfWidth: number;
-};
-
-function TimelineCard({
-  scroll,
-  index,
-  geometry,
-  event,
-  dateLabel,
-  active,
-  onSelect,
-  onKeyDown,
-  buttonRef,
-}: {
-  scroll: MotionValue<number>;
-  index: number;
-  geometry: Geometry;
-  event: TimelineEvent;
-  dateLabel: string;
-  active: boolean;
-  onSelect: (index: number) => void;
-  onKeyDown: (e: ReactKeyboardEvent<HTMLButtonElement>, index: number) => void;
-  buttonRef: (node: HTMLButtonElement | null) => void;
-}) {
-  const id = useId();
-  const { cardWidth } = geometry;
-  const offset = useTransform(scroll, (s) => index - s);
-  // Off-stage cards stay visible to the browser (the stage clips them), so
-  // Home and End can focus a card that is still far away.
-  const x = useTransform(offset, (o) => cardX(o, geometry));
-  const scale = useTransform(offset, cardScale);
-  // Nearer the center paints on top, so a card arriving at the center slides
-  // over the one leaving mid-drag.
-  const zIndex = useTransform(
-    offset,
-    (o) => 100 - Math.round(Math.abs(o) * 10),
-  );
-  const veilOpacity = useTransform(
-    offset,
-    (o) => SIDE_DIM * Math.min(Math.abs(o), 1),
-  );
-
-  return (
-    <motion.li
-      data-slot="timeline-event"
-      data-active={active || undefined}
-      className="absolute left-1/2"
-      style={{
-        top: `${CARD_CENTER * 100}%`,
-        x,
-        scale,
-        originY: 0,
-        zIndex,
-        width: cardWidth,
-        marginLeft: -cardWidth / 2,
-      }}
-    >
-      {/* One solid surface holds the label, media and meta, so the cables
-          and ruler stop at its edge instead of showing through any part. */}
-      <div className="relative -translate-y-1/2">
-        <div className="relative overflow-hidden rounded-3xl border border-gray-200 bg-white">
-          <div className="px-3.5 pt-3 pb-2">
-            <p
-              id={`${id}-date`}
-              className="text-gray-500 text-xs tabular-nums"
-            >
-              {dateLabel}
-            </p>
-            <h3
-              id={`${id}-title`}
-              className="truncate font-medium text-base text-gray-900 tracking-tight"
-            >
-              {event.title}
-            </h3>
-          </div>
-          <div className="px-2">
-            <div className="aspect-[16/10] overflow-hidden rounded-2xl border border-gray-200 bg-white">
-              {event.media}
-            </div>
-          </div>
-          {event.meta ? (
-            <div className="flex items-center gap-1.5 px-3.5 py-2.5 text-gray-500 text-sm tabular-nums">
-              {event.meta}
-            </div>
-          ) : (
-            <div className="h-2" />
-          )}
-          <motion.div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-white"
-            style={{ opacity: veilOpacity }}
-          />
-        </div>
-        {/* Stretched over the whole card so the media stays valid content
-            outside the button and remains readable on its own. */}
-        <button
-          ref={buttonRef}
-          type="button"
-          tabIndex={active ? 0 : -1}
-          aria-current={active ? "step" : undefined}
-          aria-labelledby={`${id}-date ${id}-title`}
-          onClick={() => onSelect(index)}
-          onKeyDown={(e) => onKeyDown(e, index)}
-          className="absolute inset-0 cursor-pointer rounded-3xl outline-none focus-visible:ring-2 focus-visible:ring-[#A00000]"
-        />
-      </div>
-    </motion.li>
-  );
-}
-
-// Cables reach this far across a card's half-width, so they meet its top edge
-// just inside the corners.
-const CABLE_REACH = 0.8;
-// Only the centered card and its two neighbours carry cables: full strength
-// out to CABLE_HOLD events from the center, gone by CABLE_FADE, so the fan
-// stays at six lines however many events there are.
-const CABLE_HOLD = 1;
-const CABLE_FADE = 1.6;
-
-/**
- * Lines from the apexes at the top and bottom center to one card's near
- * corners. Each ends at the card's vertical center, behind the opaque
- * surface, so the visible part stops exactly where it meets the card's top or
- * bottom edge and reads as attached there, with no measuring of the card.
- */
-function Cables({
-  scroll,
-  index,
-  geometry,
-  height,
-}: {
-  scroll: MotionValue<number>;
-  index: number;
-  geometry: Geometry;
-  height: number;
-}) {
-  const { halfWidth, cardWidth } = geometry;
-  const offset = useTransform(scroll, (s) => index - s);
-  const reach = (o: number) => (cardWidth / 2) * cardScale(o) * CABLE_REACH;
-  const left = useTransform(
-    offset,
-    (o) => halfWidth + cardX(o, geometry) - reach(o),
-  );
-  const right = useTransform(
-    offset,
-    (o) => halfWidth + cardX(o, geometry) + reach(o),
-  );
-  const opacity = useTransform(offset, (o) =>
-    clamp((CABLE_FADE - Math.abs(o)) / (CABLE_FADE - CABLE_HOLD), 0, 1),
-  );
-  const y = height * CARD_CENTER;
-  return (
-    <motion.g style={{ opacity }}>
-      <motion.line x1={halfWidth} y1={0} x2={left} y2={y} />
-      <motion.line x1={halfWidth} y1={0} x2={right} y2={y} />
-      <motion.line x1={halfWidth} y1={height} x2={left} y2={y} />
-      <motion.line x1={halfWidth} y1={height} x2={right} y2={y} />
-    </motion.g>
-  );
-}
-
-function YearMark({
-  scroll,
-  position,
-  step,
-  label,
-  fontSize,
-}: {
-  scroll: MotionValue<number>;
-  /** Track position (in events) the numeral centers on. */
-  position: number;
-  step: number;
-  label: string;
-  fontSize: number;
-}) {
-  const x = useTransform(scroll, (s) => (position - s) * step * YEAR_PARALLAX);
-  return (
-    <motion.div
-      aria-hidden="true"
-      className="absolute left-1/2"
-      // Inset from the top so the numeral sits under the cables' apex, with
-      // air above it.
-      style={{ x, top: fontSize * YEAR_INSET }}
-    >
-      <span
-        className="block -translate-x-1/2 font-medium text-gray-900/[0.06] leading-none tracking-tighter tabular-nums"
-        style={{ fontSize }}
-      >
-        {label}
-      </span>
-    </motion.div>
-  );
-}
-
-/**
- * The tick group in the gap after card `index`. It sits midway between that
- * card's right edge and the next card's left edge; the gap keeps one width
- * while the cards move (see `cardX`), so the group only translates.
- */
-function GapTicks({
-  scroll,
-  index,
-  geometry,
-  gap,
-}: {
-  scroll: MotionValue<number>;
-  index: number;
-  geometry: Geometry;
-  gap: number;
-}) {
-  const { cardWidth } = geometry;
-  const x = useTransform(scroll, (s) => {
-    const o = index - s;
-    const right = cardX(o, geometry) + (cardWidth * cardScale(o)) / 2;
-    const left = cardX(o + 1, geometry) - (cardWidth * cardScale(o + 1)) / 2;
-    return (right + left) / 2;
-  });
-  const spacing = (gap * GAP_TICK_SPAN) / (GAP_TICKS - 1);
-  const middle = (GAP_TICKS - 1) / 2;
-  return (
-    <motion.div
-      aria-hidden="true"
-      className="absolute left-1/2 flex [translate:-50%_-50%] items-center"
-      style={{ x, top: `${CARD_CENTER * 100}%`, gap: spacing - 1 }}
-    >
-      {Array.from({ length: GAP_TICKS }, (_, i) => (
-        <span
-          // biome-ignore lint/suspicious/noArrayIndexKey: fixed decorative ticks
-          key={i}
-          className={cn(
-            "block w-px rounded-full",
-            i === middle ? "bg-gray-900/45" : "bg-gray-900/25",
-          )}
-          style={{
-            height: cardWidth * (i === middle ? TICK_TALL : TICK_SHORT),
-          }}
-        />
-      ))}
-    </motion.div>
-  );
-}
-
-function Timeline({
-  events,
-  value,
-  defaultValue,
-  onValueChange,
-  itemWidth = 340,
-  height = 600,
-  years = true,
-  ruler = true,
-  cables = true,
-  formatDate,
-  formatYear = defaultFormatYear,
-  "aria-label": ariaLabel,
-  onOpen,
-  className,
-}: TimelineProps) {
-  const reduce = useReducedMotion() ?? false;
-  const formatDateLabel = formatDate ?? defaultFormatDate;
-  const hintId = useId();
-  const count = events.length;
-  const last = Math.max(0, count - 1);
-
-  const [innerValue, setInnerValue] = useState(defaultValue ?? events[0]?.id);
-  const activeId = value ?? innerValue;
-  // Resolved during render: an unknown or removed id falls back to the first
-  // event, so there is always exactly one tab stop.
-  const found = events.findIndex((e) => e.id === activeId);
-  const activeIndex = found === -1 ? 0 : found;
-
-  const stageRef = useRef<HTMLElement>(null);
-  const [width, setWidth] = useState(0);
-  // Layout effect with an immediate read, so the first paint already uses the
-  // real width instead of the fallback.
-  useLayoutEffect(() => {
-    const el = stageRef.current;
-    if (!el) return;
-    setWidth(el.clientWidth);
-    const ro = new ResizeObserver(([entry]) =>
-      setWidth(entry.contentRect.width),
-    );
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  const stageWidth = width || 800;
-  // About a third of the stage at most, so each neighbour shows in full or
-  // nearly beside the focused card; phones give the card more of the width
-  // and keep a sliver of each neighbour.
-  const cardWidth = Math.min(
-    itemWidth,
-    stageWidth * (stageWidth < 640 ? 0.58 : 0.36),
-  );
-  // One gap everywhere: between the focused card and its neighbours, and
-  // between every pair of smaller cards further out.
-  // Wide enough to hold the tick group between cards.
-  const gap = clamp(cardWidth * 0.22, 40, 72);
-  const geometry: Geometry = {
-    step: cardWidth * SIDE_SCALE + gap,
-    cardWidth,
-    near: (cardWidth * (1 + SIDE_SCALE)) / 2 + gap,
-    halfWidth: stageWidth / 2,
+const icon = (I: LucideIcon) =>
+  function Icon({ weight, ...props }: LucideProps & { weight?: "bold" | "fill" }) {
+    return <I size="1em" strokeWidth={weight === "bold" ? 3 : 2} fill={weight === "fill" ? "currentColor" : "none"} {...props} />;
   };
-  const { step } = geometry;
 
-  // Track position in events (continuous); event i is centered at scroll = i.
-  const scroll = useMotionValue(activeIndex);
-  const glideRef = useRef<AnimationPlaybackControls | null>(null);
-  const buttonsRef = useRef<(HTMLButtonElement | null)[]>([]);
+export const CaretDoubleDown = icon(ChevronsDown);
+export const CaretLeft = icon(ChevronLeft);
+export const CaretRight = icon(ChevronRight);
+export const Check = icon(C);
+export const Plus = icon(P);
+export const PushPin = icon(Pin);
+export const Trash = icon(Trash2);
+export const X = icon(Close);
+'@
+[IO.File]::WriteAllText((Join-Path $dir 'tearOffIcons.tsx'), $icons, $utf8)
 
-  // Latest values for stable callbacks, written after commit.
-  const latest = useRef({ events, activeIndex, onValueChange, step, last });
-  useLayoutEffect(() => {
-    latest.current = { events, activeIndex, onValueChange, step, last };
-  });
+Write-Host '[Module 3] TearOffPanel.tsx + tearOff.css (button aur popup)'
+$panel = @'
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { TearOffCalendar, type CalendarNotes } from "./TearOffCalendar";
+import "./tearOff.css";
 
-  const commit = useCallback((index: number) => {
-    const { events, activeIndex, onValueChange } = latest.current;
-    const event = events[index];
-    if (!event || index === activeIndex) return;
-    latest.current.activeIndex = index;
-    setInnerValue(event.id);
-    onValueChange?.(event.id);
-  }, []);
+const KEY = "ampracore.tearOffNotes";
 
-  // While a glide runs the target is already committed, so the track passing
-  // over the events in between must not hand focus back to them.
-  const glidingRef = useRef(false);
+function loadNotes(): CalendarNotes {
+  try {
+    return JSON.parse(localStorage.getItem(KEY) ?? "{}") ?? {};
+  } catch {
+    return {};
+  }
+}
 
-  // Under a drag or wheel, focus follows the event nearest the center.
-  useEffect(
-    () =>
-      scroll.on("change", (v) => {
-        if (glidingRef.current) return;
-        commit(clamp(Math.round(v), 0, latest.current.last));
-      }),
-    [scroll, commit],
-  );
+export function TearOffPanel({ month }: { month: Date }) {
+  const [open, setOpen] = useState(false);
+  const dialog = useRef<HTMLDivElement>(null);
 
-  const stopGlide = useCallback(() => {
-    glidingRef.current = false;
-    glideRef.current?.stop();
-    glideRef.current = null;
-  }, []);
-
-  const glideTo = useCallback(
-    (to: number, velocity = scroll.getVelocity()) => {
-      stopGlide();
-      commit(to);
-      if (reduce) {
-        scroll.set(to);
-        return;
-      }
-      glidingRef.current = true;
-      glideRef.current = animate(scroll, to, {
-        type: "spring",
-        ...GLIDE_SPRING,
-        velocity,
-        restDelta: 0.001,
-        onComplete: () => {
-          glidingRef.current = false;
-          glideRef.current = null;
-        },
-      });
-    },
-    [scroll, stopGlide, commit, reduce],
-  );
-
-  const settle = useCallback(
-    (velocity: number) => {
-      const projected =
-        scroll.get() +
-        clamp(velocity * FLICK_MOMENTUM, -MAX_FLICK_EVENTS, MAX_FLICK_EVENTS);
-      glideTo(clamp(Math.round(projected), 0, latest.current.last), velocity);
-    },
-    [scroll, glideTo],
-  );
-
-  // Follow a value changed from outside (controlled), or a list that shrank.
-  const draggingRef = useRef(false);
   useEffect(() => {
-    if (draggingRef.current || glidingRef.current) return;
-    if (clamp(Math.round(scroll.get()), 0, last) === activeIndex) return;
-    glideTo(activeIndex);
-  }, [activeIndex, last, scroll, glideTo]);
-
-  const select = useCallback(
-    (index: number, focus = false) => {
-      const target = clamp(index, 0, latest.current.last);
-      const { activeIndex, events } = latest.current;
-      // Click on the centered card opens it; any other card just glides in.
-      if (!focus && target === activeIndex && Math.abs(scroll.get() - target) < 0.05) {
-        onOpen?.(events[target].id);
-        return;
-      }
-      glideTo(target);
-      if (focus) buttonsRef.current[target]?.focus({ preventScroll: true });
-    },
-    [glideTo, onOpen, scroll],
-  );
-
-  const onKeyDown = useCallback(
-    (e: ReactKeyboardEvent<HTMLButtonElement>, index: number) => {
-      const next =
-        e.key === "ArrowRight"
-          ? index + 1
-          : e.key === "ArrowLeft"
-            ? index - 1
-            : e.key === "Home"
-              ? 0
-              : e.key === "End"
-                ? latest.current.last
-                : null;
-      if (next === null) return;
-      e.preventDefault();
-      e.stopPropagation();
-      select(next, true);
-    },
-    [select],
-  );
-
-  const drag = useRef({
-    id: -1,
-    startX: 0,
-    startScroll: 0,
-    moved: false,
-    lastX: 0,
-    lastT: 0,
-    prevX: 0,
-    prevT: 0,
-  });
-
-  const onPointerDown = (e: ReactPointerEvent) => {
-    if (e.button !== 0) return;
-    stopGlide();
-    const now = performance.now();
-    drag.current = {
-      id: e.pointerId,
-      startX: e.clientX,
-      startScroll: scroll.get(),
-      moved: false,
-      lastX: e.clientX,
-      lastT: now,
-      prevX: e.clientX,
-      prevT: now,
-    };
-    draggingRef.current = true;
-  };
-
-  const onPointerMove = (e: ReactPointerEvent) => {
-    const d = drag.current;
-    if (!draggingRef.current || e.pointerId !== d.id) return;
-    const dx = e.clientX - d.startX;
-    if (!d.moved) {
-      if (Math.abs(dx) < DRAG_THRESHOLD) return;
-      // Capture only once it is a drag, so a plain press still clicks the
-      // card under it; after a drag the click lands on the stage instead.
-      d.moved = true;
-      e.currentTarget.setPointerCapture(e.pointerId);
-    }
-    const raw = d.startScroll - dx / step;
-    scroll.set(
-      raw < 0
-        ? raw * RUBBER_BAND
-        : raw > last
-          ? last + (raw - last) * RUBBER_BAND
-          : raw,
-    );
-    d.prevX = d.lastX;
-    d.prevT = d.lastT;
-    d.lastX = e.clientX;
-    d.lastT = performance.now();
-  };
-
-  const onPointerUp = (e: ReactPointerEvent) => {
-    const d = drag.current;
-    if (!draggingRef.current || e.pointerId !== d.id) return;
-    draggingRef.current = false;
-    if (!d.moved) return;
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-    const dt = d.lastT - d.prevT;
-    const vpx = dt > 0 ? (d.lastX - d.prevX) / dt : 0; // px per ms
-    settle((-vpx * 1000) / step); // events per second
-  };
-
-  // Horizontal wheel and trackpad swipes move the track; vertical wheel is
-  // left to the page. Native listener: React's wheel handler is passive and
-  // could not stop the browser's back-swipe.
-  useEffect(() => {
-    const el = stageRef.current;
-    if (!el) return;
-    let settleTimer: number | undefined;
-    const onWheel = (e: WheelEvent) => {
-      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
-      e.preventDefault();
-      stopGlide();
-      const { step, last } = latest.current;
-      scroll.set(clamp(scroll.get() + e.deltaX / step, -0.3, last + 0.3));
-      window.clearTimeout(settleTimer);
-      settleTimer = window.setTimeout(
-        () =>
-          glideTo(clamp(Math.round(scroll.get()), 0, latest.current.last), 0),
-        140,
-      );
-    };
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => {
-      el.removeEventListener("wheel", onWheel);
-      window.clearTimeout(settleTimer);
-    };
-  }, [scroll, stopGlide, glideTo]);
-
-  useEffect(() => stopGlide, [stopGlide]);
-
-  const dates = useMemo(() => events.map((e) => toDate(e.date)), [events]);
-
-  // One numeral per year, centered on the boundary where that year begins.
-  const yearMarks = useMemo(() => {
-    const marks: { key: string; label: string; position: number }[] = [];
-    let previous: number | null = null;
-    dates.forEach((date, i) => {
-      const year = date.getUTCFullYear();
-      if (year === previous) return;
-      previous = year;
-      marks.push({
-        key: String(year),
-        label: formatYear(date),
-        position: i === 0 ? 0 : i - 0.5,
-      });
-    });
-    return marks;
-  }, [dates, formatYear]);
+    if (open) dialog.current?.focus();
+  }, [open]);
 
   return (
-    <section
-      ref={stageRef}
-      aria-label={ariaLabel ?? "Timeline"}
-      aria-describedby={hintId}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
-      className={cn(
-        // clip-path rather than overflow: it also clips composited layers.
-        // The whole stage fades at its edges together, so a card never turns
-        // see-through over the cables behind it.
-        "[mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]",
-        "relative w-full cursor-grab touch-pan-y overscroll-x-contain [clip-path:inset(0)] active:cursor-grabbing",
-        "select-none isolate",
-        className,
-      )}
-      style={{ height }}
-    >
-      <p id={hintId} className="sr-only">
-        Use the left and right arrow keys to move between events, Enter to open.
-      </p>
-      {years
-        ? yearMarks.map((mark) => (
-            <YearMark
-              key={mark.key}
-              scroll={scroll}
-              position={mark.position}
-              step={step}
-              label={mark.label}
-              fontSize={height * 0.2}
-            />
-          ))
-        : null}
-      {cables ? (
-        <svg
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 size-full stroke-gray-900/[0.14] [mask-image:linear-gradient(to_bottom,transparent,black_6%,black_94%,transparent)]"
-          fill="none"
-          strokeWidth={1}
-        >
-          {events.map((event, i) => (
-            <Cables
-              key={event.id}
-              scroll={scroll}
-              index={i}
-              geometry={geometry}
-              height={height}
-            />
-          ))}
-        </svg>
-      ) : null}
-      {/* The playhead: drawn over the cables so it reads as the line they hang
-          from, bright from end to end and fading only at the stage edges. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 text-gray-900/80"
-        style={{
-          backgroundImage:
-            "linear-gradient(to bottom, transparent, currentColor 6%, currentColor 94%, transparent)",
-        }}
-      />
-      {ruler
-        ? events
-            .slice(0, -1)
-            .map((event, i) => (
-              <GapTicks
-                key={event.id}
-                scroll={scroll}
-                index={i}
-                geometry={geometry}
-                gap={gap}
-              />
-            ))
-        : null}
-      <ul className="absolute inset-0">
-        {events.map((event, i) => (
-          <TimelineCard
-            key={event.id}
-            scroll={scroll}
-            index={i}
-            geometry={geometry}
-            event={event}
-            dateLabel={formatDateLabel(dates[i])}
-            active={i === activeIndex}
-            onSelect={select}
-            onKeyDown={onKeyDown}
-            buttonRef={(node) => {
-              buttonsRef.current[i] = node;
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="h-9 px-3 rounded-lg border border-gray-200 bg-white text-[13px] font-semibold text-gray-700 hover:bg-gray-50">
+        Tear-off
+      </button>
+      {open &&
+        createPortal(
+          <div
+            ref={dialog}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Tear-off calendar"
+            tabIndex={-1}
+            className="toc-host"
+            onKeyDown={(e) => {
+              // Keep arrow keys and "t" away from the calendar page behind.
+              e.stopPropagation();
+              if (e.key === "Escape" && !e.defaultPrevented) setOpen(false);
             }}
-          />
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-// Events of the month shown in the calendar toolbar, oldest first.
-export function EventTimeline({
-  events,
-  anchor,
-  selectedDate,
-  onOpen,
-}: {
-  events: CalendarEvent[];
-  anchor: Date;
-  selectedDate: Date;
-  onOpen: (ev: CalendarEvent) => void;
-}) {
-  const [visible, setVisible] = useState(true);
-  const monthKey = formatDateKey(anchor).slice(0, 7);
-  const dayKey = formatDateKey(selectedDate);
-  const [picked, setPicked] = useState({ day: "", id: "" });
-
-  const list = events
-    .filter((ev) => formatDateKey(new Date(ev.startAt)).startsWith(monthKey))
-    .sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime());
-
-  // Selected day (or the next event after it) starts in the center.
-  const fallback =
-    list.find((ev) => formatDateKey(new Date(ev.startAt)) >= dayKey) ?? list[list.length - 1];
-  const activeId =
-    picked.day === dayKey && list.some((ev) => ev.id === picked.id) ? picked.id : fallback?.id;
-
-  const items: TimelineEvent[] = list.map((ev) => {
-    const start = new Date(ev.startAt);
-    const color = layerColor(ev.type, Boolean(ev.linkedPO));
-    return {
-      id: ev.id,
-      // Local calendar day as UTC midnight, because the timeline reads UTC.
-      date: formatDateKey(start),
-      title: ev.title,
-      media: (
-        <div
-          className="flex size-full flex-col items-center justify-center gap-1"
-          style={{ background: color.tint, color: color.main }}
-        >
-          <span className="text-4xl font-bold leading-none tabular-nums">{start.getDate()}</span>
-          <span className="text-xs font-semibold uppercase">
-            {start.toLocaleDateString("en-GB", { weekday: "long" })}
-          </span>
-          <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold capitalize">
-            {ev.isCompleted ? "Completed" : ev.type}
-          </span>
-        </div>
-      ),
-      meta: (
-        <span className="truncate text-xs">
-          {formatTimeRange(ev)}
-          {ev.assignedUser?.fullName ? ` | ${ev.assignedUser.fullName}` : ""}
-        </span>
-      ),
-    };
-  });
-
-  return (
-    <div className="mb-4 min-w-0 shrink-0 overflow-hidden rounded-[24px] border border-[#EEEEEF] bg-white shadow-sm">
-      <div className="flex items-center justify-between px-4 pt-3">
-        <h3 className="text-sm font-bold text-gray-900">
-          Timeline - {anchor.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}
-          <span className="ml-2 text-xs font-medium text-gray-400">{list.length} items</span>
-        </h3>
-        <button
-          type="button"
-          aria-expanded={visible}
-          onClick={() => setVisible(!visible)}
-          className="text-xs font-semibold text-[#A00000] hover:underline"
-        >
-          {visible ? "Hide" : "Show"}
-        </button>
-      </div>
-      {!visible ? (
-        <div className="h-3" />
-      ) : items.length === 0 ? (
-        <p className="py-8 text-center text-xs text-gray-400">No events in this month</p>
-      ) : (
-        <Timeline
-          key={monthKey}
-          events={items}
-          value={activeId}
-          onValueChange={(id) => setPicked({ day: dayKey, id })}
-          onOpen={(id) => {
-            const found = list.find((ev) => ev.id === id);
-            if (found) onOpen(found);
-          }}
-          itemWidth={250}
-          height={380}
-          formatDate={(d) =>
-            d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
-          }
-          formatYear={(d) => d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" })}
-          aria-label="Calendar event timeline"
-        />
-      )}
-    </div>
+          >
+            <div className="toc-host__box">
+              <button type="button" className="toc-host__close" onClick={() => setOpen(false)}>
+                Close
+              </button>
+              <TearOffCalendar
+                defaultMonth={month}
+                defaultNotes={loadNotes()}
+                onNotesChange={(n) => {
+                  try {
+                    localStorage.setItem(KEY, JSON.stringify(n));
+                  } catch {
+                    /* storage full or blocked */
+                  }
+                }}
+                accent="#A00000"
+                weekStartsOn={1}
+              />
+            </div>
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }
 '@
+[IO.File]::WriteAllText((Join-Path $dir 'TearOffPanel.tsx'), $panel, $utf8)
 
-# ---------- Module 2: page mein import aur timeline jorna ----------
-if (-not $page.Contains('<EventTimeline')) {
-    $importAnchor = 'import \{ CalendarRightPanel \} from "\.\./\.\./components/calendar/CalendarRightPanel";'
-    $gridAnchor = '[ \t]*\{/\* Grid & Right Side Panel Layout \*/\}'
-    foreach ($a in $importAnchor, $gridAnchor) {
-        if ([regex]::Matches($page, $a).Count -ne 1) { throw "Anchor nahi mila, koi file change nahi hui: $a" }
-    }
-    $page = [regex]::Replace($page, $importAnchor, { param($m) $m.Value + "`nimport { EventTimeline } from `"../../components/calendar/EventTimeline`";" })
-    $block = @(
-        '            <EventTimeline',
-        '              events={filteredByPeople}',
-        '              anchor={anchorDate}',
-        '              selectedDate={selectedDate}',
-        '              onOpen={isMachinistPortalView ? () => { } : openEdit}',
-        '            />',
-        '',
-        ''
-    ) -join "`n"
-    $page = [regex]::Replace($page, $gridAnchor, { param($m) $block + $m.Value })
+$css = @'
+.toc-host { position: fixed; inset: 0; z-index: 400; display: flex; overflow: auto; padding: 16px; background: rgba(15,8,10,.6); outline: none; }
+.toc-host__box { width: 100%; max-width: 880px; margin: auto; }
+.toc-host__close { display: block; margin: 0 0 8px auto; padding: 6px 14px; border-radius: 99px; background: #fff; color: #111; font-size: 13px; font-weight: 600; }
+.toc-host .bg-card { background-color: hsl(var(--card)); }
+.toc-host .text-card-foreground { color: hsl(var(--card-foreground)); }
+.toc-host .bg-muted { background-color: hsl(var(--muted)); }
+.toc-host .text-muted-foreground { color: hsl(var(--muted-foreground)); }
+.toc-host .border-border { border-color: hsl(var(--border)); }
+.toc-host .bg-card\/\[0\.36\] { background-color: hsl(var(--card) / .36); }
+.toc-host .bg-background\/\[0\.78\] { background-color: hsl(var(--background) / .78); }
+'@
+[IO.File]::WriteAllText((Join-Path $dir 'tearOff.css'), $css, $utf8)
+
+Write-Host '[Module 4] CalendarView.tsx (wiring)'
+if ($done) { Write-Host '  Pehle se wired hai, skip.' } else {
+  [IO.File]::WriteAllText("$pagePath.change18.bak", $raw, $utf8)
+  $page = $page.Replace($imp, "$imp`nimport { TearOffPanel } from `"../../components/calendar/TearOffPanel`";")
+  $page = $page.Replace($btn, "<TearOffPanel month={anchorDate} />`n              $btn")
+  if ($raw.Contains("`r`n")) { $page = $page.Replace("`n", "`r`n") }
+  [IO.File]::WriteAllText($pagePath, $page, $utf8)
 }
-if ($crlf) { $page = $page.Replace("`n", "`r`n") }
-
-# ---------- Likhna (sab anchors OK hone ke baad) ----------
-[IO.File]::WriteAllText($compPath, $component.Replace("`r`n", "`n"), $utf8)
-[IO.File]::WriteAllText($pagePath, $page, $utf8)
-Write-Host 'change16 lag gaya. Browser refresh karein: http://localhost:4000/app/calendar' -ForegroundColor Green
+Write-Host 'Done. Calendar page par "Tear-off" button dabayen.' -ForegroundColor Green

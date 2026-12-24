@@ -16,6 +16,7 @@ import { EventHoverPopover } from "../../components/calendar/EventHoverPopover";
 import { QuickCreatePopover } from "../../components/calendar/QuickCreatePopover";
 import { CalendarRightPanel } from "../../components/calendar/CalendarRightPanel";
 import { EventTimeline } from "../../components/calendar/EventTimeline";
+import { TearOffPanel } from "../../components/calendar/TearOffPanel";
 import type { CalendarEvent, CalendarEventType } from "../../types/calendar.types";
 import { clampCalendarAnchor, formatDateKey } from "../../lib/calendarUtils";
 import { showSuccessToast } from "../../components/ui/CustomToast";
@@ -372,6 +373,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
             </div>
             <div className="flex items-center gap-2.5">
               <NotificationBellButton />
+              <TearOffPanel month={anchorDate} />
               <button type="button" aria-pressed={wide} onClick={() => setWide(!wide)} className="h-9 px-3 rounded-lg border border-gray-200 bg-white text-[13px] font-semibold text-gray-700 hover:bg-gray-50">
                 {wide ? "Show panels" : "Wide view"}
               </button>
