@@ -41,8 +41,8 @@ export function CalendarEventBlock({
         onClick={onClick}
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
-        className={`flex items-center gap-1.5 px-2 py-1 rounded-lg w-full min-w-0 overflow-hidden text-left hover:bg-gray-50 border border-gray-100 transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)] ${className}`}
-        style={{ borderLeft: `3px solid ${colors.main}`, ...style }}
+        className={`cal-block flex items-center gap-1.5 px-2 py-1 rounded-lg w-full min-w-0 overflow-hidden text-left hover:bg-gray-50 border border-gray-100 transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)] ${className}`}
+        style={{ "--tone": colors.main, borderLeft: `3px solid ${colors.main}`, ...style } as React.CSSProperties}
       >
         <div className="flex flex-col min-w-0 flex-1">
           <span className="text-[9px] font-bold tracking-wider uppercase" style={{ color: colors.main }}>
@@ -87,13 +87,14 @@ export function CalendarEventBlock({
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       onKeyDown={(e) => e.key === "Enter" && onClick?.(e as unknown as React.MouseEvent)}
-      className={`absolute rounded-xl px-3 py-2 shadow-sm hover:shadow-md transition-all cursor-pointer border border-[#EEEEEF] bg-white ${className} ${
+      className={`cal-block absolute rounded-xl px-3 py-2 shadow-sm hover:shadow-md transition-all cursor-pointer border border-[#EEEEEF] bg-white ${className} ${
         completed ? "opacity-60" : ""
       } ${overdue ? "ring-2 ring-red-500" : ""}`}
       style={{
+        "--tone": colors.main,
         borderLeft: `4px solid ${colors.main}`,
         ...style,
-      }}
+      } as React.CSSProperties}
     >
       <div className="flex flex-col h-full justify-between">
         <div>

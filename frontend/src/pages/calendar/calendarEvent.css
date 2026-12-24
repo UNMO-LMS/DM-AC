@@ -1,0 +1,53 @@
+/* Event Manager style. Visual only, loaded last */
+.calx.calx-simple.calx-ev { --line: #e4e4e7; --hover: #f4f4f5; --muted: #71717a; }
+.calx.calx-simple.calx-ev .calx-board { border: 0; padding: 0; background: transparent; box-shadow: none; gap: .5rem; }
+.calx.calx-simple.calx-ev .calx-head button { border-radius: 6px; }
+
+/* Toolbar */
+.calx.calx-simple.calx-ev .calx-board > header button,
+.calx.calx-simple.calx-ev .calx-board > header input { border-radius: 6px; }
+.calx.calx-simple.calx-ev .calx-board > header input { border-color: var(--line); }
+.calx.calx-simple.calx-ev .calx-board > header > div:first-child > button { height: 2rem; min-width: 2rem; border: 1px solid var(--line); background: #fff; font-size: .875rem; font-weight: 500; }
+.calx.calx-simple.calx-ev .cal-views { gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.calx.calx-simple.calx-ev .cal-views button { display: inline-flex; align-items: center; gap: 4px; height: 2rem; padding: 0 .7rem; }
+.calx.calx-simple.calx-ev .cal-views button:hover { background: var(--hover); }
+.calx.calx-simple.calx-ev .cal-views button[aria-pressed="true"] { background: #e4e4e7; color: #18181b; }
+@media (max-width: 639px) { .calx.calx-simple.calx-ev .cal-views { display: none; } }
+
+/* Month grid */
+.calx.calx-simple.calx-ev .cal-month { border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+.calx.calx-simple.calx-ev .cal-month__week { border-bottom: 1px solid var(--line); }
+.calx.calx-simple.calx-ev .cal-month__week div { padding: .5rem; border-right: 1px solid var(--line); color: #18181b; font-weight: 500; }
+.calx.calx-simple.calx-ev .cal-month__week div:nth-child(7) { border-right: 0; }
+.calx.calx-simple.calx-ev .cal-day { padding: .5rem; border-color: var(--line); background: #fff; text-align: left; }
+.calx.calx-simple.calx-ev .cal-day:nth-child(8n+7) { border-right: 0; }
+.calx.calx-simple.calx-ev .cal-day.is-outside { background: #fafafa; }
+.calx.calx-simple.calx-ev .cal-day:hover { background: var(--hover); box-shadow: none; }
+.calx.calx-simple.calx-ev .cal-day.is-selected { box-shadow: inset 0 0 0 2px hsl(var(--primary)); }
+.calx.calx-simple.calx-ev .cal-day .cal-day__num { display: grid; place-items: center; }
+
+/* Solid colour chips (month + "+more" popup) */
+.calx.calx-simple.calx-ev .cal-chip, .cal-pop .cal-chip { border-radius: 4px; color: #fff; background: color-mix(in srgb, var(--tone) 82%, #000); }
+.calx.calx-simple.calx-ev .cal-chip:hover, .cal-pop .cal-chip:hover { transform: scale(1.04); box-shadow: 0 6px 14px rgba(0,0,0,.2); }
+.calx.calx-simple.calx-ev .cal-chip > i, .cal-pop .cal-chip > i { display: none; }
+.calx.calx-simple.calx-ev .cal-chip > svg, .cal-pop .cal-chip > svg { color: #fff; }
+.calx.calx-simple.calx-ev .cal-chip.is-done, .cal-pop .cal-chip.is-done { opacity: .6; }
+.calx.calx-simple.calx-ev .cal-chip.is-overdue, .cal-pop .cal-chip.is-overdue { box-shadow: inset 0 0 0 2px #ef4444; }
+
+/* Week / Day */
+.calx.calx-simple.calx-ev .custom-red-scrollbar { border-color: var(--line); border-radius: 12px; }
+.calx.calx-simple.calx-ev .cal-block { border-radius: 8px; border-color: transparent !important; background: color-mix(in srgb, var(--tone) 82%, #000); }
+.calx.calx-simple.calx-ev .cal-block:hover { box-shadow: 0 10px 22px rgba(0,0,0,.22); }
+.calx.calx-simple.calx-ev .cal-block p,
+.calx.calx-simple.calx-ev .cal-block span[style],
+.calx.calx-simple.calx-ev .cal-block span[class*="text-gray-"] { color: #fff !important; }
+
+/* Schedule list */
+.calx.calx-simple.calx-ev .cal-agenda { border-color: var(--line); border-radius: 12px; padding: 1rem; }
+.calx.calx-simple.calx-ev .cal-agenda h3 { font-size: .8rem; font-weight: 600; color: var(--muted); border: 0; }
+.calx.calx-simple.calx-ev .cal-agenda__item { border-color: var(--line); border-radius: 8px; padding: 1rem; }
+.calx.calx-simple.calx-ev .cal-agenda__item:hover { box-shadow: 0 4px 12px rgba(0,0,0,.1); transform: scale(1.005); }
+
+@media (prefers-reduced-motion: reduce) {
+  .calx.calx-simple.calx-ev :is(.cal-chip, .cal-block, .cal-agenda__item):hover { transform: none; }
+}

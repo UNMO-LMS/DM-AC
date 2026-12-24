@@ -1,5 +1,5 @@
 import React from "react";
-import { ChevronLeft, ChevronRight, Filter, Search } from "lucide-react";
+import { Calendar, CalendarDays, ChevronLeft, ChevronRight, Clock, Filter, Grid3x3, List, Search } from "lucide-react";
 import type { CalendarViewMode } from "../../types/calendar.types";
 import { formatPeriodLabel } from "../../lib/calendarUtils";
 
@@ -26,6 +26,8 @@ const VIEWS: [CalendarViewMode, string][] = [
   ["year", "Year (Y)"],
   ["agenda", "Schedule (A)"],
 ];
+
+const VIEW_ICONS = { day: Clock, week: Grid3x3, month: Calendar, year: CalendarDays, agenda: List };
 
 const ICON = "w-9 h-9 grid place-items-center rounded-full text-gray-700 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed";
 
@@ -66,6 +68,17 @@ export const CalendarToolbar: React.FC<Props> = (p) => {
         <button type="button" aria-label="Filters" aria-pressed={p.showFilters} onClick={p.onToggleFilters} className={`${ICON} ${p.showFilters ? "bg-gray-100" : ""}`}>
           <Filter className="w-4 h-4" />
         </button>
+        <div className="cal-views hidden sm:flex" role="group" aria-label="Calendar view">
+          {VIEWS.map(([value, label]) => {
+            const Icon = VIEW_ICONS[value as keyof typeof VIEW_ICONS];
+            return (
+              <button key={value} type="button" title={label} aria-pressed={p.view === value} onClick={() => p.onViewChange(value)}>
+                <Icon className="w-4 h-4" />
+                <span>{label.split(" ")[0]}</span>
+              </button>
+            );
+          })}
+        </div>
         <select
           aria-label="Calendar view"
           value={p.view}
@@ -73,7 +86,7 @@ export const CalendarToolbar: React.FC<Props> = (p) => {
             p.onViewChange(e.target.value as CalendarViewMode);
             e.target.blur();
           }}
-          className="h-9 px-3 rounded-full border border-gray-300 bg-white text-sm font-medium text-gray-700 cursor-pointer"
+          className="sm:hidden h-9 px-3 rounded-md border border-gray-300 bg-white text-sm font-medium text-gray-700 cursor-pointer"
         >
           {VIEWS.map(([value, label]) => (
             <option key={value} value={value}>{label}</option>

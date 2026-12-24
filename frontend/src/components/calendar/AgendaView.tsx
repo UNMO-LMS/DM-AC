@@ -49,7 +49,7 @@ export function AgendaView({ anchor = new Date(), events, onEventClick }: Props)
   }
 
   return (
-    <div ref={containerRef} className="flex-1 bg-white rounded-[24px] border border-[#EEEEEF] overflow-auto shadow-sm p-6 space-y-6 max-h-[700px]">
+    <div ref={containerRef} className="cal-agenda flex-1 bg-white rounded-[24px] border border-[#EEEEEF] overflow-auto shadow-sm p-6 space-y-6 max-h-[700px]">
       {[...grouped.entries()].map(([dateKey, evs]) => {
         const isToday = dateKey === todayKey;
         return (
@@ -78,7 +78,7 @@ export function AgendaView({ anchor = new Date(), events, onEventClick }: Props)
                     key={ev.id}
                     type="button"
                     onClick={() => onEventClick(ev)}
-                    className={`w-full flex items-center gap-4 p-3 rounded-xl border text-left transition-all ${
+                    className={`cal-agenda__item w-full flex items-center gap-4 p-3 rounded-xl border text-left transition-all ${
                       isToday ? "border-[#A00000]/30 bg-red-50/20 hover:bg-red-50/50 shadow-xs" : "border-[#EEEEEF] hover:bg-[#FAFAFA]"
                     }`}
                   >

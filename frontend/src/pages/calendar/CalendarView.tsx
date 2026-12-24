@@ -18,8 +18,10 @@ import { CalendarRightPanel } from "../../components/calendar/CalendarRightPanel
 import "./calendarPage.css";
 import "./calendarSimple.css";
 import { DateJumper } from "../../components/calendar/DateJumper";
+import { CalendarHeatmapCard } from "../../components/calendar/CalendarHeatmapCard";
 import { YearView } from "../../components/calendar/YearView";
 import "./calendarCash.css";
+import "./calendarEvent.css";
 import type { CalendarEvent, CalendarEventType } from "../../types/calendar.types";
 import { clampCalendarAnchor, formatDateKey } from "../../lib/calendarUtils";
 import { showSuccessToast } from "../../components/ui/CustomToast";
@@ -367,7 +369,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
 
   return (
     <LayoutComponent {...(isMachinistPortalView ? { title: "Calendar", subtitle: "Your schedule and leave requests" } : { hideHeader: true })}>
-      <div className="calx calx-simple p-4 sm:p-6 flex flex-col max-w-[1800px] mx-auto w-full min-w-0 gap-4">
+      <div className="calx calx-simple calx-ev p-4 sm:p-6 flex flex-col max-w-[1800px] mx-auto w-full min-w-0 gap-4">
         {!isMachinistPortalView && (
           <div className="calx-head sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 -mx-4 -mt-4 px-4 py-3 sm:-mx-6 sm:-mt-6 sm:px-6 bg-white border-b border-gray-200">
             <div>
@@ -524,7 +526,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
                 />
 
                 {showFilters && (
-                  <div className="mb-4 p-4 rounded-xl border border-[#EEEEEF] bg-white flex flex-wrap gap-4 text-sm shrink-0">
+                  <div className="cal-drop mb-4 p-4 rounded-xl border border-[#EEEEEF] bg-white flex flex-wrap gap-4 text-sm shrink-0">
                     <label className="flex items-center gap-2">
                       Priority
                       <select
@@ -554,10 +556,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
                 )}
 
                 {/* Calendar Core Views */}
-                <div className="flex-1 mt-2 min-h-[480px]">
+                <div key={view} className="cal-view flex-1 mt-2 min-h-[480px]">
                   {loading ? (
-                    <div className="h-full flex items-center justify-center">
-                      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#A00000]" />
+                    <div className="cal-skel-grid" role="status" aria-label="Loading calendar">
+                      {Array.from({ length: 35 }, (_, i) => <span key={i} className="cal-shimmer" />)}
                     </div>
                   ) : view === "year" ? (
                     <YearView
@@ -673,6 +675,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
               onPeopleSearch={setPeopleSearch}
               machinistMode={isMachinistPortalView}
             />
+            </div>
+
+            <div className="mt-4">
+              <CalendarHeatmapCard events={filteredByPeople} anchor={anchorDate} loading={loading} />
             </div>
 
             <div className="mt-4">
