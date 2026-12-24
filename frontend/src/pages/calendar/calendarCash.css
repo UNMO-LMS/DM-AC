@@ -1,0 +1,48 @@
+/* Soft tray theme. Visual only, scoped under .calx */
+.calx { --ink: #18181b; --well: #f7f7f6; --acc: #9e0000; --ease: cubic-bezier(.22,1,.36,1); }
+
+.calx .calx-stats > div::before, .calx .calx-side aside > div.bg-white::before, .calx .calx-board + div > div.bg-white::before { display: none; }
+.calx .calx-board, .calx .calx-stats > div, .calx .calx-side aside > div.bg-white, .calx .calx-board + div > div.bg-white {
+  border: 1px solid #f0f0ee; border-radius: 1.75rem; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 18px 40px -24px rgba(0,0,0,.22);
+}
+.calx .calx-stats > div { background-image: none; }
+.calx .calx-stats > div:first-child { background: linear-gradient(160deg, #b83a3a, var(--acc) 72%); }
+.calx .calx-stats > div:first-child span { color: #fff; }
+.calx .calx-stats > div:first-child div > div, .calx .calx-stats > div:first-child span.rounded-md { background: rgba(255,255,255,.18); color: #fff; }
+
+.calx .calx-board > header { border-bottom: 0; }
+.calx .cal-switch { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 99px; background: var(--well); }
+.calx .cal-switch::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 99px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 6px 14px -6px rgba(0,0,0,.16); opacity: 0; transition: transform .6s var(--ease), opacity .2s; }
+.calx .cal-switch[data-view="week"]::before { opacity: 1; }
+.calx .cal-switch[data-view="month"]::before { opacity: 1; transform: translateX(100%); }
+.calx .cal-switch button { position: relative; background: none; box-shadow: none; border-radius: 99px; }
+
+.calx .cal-month { border: 0; border-radius: 0; }
+.calx .cal-strip { display: flex; justify-content: space-between; padding: 2px 4px 10px; }
+.calx .cal-strip i { width: 7px; height: 7px; border-radius: 99px; background: #e4e4e7; }
+.calx .cal-strip i.is-busy { background: #4fa37c; }
+.calx .cal-strip i.is-peak { background: var(--acc); }
+.calx .cal-month__week, .calx .cal-month__grid { grid-template-columns: repeat(7, minmax(0,1fr)) 4.75rem; gap: 8px; }
+.calx .cal-month__week { border: 0; background: none; }
+.calx .cal-month__week div { padding: 0 .4rem .4rem; font-weight: 500; font-size: 11px; text-transform: none; color: #71717a; }
+.calx .cal-day { border: 0; border-radius: 1.15rem; padding: .5rem; background: var(--well); transition: transform .5s var(--ease), box-shadow .3s; }
+.calx .cal-day:hover { box-shadow: inset 0 0 0 100px rgba(24,24,27,.04); }
+.calx .cal-day:active { transform: scale(.97); }
+.calx .cal-day.has-items { background: linear-gradient(135deg, color-mix(in srgb, var(--a) 16%, #fff) 40%, color-mix(in srgb, var(--b) 16%, #fff) 60%); }
+.calx .cal-day.is-peak { background: var(--acc); }
+.calx .cal-day.is-peak .cal-day__num, .calx .cal-day.is-peak .cal-more { color: #fff; }
+.calx .cal-day.is-peak .cal-more:hover { background: rgba(255,255,255,.18); }
+.calx .cal-day.is-selected { box-shadow: inset 0 0 0 2px var(--ink); }
+.calx .cal-day.is-today .cal-day__num { background: var(--ink); color: #fff; }
+.calx .cal-day.is-outside { background: transparent; }
+.calx .cal-chip { border-radius: 99px; background: rgba(255,255,255,.88); }
+.calx .cal-month__grid .cal-week { display: flex; flex-direction: column; justify-content: center; gap: 4px; font-size: 11px; color: #71717a; }
+.calx .cal-week b { font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.calx .cal-week i { display: block; height: 3px; border-radius: 99px; background: #e4e4e7; overflow: hidden; }
+.calx .cal-week em { display: block; height: 100%; background: var(--ink); transition: width .7s var(--ease); }
+
+@media (max-width: 1279px) {
+  .calx .cal-month__week, .calx .cal-month__grid { grid-template-columns: repeat(7, minmax(0,1fr)); gap: 4px; }
+  .calx .cal-month__week .cal-week, .calx .cal-month__grid .cal-week { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .calx .cal-switch::before, .calx .cal-day, .calx .cal-week em { transition: none; } }

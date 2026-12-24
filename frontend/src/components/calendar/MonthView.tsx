@@ -14,6 +14,7 @@ import {
 import { layerColor } from "../../lib/calendarTheme";
 import type { CalendarEvent } from "../../types/calendar.types";
 import { Check } from "lucide-react";
+import { Fragment } from "react";
 import "./monthView.css";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -130,6 +131,12 @@ function EventChip({ ev, onClick, onHover }: { ev: CalendarEvent; onClick: () =>
   );
 }
 
+const isoWeek = (d: Date) => {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+  return Math.ceil(((t.getTime() - Date.UTC(t.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
+};
+
 export function MonthGrid({
   anchor,
   selected,
@@ -149,16 +156,31 @@ export function MonthGrid({
 }) {
   const gridStart = startOfWeek(startOfMonth(anchor));
   const cells = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i));
+  const counts = cells.map((day) =>
+    day.getMonth() === anchor.getMonth() ? events.filter((e) => eventOccursOnDay(e, day)).length : 0,
+  );
+  const peak = Math.max(0, ...counts);
+  const peakIndex = peak > 0 ? counts.indexOf(peak) : -1;
+  const weekTotals = Array.from({ length: 6 }, (_, w) => counts.slice(w * 7, w * 7 + 7).reduce((a, b) => a + b, 0));
+  const maxWeek = Math.max(1, ...weekTotals);
 
   return (
     <div className="cal-month">
+      <div className="cal-strip" aria-hidden>
+        {cells.map((day, i) =>
+          day.getMonth() === anchor.getMonth() ? (
+            <i key={i} className={i === peakIndex ? "is-peak" : counts[i] ? "is-busy" : ""} />
+          ) : null,
+        )}
+      </div>
       <div className="cal-month__week">
         {WEEKDAYS.map((d) => (
           <div key={d}>{d}</div>
         ))}
+        <div className="cal-week">Total</div>
       </div>
       <div className="cal-month__grid" key={formatDateKey(startOfMonth(anchor))}>
-        {cells.map((day) => {
+        {cells.map((day, index) => {
           const inNavRange = isWithinCalendarNavBounds(day);
           const dayEvents = events.filter((e) => eventOccursOnDay(e, day));
           const visible = dayEvents.slice(0, 3);
@@ -169,9 +191,14 @@ export function MonthGrid({
             day.getMonth() !== anchor.getMonth() && "is-outside",
             isToday(day) && "is-today",
             isSameDay(day, selected) && "is-selected",
+            dayEvents.length > 0 && "has-items",
+            index === peakIndex && "is-peak",
           ].filter(Boolean).join(" ");
+                  const tones = [...new Set(dayEvents.map((e) => layerColor(e.type, Boolean(e.linkedPO)).main))];
+          const week = Math.floor(index / 7);
           return (
-            <div key={formatDateKey(day)} className={classes} onClick={() => inNavRange && onSelectDay(day)}>
+            <Fragment key={formatDateKey(day)}>
+            <div className={classes} style={{ "--a": tones[0], "--b": tones[1] ?? tones[0] } as React.CSSProperties} onClick={() => inNavRange && onSelectDay(day)}>
               <button
                 type="button"
                 className="cal-day__num"
@@ -195,6 +222,14 @@ export function MonthGrid({
                 )}
               </div>
             </div>
+            {index % 7 === 6 && (
+              <div className="cal-week">
+                <span>Week {isoWeek(cells[index - 3])}</span>
+                <b>{weekTotals[week] || "-"}</b>
+                <i><em style={{ width: `${(weekTotals[week] / maxWeek) * 100}%` }} /></i>
+              </div>
+            )}
+            </Fragment>
           );
         })}
       </div>

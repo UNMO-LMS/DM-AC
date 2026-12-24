@@ -1,275 +1,216 @@
-# change1.ps1 - Calendar: TearOffCalendar crash fix + page UI polish (frontend only)
-# Run from Code2 folder:  powershell -ExecutionPolicy Bypass -File .\change1.ps1
+# change4.ps1 - Multi-month date picker with range events (needs change3)
+# Run from Code2:  powershell -ExecutionPolicy Bypass -File .\change4.ps1
 $ErrorActionPreference = 'Stop'
 $root = (Get-Location).Path
 if (-not (Test-Path (Join-Path $root 'frontend/src'))) { $root = $PSScriptRoot }
-$dir = Join-Path $root 'frontend/src/components/calendar'
-$pageDir = Join-Path $root 'frontend/src/pages/calendar'
-$pagePath = Join-Path $pageDir 'CalendarView.tsx'
-if (-not (Test-Path $pagePath)) { throw 'CalendarView.tsx nahi mili. Script Code2 folder se chalayen.' }
+$src = Join-Path $root 'frontend/src'
 $utf8 = New-Object System.Text.UTF8Encoding($false)
+$files = @{
+  page = Join-Path $src 'pages/calendar/CalendarView.tsx'
+  bar = Join-Path $src 'components/calendar/CalendarToolbar.tsx'
+}
+$text = @{}; $crlf = @{}
+foreach ($k in $files.Keys) {
+  $raw = [IO.File]::ReadAllText($files[$k], $utf8)
+  $crlf[$k] = $raw.Contains("`r`n")
+  $text[$k] = $raw.Replace("`r`n", "`n")
+}
+if (-not $text.page.Contains('calendarSimple.css')) { throw 'Pehle change3.ps1 chalayen.' }
+if ($text.page.Contains('DateJumper')) { Write-Host 'change4 pehle se laga hua hai.'; return }
 
-# Pehle sab check, phir likhna: koi anchor na mile to kuch change nahi hota.
-$raw = [IO.File]::ReadAllText($pagePath, $utf8)
-$page = $raw.Replace("`r`n", "`n")
-$done = $page.Contains('calendarPage.css')
-$edits = @(
-  @('import { TearOffPanel } from "../../components/calendar/TearOffPanel";',
-    "import { TearOffPanel } from `"../../components/calendar/TearOffPanel`";`nimport `"./calendarPage.css`";"),
-  @('<div className="p-4 sm:p-6 flex flex-col max-w-[1800px]', '<div className="calx p-4 sm:p-6 flex flex-col max-w-[1800px]'),
-  @('<div className={wide ? "hidden" : "w-full lg:w-[280px] shrink-0"}>', '<div className={wide ? "hidden" : "calx-side w-full lg:w-[280px] shrink-0"}>'),
-  @('<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4 shrink-0">', '<div className="calx-stats grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4 shrink-0">'),
-  @('<div className="flex-1 flex flex-col min-w-0 basis-0 bg-white', '<div className="calx-board flex-1 flex flex-col min-w-0 basis-0 bg-white')
-)
-if (-not $done) {
-  foreach ($e in $edits) {
-    if (($page.Split([string[]]@($e[0]), [StringSplitOptions]::None).Length - 1) -ne 1) {
-      throw "CalendarView.tsx expected code se match nahi karti: $($e[0]). Kuch change nahi kiya."
-    }
-    $page = $page.Replace($e[0], $e[1])
-  }
+function Edit($k, [string]$old, [string]$new) {
+  $old = $old.Replace("`r`n", "`n"); $new = $new.Replace("`r`n", "`n")
+  $n = $text[$k].Split([string[]]@($old), [StringSplitOptions]::None).Length - 1
+  if ($n -ne 1) { throw "Anchor match nahi hua ($k, $n): $old. Kuch change nahi kiya." }
+  $text[$k] = $text[$k].Replace($old, $new)
 }
 
-Write-Host '[Module 1: TearOffCalendar.tsx (vite parse error fix)]'
-$comp = @'
-import { useState, type FormEvent, type KeyboardEvent } from "react";
-import { CaretLeft, CaretRight, CaretDoubleDown, Plus, Trash } from "./tearOffIcons";
+Edit bar '  onToggleFilters: () => void;' "  onToggleFilters: () => void;`n  renderTitle: (title: string) => React.ReactNode;"
+Edit bar '<h2 className="text-xl text-gray-800">{title}</h2>' '{p.renderTitle(title)}'
 
-export type CalendarNotes = Record<string, string[]>;
+Edit page 'import "./calendarSimple.css";' "import `"./calendarSimple.css`";`nimport { DateJumper } from `"../../components/calendar/DateJumper`";"
+Edit page 'onToggleFilters={() => setShowFilters(!showFilters)}' @'
+onToggleFilters={() => setShowFilters(!showFilters)}
+                  renderTitle={(title) => (
+                    <DateJumper
+                      title={title}
+                      selected={selectedDate}
+                      events={filteredByPeople}
+                      onOpenDay={(d) => {
+                        setSelectedDate(d);
+                        setAnchorDate(d);
+                        setView("day");
+                      }}
+                      onEventClick={isMachinistPortalView ? () => { } : openEdit}
+                    />
+                  )}
+'@
+
+$jumper = @'
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  addDays, addMonths, canNavigateToMonth, eventOccursOnDay, formatDateKey, getCalendarNavBounds,
+  isSameDay, isToday, isWithinCalendarNavBounds, startOfWeek,
+} from "../../lib/calendarUtils";
+import type { CalendarEvent } from "../../types/calendar.types";
 
 interface Props {
-  defaultMonth?: Date;
-  defaultNotes?: CalendarNotes;
-  onNotesChange?: (notes: CalendarNotes) => void;
-  accent?: string;
-  weekStartsOn?: 0 | 1;
+  title: string;
+  selected: Date;
+  events: CalendarEvent[];
+  onOpenDay: (d: Date) => void;
+  onEventClick: (ev: CalendarEvent) => void;
 }
 
-const keyOf = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const shift = (d: Date, days: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
+const firstOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
+const short = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
-// Open on today when the shown month is the current one, else on the 1st.
-const startDay = (month: Date) => {
-  const now = new Date();
-  return month.getFullYear() === now.getFullYear() && month.getMonth() === now.getMonth()
-    ? shift(now, 0)
-    : new Date(month.getFullYear(), month.getMonth(), 1);
-};
+export function DateJumper({ title, selected, events, onOpenDay, onEventClick }: Props) {
+  const [open, setOpen] = useState(false);
+  const [month, setMonth] = useState(() => firstOfMonth(selected));
+  const [from, setFrom] = useState(selected);
+  const [to, setTo] = useState<Date | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const { minYear, maxYear } = getCalendarNavBounds();
 
-export function TearOffCalendar({
-  defaultMonth = new Date(),
-  defaultNotes = {},
-  onNotesChange,
-  accent = "#A00000",
-  weekStartsOn = 1,
-}: Props) {
-  const [day, setDay] = useState(() => startDay(defaultMonth));
-  const [notes, setNotes] = useState<CalendarNotes>(() => defaultNotes);
-  const [draft, setDraft] = useState("");
-  const [torn, setTorn] = useState<Date | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
 
-  const key = keyOf(day);
-  const list = notes[key] ?? [];
-
-  const save = (items: string[]) => {
-    const next = { ...notes };
-    if (items.length) next[key] = items;
-    else delete next[key];
-    setNotes(next);
-    onNotesChange?.(next);
+  const toggle = () => {
+    if (!open) {
+      setMonth(firstOfMonth(selected));
+      setFrom(selected);
+      setTo(null);
+    }
+    setOpen(!open);
   };
 
-  const add = (e: FormEvent) => {
-    e.preventDefault();
-    if (!draft.trim()) return;
-    save([...list, draft.trim()]);
-    setDraft("");
+  // First click starts a range, second click ends it.
+  const pick = (day: Date) => {
+    if (to || day < from) {
+      setFrom(day);
+      setTo(null);
+    } else if (!isSameDay(day, from)) {
+      setTo(day);
+    }
   };
 
-  const tear = () => {
-    setTorn(day);
-    setDay(shift(day, 1));
+  const end = to ?? from;
+  const rangeDays: Date[] = [];
+  if (open) for (let d = from; d <= end; d = addDays(d, 1)) rangeDays.push(d);
+  const found = events
+    .filter((e) => rangeDays.some((d) => eventOccursOnDay(e, d)))
+    .sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime());
+
+  const move = (n: number) => {
+    const next = addMonths(month, n);
+    if (canNavigateToMonth(next)) setMonth(firstOfMonth(next));
   };
-
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (e.target instanceof HTMLInputElement) return;
-    if (e.key === "ArrowLeft") setDay(shift(day, -1));
-    if (e.key === "ArrowRight") setDay(shift(day, 1));
-    if (e.key === "t" || e.key === "T") setDay(shift(new Date(), 0));
-  };
-
-  const first = new Date(day.getFullYear(), day.getMonth(), 1);
-  const lead = (first.getDay() - weekStartsOn + 7) % 7;
-  const cells = Array.from({ length: 42 }, (_, i) => shift(first, i - lead));
-
-  const face = (d: Date) => (
-    <>
-      <span className="toc-page__month">{d.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</span>
-      <b className="toc-page__num">{d.getDate()}</b>
-      <span className="toc-page__week">{d.toLocaleDateString("en-GB", { weekday: "long" })}</span>
-    </>
-  );
 
   return (
-    <div className="toc" style={{ "--toc-accent": accent } as React.CSSProperties} onKeyDown={onKeyDown}>
-      <div className="toc__left">
-        <div className="toc-pad">
-          <div className="toc-page">{face(day)}</div>
-          {torn && (
-            <div key={keyOf(torn)} className="toc-page toc-page--torn" aria-hidden onAnimationEnd={() => setTorn(null)}>
-              {face(torn)}
+    <div ref={ref} className="relative">
+      <button type="button" aria-expanded={open} onClick={toggle} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xl text-gray-800 hover:bg-gray-100">
+        {title} <ChevronDown className="w-4 h-4" />
+      </button>
+
+      {open && (
+        <div role="dialog" aria-label="Choose dates" className="absolute left-0 top-full z-40 mt-2 w-[18rem] md:w-[34rem] max-w-[92vw] rounded-xl border border-gray-200 bg-white p-3 shadow-xl">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <button type="button" aria-label="Previous month" onClick={() => move(-1)} className="p-1 rounded-full hover:bg-gray-100"><ChevronLeft className="w-4 h-4" /></button>
+            <div className="flex gap-2">
+              <select aria-label="Month" value={month.getMonth()} onChange={(e) => setMonth(new Date(month.getFullYear(), Number(e.target.value), 1))} className="rounded-lg border border-gray-200 px-2 py-1 text-sm">
+                {Array.from({ length: 12 }, (_, m) => (
+                  <option key={m} value={m}>{new Date(2026, m, 1).toLocaleDateString("en-GB", { month: "long" })}</option>
+                ))}
+              </select>
+              <select aria-label="Year" value={month.getFullYear()} onChange={(e) => setMonth(new Date(Number(e.target.value), month.getMonth(), 1))} className="rounded-lg border border-gray-200 px-2 py-1 text-sm">
+                {Array.from({ length: maxYear - minYear + 1 }, (_, i) => (
+                  <option key={i} value={minYear + i}>{minYear + i}</option>
+                ))}
+              </select>
             </div>
-          )}
-        </div>
-        <div className="toc__nav">
-          <button type="button" aria-label="Previous day" onClick={() => setDay(shift(day, -1))}>
-            <CaretLeft />
-          </button>
-          <button type="button" className="toc__tear" onClick={tear}>
-            <CaretDoubleDown /> Tear off
-          </button>
-          <button type="button" aria-label="Next day" onClick={() => setDay(shift(day, 1))}>
-            <CaretRight />
-          </button>
-        </div>
-      </div>
+            <button type="button" aria-label="Next month" onClick={() => move(1)} className="p-1 rounded-full hover:bg-gray-100"><ChevronRight className="w-4 h-4" /></button>
+          </div>
 
-      <div className="toc__right">
-        <div className="toc-grid">
-          {cells.slice(0, 7).map((d) => (
-            <span key={d.getDay()}>{d.toLocaleDateString("en-GB", { weekday: "narrow" })}</span>
-          ))}
-          {cells.map((d) => {
-            const k = keyOf(d);
-            return (
-              <button
-                key={k}
-                type="button"
-                aria-label={d.toDateString()}
-                aria-pressed={k === key}
-                className={[d.getMonth() !== day.getMonth() && "is-outside", notes[k] && "has-note"].filter(Boolean).join(" ")}
-                onClick={() => setDay(d)}
-              >
-                {d.getDate()}
-              </button>
-            );
-          })}
-        </div>
+          <div className="grid md:grid-cols-2 gap-4">
+            {[0, 1].map((offset) => {
+              const first = firstOfMonth(addMonths(month, offset));
+              const start = startOfWeek(first);
+              return (
+                <div key={offset} className={offset ? "hidden md:block" : ""}>
+                  <p className="text-center text-sm font-medium mb-1">{first.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</p>
+                  <div className="grid grid-cols-7 text-center text-xs">
+                    {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <span key={i} className="py-1 text-gray-400">{d}</span>)}
+                    {Array.from({ length: 42 }, (_, i) => {
+                      const day = addDays(start, i);
+                      if (day.getMonth() !== first.getMonth()) return <span key={i} />;
+                      const edge = isSameDay(day, from) || isSameDay(day, end);
+                      const inside = day > from && day < end;
+                      const busy = events.some((e) => eventOccursOnDay(e, day));
+                      return (
+                        <button
+                          key={i}
+                          type="button"
+                          aria-label={formatDateKey(day)}
+                          aria-pressed={edge || inside}
+                          disabled={!isWithinCalendarNavBounds(day)}
+                          onClick={() => pick(day)}
+                          className={`relative h-8 disabled:opacity-30 ${edge ? "rounded-lg bg-[#9E0000] text-white" : inside ? "bg-red-50" : "rounded-lg hover:bg-gray-100"} ${isToday(day) && !edge ? "font-bold text-[#9E0000]" : ""}`}
+                        >
+                          {day.getDate()}
+                          {busy && <span className={`absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full ${edge ? "bg-white" : "bg-[#9E0000]"}`} />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
 
-        <form className="toc-form" onSubmit={add}>
-          <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Add a note for this day" maxLength={200} />
-          <button type="submit" aria-label="Add note">
-            <Plus />
-          </button>
-        </form>
-        <ul className="toc-notes">
-          {list.map((n, i) => (
-            <li key={`${i}-${n}`}>
-              <span>{n}</span>
-              <button type="button" aria-label="Delete note" onClick={() => save(list.filter((_, j) => j !== i))}>
-                <Trash />
-              </button>
-            </li>
-          ))}
-          {!list.length && <li className="toc-notes__empty">No notes for this day.</li>}
-        </ul>
-      </div>
+          <div className="mt-3 border-t border-gray-100 pt-2">
+            <div className="flex items-center justify-between gap-2 text-xs text-gray-500">
+              <span>{short(from)}{to ? ` to ${short(to)}` : ""} ({found.length} items)</span>
+              <button type="button" onClick={() => { onOpenDay(from); setOpen(false); }} className="rounded-full bg-[#9E0000] px-3 py-1.5 font-semibold text-white">Open day</button>
+            </div>
+            <ul className="mt-2 max-h-40 overflow-y-auto">
+              {found.map((ev) => (
+                <li key={ev.id}>
+                  <button type="button" onClick={() => { setOpen(false); onEventClick(ev); }} className="flex w-full justify-between gap-3 rounded px-2 py-1 text-left text-sm hover:bg-gray-100">
+                    <span className="truncate">{ev.linkedPO?.itemName || ev.title}</span>
+                    <span className="shrink-0 text-xs text-gray-400">{short(new Date(ev.startAt))}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
-
-export default TearOffCalendar;
 '@
-[IO.File]::WriteAllText((Join-Path $dir 'TearOffCalendar.tsx'), $comp + "`n", $utf8)
 
-Write-Host '[Module 2: tearOff.css (popup styling)]'
-$tocCss = @'
-.toc-host { position: fixed; inset: 0; z-index: 400; display: flex; overflow: auto; padding: 16px; background: rgba(15,8,10,.6); outline: none; }
-.toc-host__box { width: 100%; max-width: 720px; margin: auto; }
-.toc-host__close { display: block; margin: 0 0 8px auto; padding: 6px 14px; border-radius: 99px; background: #fff; color: #111; font-size: 13px; font-weight: 600; cursor: pointer; }
-.toc { display: flex; flex-wrap: wrap; gap: 24px; padding: 24px; border-radius: 24px; background: #fff; color: #111827; }
-.toc button { cursor: pointer; }
-.toc__left, .toc__right { flex: 1 1 280px; min-width: 0; }
-.toc-pad { position: relative; }
-.toc-page { display: flex; flex-direction: column; align-items: center; padding: 34px 16px 22px; border: 1px solid #e5e7eb; border-top: 14px solid var(--toc-accent); border-radius: 16px; background: #fff; box-shadow: 0 6px 0 -3px #f3f4f6, 0 14px 24px -12px rgba(0,0,0,.25); }
-.toc-page--torn { position: absolute; inset: 0; pointer-events: none; transform-origin: top left; animation: toc-tear .6s ease-in forwards; }
-.toc-page__month { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #6b7280; }
-.toc-page__num { font-size: 110px; line-height: 1.05; letter-spacing: -.04em; color: var(--toc-accent); }
-.toc-page__week { font-size: 18px; font-weight: 600; }
-.toc__nav { display: flex; justify-content: center; gap: 8px; margin-top: 18px; }
-.toc__nav button, .toc-form button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 38px; height: 38px; border: 1px solid #e5e7eb; border-radius: 99px; font-size: 13px; font-weight: 600; }
-.toc__nav button:hover { background: #f9fafb; }
-.toc__nav .toc__tear, .toc__nav .toc__tear:hover { padding: 0 18px; border-color: var(--toc-accent); background: var(--toc-accent); color: #fff; }
-.toc-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; text-align: center; font-size: 12px; }
-.toc-grid span { font-weight: 700; color: #9ca3af; }
-.toc-grid button { position: relative; height: 32px; border-radius: 8px; }
-.toc-grid button:hover { background: #f3f4f6; }
-.toc-grid button.is-outside { color: #c4c8cf; }
-.toc-grid button.has-note::after { content: ""; position: absolute; bottom: 3px; left: calc(50% - 2px); width: 4px; height: 4px; border-radius: 99px; background: var(--toc-accent); }
-.toc-grid button[aria-pressed="true"] { background: var(--toc-accent); color: #fff; }
-.toc-grid button[aria-pressed="true"]::after { background: #fff; }
-.toc-form { display: flex; gap: 8px; margin-top: 14px; }
-.toc-form input { flex: 1; min-width: 0; padding: 0 14px; border: 1px solid #e5e7eb; border-radius: 99px; font-size: 13px; outline: none; }
-.toc-form input:focus { border-color: var(--toc-accent); }
-.toc-notes { max-height: 130px; margin-top: 10px; overflow-y: auto; font-size: 13px; }
-.toc-notes li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 4px; border-bottom: 1px solid #f3f4f6; }
-.toc-notes li span { min-width: 0; overflow-wrap: anywhere; }
-.toc-notes__empty { color: #9ca3af; }
-@keyframes toc-tear { to { transform: translate(30px, 120px) rotate(18deg); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .toc-page--torn { animation-duration: .01s; } }
-'@
-[IO.File]::WriteAllText((Join-Path $dir 'tearOff.css'), $tocCss + "`n", $utf8)
-
-Write-Host '[Module 3: calendarPage.css (cards, borders, toolbar)]'
-$pageCss = @'
-/* Calendar page polish. Visual only, everything is scoped under .calx */
-@property --calx-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
-
-/* Cards: slow moving border, a different colour and speed on each one */
-.calx-stats > div, .calx-side aside > div.bg-white, .calx-board + div > div.bg-white { position: relative; }
-.calx-stats > div::before, .calx-side aside > div.bg-white::before, .calx-board + div > div.bg-white::before {
-  content: ""; position: absolute; inset: -1px; padding: 1.5px; border-radius: inherit; pointer-events: none;
-  background: conic-gradient(from var(--calx-angle), transparent 0 55%, var(--calx-c, #a00000) 75%, transparent 95%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor; mask-composite: exclude;
-  animation: calx-spin var(--calx-speed, 24s) linear infinite;
+$backup = Join-Path (Split-Path $root -Parent) ('_backup_change4_' + (Get-Date -Format 'yyyyMMdd_HHmmss'))
+New-Item -ItemType Directory -Path $backup | Out-Null
+foreach ($k in $files.Keys) {
+  Copy-Item $files[$k] $backup
+  $out = $text[$k]
+  if ($crlf[$k]) { $out = $out.Replace("`n", "`r`n") }
+  [IO.File]::WriteAllText($files[$k], $out, $utf8)
+  Write-Host "Updated: $($files[$k])"
 }
-.calx-stats > div:nth-child(1) { --calx-c: #a00000; --calx-speed: 22s; }
-.calx-stats > div:nth-child(2) { --calx-c: #f97316; --calx-speed: 28s; }
-.calx-stats > div:nth-child(3) { --calx-c: #3b82f6; --calx-speed: 25s; }
-.calx-stats > div:nth-child(4) { --calx-c: #a855f7; --calx-speed: 32s; }
-.calx-stats > div:nth-child(even)::before { animation-direction: reverse; }
-.calx-side aside > div.bg-white:nth-of-type(2) { --calx-c: #0d9488; --calx-speed: 30s; }
-.calx-side aside > div.bg-white:nth-of-type(3) { --calx-c: #6366f1; --calx-speed: 36s; }
-.calx-board + div > div.bg-white:nth-of-type(2) { --calx-c: #db2777; --calx-speed: 34s; }
-.calx-board + div > div.bg-white:nth-of-type(3) { --calx-c: #ca8a04; --calx-speed: 27s; }
-@keyframes calx-spin { to { --calx-angle: 360deg; } }
-
-/* Summary cards */
-.calx-stats > div { overflow: hidden; background-image: linear-gradient(135deg, transparent 55%, color-mix(in srgb, var(--calx-c) 9%, transparent)); transition: transform .2s, box-shadow .2s; }
-.calx-stats > div:hover { transform: translateY(-3px); box-shadow: 0 12px 24px -12px color-mix(in srgb, var(--calx-c) 45%, transparent); }
-.calx-stats span.text-2xl { font-size: 28px; font-variant-numeric: tabular-nums; }
-
-/* Main calendar card and toolbar */
-.calx-board { box-shadow: 0 18px 40px -28px rgba(16,24,40,.35); }
-.calx-board > header { padding-bottom: 14px; border-bottom: 1px solid rgba(148,163,184,.25); }
-.calx-board > header h2 { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
-.calx-board > header button { transition: background-color .15s, color .15s, transform .15s; }
-.calx-board > header button:not(:disabled):active { transform: scale(.94); }
-.calx-board > header input { transition: width .2s, border-color .2s, box-shadow .2s; }
-.calx-board > header input:focus { width: 14rem; box-shadow: 0 0 0 3px rgba(160,0,0,.12); }
-
-@media (prefers-reduced-motion: reduce) {
-  .calx-stats > div::before, .calx-side aside > div.bg-white::before, .calx-board + div > div.bg-white::before { animation: none; }
-  .calx-stats > div, .calx-board > header button, .calx-board > header input { transition: none; }
-}
-'@
-[IO.File]::WriteAllText((Join-Path $pageDir 'calendarPage.css'), $pageCss + "`n", $utf8)
-
-Write-Host '[Module 4: CalendarView.tsx (sirf classNames + css import)]'
-if ($done) { Write-Host '  Pehle se applied, skip.' } else {
-  if ($raw.Contains("`r`n")) { $page = $page.Replace("`n", "`r`n") }
-  [IO.File]::WriteAllText($pagePath, $page, $utf8)
-}
-Write-Host 'Done. http://localhost:4000/app/calendar refresh karein.' -ForegroundColor Green
+[IO.File]::WriteAllText((Join-Path $src 'components/calendar/DateJumper.tsx'), $jumper, $utf8)
+Write-Host "Done. Backup: $backup"

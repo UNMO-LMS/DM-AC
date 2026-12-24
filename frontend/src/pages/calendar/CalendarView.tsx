@@ -15,9 +15,12 @@ import { EventCreateModal } from "../../components/calendar/EventCreateModal";
 import { EventHoverPopover } from "../../components/calendar/EventHoverPopover";
 import { QuickCreatePopover } from "../../components/calendar/QuickCreatePopover";
 import { CalendarRightPanel } from "../../components/calendar/CalendarRightPanel";
-import { EventTimeline } from "../../components/calendar/EventTimeline";
 import { TearOffPanel } from "../../components/calendar/TearOffPanel";
 import "./calendarPage.css";
+import "./calendarSimple.css";
+import { DateJumper } from "../../components/calendar/DateJumper";
+import { YearView } from "../../components/calendar/YearView";
+import "./calendarCash.css";
 import type { CalendarEvent, CalendarEventType } from "../../types/calendar.types";
 import { clampCalendarAnchor, formatDateKey } from "../../lib/calendarUtils";
 import { showSuccessToast } from "../../components/ui/CustomToast";
@@ -85,6 +88,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
 
   const [modalOpen, setModalOpen] = useState(false);
   const [wide, setWide] = useState(false);
+  const [details, setDetails] = useState(false);
   const [modalType, setModalType] = useState<CalendarEventType>("event");
   const [editEvent, setEditEvent] = useState<CalendarEvent | null>(null);
   const [draftTitle, setDraftTitle] = useState("");
@@ -313,13 +317,16 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLSelectElement) return;
       if (e.key === "t" || e.key === "T") goToday();
+      const shortcut = ({ d: "day", w: "week", m: "month", y: "year", a: "agenda" } as const)[e.key.toLowerCase() as "d" | "w" | "m" | "y" | "a"];
+      if (shortcut) setView(shortcut);
       if (e.key === "ArrowLeft" && canGoPrev) goPrev();
       if (e.key === "ArrowRight" && canGoNext) goNext();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [goToday, goPrev, goNext, canGoPrev, canGoNext]);
+  }, [goToday, goPrev, goNext, canGoPrev, canGoNext, setView]);
 
   const displayDays = view === "day" ? [selectedDate] : weekDays;
 
@@ -361,7 +368,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
 
   return (
     <LayoutComponent {...(isMachinistPortalView ? { title: "Calendar", subtitle: "Your schedule and leave requests" } : { hideHeader: true })}>
-      <div className="calx p-4 sm:p-6 flex flex-col max-w-[1800px] mx-auto w-full min-w-0 gap-4">
+      <div className="calx calx-simple p-4 sm:p-6 flex flex-col max-w-[1800px] mx-auto w-full min-w-0 gap-4">
         {!isMachinistPortalView && (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -375,8 +382,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
             <div className="flex items-center gap-2.5">
               <NotificationBellButton />
               <TearOffPanel month={anchorDate} />
+              <button type="button" aria-pressed={details} onClick={() => setDetails(!details)} className="h-9 px-3 rounded-lg border border-gray-200 bg-white text-[13px] font-semibold text-gray-700 hover:bg-gray-50">Details</button>
               <button type="button" aria-pressed={wide} onClick={() => setWide(!wide)} className="h-9 px-3 rounded-lg border border-gray-200 bg-white text-[13px] font-semibold text-gray-700 hover:bg-gray-50">
-                {wide ? "Show panels" : "Wide view"}
+                {wide ? "Show sidebar" : "Hide sidebar"}
               </button>
               <button
                 type="button"
@@ -485,12 +493,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
               </div>
             )}
 
-            <EventTimeline
-              events={filteredByPeople}
-              anchor={anchorDate}
-              selectedDate={selectedDate}
-              onOpen={isMachinistPortalView ? () => { } : openEdit}
-            />
 
             {/* Grid & Right Side Panel Layout */}
             <div className="flex flex-col lg:flex-row gap-6 flex-1 min-w-0">
@@ -512,6 +514,19 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
                   onSearchChange={(s) => setFilters({ ...filters, search: s })}
                   showFilters={showFilters}
                   onToggleFilters={() => setShowFilters(!showFilters)}
+                  renderTitle={(title) => (
+                    <DateJumper
+                      title={title}
+                      selected={selectedDate}
+                      events={filteredByPeople}
+                      onOpenDay={(d) => {
+                        setSelectedDate(d);
+                        setAnchorDate(d);
+                        setView("day");
+                      }}
+                      onEventClick={isMachinistPortalView ? () => { } : openEdit}
+                    />
+                  )}
                 />
 
                 {showFilters && (
@@ -550,6 +565,16 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
                     <div className="h-full flex items-center justify-center">
                       <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#A00000]" />
                     </div>
+                  ) : view === "year" ? (
+                    <YearView
+                      anchor={anchorDate}
+                      events={filteredByPeople}
+                      onSelectDay={(d) => {
+                        setSelectedDate(d);
+                        setAnchorDate(d);
+                        setView("day");
+                      }}
+                    />
                   ) : view === "month" ? (
                     <MonthGrid
                       anchor={anchorDate}
@@ -614,7 +639,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
               </div>
 
               {/* Right Side Info Panel */}
-              {!wide && <CalendarRightPanel
+              {details && <CalendarRightPanel
                 onSelectDay={(d) => { setSelectedDate(d); setAnchorDate(d); }}
                 selectedDate={selectedDate}
                 events={filteredByPeople}

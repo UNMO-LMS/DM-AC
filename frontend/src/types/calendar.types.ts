@@ -1,5 +1,5 @@
 export type CalendarEventType = "event" | "task" | "appointment" | "absence" | "reminder";
-export type CalendarViewMode = "month" | "week" | "day" | "agenda";
+export type CalendarViewMode = "month" | "week" | "day" | "agenda" | "year";
 export type CalendarEventStatus = "scheduled" | "in_progress" | "completed" | "overdue" | "cancelled";
 
 export interface LinkedPO {

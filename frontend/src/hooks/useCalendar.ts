@@ -105,12 +105,12 @@ export function useCalendar() {
   const goPrev = useCallback(() => {
     setAnchorDate((d) => {
       const prev =
-        view === "month" || view === "agenda"
-          ? addMonths(d, -1)
+        view === "month" || view === "agenda" || view === "year"
+          ? addMonths(d, view === "year" ? -12 : -1)
           : view === "week"
             ? addDays(d, -7)
             : addDays(d, -1);
-      if (view === "month" || view === "agenda") {
+      if (view === "month" || view === "agenda" || view === "year") {
         if (!canNavigateToMonth(prev)) return d;
       } else if (!isWithinCalendarNavBounds(prev)) {
         return d;
@@ -122,12 +122,12 @@ export function useCalendar() {
   const goNext = useCallback(() => {
     setAnchorDate((d) => {
       const next =
-        view === "month" || view === "agenda"
-          ? addMonths(d, 1)
+        view === "month" || view === "agenda" || view === "year"
+          ? addMonths(d, view === "year" ? 12 : 1)
           : view === "week"
             ? addDays(d, 7)
             : addDays(d, 1);
-      if (view === "month" || view === "agenda") {
+      if (view === "month" || view === "agenda" || view === "year") {
         if (!canNavigateToMonth(next)) return d;
       } else if (!isWithinCalendarNavBounds(next)) {
         return d;
@@ -137,8 +137,8 @@ export function useCalendar() {
   }, [view, setAnchorDate]);
 
   const canGoPrev = useMemo(() => {
-    if (view === "month" || view === "agenda") {
-      return canNavigateToMonth(addMonths(anchorDate, -1));
+    if (view === "month" || view === "agenda" || view === "year") {
+      return canNavigateToMonth(addMonths(anchorDate, view === "year" ? -12 : -1));
     }
     const prev =
       view === "week" ? addDays(anchorDate, -7) : addDays(anchorDate, -1);
@@ -146,8 +146,8 @@ export function useCalendar() {
   }, [anchorDate, view]);
 
   const canGoNext = useMemo(() => {
-    if (view === "month" || view === "agenda") {
-      return canNavigateToMonth(addMonths(anchorDate, 1));
+    if (view === "month" || view === "agenda" || view === "year") {
+      return canNavigateToMonth(addMonths(anchorDate, view === "year" ? 12 : 1));
     }
     const next =
       view === "week" ? addDays(anchorDate, 7) : addDays(anchorDate, 1);
