@@ -1,0 +1,41 @@
+/* Calendar page polish. Visual only, everything is scoped under .calx */
+@property --calx-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+
+/* Cards: slow moving border, a different colour and speed on each one */
+.calx-stats > div, .calx-side aside > div.bg-white, .calx-board + div > div.bg-white { position: relative; }
+.calx-stats > div::before, .calx-side aside > div.bg-white::before, .calx-board + div > div.bg-white::before {
+  content: ""; position: absolute; inset: -1px; padding: 1.5px; border-radius: inherit; pointer-events: none;
+  background: conic-gradient(from var(--calx-angle), transparent 0 55%, var(--calx-c, #a00000) 75%, transparent 95%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: calx-spin var(--calx-speed, 24s) linear infinite;
+}
+.calx-stats > div:nth-child(1) { --calx-c: #a00000; --calx-speed: 22s; }
+.calx-stats > div:nth-child(2) { --calx-c: #f97316; --calx-speed: 28s; }
+.calx-stats > div:nth-child(3) { --calx-c: #3b82f6; --calx-speed: 25s; }
+.calx-stats > div:nth-child(4) { --calx-c: #a855f7; --calx-speed: 32s; }
+.calx-stats > div:nth-child(even)::before { animation-direction: reverse; }
+.calx-side aside > div.bg-white:nth-of-type(2) { --calx-c: #0d9488; --calx-speed: 30s; }
+.calx-side aside > div.bg-white:nth-of-type(3) { --calx-c: #6366f1; --calx-speed: 36s; }
+.calx-board + div > div.bg-white:nth-of-type(2) { --calx-c: #db2777; --calx-speed: 34s; }
+.calx-board + div > div.bg-white:nth-of-type(3) { --calx-c: #ca8a04; --calx-speed: 27s; }
+@keyframes calx-spin { to { --calx-angle: 360deg; } }
+
+/* Summary cards */
+.calx-stats > div { overflow: hidden; background-image: linear-gradient(135deg, transparent 55%, color-mix(in srgb, var(--calx-c) 9%, transparent)); transition: transform .2s, box-shadow .2s; }
+.calx-stats > div:hover { transform: translateY(-3px); box-shadow: 0 12px 24px -12px color-mix(in srgb, var(--calx-c) 45%, transparent); }
+.calx-stats span.text-2xl { font-size: 28px; font-variant-numeric: tabular-nums; }
+
+/* Main calendar card and toolbar */
+.calx-board { box-shadow: 0 18px 40px -28px rgba(16,24,40,.35); }
+.calx-board > header { padding-bottom: 14px; border-bottom: 1px solid rgba(148,163,184,.25); }
+.calx-board > header h2 { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+.calx-board > header button { transition: background-color .15s, color .15s, transform .15s; }
+.calx-board > header button:not(:disabled):active { transform: scale(.94); }
+.calx-board > header input { transition: width .2s, border-color .2s, box-shadow .2s; }
+.calx-board > header input:focus { width: 14rem; box-shadow: 0 0 0 3px rgba(160,0,0,.12); }
+
+@media (prefers-reduced-motion: reduce) {
+  .calx-stats > div::before, .calx-side aside > div.bg-white::before, .calx-board + div > div.bg-white::before { animation: none; }
+  .calx-stats > div, .calx-board > header button, .calx-board > header input { transition: none; }
+}

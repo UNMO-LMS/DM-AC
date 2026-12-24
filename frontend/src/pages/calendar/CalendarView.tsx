@@ -17,6 +17,7 @@ import { QuickCreatePopover } from "../../components/calendar/QuickCreatePopover
 import { CalendarRightPanel } from "../../components/calendar/CalendarRightPanel";
 import { EventTimeline } from "../../components/calendar/EventTimeline";
 import { TearOffPanel } from "../../components/calendar/TearOffPanel";
+import "./calendarPage.css";
 import type { CalendarEvent, CalendarEventType } from "../../types/calendar.types";
 import { clampCalendarAnchor, formatDateKey } from "../../lib/calendarUtils";
 import { showSuccessToast } from "../../components/ui/CustomToast";
@@ -360,7 +361,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
 
   return (
     <LayoutComponent {...(isMachinistPortalView ? { title: "Calendar", subtitle: "Your schedule and leave requests" } : { hideHeader: true })}>
-      <div className="p-4 sm:p-6 flex flex-col max-w-[1800px] mx-auto w-full min-w-0 gap-4">
+      <div className="calx p-4 sm:p-6 flex flex-col max-w-[1800px] mx-auto w-full min-w-0 gap-4">
         {!isMachinistPortalView && (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -390,7 +391,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
         <div className="flex flex-col lg:flex-row gap-6 flex-1 min-w-0">
 
           {/* Calendar Sidebar */}
-          <div className={wide ? "hidden" : "w-full lg:w-[280px] shrink-0"}>
+          <div className={wide ? "hidden" : "calx-side w-full lg:w-[280px] shrink-0"}>
             <CalendarSidebar
               anchor={anchorDate}
               selected={selectedDate}
@@ -415,7 +416,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
 
             {/* Top Summary Cards */}
             {!isMachinistPortalView && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4 shrink-0">
+              <div className="calx-stats grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4 shrink-0">
                 {/* Card 1: Upcoming Events */}
                 <div className="bg-white rounded-2xl border border-[#EEEEEF] p-4 shadow-sm flex flex-col justify-between h-[110px]">
                   <div className="flex items-center justify-between w-full">
@@ -495,7 +496,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
             <div className="flex flex-col lg:flex-row gap-6 flex-1 min-w-0">
 
               {/* Calendar Grid Container */}
-              <div className="flex-1 flex flex-col min-w-0 basis-0 bg-white rounded-[24px] border border-[#EEEEEF] shadow-sm p-4">
+              <div className="calx-board flex-1 flex flex-col min-w-0 basis-0 bg-white rounded-[24px] border border-[#EEEEEF] shadow-sm p-4">
 
                 {/* Header Toolbar */}
                 <CalendarToolbar
