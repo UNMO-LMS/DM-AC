@@ -81,6 +81,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
   }, []);
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [wide, setWide] = useState(false);
   const [modalType, setModalType] = useState<CalendarEventType>("event");
   const [editEvent, setEditEvent] = useState<CalendarEvent | null>(null);
   const [draftTitle, setDraftTitle] = useState("");
@@ -370,6 +371,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
             </div>
             <div className="flex items-center gap-2.5">
               <NotificationBellButton />
+              <button type="button" aria-pressed={wide} onClick={() => setWide(!wide)} className="h-9 px-3 rounded-lg border border-gray-200 bg-white text-[13px] font-semibold text-gray-700 hover:bg-gray-50">
+                {wide ? "Show panels" : "Wide view"}
+              </button>
               <button
                 type="button"
                 onClick={() => openCreate("event")}
@@ -383,7 +387,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
         <div className="flex flex-col lg:flex-row gap-6 flex-1 min-w-0">
 
           {/* Calendar Sidebar */}
-          <div className="w-full lg:w-[280px] shrink-0">
+          <div className={wide ? "hidden" : "w-full lg:w-[280px] shrink-0"}>
             <CalendarSidebar
               anchor={anchorDate}
               selected={selectedDate}
@@ -599,14 +603,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
               </div>
 
               {/* Right Side Info Panel */}
-              <CalendarRightPanel
+              {!wide && <CalendarRightPanel
+                onSelectDay={(d) => { setSelectedDate(d); setAnchorDate(d); }}
                 selectedDate={selectedDate}
                 events={filteredByPeople}
                 allEvents={allEvents}
                 onEventClick={isMachinistPortalView ? () => { } : openEdit}
                 onViewChange={setView}
                 machinistMode={isMachinistPortalView}
-              />
+              />}
             </div>
 
           </div>

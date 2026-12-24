@@ -13,7 +13,8 @@ import {
 } from "../../lib/calendarUtils";
 import { layerColor } from "../../lib/calendarTheme";
 import type { CalendarEvent } from "../../types/calendar.types";
-import { CalendarEventBlock } from "./CalendarEventBlock";
+import { Check } from "lucide-react";
+import "./monthView.css";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -104,6 +105,31 @@ export function MiniCalendar({ anchor, selected, events, onSelectDay, onMonthCha
   );
 }
 
+const chipTitle = (ev: CalendarEvent) => ev.linkedPO?.itemName || ev.title;
+
+function EventChip({ ev, onClick, onHover }: { ev: CalendarEvent; onClick: () => void; onHover?: (ev: CalendarEvent | null, rect?: DOMRect) => void }) {
+  const color = layerColor(ev.type, Boolean(ev.linkedPO)).main;
+  const done = ev.isCompleted || ev.status === "completed";
+  const time = ev.allDay ? "" : new Date(ev.startAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  return (
+    <button
+      type="button"
+      className={`cal-chip${done ? " is-done" : ""}${ev.status === "overdue" && !done ? " is-overdue" : ""}`}
+      style={{ "--tone": color } as React.CSSProperties}
+      aria-label={`${ev.type}: ${chipTitle(ev)}`}
+      onClick={onClick}
+      onMouseEnter={(e) => onHover?.(ev, e.currentTarget.getBoundingClientRect())}
+      onMouseLeave={() => onHover?.(null)}
+    >
+      {done ? <Check aria-hidden /> : <i aria-hidden />}
+      <span>
+        {time && <b>{time} </b>}
+        {chipTitle(ev)}
+      </span>
+    </button>
+  );
+}
+
 export function MonthGrid({
   anchor,
   selected,
@@ -121,69 +147,50 @@ export function MonthGrid({
   onEventHover: (ev: CalendarEvent | null, rect?: DOMRect) => void;
   onMoreClick: (day: Date, evs: CalendarEvent[], rect: DOMRect) => void;
 }) {
-  const monthStart = startOfMonth(anchor);
-  const gridStart = startOfWeek(monthStart);
+  const gridStart = startOfWeek(startOfMonth(anchor));
   const cells = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i));
 
   return (
-    <div className="flex-1 min-w-0 bg-white rounded-[24px] border border-[#EEEEEF] overflow-hidden shadow-sm flex flex-col min-h-[600px]">
-      <div className="grid grid-cols-7 border-b border-[#EEEEEF] bg-[#FAFAFA] min-w-0">
-        {WEEKDAYS.map((d, i) => (
-          <div key={d} className={`py-2 px-0.5 text-center text-[10px] sm:text-xs font-semibold text-gray-500 truncate min-w-0 ${i >= 5 ? "bg-[#FAFAFA]" : ""}`}>
-            {d}
-          </div>
+    <div className="cal-month">
+      <div className="cal-month__week">
+        {WEEKDAYS.map((d) => (
+          <div key={d}>{d}</div>
         ))}
       </div>
-      <div className="grid grid-cols-7 flex-1 auto-rows-fr min-w-0">
+      <div className="cal-month__grid" key={formatDateKey(startOfMonth(anchor))}>
         {cells.map((day) => {
-          const inMonth = day.getMonth() === anchor.getMonth();
           const inNavRange = isWithinCalendarNavBounds(day);
           const dayEvents = events.filter((e) => eventOccursOnDay(e, day));
           const visible = dayEvents.slice(0, 3);
           const more = dayEvents.length - visible.length;
-          const weekend = day.getDay() === 0 || day.getDay() === 6;
+          const classes = [
+            "cal-day",
+            (day.getDay() === 0 || day.getDay() === 6) && "is-weekend",
+            day.getMonth() !== anchor.getMonth() && "is-outside",
+            isToday(day) && "is-today",
+            isSameDay(day, selected) && "is-selected",
+          ].filter(Boolean).join(" ");
           return (
-            <div
-              key={formatDateKey(day)}
-              className={`min-h-[100px] min-w-0 border-b border-r border-[#EEEEEF] p-1 sm:p-1.5 ${weekend ? "bg-[#FAFAFA]" : "bg-white"} ${
-                !inMonth ? "opacity-50" : ""
-              } ${!inNavRange ? "opacity-30" : ""}`}
-              onClick={() => inNavRange && onSelectDay(day)}
-            >
+            <div key={formatDateKey(day)} className={classes} onClick={() => inNavRange && onSelectDay(day)}>
               <button
                 type="button"
+                className="cal-day__num"
                 disabled={!inNavRange}
+                aria-label={`${day.toDateString()}, ${dayEvents.length} items`}
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (inNavRange) onSelectDay(day);
+                  onSelectDay(day);
                 }}
-                className={`w-7 h-7 rounded-full text-sm font-medium mb-1 flex items-center justify-center ${
-                  isToday(day) ? "bg-[#A00000] text-white" : isSameDay(day, selected) ? "ring-2 ring-[#A00000] text-[#A00000]" : "text-gray-700 hover:bg-gray-100"
-                } ${!inNavRange ? "cursor-not-allowed opacity-40" : ""}`}
               >
                 {day.getDate()}
               </button>
-              <div className="space-y-0.5" onClick={(e) => e.stopPropagation()}>
+              <div className="cal-day__list" onClick={(e) => e.stopPropagation()}>
                 {visible.map((ev) => (
-                  <CalendarEventBlock
-                    key={ev.id}
-                    event={ev}
-                    variant="pill"
-                    onClick={() => onEventClick(ev)}
-                    onMouseEnter={(e) => onEventHover(ev, (e.currentTarget as HTMLElement).getBoundingClientRect())}
-                    onMouseLeave={() => onEventHover(null)}
-                  />
+                  <EventChip key={ev.id} ev={ev} onClick={() => onEventClick(ev)} onHover={onEventHover} />
                 ))}
                 {more > 0 && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onMoreClick(day, dayEvents, (e.currentTarget as HTMLElement).getBoundingClientRect());
-                    }}
-                    className="w-full text-center py-1 mt-1 text-[10px] font-bold text-[#A00000] hover:text-white bg-[#FCEAEA] hover:bg-[#A00000] rounded-md transition-colors"
-                  >
-                    Show All ({more})
+                  <button type="button" className="cal-more" onClick={(e) => onMoreClick(day, dayEvents, e.currentTarget.getBoundingClientRect())}>
+                    +{more} more
                   </button>
                 )}
               </div>
@@ -208,23 +215,21 @@ export function DayMorePopover({
   onClose: () => void;
   onEventClick: (ev: CalendarEvent) => void;
 }) {
-  const popoverHeight = 256; // matches max-h-64
-  const fitsBelow = anchor.bottom + popoverHeight + 8 < window.innerHeight;
-  const top = fitsBelow ? anchor.bottom + 4 : Math.max(8, anchor.top - popoverHeight - 4);
+  const height = 320;
+  const fitsBelow = anchor.bottom + height + 8 < window.innerHeight;
+  const top = fitsBelow ? anchor.bottom + 4 : Math.max(8, anchor.top - height - 4);
 
   return (
     <>
       <div className="fixed inset-0 z-40" onClick={onClose} />
-      <div
-        className="fixed z-50 w-64 bg-white rounded-xl shadow-lg border border-[#EEEEEF] p-3 max-h-64 overflow-y-auto"
-        style={{ top, left: Math.min(anchor.left, window.innerWidth - 280) }}
-      >
-        <p className="text-sm font-bold text-gray-900 mb-2">
+      <div className="cal-pop" style={{ top, left: Math.max(8, Math.min(anchor.left, window.innerWidth - 336)) }}>
+        <p>
           {day.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" })}
+          <span>{events.length} items</span>
         </p>
-        <div className="space-y-1">
+        <div>
           {events.map((ev) => (
-            <CalendarEventBlock key={ev.id} event={ev} variant="pill" onClick={() => onEventClick(ev)} />
+            <EventChip key={ev.id} ev={ev} onClick={() => onEventClick(ev)} />
           ))}
         </div>
       </div>

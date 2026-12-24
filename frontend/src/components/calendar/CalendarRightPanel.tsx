@@ -6,6 +6,7 @@ import type { CalendarEvent } from "../../types/calendar.types";
 import { isSameDay, eventOccursOnDay } from "../../lib/calendarUtils";
 import { layerColor } from "../../lib/calendarTheme";
 import { resolveNotificationHref } from "../../lib/notificationHref";
+import { ScheduleTimeline } from "./ScheduleTimeline";
 
 interface Props {
   selectedDate: Date;
@@ -13,6 +14,7 @@ interface Props {
   allEvents: CalendarEvent[];
   onEventClick: (ev: CalendarEvent) => void;
   onViewChange: (view: "month" | "week" | "day" | "agenda") => void;
+  onSelectDay: (d: Date) => void;
   machinistMode?: boolean;
 }
 
@@ -97,6 +99,7 @@ export const CalendarRightPanel: React.FC<Props> = ({
   allEvents,
   onEventClick,
   onViewChange,
+  onSelectDay,
   machinistMode = false,
 }: Props) => {
   const [activities, setActivities] = useState<ActivityItem[]>([]);
@@ -274,15 +277,6 @@ export const CalendarRightPanel: React.FC<Props> = ({
     fetchActivities();
   }, [machinistMode, allEvents]);
 
-  const isSelectedToday = isSameDay(selectedDate, new Date());
-  const scheduleTitle = isSelectedToday
-    ? "Today's Schedule"
-    : selectedDate.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
-
-  const daySchedule = events
-    .filter((e) => eventOccursOnDay(e, selectedDate))
-    .sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime());
-
   const upcomingDeadlines = allEvents
     .filter((e) => e.type === "task" && !e.isCompleted)
     .sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime())
@@ -304,77 +298,15 @@ export const CalendarRightPanel: React.FC<Props> = ({
     (t.assignedUser?.fullName || "").toLowerCase().includes(taskSearch.toLowerCase())
   );
 
-  const getDurationString = (ev: CalendarEvent) => {
-    if (ev.allDay) return "Full day";
-    const start = new Date(ev.startAt);
-    const end = new Date(ev.endAt);
-    const diffMs = end.getTime() - start.getTime();
-    const diffMins = Math.round(diffMs / 60000);
-    if (diffMins >= 60) {
-      const hrs = diffMins / 60;
-      return hrs % 1 === 0 ? `${hrs}h` : `${hrs.toFixed(1)}h`;
-    }
-    return `${diffMins}m`;
-  };
-
-  const getEventTime = (ev: CalendarEvent) => {
-    if (ev.allDay) return "09:00";
-    const d = new Date(ev.startAt);
-    return d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false });
-  };
-
   return (
     <div className="w-full lg:w-[320px] lg:max-w-[320px] shrink-0 space-y-6 lg:self-start">
-      <div className="bg-white rounded-[24px] border border-[#EEEEEF] p-4 shadow-sm">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-bold text-gray-900 text-sm">{scheduleTitle}</h3>
-          <span className="bg-[#FCEAEA] text-[#A00000] text-xs font-bold px-2 py-0.5 rounded-full">
-            {daySchedule.length}
-          </span>
-        </div>
-
-        <div className="space-y-4 max-h-[300px] overflow-y-auto pr-1">
-          {daySchedule.length === 0 ? (
-            <p className="text-xs text-gray-400 py-4 text-center">
-              {isSelectedToday ? "No schedules for today" : "No schedules for this day"}
-            </p>
-          ) : (
-            daySchedule.map((ev) => {
-              const colors = layerColor(ev.type, Boolean(ev.linkedPO));
-              return (
-                <div key={ev.id} className="flex gap-3 group items-start">
-                  <span className="text-[11px] font-semibold text-gray-400 mt-1.5 w-8 text-right shrink-0">
-                    {getEventTime(ev)}
-                  </span>
-                  <button
-                    onClick={() => onEventClick(ev)}
-                    className="flex-1 flex items-center justify-between text-left p-2.5 rounded-xl border border-[#EEEEEF] hover:shadow-sm transition-all"
-                    style={{ borderLeftWidth: "4px", borderLeftColor: colors.main }}
-                  >
-                    <div className="min-w-0 pr-2">
-                      <p className="text-[12px] font-bold text-gray-900 truncate">{ev.title}</p>
-                      <span className="text-[10px] text-gray-400 font-medium flex items-center gap-1 mt-0.5">
-                        <span className="w-1.5 h-1.5 rounded-full" style={{ background: colors.main }} />
-                        {ev.type.charAt(0).toUpperCase() + ev.type.slice(1)}
-                      </span>
-                    </div>
-                    <span className="shrink-0 bg-gray-50 border border-gray-100 text-gray-500 text-[10px] font-bold px-1.5 py-0.5 rounded-md">
-                      {getDurationString(ev)}
-                    </span>
-                  </button>
-                </div>
-              );
-            })
-          )}
-        </div>
-
-        <button
-          onClick={() => onViewChange("day")}
-          className="w-full text-center text-xs font-semibold text-[#A00000] hover:text-[#8A0000] mt-3 pt-3 border-t border-gray-50 block transition-colors"
-        >
-          View full schedule →
-        </button>
-      </div>
+      <ScheduleTimeline
+        selectedDate={selectedDate}
+        events={events}
+        onSelectDay={onSelectDay}
+        onEventClick={onEventClick}
+        onViewAll={() => onViewChange("day")}
+      />
 
       {!machinistMode && (
         <>
