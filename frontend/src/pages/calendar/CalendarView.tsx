@@ -394,7 +394,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
 
           {/* Calendar Sidebar */}
           <div className="calx-side w-full lg:w-[280px] shrink-0">
-            <CalendarSidebar
+            <CalendarSidebar section="picker"
               anchor={anchorDate}
               selected={selectedDate}
               events={filteredByPeople}
@@ -655,6 +655,26 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
                   />
                 }
               />            </div>
+            <div className="mt-4">
+              <CalendarSidebar section="team"
+              anchor={anchorDate}
+              selected={selectedDate}
+              events={filteredByPeople}
+              allEvents={allEvents}
+              layers={layers}
+              onLayersChange={setLayers}
+              onSelectDay={(d) => {
+                setSelectedDate(d);
+                setAnchorDate(d);
+              }}
+              onMonthChange={(d) => setAnchorDate(clampCalendarAnchor(d))}
+              onCreate={openCreate}
+              peopleSearch={peopleSearch}
+              onPeopleSearch={setPeopleSearch}
+              machinistMode={isMachinistPortalView}
+            />
+            </div>
+
             <div className="mt-4">
               <CalendarRightPanel
                 section="feed"

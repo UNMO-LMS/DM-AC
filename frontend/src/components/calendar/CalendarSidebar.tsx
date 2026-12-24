@@ -23,6 +23,7 @@ interface Props {
   peopleSearch: string;
   onPeopleSearch: (s: string) => void;
   machinistMode?: boolean;
+  section: "picker" | "team";
 }
 
 const LAYER_TYPES: CalendarEventType[] = ["event", "task", "appointment", "absence", "reminder"];
@@ -40,6 +41,7 @@ export const CalendarSidebar: React.FC<Props> = ({
   peopleSearch,
   onPeopleSearch,
   machinistMode = false,
+  section,
 }) => {
   const navigate = useNavigate();
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -51,7 +53,7 @@ export const CalendarSidebar: React.FC<Props> = ({
 
   // Fetch real employees for teammate list and availability (admin calendar only)
   useEffect(() => {
-    if (machinistMode) return;
+    if (machinistMode || section !== "team") return;
     const fetchEmployees = async () => {
       try {
         const data = await employeeService.getAll();
@@ -61,9 +63,10 @@ export const CalendarSidebar: React.FC<Props> = ({
       }
     };
     fetchEmployees();
-  }, [machinistMode]);
+  }, [machinistMode, section]);
 
   if (machinistMode) {
+    if (section === "team") return null;
     return (
       <aside className="w-full max-w-full overflow-hidden space-y-5">
         <button
@@ -244,9 +247,8 @@ export const CalendarSidebar: React.FC<Props> = ({
     return allEvents.filter(e => e.type === type).length;
   };
 
-  return (
-    <aside className="w-full max-w-full overflow-hidden space-y-5">
-      {/* Glass Calendar Picker */}
+  if (section === "picker") {
+    return (
       <GlassCalendar
         onCreate={onCreate}
         anchor={anchor}
@@ -255,10 +257,15 @@ export const CalendarSidebar: React.FC<Props> = ({
         onSelectDay={onSelectDay}
         onMonthChange={onMonthChange}
       />
+    );
+  }
 
+  return (
+    <aside className="w-full max-w-full overflow-hidden space-y-5">
+      <div className="grid md:grid-cols-3 border-y border-gray-200 divide-y md:divide-y-0 md:divide-x divide-gray-200">
       {/* Categories Layer Toggle Card */}
-      <div className="bg-white rounded-[24px] border border-[#EEEEEF] p-4 shadow-sm">
-        <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Categories</p>
+      <div className="min-w-0 py-4 md:px-4">
+        <p className="text-base font-semibold text-gray-900 mb-3">Categories</p>
         <div className="space-y-2.5">
           {LAYER_TYPES.map((t) => {
             const label = CAL_COLORS[t].label;
@@ -294,8 +301,8 @@ export const CalendarSidebar: React.FC<Props> = ({
       </div>
 
       {/* Team Availability */}
-      <div className="bg-white rounded-[24px] border border-[#EEEEEF] p-4 shadow-sm">
-        <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Team Availability</p>
+      <div className="min-w-0 py-4 md:px-4">
+        <p className="text-base font-semibold text-gray-900 mb-3">Team Availability</p>
         <div className="space-y-3">
           {/* Available */}
           <button
@@ -380,8 +387,8 @@ export const CalendarSidebar: React.FC<Props> = ({
       </div>
 
       {/* Teammates Search & List */}
-      <div className="bg-white rounded-[24px] border border-[#EEEEEF] p-4 shadow-sm">
-        <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">People</p>
+      <div className="min-w-0 py-4 md:px-4">
+        <p className="text-base font-semibold text-gray-900 mb-2">People</p>
         <div className="relative mb-3">
           <input
             type="text"
@@ -432,6 +439,8 @@ export const CalendarSidebar: React.FC<Props> = ({
             })
           )}
         </div>
+      </div>
+
       </div>
 
       {/* Team Status Detail Modal popup */}
