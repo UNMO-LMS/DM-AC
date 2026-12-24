@@ -22,6 +22,10 @@ import {
   Package,
   ExternalLink,
   Layers,
+  Download,
+  ClipboardList,
+  RefreshCw,
+  Zap,
 } from "lucide-react";
 import { MachinistLayout } from "../../components/machinist/MachinistLayout";
 import { MachinistAddMachineModal } from "../../components/machinist/MachinistAddMachineModal";
@@ -32,6 +36,10 @@ import { formatOperationCode, formatProductionJobId } from "../../lib/jobUtils";
 import { readTerminalSession } from "./shopFloor/terminalSession";
 import { classifyOpJobStatusIcon, jobStatusIconFromKey } from "../../lib/jobStatusIcon";
 import "./machinistDashboard.css";
+import { FadeTicker, QueueMix, RowsMenu, TableShimmer } from "./DashboardBits";
+import { BoxedPager } from "../../components/ui/pagination";
+import { animate, useReducedMotion } from "framer-motion";
+import { ProductionTrendCard } from "./ProductionTrendCard";
 import type { MachinistAssignment } from "../../types/machinist.types";
 import {
   formatMachinistRuntimeDisplay,
@@ -196,6 +204,39 @@ function statusPill(statusOrObj?: any) {
   );
 }
 
+// Number purani value se nayi value tak count-up karta hai (15s refresh par 0 se dobara nahi)
+const CountUp: React.FC<{ value: string | number }> = ({ value }) => {
+  const end = parseFloat(String(value)) || 0;
+  const suffix = String(value).endsWith("%") ? "%" : "";
+  const reduced = useReducedMotion();
+  const [shown, setShown] = useState(0);
+  const from = React.useRef(0);
+
+  useEffect(() => {
+    if (reduced) {
+      from.current = end;
+      setShown(end);
+      return;
+    }
+    const controls = animate(from.current, end, {
+      duration: 1.1,
+      ease: "easeOut",
+      onUpdate: (v) => {
+        from.current = v;
+        setShown(v);
+      },
+    });
+    return () => controls.stop();
+  }, [end, reduced]);
+
+  return (
+    <>
+      {Math.round(shown)}
+      {suffix}
+    </>
+  );
+};
+
 const StatCard: React.FC<{
   icon: React.ElementType;
   color: string;
@@ -203,17 +244,29 @@ const StatCard: React.FC<{
   value: string | number;
   label: string;
   sub: string;
-}> = ({ icon: Icon, color, bg, value, label, sub }) => (
+  share?: number;
+}> = ({ icon: Icon, value, label, sub, share }) => (
   <div className="mp-stat">
-    <span className="mp-stat__icon" style={{ background: bg }}>
-      <Icon className="w-4 h-4" style={{ color }} />
-    </span>
-    <p className="mp-stat__value">{value}</p>
-    <p className="mp-stat__label">{label}</p>
+    <svg className="mp-stat__art" viewBox="0 0 200 140" aria-hidden>
+      <circle cx="170" cy="40" r="62" />
+      <circle cx="140" cy="125" r="34" />
+      <circle cx="188" cy="112" r="20" />
+    </svg>
+    <div className="mp-stat__top">
+      <p className="mp-stat__label">{label}</p>
+      <span className="mp-stat__icon">
+        <Icon className="w-4 h-4" />
+      </span>
+    </div>
+    <div className="mp-stat__row">
+      <p className="mp-stat__value">
+        <CountUp value={value} />
+      </p>
+      {share !== undefined && <span className="mp-stat__share">{share}% of jobs</span>}
+    </div>
     <p className="mp-stat__sub">{sub}</p>
   </div>
 );
-
 const ItemThumbnail: React.FC<{
   imageUrl?: string | null;
   alt?: string;
@@ -281,6 +334,8 @@ export const MachinistDashboard: React.FC = () => {
   const scopedMachineId = urlMachineId || terminalMachineId;
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(PAGE_SIZE);
+  const [selected, setSelected] = useState<Set<number>>(new Set());
   const [sort, setSort] = useState<{ key: "job" | "machine" | "progress" | "eta"; dir: 1 | -1 } | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [actorRole, setActorRole] = useState<string | null>(null);
@@ -377,6 +432,14 @@ export const MachinistDashboard: React.FC = () => {
   const activeMachines = machines.length;
   const idleMachines = Math.max(0, machines.length - runningMachineIds.size);
   const efficiency = total > 0 ? Math.round((statusCounts.complete / total) * 100) : 0;
+
+  const completedDates = useMemo(
+    () =>
+      assignments
+        .filter((a) => bucketOf(a) === "complete")
+        .map((a) => (a as { actual_end_time?: string | null }).actual_end_time),
+    [assignments]
+  );
 
   const filtered = useMemo(() => {
     let list = assignments;
@@ -492,8 +555,8 @@ export const MachinistDashboard: React.FC = () => {
     );
   }, [filtered, sort]);
 
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const pageRows = sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const pageRows = sorted.slice((page - 1) * pageSize, page * pageSize);
 
   const setupLockedHintJob = useMemo(
     () => filtered.find((a) => isSetupLockedToOther(a)),
@@ -502,6 +565,40 @@ export const MachinistDashboard: React.FC = () => {
 
   useEffect(() => setPage(1), [tableFilter, search, dropdownMode, sort]);
 
+  const selectedRows = filtered.filter((a) => selected.has(a.id));
+  const pageSelected = pageRows.filter((a) => selected.has(a.id)).length;
+
+  const toggleSelected = (ids: number[], on: boolean) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      ids.forEach((id) => (on ? next.add(id) : next.delete(id)));
+      return next;
+    });
+
+  const exportCsv = () => {
+    const cell = (v: unknown) => {
+      const s = String(v ?? "");
+      return `"${(/^[=+\-@]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
+    };
+    const rows = selectedRows.map((a) => [
+      a.job?.job_number || a.job_number || a.job_id,
+      a.item?.item_title || a.item_title,
+      a.customer_name || a.sales_order?.customer_name,
+      a.machine_name,
+      a.operator_name || a.active_operator_name,
+      a.scheduling_status,
+      Math.round(a.operation_progress ?? 0),
+      a.production_due_date?.slice(0, 10),
+    ]);
+    const header = ["Job", "Part", "Customer", "Machine", "Operator", "Status", "Progress %", "Due date"];
+    const csv = [header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "production-jobs.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  };
   // Click: ascending, phir descending, phir default order
   const sortTh = (key: NonNullable<typeof sort>["key"], label: string) => {
     const on = sort?.key === key ? sort.dir : 0;
@@ -612,30 +709,38 @@ export const MachinistDashboard: React.FC = () => {
             <StatCard icon={Boxes} color="#2563EB" bg="#EFF6FF" value={total} label="Total Jobs" sub="In this queue" />
           </div>
           <div role="button" tabIndex={0} onClick={() => setTableFilter("running")} onKeyDown={(e) => e.key === "Enter" && setTableFilter("running")} className={`mp-kpi${tableFilter === "running" ? " is-active" : ""}`}>
-            <StatCard icon={PlayCircle} color="#059669" bg="#ECFDF5" value={statusCounts.running} label="Running Jobs" sub={`Across ${activeMachines} Machines`} />
+            <StatCard icon={PlayCircle} color="#059669" bg="#ECFDF5" value={statusCounts.running} share={total ? Math.round((statusCounts.running / total) * 100) : 0} label="Running Jobs" sub={`Across ${activeMachines} Machines`} />
           </div>
           <div role="button" tabIndex={0} onClick={() => setTableFilter("pending")} onKeyDown={(e) => e.key === "Enter" && setTableFilter("pending")} className={`mp-kpi${tableFilter === "pending" ? " is-active" : ""}`}>
-            <StatCard icon={Clock} color="#F59E0B" bg="#FFFBEB" value={statusCounts.pending} label="Pending Jobs" sub="Awaiting Assignment" />
+            <StatCard icon={Clock} color="#F59E0B" bg="#FFFBEB" value={statusCounts.pending} share={total ? Math.round((statusCounts.pending / total) * 100) : 0} label="Pending Jobs" sub="Not started yet" />
           </div>
           <div role="button" tabIndex={0} onClick={() => setTableFilter("complete")} onKeyDown={(e) => e.key === "Enter" && setTableFilter("complete")} className={`mp-kpi${tableFilter === "complete" ? " is-active" : ""}`}>
-            <StatCard icon={CheckCircle2} color="#059669" bg="#ECFDF5" value={statusCounts.complete} label="Completed Jobs" sub="Total Completed" />
+            <StatCard icon={CheckCircle2} color="#059669" bg="#ECFDF5" value={statusCounts.complete} share={total ? Math.round((statusCounts.complete / total) * 100) : 0} label="Completed Jobs" sub="Total Completed" />
           </div>
           <div role="button" tabIndex={0} onClick={() => setTableFilter("late")} onKeyDown={(e) => e.key === "Enter" && setTableFilter("late")} className={`mp-kpi${tableFilter === "late" ? " is-active" : ""}`}>
-            <StatCard icon={AlertTriangle} color="#DC2626" bg="#FEF2F2" value={lateJobs} label="Late Jobs" sub="Past Due Date" />
+            <StatCard icon={AlertTriangle} color="#DC2626" bg="#FEF2F2" value={lateJobs} share={total ? Math.round((lateJobs / total) * 100) : 0} label="Late Jobs" sub="Past Due Date" />
           </div>
-          <StatCard icon={Cpu} color="#7C3AED" bg="#F3E8FF" value={activeMachines} label="Active Machines" sub={`Of ${activeMachines} Total`} />
-          <StatCard icon={PauseCircle} color="#64748B" bg="#F1F5F9" value={idleMachines} label="Idle Machine" sub="Awaiting Jobs" />
+          <StatCard icon={Cpu} color="#7C3AED" bg="#F3E8FF" value={activeMachines} label="Machines" sub="In your list" />
+          <StatCard icon={PauseCircle} color="#64748B" bg="#F1F5F9" value={idleMachines} label="Idle Machines" sub="No running job" />
           <StatCard icon={Gauge} color="#DB2777" bg="#FCE7F3" value={`${efficiency}%`} label="Prod. Efficiency" sub="Completed of total" />
         </div>
 
+        <ProductionTrendCard dates={completedDates} onOpen={() => setTableFilter("complete")} />
+
         {/* Production Jobs table with Filter Tabs */}
         <div className="mp-table bg-white rounded-2xl border-2 border-gray-200 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between px-5 py-4 border-b border-gray-100 gap-3">
+          <div className="mp-head">
+            <div>
+              <h2><ClipboardList className="w-4 h-4" />Production Jobs</h2>
+              <FadeTicker items={[`${statusCounts.running} jobs running now`, `${statusCounts.pending} waiting to start`, `${efficiency}% of this queue completed`]} />
+            </div>
+            <div className="mp-head__stat">
+              <button type="button" className="mp-refresh" onClick={() => refetch()}>
+                <RefreshCw className="w-3.5 h-3.5" /> Refresh
+              </button>
+            </div>
+          </div>          <div className="flex flex-wrap items-center justify-between px-5 py-4 border-b border-gray-100 gap-3">
             <div className="flex items-center gap-3 flex-wrap">
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-semibold text-gray-900">Production Jobs</h2>
-                <span className="text-xs font-semibold text-gray-400 bg-gray-100 rounded-full px-2 py-0.5">{filtered.length}</span>
-              </div>
               <div className="relative w-full sm:w-64">
                 <input
                   type="text"
@@ -686,7 +791,7 @@ export const MachinistDashboard: React.FC = () => {
                   tableFilter === "all" ? "bg-white text-gray-900 shadow-2xs" : "text-gray-500 hover:text-gray-900"
                 }`}
               >
-                All ({assignments.length})
+                <Layers className="w-3.5 h-3.5" /> All ({assignments.length})
               </button>
               <button
                 type="button"
@@ -695,7 +800,7 @@ export const MachinistDashboard: React.FC = () => {
                   tableFilter === "runnable" ? "bg-[#059669] text-white shadow-2xs" : "text-emerald-700 hover:bg-emerald-100/50"
                 }`}
               >
-                ⚡ Runnable ({runnableCount})
+                <Zap className="w-3.5 h-3.5" /> Runnable ({runnableCount})
               </button>
               <button
                 type="button"
@@ -704,7 +809,7 @@ export const MachinistDashboard: React.FC = () => {
                   tableFilter === "running" ? "bg-sky-600 text-white shadow-2xs" : "text-sky-700 hover:bg-sky-50"
                 }`}
               >
-                Running ({statusCounts.running})
+                <PlayCircle className="w-3.5 h-3.5" /> Running ({statusCounts.running})
               </button>
               <button
                 type="button"
@@ -713,7 +818,7 @@ export const MachinistDashboard: React.FC = () => {
                   tableFilter === "pending" ? "bg-amber-600 text-white shadow-2xs" : "text-amber-800 hover:bg-amber-50"
                 }`}
               >
-                Pending ({statusCounts.pending})
+                <Clock className="w-3.5 h-3.5" /> Pending ({statusCounts.pending})
               </button>
               <button
                 type="button"
@@ -722,7 +827,7 @@ export const MachinistDashboard: React.FC = () => {
                   tableFilter === "complete" ? "bg-emerald-700 text-white shadow-2xs" : "text-emerald-800 hover:bg-emerald-50"
                 }`}
               >
-                Completed ({statusCounts.complete})
+                <CheckCircle2 className="w-3.5 h-3.5" /> Completed ({statusCounts.complete})
               </button>
               <button
                 type="button"
@@ -731,13 +836,29 @@ export const MachinistDashboard: React.FC = () => {
                   tableFilter === "late" ? "bg-red-600 text-white shadow-2xs" : "text-red-700 hover:bg-red-50"
                 }`}
               >
-                Late ({lateJobs})
+                <AlertTriangle className="w-3.5 h-3.5" /> Late ({lateJobs})
               </button>
             </div>
           </div>
 
+          <p className="mp-results">
+            {filtered.length} {filtered.length === 1 ? "result" : "results"}
+          </p>
+          {selectedRows.length > 0 && (
+            <div className="mp-bulk">
+              <span>
+                {selectedRows.length} selected{" "}
+                <button type="button" onClick={() => setSelected(new Set())}>Clear</button>
+              </span>
+              <button type="button" onClick={exportCsv}>
+                <Download className="w-3.5 h-3.5" />
+                Export CSV
+              </button>
+            </div>
+          )}
+          <QueueMix {...statusCounts} />
           {loading ? (
-            <div className="flex justify-center py-16"><Loader2 className="w-7 h-7 text-[#A00000] animate-spin" /></div>
+            <TableShimmer />
           ) : error ? (
             <div className="p-6 text-sm text-red-600">
               {error}
@@ -746,25 +867,34 @@ export const MachinistDashboard: React.FC = () => {
           ) : filtered.length === 0 ? (
             <div className="p-12 text-center text-gray-400 text-sm">No production jobs found.</div>
           ) : (
-            <div className="overflow-x-auto min-w-0 max-w-full">
+            <div className="mp-scroll overflow-x-auto min-w-0">
               <table className="w-full text-left min-w-[900px]">
                 <thead>
                   <tr className="text-[11px] uppercase tracking-wide text-gray-400 border-b border-gray-100 bg-gray-50/50">
-                    <th className="w-8 px-3 py-3"></th>
+                    <th className="w-10 px-3 py-3">
+                      <input
+                        type="checkbox"
+                        aria-label="Select all jobs on this page"
+                        checked={pageRows.length > 0 && pageSelected === pageRows.length}
+                        ref={(el) => {
+                          if (el) el.indeterminate = pageSelected > 0 && pageSelected < pageRows.length;
+                        }}
+                        onChange={(e) => toggleSelected(pageRows.map((r) => r.id), e.target.checked)}
+                      />
+                    </th>                    <th className="w-8 px-3 py-3"></th>
                     {sortTh("job", "Job ID")}
                     <th className="px-3 py-3 font-semibold">Part & Item</th>
                     {sortTh("machine", "Machine")}
                     <th className="px-3 py-3 font-semibold">Operator</th>
                     <th className="px-3 py-3 font-semibold">Status</th>
                     <th className="px-3 py-3 font-semibold">Queue</th>
-                    <th className="px-3 py-3 font-semibold">Setup</th>
-                    <th className="px-3 py-3 font-semibold">Runtime</th>
+                    <th className="px-3 py-3 font-semibold">Setup / Run</th>
                     {sortTh("progress", "Progress")}
                     {sortTh("eta", "ETA")}
                     <th className="w-8 px-3 py-3"></th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody key={`${tableFilter}-${page}`}>
                   {pageRows.map((a) => {
                     const aAny = a as any;
                     const isSubconJob = Boolean(
@@ -793,11 +923,19 @@ export const MachinistDashboard: React.FC = () => {
                       <React.Fragment key={a.id}>
                         <tr
                           onClick={() => toggleExpand(a.id)}
+                          data-selected={selected.has(a.id)}
                           className={`text-sm text-gray-700 border-b transition-colors cursor-pointer ${
                             isExpanded ? "bg-red-50/25 border-gray-200" : "border-gray-50 hover:bg-gray-50"
                           }`}
                         >
-                          <td className="px-3 py-3 text-center">
+                          <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
+                            <input
+                              type="checkbox"
+                              aria-label={`Select job ${a.job_number || a.id}`}
+                              checked={selected.has(a.id)}
+                              onChange={(e) => toggleSelected([a.id], e.target.checked)}
+                            />
+                          </td>                          <td className="px-3 py-3 text-center">
                             <button
                               type="button"
                               onClick={(e) => toggleExpand(a.id, e)}
@@ -950,18 +1088,14 @@ export const MachinistDashboard: React.FC = () => {
                               return <span className="text-[11px] text-gray-500">{q.text}</span>;
                             })()}
                           </td>
-                          <td className="px-3 py-3 text-gray-500 font-medium">
-                            {plannedSetupMinutesTotal(a)}m
-                          </td>
-                          <td className="px-3 py-3 text-gray-500 font-medium" title={runtimeDisp.title}>
-                            <span>{runtimeDisp.primary}</span>
+                          <td className="px-3 py-3 text-gray-500 font-medium whitespace-nowrap" title={runtimeDisp.title}>
+                            <span>{plannedSetupMinutesTotal(a)}m / {runtimeDisp.primary}</span>
                             {runtimeDisp.secondary ? (
                               <span className="block text-[10px] text-gray-400 font-normal leading-tight">
                                 {runtimeDisp.secondary}
                               </span>
                             ) : null}
-                          </td>
-                          <td className="px-3 py-3">
+                          </td>                          <td className="px-3 py-3">
                             <div className="flex items-center gap-2 min-w-[110px]">
                               <div className="flex-1 h-2 rounded-full bg-gray-100 overflow-hidden">
                                 <div className="h-full rounded-full" style={{ width: `${progress}%`, background: progress >= 100 ? "#059669" : overdue ? "#DC2626" : "#059669" }} />
@@ -1110,95 +1244,32 @@ export const MachinistDashboard: React.FC = () => {
           )}
 
           {/* Pagination */}
-          {filtered.length > PAGE_SIZE && (
-            <div className="flex flex-col sm:flex-row items-center justify-between px-5 py-3 border-t border-gray-100 text-sm gap-3 relative z-10 sm:pr-20">
-              <div className="text-gray-500 text-xs flex items-center gap-3">
-                <span>Showing {(page - 1) * PAGE_SIZE + 1}-{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length} Jobs</span>
-                {pageCount > 1 && (
-                  <span className="hidden sm:inline-flex items-center gap-1 text-xs text-gray-400 border-l border-gray-200 pl-3">
-                    <span>Page</span>
-                    <input
-                      type="number"
-                      min={1}
-                      max={pageCount}
-                      value={page}
-                      onChange={(e) => {
-                        const val = parseInt(e.target.value, 10);
-                        if (!isNaN(val) && val >= 1 && val <= pageCount) {
-                          setPage(val);
-                        }
-                      }}
-                      className="w-12 px-1 py-0.5 text-center text-xs font-bold text-gray-800 bg-gray-50 border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-[#A00000]"
-                    />
-                    <span>of {pageCount}</span>
-                  </span>
-                )}
+          {!loading && !error && filtered.length > 0 && (
+            <div className="mp-foot relative z-10">
+              <div>
+                <span>
+                  Showing {(page - 1) * pageSize + 1}-{Math.min(page * pageSize, filtered.length)} of {filtered.length} jobs
+                </span>
+                <RowsMenu
+                  value={pageSize}
+                  onChange={(n) => {
+                    setPageSize(n);
+                    setPage(1);
+                  }}
+                />
               </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={page === 1}
-                  className="px-2.5 py-1 text-xs font-semibold rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                >
-                  Previous
-                </button>
-
-                {(() => {
-                  const pages: Array<{ label: string | number; isEllipsis?: boolean; targetPage: number }> = [];
-                  if (pageCount <= 10) {
-                    for (let i = 1; i <= pageCount; i++) pages.push({ label: i, targetPage: i });
-                  } else {
-                    const start = Math.max(2, page - 2);
-                    const end = Math.min(pageCount - 1, page + 2);
-                    pages.push({ label: 1, targetPage: 1 });
-                    if (start > 2) {
-                      pages.push({ label: "...", isEllipsis: true, targetPage: Math.max(1, page - 3) });
-                    } else if (start === 2) {
-                      pages.push({ label: 2, targetPage: 2 });
-                    }
-                    for (let i = start; i <= end; i++) {
-                      if (!pages.some(p => p.label === i)) pages.push({ label: i, targetPage: i });
-                    }
-                    if (end < pageCount - 1) {
-                      pages.push({ label: "...", isEllipsis: true, targetPage: Math.min(pageCount, page + 3) });
-                    } else if (end === pageCount - 1 && !pages.some(p => p.label === pageCount - 1)) {
-                      pages.push({ label: pageCount - 1, targetPage: pageCount - 1 });
-                    }
-                    if (!pages.some(p => p.label === pageCount)) pages.push({ label: pageCount, targetPage: pageCount });
-                  }
-
-                  return pages.map((item, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setPage(item.targetPage)}
-                      title={item.isEllipsis ? `Jump to page ${item.targetPage}` : `Page ${item.label}`}
-                      className={`h-7 min-w-[28px] px-1.5 rounded-md text-xs font-semibold transition-colors ${
-                        item.label === page
-                          ? "bg-[#A00000] text-white font-bold"
-                          : item.isEllipsis
-                          ? "text-gray-500 hover:bg-gray-100 hover:text-[#A00000] font-bold"
-                          : "text-gray-600 hover:bg-gray-100"
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  ));
-                })()}
-
-                <button
-                  type="button"
-                  onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
-                  disabled={page === pageCount}
-                  className="px-2.5 py-1 text-xs font-semibold rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                >
-                  Next
-                </button>
+              <div>
+                <BoxedPager
+                  page={page}
+                  total={pageCount}
+                  onPage={setPage}
+                  items={Array.from({ length: pageCount }, (_, i) => i + 1)
+                    .filter((n) => n === 1 || n === pageCount || Math.abs(n - page) <= 1)
+                    .map((n) => ({ label: n, targetPage: n }))}
+                />
               </div>
             </div>
-          )}
-        </div>
+          )}        </div>
       </div>
 
       <MachinistAddMachineModal
