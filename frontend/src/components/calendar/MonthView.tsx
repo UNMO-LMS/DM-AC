@@ -234,9 +234,8 @@ export function MonthGrid({
               <div className="cal-days">
                 {cells.slice(index - 6, index + 1).map((d, i) =>
                   d.getMonth() === anchor.getMonth() ? (
-                    <button key={i} type="button" disabled={!isWithinCalendarNavBounds(d)} className={isToday(d) ? "is-today" : ""} onClick={() => onSelectDay(d)}>
-                      <span>{WEEKDAYS[i]} {d.getDate()}</span>
-                      <b>{counts[index - 6 + i] || ""}</b>
+                    <button key={i} type="button" disabled={!isWithinCalendarNavBounds(d)} className={isToday(d) ? "is-today" : ""} title={`${d.toDateString()} - ${counts[index - 6 + i]} items`} aria-label={`${d.toDateString()}, ${counts[index - 6 + i]} items`} onClick={() => onSelectDay(d)}>
+                      {d.getDate()}
                     </button>
                   ) : null,
                 )}
@@ -259,7 +258,7 @@ export function MonthGrid({
         ))}
         <div className="cal-days">
           <b>Month</b>
-          <span>{new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0).getDate()} days</span>
+          <span>{new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0).getDate()}</span>
         </div>
       </div>
     </div>
