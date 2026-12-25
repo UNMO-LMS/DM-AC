@@ -14153,3 +14153,17 @@ a[data-items="add"]::before { content: ""; width: 14px; height: 14px; margin: 0;
 @media (prefers-reduced-motion: reduce) {
   [data-app-alert][data-state="open"] { animation: none; }
 }
+
+/* sidebar-snap:begin (change2) - content har frame resize nahi hota, sirf ek dafa */
+@media (min-width: 1024px) {
+  /* band hote waqt: content foran apni jagah, sidebar uske upar se band hota hai */
+  .dash-content:not(.dash-content--fs) {
+    transition: padding-left 0s linear 0s;
+    will-change: auto;
+  }
+  /* khulte waqt: pehle sidebar upar se khulta hai, phir content ek dafa shift hota hai */
+  :root[data-sidebar="open"] .dash-content:not(.dash-content--fs) {
+    transition-delay: var(--sb-duration);
+  }
+}
+/* sidebar-snap:end */
