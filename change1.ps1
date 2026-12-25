@@ -1,100 +1,105 @@
-# change9.ps1 - side panel: fast slide animation + yellow arrow tab (sirf frontend). change8 ke baad.
-# Run:  .\change9.ps1        Undo:  .\change9.ps1 -Undo
-param([switch]$Undo)
+# change4.ps1 - Month table ke right side par mahine ke din (sirf frontend). change3 ke baad chalayen.
+# Run (Code2 folder se):  powershell -ExecutionPolicy Bypass -File .\change4.ps1
 $ErrorActionPreference = 'Stop'
 $root = (Get-Location).Path
 if (-not (Test-Path (Join-Path $root 'frontend/src'))) { $root = $PSScriptRoot }
-if (-not (Test-Path (Join-Path $root 'frontend/src'))) { throw 'Ye script project folder (jis mein frontend hai) mein rakh kar chalayen.' }
-$src = Join-Path $root 'frontend/src'
-$files = @{ page = 'pages/calendar/CalendarView.tsx'; css = 'pages/calendar/calendarGoogle.css'; panel = 'components/calendar/EventSidebar.tsx' }
-$bak = Join-Path $root '.backup-calendar-drawer'
+$dir = Join-Path $root 'frontend/src/components/calendar'
+if (-not (Test-Path (Join-Path $dir 'MonthView.tsx'))) { throw 'change4.ps1 ko Code2 folder (jis mein frontend hai) mein rakh kar chalayen.' }
 $utf8 = New-Object System.Text.UTF8Encoding($false)
-
-if ($Undo) {
-  if (-not (Test-Path $bak)) { Write-Host 'Koi backup nahi mila.'; return }
-  foreach ($k in $files.Keys) { Copy-Item (Join-Path $bak "$k.bak") (Join-Path $src $files[$k]) -Force }
-  Remove-Item $bak -Recurse -Force
-  Write-Host 'Undo ho gaya.' -ForegroundColor Yellow
-  return
-}
 $text = @{}; $crlf = @{}
+$files = @{ tsx = 'MonthView.tsx'; css = 'monthView.css' }
 foreach ($k in $files.Keys) {
-  $raw = [IO.File]::ReadAllText((Join-Path $src $files[$k]), $utf8)
+  $raw = [IO.File]::ReadAllText((Join-Path $dir $files[$k]), $utf8)
   $crlf[$k] = $raw.Contains("`r`n")
   $text[$k] = $raw.Replace("`r`n", "`n")
 }
-if ($text.page.Contains('gc-drawer')) { Write-Host 'change9 pehle se laga hua hai.'; return }
-function At($k, [string]$find, [int]$from = 0) {
-  $i = $text[$k].IndexOf($find.Replace("`r`n", "`n"), $from, [StringComparison]::Ordinal)
-  if ($i -lt 0) { throw "Anchor nahi mila ($k): $find  -- kuch change nahi kiya." }
-  $i
-}
-function Swap($k, [string]$old, [string]$new) {
-  [void](At $k $old)
-  $text[$k] = $text[$k].Replace($old, $new)
-}
-function InsertAfter($k, [string]$after, [string]$find, [string]$add) {
-  $i = (At $k $find (At $k $after)) + $find.Length
-  $text[$k] = $text[$k].Insert($i, $add)
+if ($text.tsx.Contains('cal-month--days')) { Write-Host 'change4 pehle se laga hua hai. Kuch change nahi kiya.' -ForegroundColor Yellow; return }
+if (-not $text.tsx.Contains('cal-month--framed')) { throw 'Pehle change3.ps1 chalayen. Kuch change nahi kiya.' }
+
+function Swap([string]$old, [string]$new) {
+  $o = $old.Replace("`r`n", "`n")
+  $i = $text.tsx.IndexOf($o, [StringComparison]::Ordinal)
+  if ($i -lt 0 -or $text.tsx.IndexOf($o, $i + 1, [StringComparison]::Ordinal) -ge 0) { throw "Code match nahi hua: $o  -- kuch change nahi kiya." }
+  $text.tsx = $text.tsx.Remove($i, $o.Length).Insert($i, $new.Replace("`r`n", "`n"))
 }
 
-# ---- Module 1: panel open/close state ----
-Swap page '  const [openSignal, setOpenSignal] = useState(0);' "  const [panelOpen, setPanelOpen] = useState(false);`n  const [openSignal, setOpenSignal] = useState(0);"
-Swap page 'if (ev) setOpenSignal((n) => n + 1);' "if (ev) setOpenSignal((n) => n + 1);`n    setPanelOpen(Boolean(ev));"
-InsertAfter page '<MonthGrid' 'setSelectedDate(d);' "`n                        setPanelOpen(true);"
-InsertAfter page '<CalendarSidebar section="picker"' 'setSelectedDate(d);' "`n                setPanelOpen(true);"
-if ($text.page.Contains('data-detail={pinned.current && hoverEvent ? "open" : "closed"} ')) {
-  $text.page = $text.page.Replace('data-detail={pinned.current && hoverEvent ? "open" : "closed"} ', '')
-}
+# ---- Module 1: header ----
+Swap '<div className="cal-month cal-month--framed">' '<div className="cal-month cal-month--framed cal-month--days">'
+Swap @'
+          <div key={d}>{d}</div>
+        ))}
+      </div>
+      <div className="cal-month__grid"
+'@ @'
+          <div key={d}>{d}</div>
+        ))}
+        <div className="cal-days">Days</div>
+      </div>
+      <div className="cal-month__grid"
+'@
 
-# ---- Module 2: drawer + arrow tab ----
-$s = At page '<EventSidebar'
-$endMark = "`n                }`n              />"
-$e = (At page $endMark $s) + $endMark.Length
-$open = @'
-<div className={`gc-drawer ${panelOpen ? "is-open" : ""}`}>
-                <button type="button" className="gc-tab" aria-expanded={panelOpen} aria-label={panelOpen ? "Hide details panel" : "Show details panel"} onClick={() => setPanelOpen((o) => !o)}>
-                  <ChevronRight />
-                </button>
-                <div className="gc-panel">
+# ---- Module 2: har week ke right par us ke din ----
+Swap @'
+            </div>
+            </Fragment>
+'@ @'
+            </div>
+            {index % 7 === 6 && (
+              <div className="cal-days">
+                {cells.slice(index - 6, index + 1).map((d, i) =>
+                  d.getMonth() === anchor.getMonth() ? (
+                    <button key={i} type="button" disabled={!isWithinCalendarNavBounds(d)} className={isToday(d) ? "is-today" : ""} onClick={() => onSelectDay(d)}>
+                      <span>{WEEKDAYS[i]} {d.getDate()}</span>
+                      <b>{counts[index - 6 + i] || ""}</b>
+                    </button>
+                  ) : null,
+                )}
+              </div>
+            )}
+            </Fragment>
+'@
 
-'@.Replace("`r`n", "`n")
-$block = $text.page.Substring($s, $e - $s)
-$text.page = $text.page.Substring(0, $s) + $open + "                  " + $block + "`n                </div>`n              </div>" + $text.page.Substring($e)
-Swap page 'import { CalendarDays, Menu, Plus, Search } from "lucide-react";' 'import { CalendarDays, ChevronRight, Menu, Plus, Search } from "lucide-react";'
-
-# ---- Module 3: content swap ka wait khatam (yahi delay tha) ----
-Swap panel '<AnimatePresence mode="wait" initial={false}>' '<AnimatePresence mode="popLayout" initial={false}>'
+# ---- Module 3: neeche mahine ke total din ----
+Swap @'
+            <span>{dayTotals[i] ? `${dayTotals[i]} items` : "-"}</span>
+          </div>
+        ))}
+'@ @'
+            <span>{dayTotals[i] ? `${dayTotals[i]} items` : "-"}</span>
+          </div>
+        ))}
+        <div className="cal-days">
+          <b>Month</b>
+          <span>{new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0).getDate()} days</span>
+        </div>
+'@
 
 # ---- Module 4: CSS ----
 $css = @'
 
-/* change9: slide drawer */
-P .gc-drawer { position: fixed; z-index: 120; top: 72px; bottom: 16px; right: 0; width: min(340px, calc(100vw - 52px)); transform: translateX(100%); transition: transform .2s cubic-bezier(.2,0,0,1); pointer-events: none; }
-P .gc-drawer.is-open { transform: translateX(0); }
-P .gc-panel { height: 100%; overflow-y: auto; padding: 12px; background: #fff; border: 1px solid var(--line); border-right: 0; border-radius: 14px 0 0 14px; box-shadow: -8px 0 24px rgba(15,23,42,.14); visibility: hidden; transition: visibility 0s .2s; pointer-events: auto; }
-P .gc-drawer.is-open .gc-panel { visibility: visible; transition: none; }
-P .gc-drawer .evs { display: block; position: static; width: 100%; max-height: none; padding: 0; background: none; border: 0; box-shadow: none; }
-P .gc-drawer .evs-handle { display: none; }
-P .gc-drawer .evs-body { display: block; max-height: none; padding: 0; }
-P .gc-drawer .evs-body > section:last-child { display: none; }
-P .gc-tab { position: absolute; left: -34px; bottom: 16px; display: grid; place-items: center; width: 34px; height: 44px; border-radius: 10px 0 0 10px; background: #facc15; color: #422006; box-shadow: -3px 3px 10px rgba(15,23,42,.18); pointer-events: auto; cursor: pointer; transition: background .15s; }
-P .gc-tab:hover { background: #eab308; }
-P .gc-tab svg { width: 20px; height: 20px; transition: transform .2s; transform: rotate(180deg); }
-P .gc-drawer.is-open .gc-tab svg { transform: none; }
-@media (max-width: 1099px) { P .gc-drawer { top: 108px; } }
-@media (max-width: 639px) { P .gc-drawer { top: 144px; } }
-@media (prefers-reduced-motion: reduce) { P .gc-drawer, P .gc-tab svg { transition: none; } }
+/* change4: right side par mahine ke din */
+.calx .cal-month.cal-month--framed.cal-month--days .cal-month__week,
+.calx .cal-month.cal-month--framed.cal-month--days .cal-month__grid,
+.calx .cal-month.cal-month--framed.cal-month--days .cal-foot { grid-template-columns: 72px repeat(7, minmax(0, 1fr)) 96px !important; }
+.calx .cal-month.cal-month--framed.cal-month--days .cal-month__grid > .cal-day:nth-child(n) { border-right: 1px solid #e5e7eb !important; }
+.calx .cal-month.cal-month--days .cal-month__grid > .cal-days { display: flex; flex-direction: column; justify-content: center; padding: 3px 6px; border-bottom: 1px solid #e5e7eb; background: #fbf1f1; }
+.calx .cal-month.cal-month--days .cal-month__grid > .cal-days button { display: flex; justify-content: space-between; align-items: center; height: 17px; padding: 0 5px; border-radius: 4px; font-size: 11px; line-height: 17px; color: #334155; white-space: nowrap; }
+.calx .cal-month.cal-month--days .cal-month__grid > .cal-days button:hover { background: #fff; }
+.calx .cal-month.cal-month--days .cal-month__grid > .cal-days button.is-today { background: #a00000; color: #fff; }
+.cal-month--days .cal-days button b { font-weight: 700; }
+@media (max-width: 767px) {
+  .calx .cal-month.cal-month--framed.cal-month--days .cal-month__week,
+  .calx .cal-month.cal-month--framed.cal-month--days .cal-month__grid,
+  .calx .cal-month.cal-month--framed.cal-month--days .cal-foot { grid-template-columns: 38px repeat(7, minmax(0, 1fr)) !important; }
+  .calx .cal-month.cal-month--days .cal-days { display: none !important; }
+}
 '@
-$css = [regex]::Replace($css, '(?<![\w-])P(?= [.{])', '.calx.calx-simple.calx-gc.calx-gc.calx-gc.calx-gc.calx-gc')
 $text.css = $text.css + $css.Replace("`r`n", "`n") + "`n"
 
-New-Item -ItemType Directory -Force $bak | Out-Null
 foreach ($k in $files.Keys) {
-  $path = Join-Path $src $files[$k]
-  Copy-Item $path (Join-Path $bak "$k.bak") -Force
   $out = $text[$k]
   if ($crlf[$k]) { $out = $out.Replace("`n", "`r`n") }
-  [IO.File]::WriteAllText($path, $out, $utf8)
+  [IO.File]::WriteAllText((Join-Path $dir $files[$k]), $out, $utf8)
+  Write-Host "Updated: frontend/src/components/calendar/$($files[$k])"
 }
-Write-Host 'change9 apply ho gaya. Page refresh karein.' -ForegroundColor Green
+Write-Host 'change4 lag gaya. Browser refresh (Ctrl+F5) karen.' -ForegroundColor Green

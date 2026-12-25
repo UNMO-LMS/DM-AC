@@ -1,3 +1,4 @@
+import { clearCalendarCache } from "../../lib/calendarCache";
 import React, { useState, useEffect } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
@@ -66,6 +67,7 @@ export const Login: React.FC = () => {
       const data = await res.json();
       if (res.ok && data.ok) {
         clearNetworkLock();
+        clearCalendarCache();
         queueLoginSuccessToast(data.user?.fullName);
         navigate(resolvePostLoginPath(redirectParam, data.user?.role));
       } else {

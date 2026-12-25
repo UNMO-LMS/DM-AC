@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { startTransition, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
@@ -371,6 +371,58 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
     }).length;
   }, [allEvents, weekDays]);
 
+  // Team, heatmap aur feed pehli paint ke baad bante hain, aur event click par dobara render nahi hote.
+  const [showBelow, setShowBelow] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => startTransition(() => setShowBelow(true)), 60);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const belowFold = React.useMemo(
+    () =>
+      showBelow ? (
+        <>
+            <div className="mt-4">
+              <CalendarSidebar section="team"
+              anchor={anchorDate}
+              selected={selectedDate}
+              events={filteredByPeople}
+              allEvents={allEvents}
+              layers={layers}
+              onLayersChange={setLayers}
+              onSelectDay={(d) => {
+                setSelectedDate(d);
+                setAnchorDate(d);
+              }}
+              onMonthChange={(d) => setAnchorDate(clampCalendarAnchor(d))}
+              onCreate={openCreate}
+              peopleSearch={peopleSearch}
+              onPeopleSearch={setPeopleSearch}
+              machinistMode={isMachinistPortalView}
+            />
+            </div>
+
+            <div className="mt-4">
+              <CalendarHeatmapCard events={filteredByPeople} anchor={anchorDate} loading={loading} />
+            </div>
+
+            <div className="mt-4">
+              <CalendarRightPanel
+                section="feed"
+                onSelectDay={(d) => { setSelectedDate(d); setAnchorDate(d); }}
+                selectedDate={selectedDate}
+                events={filteredByPeople}
+                allEvents={allEvents}
+                onEventClick={selectEvent}
+                onViewChange={setView}
+                machinistMode={isMachinistPortalView}
+              />
+            </div>
+        </>
+      ) : null,
+    [showBelow, filteredByPeople, allEvents, anchorDate, selectedDate, layers, peopleSearch, loading, isMachinistPortalView]
+  );
+
   const LayoutComponent = isMachinistPortalView ? MachinistLayout : DashboardLayout;
 
   const toolbarEl = (
@@ -691,42 +743,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
               />
                 </div>
               </div>            </div>
-            <div className="mt-4">
-              <CalendarSidebar section="team"
-              anchor={anchorDate}
-              selected={selectedDate}
-              events={filteredByPeople}
-              allEvents={allEvents}
-              layers={layers}
-              onLayersChange={setLayers}
-              onSelectDay={(d) => {
-                setSelectedDate(d);
-                setAnchorDate(d);
-              }}
-              onMonthChange={(d) => setAnchorDate(clampCalendarAnchor(d))}
-              onCreate={openCreate}
-              peopleSearch={peopleSearch}
-              onPeopleSearch={setPeopleSearch}
-              machinistMode={isMachinistPortalView}
-            />
-            </div>
-
-            <div className="mt-4">
-              <CalendarHeatmapCard events={filteredByPeople} anchor={anchorDate} loading={loading} />
-            </div>
-
-            <div className="mt-4">
-              <CalendarRightPanel
-                section="feed"
-                onSelectDay={(d) => { setSelectedDate(d); setAnchorDate(d); }}
-                selectedDate={selectedDate}
-                events={filteredByPeople}
-                allEvents={allEvents}
-                onEventClick={selectEvent}
-                onViewChange={setView}
-                machinistMode={isMachinistPortalView}
-              />
-            </div>
+            {belowFold}
 
           </div>
         </div>

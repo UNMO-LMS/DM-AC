@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState, useRef, useEffect } from 'react'
 import { setSidebarOpen, resetSidebarMotion } from './sidebarMotion';
 import { Link, useLocation } from 'react-router-dom';
 import { teamOpsService } from '../../api/teamOpsService';
+import { prefetchCalendar } from '../../lib/calendarCache';
 import { employeeService } from '../../api/employeeService';
 import {
   LayoutTemplate,
@@ -355,6 +356,7 @@ const MenuItemNode = React.memo(function MenuItemNode({ item, isSidebarHovered, 
   };
 
   const handleMouseEnter = () => {
+    if (item.url === '/calendar') prefetchCalendar();
     setIsItemHovered(true);
     if (item.submenu && itemRef.current) {
       setRect(itemRef.current.getBoundingClientRect());

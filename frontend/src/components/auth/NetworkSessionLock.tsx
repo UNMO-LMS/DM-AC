@@ -1,3 +1,4 @@
+import { clearCalendarCache } from "../../lib/calendarCache";
 import React, { useEffect, useState } from "react";
 import { Lock, Mail, WifiOff } from "lucide-react";
 import { AuthInput } from "./AuthInput";
@@ -70,6 +71,7 @@ export const NetworkSessionLock: React.FC<{ children: React.ReactNode }> = ({ ch
       } else if (!loginResponse.ok || !data.ok) {
         throw new Error(data.message || "Invalid credentials");
       }
+      clearCalendarCache();
       unlock();
       setPassword("");
     } catch (err: any) {

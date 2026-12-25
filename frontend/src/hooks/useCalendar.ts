@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import toast from "react-hot-toast";
-import { calendarService } from "../api/calendarService";
+import { getCachedCalendar, loadCalendar } from "../lib/calendarCache";
 import type {
-  ApiCalendarEvent,
   CalendarEvent,
   CalendarFilters,
   CalendarViewMode,
@@ -11,7 +10,6 @@ import { CALENDAR_LAYER_DEFAULTS } from "../types/calendar.types";
 import {
   addDays,
   addMonths,
-  apiEventToCalendarEvent,
   canNavigateToMonth,
   clampCalendarAnchor,
   isWithinCalendarNavBounds,
@@ -19,8 +17,9 @@ import {
 } from "../lib/calendarUtils";
 
 export function useCalendar() {
-  const [loading, setLoading] = useState(true);
-  const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [loading, setLoading] = useState(() => getCachedCalendar() === null);
+  const [events, setEvents] = useState<CalendarEvent[]>(() => getCachedCalendar() ?? []);
+  const latestLoad = useRef(0);
   const [view, setView] = useState<CalendarViewMode>("month");
   const [anchorDate, setAnchorDateState] = useState(() => clampCalendarAnchor(new Date()));
   const [selectedDate, setSelectedDateState] = useState(() => clampCalendarAnchor(new Date()));
@@ -46,22 +45,28 @@ export function useCalendar() {
     fullDay: "all",
   });
 
-  const refetch = useCallback(async () => {
-    setLoading(true);
+  // Skeleton sirf tab jab dikhane ko kuch na ho; warna purana data rehta hai aur chupke se update hota hai.
+  const load = useCallback(async (force: boolean) => {
+    const mine = ++latestLoad.current;
     try {
-      const raw = await calendarService.getAll();
-      setEvents(raw.map((e: ApiCalendarEvent) => apiEventToCalendarEvent(e)));
+      const next = await loadCalendar(force);
+      if (mine !== latestLoad.current) return;
+      startTransition(() => {
+        setEvents(next);
+        setLoading(false);
+      });
     } catch (err: any) {
+      if (mine !== latestLoad.current) return;
       toast.error(err?.response?.data?.message || "Failed to load calendar");
-      setEvents([]);
-    } finally {
       setLoading(false);
     }
   }, []);
 
+  const refetch = useCallback(() => load(true), [load]);
+
   useEffect(() => {
-    refetch();
-  }, [refetch]);
+    load(false);
+  }, [load]);
 
   const visibleEvents = useMemo(() => {
     return events.filter((ev) => {

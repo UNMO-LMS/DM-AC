@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 import { useActivityHeartbeat } from "../../hooks/useActivityHeartbeat";
+import { prefetchCalendar } from "../../lib/calendarCache";
 import { SupportCenterModal } from "../support/SupportCenterModal";
 import { ScrollTopButton } from "./ScrollTopButton";
 import {
@@ -39,6 +40,12 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, show
   useEffect(() => {
     if (showBg) preloadDashboardBg();
   }, [showBg]);
+
+  // App khulne ke thori der baad calendar data background mein le aao (session mein 1 dafa).
+  useEffect(() => {
+    const timer = window.setTimeout(prefetchCalendar, 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     const handleOpenSupport = () => setIsSupportOpen(true);

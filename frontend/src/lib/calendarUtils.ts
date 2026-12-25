@@ -296,11 +296,17 @@ export function apiEventToCalendarEvent(ev: ApiCalendarEvent): CalendarEvent {
   };
 }
 
+// Har event ki start/end date sirf 1 dafa parse hoti hai (month grid ise hazaron dafa poochta hai).
+const eventDayRange = new WeakMap<CalendarEvent, [number, number]>();
+
 export function eventOccursOnDay(ev: CalendarEvent, day: Date): boolean {
+  let range = eventDayRange.get(ev);
+  if (!range) {
+    range = [toDateOnly(new Date(ev.startAt)).getTime(), toDateOnly(new Date(ev.endAt)).getTime()];
+    eventDayRange.set(ev, range);
+  }
   const target = toDateOnly(day).getTime();
-  const start = toDateOnly(new Date(ev.startAt)).getTime();
-  const end = toDateOnly(new Date(ev.endAt)).getTime();
-  return target >= start && target <= end;
+  return target >= range[0] && target <= range[1];
 }
 
 export function formatTimeRange(ev: CalendarEvent): string {

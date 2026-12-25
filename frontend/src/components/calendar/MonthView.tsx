@@ -162,10 +162,11 @@ export function MonthGrid({
   const peak = Math.max(0, ...counts);
   const peakIndex = peak > 0 ? counts.indexOf(peak) : -1;
   const weekTotals = Array.from({ length: 6 }, (_, w) => counts.slice(w * 7, w * 7 + 7).reduce((a, b) => a + b, 0));
-  const maxWeek = Math.max(1, ...weekTotals);
+  const dayTotals = WEEKDAYS.map((_, d) => counts.filter((_, i) => i % 7 === d).reduce((a, b) => a + b, 0));
+  const monthTotal = counts.reduce((a, b) => a + b, 0);
 
   return (
-    <div className="cal-month">
+    <div className="cal-month cal-month--framed cal-month--days">
       <div className="cal-strip" aria-hidden>
         {cells.map((day, i) =>
           day.getMonth() === anchor.getMonth() ? (
@@ -174,10 +175,11 @@ export function MonthGrid({
         )}
       </div>
       <div className="cal-month__week">
+        <div className="cal-side">Week</div>
         {WEEKDAYS.map((d) => (
           <div key={d}>{d}</div>
         ))}
-        <div className="cal-week">Total</div>
+        <div className="cal-days">Days</div>
       </div>
       <div className="cal-month__grid" key={formatDateKey(startOfMonth(anchor))}>
         {cells.map((day, index) => {
@@ -198,6 +200,12 @@ export function MonthGrid({
           const week = Math.floor(index / 7);
           return (
             <Fragment key={formatDateKey(day)}>
+            {index % 7 === 0 && (
+              <div className="cal-side">
+                <b>W{isoWeek(cells[index + 3])}</b>
+                <span>{weekTotals[week] ? `${weekTotals[week]} items` : "-"}</span>
+              </div>
+            )}
             <div className={classes} style={{ "--a": tones[0], "--b": tones[1] ?? tones[0] } as React.CSSProperties} onClick={() => inNavRange && onSelectDay(day)}>
               <button
                 type="button"
@@ -223,15 +231,36 @@ export function MonthGrid({
               </div>
             </div>
             {index % 7 === 6 && (
-              <div className="cal-week">
-                <span>Week {isoWeek(cells[index - 3])}</span>
-                <b>{weekTotals[week] || "-"}</b>
-                <i><em style={{ width: `${(weekTotals[week] / maxWeek) * 100}%` }} /></i>
+              <div className="cal-days">
+                {cells.slice(index - 6, index + 1).map((d, i) =>
+                  d.getMonth() === anchor.getMonth() ? (
+                    <button key={i} type="button" disabled={!isWithinCalendarNavBounds(d)} className={isToday(d) ? "is-today" : ""} onClick={() => onSelectDay(d)}>
+                      <span>{WEEKDAYS[i]} {d.getDate()}</span>
+                      <b>{counts[index - 6 + i] || ""}</b>
+                    </button>
+                  ) : null,
+                )}
               </div>
             )}
             </Fragment>
           );
         })}
+      </div>
+      <div className="cal-foot">
+        <div className="cal-side">
+          <b>Total</b>
+          <span>{monthTotal} items</span>
+        </div>
+        {WEEKDAYS.map((d, i) => (
+          <div key={d}>
+            <b>{d}</b>
+            <span>{dayTotals[i] ? `${dayTotals[i]} items` : "-"}</span>
+          </div>
+        ))}
+        <div className="cal-days">
+          <b>Month</b>
+          <span>{new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0).getDate()} days</span>
+        </div>
       </div>
     </div>
   );
