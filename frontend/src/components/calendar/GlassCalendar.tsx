@@ -30,7 +30,7 @@ interface Props {
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
 export function GlassCalendar({ anchor, selected, events, onSelectDay, onMonthChange, onCreate }: Props) {
-  const [mode, setMode] = useState<"days" | "month">("days");
+  const [mode, setMode] = useState<"days" | "month">("month");
   const stripRef = useRef<HTMLDivElement>(null);
 
   const monthStart = startOfMonth(anchor);

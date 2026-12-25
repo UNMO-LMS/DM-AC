@@ -22,6 +22,9 @@ import { CalendarHeatmapCard } from "../../components/calendar/CalendarHeatmapCa
 import { YearView } from "../../components/calendar/YearView";
 import "./calendarCash.css";
 import "./calendarEvent.css";
+import "./calendarGoogle.css";
+import { CalendarDays, ChevronRight, Menu, Plus, Search } from "lucide-react";
+import { CAL_COLORS, layerColor } from "../../lib/calendarTheme";
 import type { CalendarEvent, CalendarEventType } from "../../types/calendar.types";
 import { clampCalendarAnchor, formatDateKey } from "../../lib/calendarUtils";
 import { showSuccessToast } from "../../components/ui/CustomToast";
@@ -95,6 +98,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
   const [draftEnd, setDraftEnd] = useState<Date | undefined>();
   const [peopleSearch, setPeopleSearch] = useState("");
   const [showFilters, setShowFilters] = useState(false);
+  const [sideOpen, setSideOpen] = useState(() => window.innerWidth >= 1200);
   const [totalEmployeesCount, setTotalEmployeesCount] = useState(0);
   const [availableEmployeesCount, setAvailableEmployeesCount] = useState(0);
 
@@ -147,6 +151,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
     hoverTimer.current = setTimeout(() => setHoverEvent(ev), 150);
   }, []);
 
+  const [panelOpen, setPanelOpen] = useState(false);
   const [openSignal, setOpenSignal] = useState(0);
   const pinned = useRef(false);
   const selectEvent = useCallback((ev: CalendarEvent | null) => {
@@ -154,6 +159,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
     pinned.current = Boolean(ev);
     setHoverEvent(ev);
     if (ev) setOpenSignal((n) => n + 1);
+    setPanelOpen(Boolean(ev));
   }, []);
 
   useEffect(() => {
@@ -367,19 +373,49 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
 
   const LayoutComponent = isMachinistPortalView ? MachinistLayout : DashboardLayout;
 
+  const toolbarEl = (
+    <CalendarToolbar
+                  view={view}
+                  anchor={anchorDate}
+                  onToday={goToday}
+                  onPrev={goPrev}
+                  onNext={goNext}
+                  canGoPrev={canGoPrev}
+                  canGoNext={canGoNext}
+                  onViewChange={setView}
+                  search={filters.search}
+                  onSearchChange={(s) => setFilters({ ...filters, search: s })}
+                  showFilters={showFilters}
+                  onToggleFilters={() => setShowFilters(!showFilters)}
+                  renderTitle={(title) => (
+                    <DateJumper
+                      title={title}
+                      selected={selectedDate}
+                      events={filteredByPeople}
+                      onOpenDay={(d) => {
+                        setSelectedDate(d);
+                        setAnchorDate(d);
+                        setView("day");
+                      }}
+                      onEventClick={selectEvent}
+                    />
+                  )}
+                />
+  );
+
   return (
     <LayoutComponent {...(isMachinistPortalView ? { title: "Calendar", subtitle: "Your schedule and leave requests" } : { hideHeader: true })}>
-      <div className="calx calx-simple calx-ev p-4 sm:p-6 flex flex-col max-w-[1800px] mx-auto w-full min-w-0 gap-4">
+      <div className="calx calx-simple calx-gc calx-ev p-4 sm:p-6 flex flex-col max-w-[1800px] mx-auto w-full min-w-0 gap-4">
         {!isMachinistPortalView && (
           <div className="calx-head sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 -mx-4 -mt-4 px-4 py-3 sm:-mx-6 sm:-mt-6 sm:px-6 bg-white border-b border-gray-200">
-            <div>
-              <h1 className="text-2xl font-semibold text-gray-900 leading-tight">
-                Calendar & Events
-              </h1>
-              <p className="text-sm text-gray-700 mt-0.5">
-                {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}, {upcomingEventsCount} upcoming, {pendingTasksCount} pending tasks
-              </p>
+            <div className="gc-brand">
+              <button type="button" className="gc-icon" aria-label="Toggle sidebar" aria-expanded={sideOpen} onClick={() => setSideOpen((o) => !o)}>
+                <Menu />
+              </button>
+              <span className="gc-logo"><CalendarDays /></span>
+              <h1>Calendar</h1>
             </div>
+            <div className="gc-toolbar">{toolbarEl}</div>
             <div className="flex items-center gap-2.5">
               <NotificationBellButton />
               <button
@@ -395,7 +431,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
         <div className="flex flex-col lg:flex-row gap-6 flex-1 min-w-0">
 
           {/* Calendar Sidebar */}
-          <div className="calx-side w-full lg:w-[280px] shrink-0">
+          <div className={`calx-side gc-side w-full lg:w-[320px] shrink-0 ${!isMachinistPortalView && !sideOpen ? "is-closed" : ""}`}>
+            <button type="button" className="gc-create" onClick={() => openCreate(isMachinistPortalView ? "absence" : "event")}>
+              <Plus /> Create
+            </button>
             <CalendarSidebar section="picker"
               anchor={anchorDate}
               selected={selectedDate}
@@ -405,6 +444,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
               onLayersChange={setLayers}
               onSelectDay={(d) => {
                 setSelectedDate(d);
+                setPanelOpen(true);
                 setAnchorDate(d);
               }}
               onMonthChange={(d) => setAnchorDate(clampCalendarAnchor(d))}
@@ -413,6 +453,19 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
               onPeopleSearch={setPeopleSearch}
               machinistMode={isMachinistPortalView}
             />
+            <label className="gc-people">
+              <Search />
+              <input type="text" aria-label="Search for people" placeholder="Search for people" value={peopleSearch} onChange={(e) => setPeopleSearch(e.target.value)} />
+            </label>
+            <details className="gc-cals" open>
+              <summary>My calendars</summary>
+              {(Object.keys(layers) as CalendarEventType[]).map((type) => (
+                <label key={type}>
+                  <input type="checkbox" checked={layers[type]} style={{ accentColor: layerColor(type).main }} onChange={() => setLayers({ ...layers, [type]: !layers[type] })} />
+                  {CAL_COLORS[type]?.label ?? type}
+                </label>
+              ))}
+            </details>
           </div>
 
           {/* Center Main Calendar Container */}
@@ -496,34 +549,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
               {/* Calendar Grid Container */}
               <div className="calx-board flex-1 flex flex-col min-w-0 basis-0 bg-white rounded-[24px] border border-[#EEEEEF] shadow-sm p-4">
 
-                {/* Header Toolbar */}
-                <CalendarToolbar
-                  view={view}
-                  anchor={anchorDate}
-                  onToday={goToday}
-                  onPrev={goPrev}
-                  onNext={goNext}
-                  canGoPrev={canGoPrev}
-                  canGoNext={canGoNext}
-                  onViewChange={setView}
-                  search={filters.search}
-                  onSearchChange={(s) => setFilters({ ...filters, search: s })}
-                  showFilters={showFilters}
-                  onToggleFilters={() => setShowFilters(!showFilters)}
-                  renderTitle={(title) => (
-                    <DateJumper
-                      title={title}
-                      selected={selectedDate}
-                      events={filteredByPeople}
-                      onOpenDay={(d) => {
-                        setSelectedDate(d);
-                        setAnchorDate(d);
-                        setView("day");
-                      }}
-                      onEventClick={selectEvent}
-                    />
-                  )}
-                />
+                {isMachinistPortalView && toolbarEl}
 
                 {showFilters && (
                   <div className="cal-drop mb-4 p-4 rounded-xl border border-[#EEEEEF] bg-white flex flex-wrap gap-4 text-sm shrink-0">
@@ -578,6 +604,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
                       events={filteredByPeople}
                       onSelectDay={(d) => {
                         setSelectedDate(d);
+                        setPanelOpen(true);
                         setAnchorDate(d);
                       }}
                       onEventClick={selectEvent}
@@ -635,7 +662,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
               </div>
 
               {/* Right Side Info Panel */}
-              <EventSidebar
+              <div className={`gc-drawer ${panelOpen ? "is-open" : ""}`}>
+                <button type="button" className="gc-tab" aria-expanded={panelOpen} aria-label={panelOpen ? "Hide details panel" : "Show details panel"} onClick={() => setPanelOpen((o) => !o)}>
+                  <ChevronRight />
+                </button>
+                <div className="gc-panel">
+                  <EventSidebar
                 event={allEvents.find((e) => e.id === hoverEvent?.id) ?? null}
                 day={selectedDate}
                 events={filteredByPeople}
@@ -656,7 +688,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
                     machinistMode={isMachinistPortalView}
                   />
                 }
-              />            </div>
+              />
+                </div>
+              </div>            </div>
             <div className="mt-4">
               <CalendarSidebar section="team"
               anchor={anchorDate}

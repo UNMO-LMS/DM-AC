@@ -121,7 +121,7 @@ export function EventSidebar(props: Props) {
         </button>
 
         <div className="evs-body">
-          <AnimatePresence mode="wait" initial={false}>
+          <AnimatePresence mode="popLayout" initial={false}>
             <motion.div key={event ? event.id : day.toDateString()} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }} className="evs-stack">
               {event ? (
                 <>
