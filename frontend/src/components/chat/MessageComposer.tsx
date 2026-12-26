@@ -127,78 +127,81 @@ export const MessageComposer: React.FC = () => {
   if (!activeConversationId) return null;
 
   return (
-    <div className="bg-[#F0F2F5] border-t border-[#E9EDEF] relative px-4 py-2 flex flex-col gap-1.5 shadow-[0_-1px_3px_rgba(0,0,0,0.03)]">
-      <ReplyPreviewStrip />
-      <AttachmentPreview />
-      
-      <div className="flex items-center gap-2.5">
-        <input
-          ref={fileRef}
-          type="file"
-          className="hidden"
-          multiple
-          onChange={(e) => {
-            const files = Array.from(e.target.files ?? []);
-            files.forEach((f) => addAttachment(f));
-            e.target.value = "";
-          }}
-        />
-
-        <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            onClick={() => setEmojiOpen((v) => !v)}
-            className="w-10 h-10 rounded-full flex items-center justify-center text-[#54656F] hover:bg-[#D9DBD9] active:bg-[#C1C3C1] transition-all duration-150"
-            title="Emojis"
-          >
-            <Smile className="w-[22px] h-[22px]" />
-          </button>
-          
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            className="w-10 h-10 rounded-full flex items-center justify-center text-[#54656F] hover:bg-[#D9DBD9] active:bg-[#C1C3C1] transition-all duration-150"
-            title="Attach file"
-          >
-            <Paperclip className="w-[22px] h-[22px]" />
-          </button>
-        </div>
-
-        <div className="flex-1 relative">
-          {mentionQuery !== null && (
-            <MentionDropdown
-              results={results}
-              highlightedIndex={highlightedIndex}
-              onSelect={insertMention}
-              sectionLabel={sectionLabel}
-            />
-          )}
-          {emojiOpen && (
-            <div className="absolute bottom-full left-0 mb-2 z-[100]">
-              <EmojiPicker onPick={insertEmoji} onClose={() => setEmojiOpen(false)} />
-            </div>
-          )}
-          
-          <textarea
-            ref={inputRef}
-            value={text}
-            onChange={(e) => handleChange(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Type a message"
-            rows={1}
-            className="w-full bg-white text-[#111B21] text-[15px] outline-none placeholder:text-[#667781] rounded-lg px-3 py-2.5 resize-none max-h-32 border border-transparent focus:border-[#A00000]/10 shadow-sm"
-            style={{ minHeight: "42px" }}
+    <div className="bg-slate-50/70 px-4 pb-3.5 pt-1.5 relative">
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm px-2.5 py-2 flex flex-col gap-1.5 focus-within:border-slate-300 focus-within:ring-2 focus-within:ring-[#A00000]/10 transition-all">
+        <ReplyPreviewStrip />
+        <AttachmentPreview />
+        
+        <div className="flex items-center gap-2">
+          <input
+            ref={fileRef}
+            type="file"
+            className="hidden"
+            multiple
+            onChange={(e) => {
+              const files = Array.from(e.target.files ?? []);
+              files.forEach((f) => addAttachment(f));
+              e.target.value = "";
+            }}
           />
-        </div>
 
-        <button
-          type="button"
-          onClick={handleSend}
-          disabled={!text.trim() && pendingAttachments.length === 0}
-          className="w-11 h-11 rounded-full bg-[#A00000] hover:bg-[#8A0000] active:scale-95 flex items-center justify-center transition-all duration-150 disabled:bg-[#E8E8EA] disabled:cursor-not-allowed disabled:scale-100 shrink-0 shadow-md"
-        >
-          <Send className="w-5 h-5 text-white ml-0.5" />
-        </button>
+          <div className="flex items-center gap-0.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setEmojiOpen((v) => !v)}
+              className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-700 active:scale-95 transition-all duration-150"
+              title="Emojis"
+            >
+              <Smile className="w-5 h-5" />
+            </button>
+            
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-700 active:scale-95 transition-all duration-150"
+              title="Attach file"
+            >
+              <Paperclip className="w-5 h-5" />
+            </button>
+          </div>
+
+          <div className="flex-1 relative">
+            {mentionQuery !== null && (
+              <MentionDropdown
+                results={results}
+                highlightedIndex={highlightedIndex}
+                onSelect={insertMention}
+                sectionLabel={sectionLabel}
+              />
+            )}
+            {emojiOpen && (
+              <div className="absolute bottom-full left-0 mb-2 z-[100]">
+                <EmojiPicker onPick={insertEmoji} onClose={() => setEmojiOpen(false)} />
+              </div>
+            )}
+            
+            <textarea
+              ref={inputRef}
+              value={text}
+              onChange={(e) => handleChange(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Write a message…"
+              rows={1}
+              className="w-full bg-transparent text-slate-900 text-[14px] outline-none placeholder:text-slate-400 px-1.5 py-2 resize-none max-h-32"
+              style={{ minHeight: "38px" }}
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={handleSend}
+            disabled={!text.trim() && pendingAttachments.length === 0}
+            className="w-9 h-9 rounded-xl bg-[#A00000] hover:bg-[#8A0000] active:scale-95 flex items-center justify-center transition-all duration-150 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed disabled:scale-100 shrink-0 shadow-xs text-white"
+            aria-label="Send message"
+          >
+            <Send className="w-4 h-4 ml-0.5" />
+          </button>
+        </div>
       </div>
     </div>
   );

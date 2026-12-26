@@ -26,7 +26,7 @@ export function inventoryV2CategoryPillWithDot(categoryLabel: string | null | un
   const { bg, color } = getInventoryV2CategoryPillStyle(label);
   return (
     <span
-      className={`${pillBase} ${poppins} font-medium text-[9px] gap-1`}
+      className={`inv-cat-pill ${pillBase} ${poppins} font-medium text-[9px] gap-1`}
       style={{ backgroundColor: bg, color }}
     >
       <span
@@ -131,7 +131,7 @@ export function inventoryV2CategoryPill(categoryLabel: string | null | undefined
 
   return (
     <span
-      className={`${pillBase} ${poppins} font-medium text-[9px]`}
+      className={`inv-cat-pill ${pillBase} ${poppins} font-medium text-[9px]`}
       style={{ backgroundColor: bg, color }}
     >
       {label}

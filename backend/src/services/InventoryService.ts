@@ -373,7 +373,10 @@ export class InventoryService {
             throw new Error(`Job #${job.id} has no catalog item link — cannot ship from warehouse.`);
         }
 
-        const targetQty = this.resolveJobQuantity(job);
+        const { finishedUnitsReadyForSalesOrderDispatch } = require("./jobFinishedGoodsReservation") as typeof import("./jobFinishedGoodsReservation");
+        const readyForDispatch = finishedUnitsReadyForSalesOrderDispatch(job as any);
+        const targetQty =
+            readyForDispatch > 0 ? readyForDispatch : this.resolveJobQuantity(job);
         const alreadyShipped = Number(job.shipped_qty || 0);
         const remaining = Math.max(0, targetQty - alreadyShipped);
         if (remaining <= 0) {

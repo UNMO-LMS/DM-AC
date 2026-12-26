@@ -260,7 +260,7 @@ export const EstimationSessionPage: React.FC = () => {
                 <div>
                   <p className="mb-1 font-semibold text-slate-800">Proposed BOM</p>
                   {bom.map((b, i) => (
-                    <div key={i} className="mb-2 grid grid-cols-3 gap-2">
+                    <div key={i} className="mb-2 grid grid-cols-1 sm:grid-cols-3 gap-2">
                       <input
                         className="col-span-1 rounded border px-2 py-1"
                         value={b.name}
@@ -300,7 +300,7 @@ export const EstimationSessionPage: React.FC = () => {
                 <div>
                   <p className="mb-1 font-semibold text-slate-800">Proposed routing</p>
                   {routing.map((r, i) => (
-                    <div key={i} className="mb-2 grid grid-cols-4 gap-2">
+                    <div key={i} className="mb-2 grid grid-cols-2 sm:grid-cols-4 gap-2">
                       <input
                         className="rounded border px-2 py-1"
                         value={r.operationName}
@@ -385,7 +385,7 @@ export const EstimationSessionPage: React.FC = () => {
           </div>
 
           {/* Right: AI Assistant */}
-          <div className="flex min-h-[640px] flex-col rounded-xl border border-slate-200 bg-white shadow-sm">
+          <div className="flex min-h-[420px] lg:min-h-[640px] flex-col rounded-xl border border-slate-200 bg-white shadow-sm">
             <div className="border-b border-slate-200 px-5 py-4">
               <h2 className="text-lg font-bold text-slate-900">AI Assistant</h2>
             </div>
@@ -393,11 +393,11 @@ export const EstimationSessionPage: React.FC = () => {
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
                 <p className="mb-2 font-semibold text-slate-800">Drawing Received</p>
                 <div className="flex gap-3">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-md bg-[#C8102E]/10 text-[#C8102E]">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-[#C8102E]/10 text-[#C8102E]">
                     <FileText className="h-6 w-6" />
                   </div>
-                  <div className="text-sm text-slate-700">
-                    <p className="font-medium text-slate-900">{session.fileName || "drawing.pdf"}</p>
+                  <div className="min-w-0 flex-1 text-sm text-slate-700">
+                    <p className="font-medium text-slate-900 break-words">{session.fileName || "drawing.pdf"}</p>
                     <p>
                       Format: PDF · Size: {formatBytes(session.fileSize)}
                     </p>

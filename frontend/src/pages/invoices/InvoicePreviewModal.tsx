@@ -103,7 +103,7 @@ export const InvoicePreviewModal: React.FC<Props> = ({
     <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
       <div className="relative bg-[#F8FAFC] rounded-3xl shadow-2xl w-full max-w-6xl max-h-[96vh] h-[92vh] overflow-hidden flex flex-col">
-        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-gray-200 bg-white shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-4 border-b border-gray-200 bg-white shrink-0">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-lg font-bold text-gray-900">
@@ -121,7 +121,7 @@ export const InvoicePreviewModal: React.FC<Props> = ({
               PDF. Use Refresh PDF after template or layout changes—no need to create a new invoice.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 max-w-full">
             {!xeroLinked && (
               <button
                 type="button"

@@ -19,6 +19,8 @@ type Props = {
   useMaterialFormulaPricing?: boolean;
   /** Text when the search finds nothing and the box is empty / has a term. */
   emptyHint?: string;
+  /** Optional pre-loaded items list; when provided, filters locally instead of calling quotationService.searchItems. */
+  items?: CatalogItem[];
   onSelect: (item: CatalogItem) => void;
   /** change2: cross (X) after select, same as Details > Customer. */
   onClear?: () => void;
@@ -67,6 +69,7 @@ export const CatalogItemSearchField: React.FC<Props> = ({
   quantity = 1,
   useMaterialFormulaPricing = false,
   emptyHint,
+  items,
   onSelect,
   onClear,
 }) => {
@@ -79,6 +82,19 @@ export const CatalogItemSearchField: React.FC<Props> = ({
 
   useEffect(() => {
     if (!open) return;
+    if (items) {
+      const q = term.trim().toLowerCase();
+      const filtered = q
+        ? items.filter((it) => {
+            const hay = `${it.itemName || ""} ${it.itemTitle || ""} ${(it as any).itemId || ""} ${(it as any).itemSubtitle || ""} ${(it as any).description || ""}`.toLowerCase();
+            return hay.includes(q);
+          })
+        : items;
+      setList(filtered.slice(0, BROWSE_LIMIT));
+      setLoading(false);
+      setFailed(false);
+      return;
+    }
     const run = ++seq.current;
     setLoading(true);
     setFailed(false);
@@ -96,7 +112,7 @@ export const CatalogItemSearchField: React.FC<Props> = ({
       term.trim() ? 250 : 0,
     );
     return () => window.clearTimeout(timer);
-  }, [open, term]);
+  }, [open, term, items]);
 
   const currentKey = selectedId != null ? String(selectedId) : itemName || undefined;
   const byId = useMemo(() => new Map(list.map((it) => [String(it.id), it])), [list]);

@@ -263,7 +263,7 @@ export const SalesOrderPreviewScreen: React.FC<SalesOrderPreviewScreenProps> = (
       {/* Top Document Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
         {/* Document Kind Tabs */}
-        <div className="inline-flex items-center p-1 bg-[#F1F3F5] rounded-xl gap-1">
+        <div className="inline-flex flex-wrap items-center p-1 bg-[#F1F3F5] rounded-xl gap-1 max-w-full">
           {tabs.map((t) => {
             const Icon = t.icon;
             const isActive = docKind === t.kind;
@@ -288,7 +288,7 @@ export const SalesOrderPreviewScreen: React.FC<SalesOrderPreviewScreenProps> = (
         </div>
 
         {/* Action Controls & Filename Badge */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5 max-w-full">
           {/* Zoom Controls */}
           <div className="inline-flex items-center bg-white border border-gray-200 rounded-lg shadow-sm p-0.5">
             <button

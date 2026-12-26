@@ -1,7 +1,6 @@
 import React from "react";
 import { ItemQrCard } from "../../../components/ui/item-qr-card";
 import { Loader2 } from "lucide-react";
-import basicInfoIcon from "../../../assets/inventory/basic-info.svg";
 import {
   INVENTORY_CATEGORIES,
   ITEM_TYPES_INVENTORY,
@@ -83,13 +82,14 @@ type Props = {
   gradeHubTitle?: string | null;
 };
 
-const fieldRadius = "rounded-[12px]";
-const inputClass = `w-full border border-[#E4E4E2] ${fieldRadius} px-4 py-2.5 text-sm text-[#1F192F] bg-white focus:border-[#A00000] focus:ring-1 focus:ring-[#A00000] outline-none transition-colors min-h-[47px]`;
+const fieldRadius = "rounded-[6px]";
+const inputClass = `w-full border border-[#CBD5E1] ${fieldRadius} px-3.5 py-2 text-sm text-[#0F172A] bg-white hover:border-[rgba(160,0,0,0.55)] hover:bg-[#FFFAFA] focus:border-[#A00000] focus:bg-white focus:shadow-[0_0_0_3px_rgba(160,0,0,0.12)] outline-none transition-colors min-h-[44px]`;
 const selectClass = inv2FieldSelectClass;
-const textareaClass = `w-full border border-[#E4E4E2] ${fieldRadius} px-4 py-3 text-sm text-[#1F192F] bg-white focus:border-[#A00000] focus:ring-1 focus:ring-[#A00000] outline-none transition-colors resize-none`;
-const labelClass = "block text-[13px] font-semibold text-[#1F192F] mb-1.5";
+const textareaClass = `w-full border border-[#CBD5E1] ${fieldRadius} px-3.5 py-2.5 text-sm text-[#0F172A] bg-white hover:border-[rgba(160,0,0,0.55)] hover:bg-[#FFFAFA] focus:border-[#A00000] focus:bg-white focus:shadow-[0_0_0_3px_rgba(160,0,0,0.12)] outline-none transition-colors resize-y`;
+const labelClass = "block text-[12px] font-medium text-[#64748B] mb-1";
+const headerBtnClass = "item-qr-btn !h-9 !px-4 !text-[13px] !rounded-[6px] justify-center whitespace-nowrap";
 
-const logInputClass = `${inputClass} !bg-[#EBEBEB] !border-[#E4E4E4] border-[1.5px] cursor-default focus:ring-0 focus:border-[#E4E4E4]`;
+const logInputClass = `${inputClass} !bg-[#F1F5F9] !border-[#CBD5E1] !shadow-none cursor-default hover:!bg-[#F1F5F9] hover:!border-[#CBD5E1] focus:border-[#CBD5E1]`;
 const logSelectClass = inv2LockedSelectClass;
 
 function materialFormLabel(form: string): string {
@@ -179,26 +179,17 @@ export const InventoryV2DetailsSummarySection: React.FC<Props> = (props) => {
   const avatarInitials = (displayTitle || "IN").replace(/\s+/g, "").slice(0, 2).toUpperCase();
 
   return (
-    <section className={inv2SectionCardClass}>
-      <header className={`${inv2SectionCardHeaderClass} gap-4`}>
-        <div className="flex items-start gap-3">
-          <div
-            className="w-10 h-10 rounded-full bg-[#F4D5D5] flex items-center justify-center shrink-0"
-            aria-hidden
-          >
-            <img src={basicInfoIcon} alt="" className="w-[22px] h-[22px]" />
-          </div>
-          <div>
-            <h2 className="text-[15px] font-bold text-[#1F192F] leading-tight">Basic Info</h2>
-            <p className="text-[12px] text-[#6B7280] mt-0.5">Basic details and information</p>
-          </div>
+    <section className={inv2SectionCardClass} style={{ fontFamily: "Inter, sans-serif" }}>
+      <header className={`${inv2SectionCardHeaderClass} gap-3`}>
+        <div className="flex items-center gap-2.5">
+          <h2 className="text-[16px] leading-6 font-semibold text-[#0F172A]">Basic Info</h2>
         </div>
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <button type="button" onClick={onGenerateQr} className="item-qr-btn">
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={onGenerateQr} className={headerBtnClass}>
             {qrGenerated ? "Refresh QR Code" : "Generate QR Code"}
           </button>
           {qrGenerated && (
-            <button type="button" onClick={onPrintQr} className="item-qr-btn secondary">
+            <button type="button" onClick={onPrintQr} className={`${headerBtnClass} secondary`}>
               Print QR Code
             </button>
           )}
@@ -208,7 +199,7 @@ export const InventoryV2DetailsSummarySection: React.FC<Props> = (props) => {
                 type="button"
                 onClick={onCancel}
                 disabled={isSaving}
-                className="px-4 py-2 text-sm font-semibold text-gray-600 border border-[#E6E4E2] rounded-full hover:bg-gray-50"
+                className="h-9 px-4 text-[13px] font-semibold text-gray-600 border border-[#CBD5E1] bg-white rounded-[6px] hover:bg-gray-50"
               >
                 Cancel
               </button>
@@ -216,7 +207,7 @@ export const InventoryV2DetailsSummarySection: React.FC<Props> = (props) => {
                 type="button"
                 onClick={onSave}
                 disabled={isSaving}
-                className="px-4 py-2 text-sm font-semibold text-white bg-[#A00000] hover:bg-[#8A0000] rounded-full inline-flex items-center gap-2"
+                className="h-9 px-4 text-[13px] font-semibold text-white bg-[#A00000] hover:bg-[#8A0000] rounded-[6px] inline-flex items-center gap-2"
               >
                 {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
                 Save changes

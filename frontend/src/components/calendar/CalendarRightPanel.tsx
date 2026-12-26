@@ -6,8 +6,7 @@ import { X, Search, Calendar, Activity, CheckSquare } from "lucide-react";
 import { EmployeeAvatar } from "../shared/EmployeeAvatar";
 import { api } from "../../lib/api";
 import type { CalendarEvent } from "../../types/calendar.types";
-import { isSameDay, eventOccursOnDay } from "../../lib/calendarUtils";
-import { layerColor } from "../../lib/calendarTheme";
+import { isSameDay } from "../../lib/calendarUtils";
 import { resolveNotificationHref } from "../../lib/notificationHref";
 import { ScheduleTimeline } from "./ScheduleTimeline";
 

@@ -47,7 +47,7 @@ export const MachineChat: React.FC<{ machinistPortal?: boolean }> = ({ machinist
         className={
           isMachinistView
             ? "bg-[#F7F7F8] h-[calc(100vh-76px)] p-3 md:p-4 flex flex-col min-h-0 overflow-hidden flex-1"
-            : "bg-[#F8FAFC] h-screen flex flex-col min-h-0 overflow-hidden flex-1"
+            : "bg-[#F8FAFC] h-[100dvh] flex flex-col min-h-0 overflow-hidden flex-1"
         }
       >
         {!isMachinistView && (

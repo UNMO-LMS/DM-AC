@@ -1,5 +1,7 @@
 import { api } from "../lib/api";
 import { downloadBlobFromApi } from "../lib/downloadBlob";
+import { jobNcrFromApi, jobNcrToApiPayload, type JobNcrSummary } from "../lib/jobNcrApi";
+import type { JobNcrFormData } from "../types/ncr.types";
 import type { JobCadItemGroup, JobDetail, JobListItem } from "../types/job.types";
 
 export const jobService = {
@@ -220,5 +222,32 @@ export const jobService = {
     const qs = new URLSearchParams({ start_date: startDate, end_date: endDate });
     const filename = `Job-Report_${startDate}_to_${endDate}.pdf`;
     await downloadBlobFromApi(`/api/jobs/report.pdf?${qs.toString()}`, filename);
+  },
+
+  listNcrs: async (jobId: number | string): Promise<JobNcrSummary[]> => {
+    const res = await api.get(`/api/jobs/${jobId}/ncrs`);
+    const rows = Array.isArray(res.data?.ncrs) ? res.data.ncrs : [];
+    return rows.map((row: Record<string, unknown>) => ({
+      ...jobNcrFromApi(row),
+      id: Number(row.id),
+      jobId: Number(row.jobId ?? row.job_id),
+      createdAt: String(row.createdAt ?? row.created_at ?? ""),
+      updatedAt: String(row.updatedAt ?? row.updated_at ?? ""),
+    }));
+  },
+
+  getNcr: async (jobId: number | string, ncrId: number | string): Promise<JobNcrFormData> => {
+    const res = await api.get(`/api/jobs/${jobId}/ncrs/${ncrId}`);
+    return jobNcrFromApi(res.data?.ncr ?? {});
+  },
+
+  createNcr: async (jobId: number | string, form: JobNcrFormData) => {
+    const res = await api.post(`/api/jobs/${jobId}/ncrs`, jobNcrToApiPayload(form));
+    return res.data?.ncr;
+  },
+
+  updateNcr: async (jobId: number | string, ncrId: number | string, form: JobNcrFormData) => {
+    const res = await api.patch(`/api/jobs/${jobId}/ncrs/${ncrId}`, jobNcrToApiPayload(form));
+    return res.data?.ncr;
   },
 };

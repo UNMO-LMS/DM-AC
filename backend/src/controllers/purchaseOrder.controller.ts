@@ -15,6 +15,13 @@ import { CalendarEvent } from "../entity/CalendarEvent";
 import { In, Raw } from "typeorm";
 import { logRecordHistory, resolveActorName, broadcastDeletionNotification } from "../services/recordHistoryService";
 import {
+  buildRfqDiffSummaries,
+  listRfqEditHistory,
+  logRfqEditHistory,
+  markRfqEditHistoryRestored,
+  snapshotFromRfq,
+} from "../services/rfqEditHistoryService";
+import {
   diffPurchaseOrderHeaderFields,
   diffPurchaseOrderItemFields,
   logPurchaseOrderItemEditHistory,
@@ -328,8 +335,11 @@ export const purchaseOrderController = {
   async createPurchaseOrder(req: Request, res: Response) {
     try {
       const body = req.body;
-      if (!Array.isArray(body.items) || body.items.length === 0) {
-        return res.status(400).json({ success: false, message: "At least one item is required to save a purchase order." });
+      if (body.items != null && !Array.isArray(body.items)) {
+        return res.status(400).json({ success: false, message: "Purchase order items must be an array." });
+      }
+      if (!Array.isArray(body.items)) {
+        body.items = [];
       }
       let poId: number = 0;
       const actorUserId = (req as any).userId || body.created_by_user_id || null;
@@ -944,8 +954,8 @@ export const purchaseOrderController = {
           }
         }
       }
-      if (Array.isArray(body.items) && body.items.length === 0) {
-        return res.status(400).json({ ok: false, message: "At least one item is required in a purchase order." });
+      if (body.items != null && !Array.isArray(body.items)) {
+        return res.status(400).json({ ok: false, message: "Purchase order items must be an array." });
       }
       const hasVendorPhone = body.vendor_phone !== undefined || body.vendorPhone !== undefined;
       const rawVendorPhone = body.vendor_phone !== undefined ? body.vendor_phone : body.vendorPhone;
@@ -1503,34 +1513,41 @@ export const purchaseOrderController = {
               ) {
                 const poItems = await itemsRepo.find({ where: { poId: po.id } });
                 const totalOrderedQty = poItems.reduce((sum, i) => sum + Number(i.orderQuantity || 0), 0);
-                const receivedQty = Number(po.receivedQuantityTotal || totalOrderedQty || fullySubcontractJob.ordered_qty || 0);
-                const lineQty = Number(fullySubcontractJob.item?.quantity ?? 0);
-                if (lineQty > 0) fullySubcontractJob.ordered_qty = lineQty;
-                const priorProduced = Number(fullySubcontractJob.produced_qty || 0);
-                const ordered = Number(fullySubcontractJob.ordered_qty || lineQty || 0);
-                const combined = (priorProduced > 0 && ordered > 0 && priorProduced < ordered)
-                  ? Math.min(ordered, priorProduced + receivedQty)
-                  : (receivedQty || ordered);
                 const {
-                  appendAwaitingReserveNoteIfNeeded,
-                  isFinishedGoodsReservedForSalesOrder,
-                } = require("../services/jobFinishedGoodsReservation");
-                const isReserved = isFinishedGoodsReservedForSalesOrder(fullySubcontractJob);
-                fullySubcontractJob.status = isReserved ? "Completed" : "Waiting for reserve";
-                fullySubcontractJob.produced_qty = combined;
-                const awaitNote =
-                  "Awaiting reservation for Sales Order — vendor goods received; reserve finished units when ready.";
-                if (
-                  fullySubcontractJob.inventory_reserved_at == null &&
-                  !String(fullySubcontractJob.job_notes || "").includes(awaitNote)
-                ) {
-                  fullySubcontractJob.job_notes = fullySubcontractJob.job_notes
-                    ? `${fullySubcontractJob.job_notes}\n\n${awaitNote}`
-                    : awaitNote;
-                } else {
-                  appendAwaitingReserveNoteIfNeeded(fullySubcontractJob, awaitNote);
+                  getCumulativeAcceptedTotalForPo,
+                } = require("../services/grnReceivingMetrics.service");
+                const acceptedTotal = await getCumulativeAcceptedTotalForPo(Number(po.id));
+                const receivedQty = acceptedTotal > 0 ? acceptedTotal : 0;
+                if (receivedQty > 0 && fullySubcontractJob) {
+                  const lineQty = Number(fullySubcontractJob.item?.quantity ?? 0);
+                  if (lineQty > 0) fullySubcontractJob.ordered_qty = lineQty;
+                  const priorProduced = Number(fullySubcontractJob.produced_qty || 0);
+                  const ordered = Number(fullySubcontractJob.ordered_qty || lineQty || 0);
+                  const combined =
+                    priorProduced > 0 && ordered > 0 && priorProduced < ordered
+                      ? Math.min(ordered, priorProduced + receivedQty)
+                      : receivedQty || ordered;
+                  const {
+                    appendAwaitingReserveNoteIfNeeded,
+                    isFinishedGoodsReservedForSalesOrder,
+                  } = require("../services/jobFinishedGoodsReservation");
+                  const isReserved = isFinishedGoodsReservedForSalesOrder(fullySubcontractJob);
+                  fullySubcontractJob.status = isReserved ? "Completed" : "Waiting for reserve";
+                  fullySubcontractJob.produced_qty = combined;
+                  const awaitNote =
+                    "Awaiting reservation for Sales Order — vendor goods received; reserve finished units when ready.";
+                  if (
+                    fullySubcontractJob.inventory_reserved_at == null &&
+                    !String(fullySubcontractJob.job_notes || "").includes(awaitNote)
+                  ) {
+                    fullySubcontractJob.job_notes = fullySubcontractJob.job_notes
+                      ? `${fullySubcontractJob.job_notes}\n\n${awaitNote}`
+                      : awaitNote;
+                  } else {
+                    appendAwaitingReserveNoteIfNeeded(fullySubcontractJob, awaitNote);
+                  }
+                  await jobRepo.save(fullySubcontractJob);
                 }
-                await jobRepo.save(fullySubcontractJob);
               }
             }
           } catch (subErr) {
@@ -2204,6 +2221,7 @@ export const purchaseOrderController = {
         }
       }
 
+      const prevSnapshot = rfq ? snapshotFromRfq(rfq) : null;
       const prevStatusNorm = String(rfq?.status || "draft").toLowerCase().trim();
       const historicStatuses = new Set(["sent", "answered", "closed"]);
       const nextStatusNorm = String(status || rfq?.status || "draft").toLowerCase().trim();
@@ -2215,7 +2233,8 @@ export const purchaseOrderController = {
 
       if (rfq) {
         rfq.scope = scope;
-        rfq.status = status || rfq.status || "Draft";
+        const preventRevertToDraft = historicStatuses.has(prevStatusNorm) && nextStatusNorm === "draft";
+        rfq.status = preventRevertToDraft ? rfq.status : (status || rfq.status || "Draft");
         rfq.dueDate = dueDate !== undefined ? dueDate : rfq.dueDate;
         rfq.items = items !== undefined ? (typeof items === "string" ? items : JSON.stringify(items)) : rfq.items;
         rfq.vendors = vendors !== undefined ? (typeof vendors === "string" ? vendors : JSON.stringify(vendors)) : rfq.vendors;
@@ -2241,6 +2260,29 @@ export const purchaseOrderController = {
       await repo.save(rfq);
 
       const userId = (req as any).userId ? Number((req as any).userId) : null;
+      const nextSnapshot = snapshotFromRfq(rfq);
+      if (rfq.id) {
+        if (prevSnapshot) {
+          const diffs = buildRfqDiffSummaries(prevSnapshot, nextSnapshot);
+          if (diffs.length > 0) {
+            await logRfqEditHistory({
+              rfqId: rfq.id,
+              summaries: diffs,
+              snapshot: prevSnapshot,
+              action: "update",
+              updatedByUserId: userId,
+            });
+          }
+        } else {
+          await logRfqEditHistory({
+            rfqId: rfq.id,
+            summaries: [`Created RFQ ${rfq.rfqNumber}`],
+            snapshot: nextSnapshot,
+            action: "create",
+            updatedByUserId: userId,
+          });
+        }
+      }
       if (rfq.id && userId && !shouldDispatchEmail) {
         await logRecordHistory({
           recordType: "rfq",
@@ -2338,6 +2380,38 @@ export const purchaseOrderController = {
     }
   },
 
+  async getRfqEditHistory(req: Request, res: Response) {
+    try {
+      const id = Number(req.params.id);
+      if (!id) return res.status(400).json({ ok: false, message: "Invalid RFQ id" });
+      const versions = await listRfqEditHistory(id);
+      return res.json({ ok: true, versions });
+    } catch (err: any) {
+      console.error("[RFQ] getRfqEditHistory error:", err);
+      return res.status(500).json({ ok: false, message: err.message || "Failed to load RFQ edit history" });
+    }
+  },
+
+  async markRfqEditHistoryRestored(req: Request, res: Response) {
+    try {
+      const id = Number(req.params.id);
+      const versionGroupId = String(req.body?.versionGroupId || "").trim();
+      if (!id || !versionGroupId) {
+        return res.status(400).json({ ok: false, message: "Invalid RFQ id or versionGroupId" });
+      }
+      const userId = (req as any).userId ? Number((req as any).userId) : null;
+      const result = await markRfqEditHistoryRestored({
+        rfqId: id,
+        versionGroupId,
+        updatedByUserId: userId,
+      });
+      return res.json({ ok: true, logged: result.logged, versions: result.versions });
+    } catch (err: any) {
+      console.error("[RFQ] markRfqEditHistoryRestored error:", err);
+      return res.status(500).json({ ok: false, message: err.message || "Failed to log RFQ restore" });
+    }
+  },
+
   async updateRfqStatus(req: Request, res: Response) {
     try {
       const repo = AppDataSource.getRepository(RFQ);
@@ -2351,6 +2425,12 @@ export const purchaseOrderController = {
       const rfq = await repo.findOne({ where: { id } });
       if (!rfq) {
         return res.status(404).json({ ok: false, message: "RFQ not found" });
+      }
+
+      const prevNorm = String(rfq.status || "").toLowerCase().trim();
+      const nextNorm = String(status).toLowerCase().trim();
+      if (new Set(["sent", "answered", "closed"]).has(prevNorm) && nextNorm === "draft") {
+        return res.status(400).json({ ok: false, message: "Cannot revert a sent RFQ back to Draft" });
       }
 
       rfq.status = status;

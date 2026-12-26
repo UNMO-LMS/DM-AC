@@ -41,13 +41,13 @@ export const ConversationListItem: React.FC<Props> = ({ conversation, active, on
       type="button"
       onClick={onClick}
       data-active={active}
-      className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all duration-150 text-left border-b border-[#F0F2F5] last:border-b-0 hover:bg-[#F0F2F5] data-[active=true]:bg-[#E9EDEF]`}
+      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-colors duration-150 text-left hover:bg-slate-100/80 data-[active=true]:bg-[#A00000]/[0.07] data-[active=true]:ring-1 data-[active=true]:ring-[#A00000]/15"
     >
       <ChatAvatar
         name={conversation.displayName}
         src={other?.profileImage}
         avatarPresetId={(other as any)?.avatarPresetId}
-        size="sm"
+        size="md"
         showPresence={conversation.type === "direct"}
         lastSeenAt={other?.lastSeenAt}
         isGroup={conversation.type === "group"}
@@ -55,33 +55,33 @@ export const ConversationListItem: React.FC<Props> = ({ conversation, active, on
       />
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[14.5px] font-semibold text-[#111B21] truncate">
+          <span className="text-[13.5px] font-semibold text-slate-900 truncate">
             {conversation.displayName}
             {conversation.mentionCount > 0 && (
               <span className="ml-1 text-[#A00000] text-xs font-bold">@</span>
             )}
           </span>
           {time && (
-            <span className={`text-xs shrink-0 ${conversation.unreadCount > 0 ? "text-[#00a884] font-semibold" : "text-[#667781]"}`}>
+            <span className={`text-[11px] shrink-0 ${conversation.unreadCount > 0 ? "text-[#A00000] font-semibold" : "text-slate-500"}`}>
               {time}
             </span>
           )}
         </div>
         
-        <div className="flex items-center justify-between gap-1.5 mt-0.5">
-          <p className="text-[13px] text-[#667781] truncate flex items-center gap-1 flex-1 m-0">
+        <div className="flex items-center justify-between gap-2 mt-1">
+          <p className={`text-[12.5px] truncate flex items-center gap-1 flex-1 m-0 ${conversation.unreadCount > 0 ? "text-slate-800 font-medium" : "text-slate-600"}`}>
             {isMine && (
               <span className="shrink-0">
-                {status === "sent" && <Check className="w-3.5 h-3.5 text-[#8696A0]" />}
-                {status === "delivered" && <CheckCheck className="w-3.5 h-3.5 text-[#8696A0]" />}
-                {status === "read" && <CheckCheck className="w-3.5 h-3.5 text-[#53BDEB]" />}
+                {status === "sent" && <Check className="w-3.5 h-3.5 text-slate-400" />}
+                {status === "delivered" && <CheckCheck className="w-3.5 h-3.5 text-slate-400" />}
+                {status === "read" && <CheckCheck className="w-3.5 h-3.5 text-sky-500" />}
               </span>
             )}
-            <span>{preview}</span>
+            <span className="truncate">{preview}</span>
           </p>
           
           {conversation.unreadCount > 0 && (
-            <span className="min-w-[19px] h-[19px] px-1 flex items-center justify-center rounded-full bg-[#00a884] text-white text-[10px] font-bold shrink-0 shadow-sm animate-pulse">
+            <span className="min-w-[18px] h-[18px] px-1.5 flex items-center justify-center rounded-full bg-[#A00000] text-white text-[10px] font-bold shrink-0">
               {conversation.unreadCount > 99 ? "99+" : conversation.unreadCount}
             </span>
           )}

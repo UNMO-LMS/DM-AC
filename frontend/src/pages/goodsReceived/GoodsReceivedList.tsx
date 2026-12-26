@@ -542,7 +542,7 @@ export const GoodsReceivedList: React.FC = () => {
   ];
 
   const tabSwitcher = (
-    <div className="inline-flex items-center rounded-lg bg-gray-100 p-0.5 border border-gray-200/80">
+    <div className="inline-flex flex-wrap items-center rounded-lg bg-gray-100 p-0.5 border border-gray-200/80 max-w-full">
       {(
         [
           { id: "receipts" as const, label: "Recent Receipts" },

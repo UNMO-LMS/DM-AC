@@ -81,7 +81,7 @@ export const QuotationPreviewScreen: React.FC<QuotationPreviewScreenProps> = ({
         </div>
 
         {/* Action Controls & Filename Badge */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5 max-w-full">
           {/* Zoom Controls */}
           <div className="inline-flex items-center bg-white border border-gray-200 rounded-lg shadow-sm p-0.5">
             <button

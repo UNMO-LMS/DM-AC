@@ -633,6 +633,9 @@ async function returnAllocatedToStock(
     const nextAllocQty = allocQty - take;
 
     // Instead of removing the allocation when it hits 0, we preserve it for history.
+    if (!Number(alloc.originalQuantityAllocated) && allocQty > 0) {
+      alloc.originalQuantityAllocated = allocQty;
+    }
     alloc.quantityAllocated = nextAllocQty;
     alloc.quantityReused = Number(alloc.quantityReused || 0) + take;
     await allocRepo.save(alloc);

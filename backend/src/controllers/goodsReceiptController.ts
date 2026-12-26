@@ -64,6 +64,7 @@ import {
   getCumulativeRejectedByPoItem,
   normalizePoItemId,
   poHasOpenAcceptance,
+  sumCumulativeAcceptedByPoItem,
 } from "../services/grnReceivingMetrics.service";
 
 const AWAITING_RESERVE_NOTE =
@@ -188,6 +189,7 @@ async function processAfterGrnSave(
   const totalReceived = Math.max(totalReceivedFromItems, totalReceivedFromGrns);
 
   const cumulativeAccepted = await getCumulativeAcceptedByPoItem(poId);
+  const totalAcceptedFromItems = sumCumulativeAcceptedByPoItem(cumulativeAccepted);
   let allItemsFullyAccepted = poItems.length > 0;
   for (const pi of poItems) {
     const pid = normalizePoItemId(pi.id);
@@ -382,9 +384,9 @@ async function processAfterGrnSave(
         String(job?.job_notes || "").toLowerCase().includes("subcontract");
 
       if (job && isSubcontract) {
-        const finalProducedQty = Number(po.receivedQuantityTotal || totalReceived || 0);
+        const finalProducedQty = totalAcceptedFromItems;
 
-        if (isFull) {
+        if (isFull && finalProducedQty > 0) {
           const customerFreeIssue = Boolean(job.item?.free_issue) || job.sourceType === "free_issue";
           const freeIssueReceived =
             Boolean(job.freeIssueReceivedDate) ||

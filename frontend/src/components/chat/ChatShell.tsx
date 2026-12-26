@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { MessageCircle } from "lucide-react";
+import { Lock, MessageCircle, Plus, Users } from "lucide-react";
 import { useChat } from "../../contexts/ChatContext";
+import { Button } from "../ui/shadcn-button";
 import { ChatHeader } from "./ChatHeader";
 import { ConversationSidebar } from "./ConversationSidebar";
 import { ForwardModal } from "./ForwardModal";
@@ -34,7 +35,7 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
 
   const outerClass = isFloating
     ? "flex flex-col h-full bg-white overflow-hidden"
-    : "flex flex-col flex-1 min-h-0 h-full w-full max-w-[1500px] mx-auto bg-white rounded-[24px] shadow-[0_1px_3px_rgba(0,0,0,0.06),0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden border border-[#EEEEEF]";
+    : "flex flex-col flex-1 min-h-0 h-full w-full max-w-[1500px] mx-auto bg-white rounded-2xl shadow-sm overflow-hidden border border-slate-200/80";
 
   const showFloatingList = isFloating && floatingView === "list";
   const showFloatingThread = isFloating && floatingView === "thread" && activeConversationId;
@@ -44,7 +45,7 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
       <div className={outerClass}>
         <div className="flex flex-1 min-h-0">
           {!isFloating && (
-            <div className={`w-full md:w-[320px] shrink-0 flex-col min-h-0 h-full bg-white border-r border-[#EEEEEF] ${activeConversationId ? 'hidden md:flex' : 'flex'}`}>
+            <div className={`w-full md:w-[344px] shrink-0 flex-col min-h-0 h-full bg-white border-r border-slate-200/80 ${activeConversationId ? 'hidden md:flex' : 'flex'}`}>
               <ConversationSidebar />
             </div>
           )}
@@ -66,7 +67,7 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
           )}
 
           {!isFloating && (
-            <div className={`flex-1 flex-col min-w-0 min-h-0 bg-[#F7F7F8] ${!activeConversationId ? 'hidden md:flex' : 'flex'}`}>
+            <div className={`flex-1 flex-col min-w-0 min-h-0 bg-slate-50/70 ${!activeConversationId ? 'hidden md:flex' : 'flex'}`}>
               {activeConversationId ? (
                 <>
                   <ChatHeader />
@@ -74,39 +75,42 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
                   <MessageComposer />
                 </>
               ) : (
-                <div className="flex-1 flex flex-col items-center justify-center text-center p-8 bg-[#F8F9FA] border-l border-[#EEEEEF]">
-                  <div className="max-w-md flex flex-col items-center">
-                    <div className="w-20 h-20 rounded-full bg-gradient-to-tr from-[#A00000]/10 to-[#800000]/5 flex items-center justify-center mb-6 shadow-inner animate-pulse">
-                      <MessageCircle className="w-10 h-10 text-[#A00000]" />
+                <div className="flex-1 flex flex-col items-center justify-center text-center p-8 bg-slate-50/70">
+                  <div className="max-w-sm flex flex-col items-center">
+                    <div className="w-16 h-16 rounded-2xl bg-[#A00000]/10 border border-[#A00000]/15 flex items-center justify-center mb-5 shadow-xs">
+                      <MessageCircle className="w-8 h-8 text-[#A00000]" />
                     </div>
                     
-                    <h2 className="text-xl font-bold text-[#1A1A1A] mb-2 tracking-tight">
+                    <h2 className="text-lg font-semibold text-slate-900 mb-1.5 tracking-tight">
                       Ampracore Team Chat
                     </h2>
                     
-                    <p className="text-[13px] text-[#667781] max-w-sm mb-6 leading-relaxed">
-                      Send and receive messages with your team. Select an existing conversation from the sidebar or start a new connection.
+                    <p className="text-[13px] text-slate-500 mb-6 leading-relaxed">
+                      Select a conversation from the sidebar or start a new chat with your team.
                     </p>
 
-                    <div className="flex gap-3">
-                      <button
+                    <div className="flex items-center gap-2.5">
+                      <Button
                         type="button"
                         onClick={() => setNewChatOpen(true)}
-                        className="px-5 py-2 rounded-full bg-[#00a884] text-white font-semibold text-xs hover:bg-[#008069] shadow-md transition-all active:scale-95"
+                        className="rounded-full bg-[#A00000] hover:bg-[#850000] text-white px-5 h-9 text-xs font-semibold shadow-sm gap-1.5"
                       >
+                        <Plus className="w-3.5 h-3.5" />
                         New Chat
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
+                        variant="outline"
                         onClick={() => setNewGroupOpen(true)}
-                        className="px-5 py-2 rounded-full bg-[#1c1c1e] text-white font-semibold text-xs hover:bg-[#2c2c2e] shadow-md transition-all active:scale-95"
+                        className="rounded-full border-slate-200 bg-white hover:bg-slate-100 text-slate-700 px-5 h-9 text-xs font-semibold gap-1.5"
                       >
+                        <Users className="w-3.5 h-3.5" />
                         New Group
-                      </button>
+                      </Button>
                     </div>
 
-                    <div className="mt-16 flex items-center gap-1.5 text-[11px] text-[#8696A0]">
-                      <span>🔒</span>
+                    <div className="mt-12 flex items-center gap-1.5 text-[11px] text-slate-400">
+                      <Lock className="w-3 h-3" />
                       <span>Secure Internal Network</span>
                     </div>
                   </div>

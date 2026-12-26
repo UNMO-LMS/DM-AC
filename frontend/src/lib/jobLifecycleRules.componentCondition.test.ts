@@ -6,6 +6,7 @@ import {
   isRawMaterialCategory,
   isAssemblyOrRawMaterialCategory,
   isComponentAssemblyOrRawMaterial,
+  isVendorSourcedSubcontractJob,
 } from "./jobLifecycleRules";
 
 describe("Job Lifecycle Rules - Component Condition Hiding", () => {
@@ -295,5 +296,53 @@ describe("Job Lifecycle Rules - Component Condition Hiding", () => {
       };
       expect(getJobLifecycleRules(freeIssueJob).hideComponentCondition).toBe(true);
     });
+  });
+});
+
+describe("Vendor-sourced subcontract GRN mode", () => {
+  it("treats a warehouse-reserved remainder subcontract job as vendor-sourced", () => {
+    const job = {
+      sourceType: "reserved_partial" as const,
+      is_fully_subcontracted: false,
+      subcontractMaterialProvided: false,
+      job_notes:
+        "2 units reserved from warehouse. 8 units to be subcontracted.\n\nThis job is fully subcontracted with no items sourced from the customer or company to the vendor — the vendor sources their own material.",
+      units_completed_full_routing_sequence: 8,
+      item: {
+        is_subcontracted: true,
+        fulfillment_mode: "PARTIAL_STOCK",
+        reserve_qty: 2,
+        quantity: 10,
+      },
+    };
+    expect(isVendorSourcedSubcontractJob(job)).toBe(true);
+    const rules = getJobLifecycleRules(job);
+    expect(rules.isPureVendorSubcontract).toBe(true);
+    expect(rules.hideBomTab).toBe(true);
+  });
+
+  it("keeps in-house remainder jobs on the warehouse BOM path", () => {
+    const job = {
+      sourceType: "reserved_partial" as const,
+      subcontractMaterialProvided: false,
+      job_notes: "2 units reserved from warehouse. 8 units to be produced internally.",
+      item: {
+        fulfillment_mode: "PARTIAL_STOCK",
+        reserve_qty: 2,
+        quantity: 10,
+      },
+    };
+    expect(isVendorSourcedSubcontractJob(job)).toBe(false);
+    expect(getJobLifecycleRules(job).hideBomTab).toBe(false);
+  });
+
+  it("does not treat company-supplied subcontract material as vendor-sourced", () => {
+    expect(
+      isVendorSourcedSubcontractJob({
+        is_fully_subcontracted: true,
+        subcontractMaterialProvided: true,
+        job_notes: "Company material to vendor",
+      })
+    ).toBe(false);
   });
 });

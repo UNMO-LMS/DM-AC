@@ -343,7 +343,7 @@ export const InventoryV2DetailsSizesSection: React.FC<Props> = ({
             type="button"
             onClick={removeGroup}
             disabled={deletingGroup}
-            className="h-[39px] px-4 text-sm font-semibold rounded-full border border-red-200 text-red-700 bg-white hover:bg-red-50 inline-flex items-center gap-1.5 disabled:opacity-50"
+            className="h-[39px] px-4 text-sm font-semibold rounded-[6px] border border-red-200 text-red-700 bg-white hover:bg-red-50 inline-flex items-center gap-1.5 disabled:opacity-50"
           >
             {deletingGroup ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
             Delete group
@@ -383,8 +383,8 @@ export const InventoryV2DetailsSizesSection: React.FC<Props> = ({
     <>
       <InventoryV2SectionCard
         iconSrc={sizesIcon}
+        plainHeader
         title="Sizes"
-        subtitle="Add available sizes, stock quantity and dimensions to this item"
         headerRight={headerActions}
       >
         {loading ? (

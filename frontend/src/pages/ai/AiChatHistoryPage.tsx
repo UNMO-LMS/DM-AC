@@ -120,7 +120,7 @@ export const AiChatHistoryPage: React.FC = () => {
   return (
     <DashboardLayout hideHeader>
       <div className="max-w-3xl mx-auto px-4 py-8">
-        <div className="flex items-center justify-between gap-4 mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <div className="flex items-center gap-3">
             <img src={systemIcon} alt="" className="w-10 h-10 object-contain" />
             <div>
@@ -130,7 +130,7 @@ export const AiChatHistoryPage: React.FC = () => {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {selectMode ? (
               <>
                 <button

@@ -378,6 +378,7 @@ export function getCatalogAvatarSource(
 
 export function getItemPreviewSource(item?: {
   itemImage?: string | null;
+  cadThumbnailUrl?: string | null;
   attachments?: Array<string | { name?: string; path?: string }> | string | null;
 } | null): string | null {
   if (item?.itemImage) {
@@ -409,7 +410,12 @@ export function getItemPreviewSource(item?: {
   for (const attachment of list) {
     const rawPath = typeof attachment === "string" ? attachment : attachment?.path || attachment?.filePath;
     const normalized = normalizeUploadPath(rawPath);
-    if (normalized) return normalized;
+    if (normalized && isImagePathNormalized(normalized)) return normalized;
+  }
+
+  if (item?.cadThumbnailUrl) {
+    const cadSrc = getItemImageSrc(item.cadThumbnailUrl);
+    if (cadSrc && isImagePathNormalized(cadSrc)) return cadSrc;
   }
 
   return null;

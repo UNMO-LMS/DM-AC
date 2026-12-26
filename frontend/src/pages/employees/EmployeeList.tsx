@@ -382,8 +382,8 @@ export const EmployeeList: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
-            <div className="inline-flex items-center rounded-lg bg-gray-100 p-0.5 border border-gray-200/80">
+          <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto max-w-full">
+            <div className="inline-flex flex-wrap items-center rounded-lg bg-gray-100 p-0.5 border border-gray-200/80 max-w-full">
               <span className="h-8 px-3 rounded-md bg-white text-[#9E0000] shadow-xs text-[12.5px] font-semibold inline-flex items-center">
                 Directory
               </span>

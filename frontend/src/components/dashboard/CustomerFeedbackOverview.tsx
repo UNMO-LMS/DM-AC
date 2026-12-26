@@ -455,7 +455,7 @@ export const CustomerFeedbackOverview: React.FC<CustomerFeedbackOverviewProps> =
             {/* Modal Search & Filter Controls */}
             <div className="p-4 border-b border-gray-100 bg-white flex flex-wrap items-center justify-between gap-3">
               {/* Search Bar */}
-              <div className="relative flex-1 min-w-[240px]">
+              <div className="relative flex-1 min-w-0 sm:min-w-[240px]">
                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
                 <input
                   type="text"
@@ -475,7 +475,7 @@ export const CustomerFeedbackOverview: React.FC<CustomerFeedbackOverviewProps> =
               </div>
 
               {/* Category Filter Pills */}
-              <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl text-xs font-semibold">
+              <div className="flex flex-wrap items-center gap-1 bg-gray-100 p-1 rounded-xl text-xs font-semibold max-w-full">
                 <button
                   onClick={() => setCategoryFilter("all")}
                   className={`px-3 py-1.5 rounded-lg transition-all ${

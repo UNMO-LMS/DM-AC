@@ -1,6 +1,48 @@
 import type { JobSourceType } from "../types/job.types";
 import { jobNeedsReserveForSalesOrder } from "./jobFinishedGoodsReservation";
 
+/**
+ * Vendor-sourced subcontract work: the vendor supplies material, so in-house BOM
+ * allocate / used-returned-broken is not the right GRN view. Includes full
+ * subcontract jobs and warehouse-reserved lines whose remainder is subcontracted.
+ */
+export function isVendorSourcedSubcontractJob(job: {
+  sourceType?: JobSourceType | string | null;
+  is_fully_subcontracted?: boolean;
+  is_item_subcontracted?: boolean;
+  subcontractMaterialProvided?: boolean | null;
+  job_notes?: string | null;
+  item?: {
+    is_subcontracted?: boolean;
+    pricing_mode?: string | null;
+    pricingMode?: string | null;
+    fulfillment_mode?: string | null;
+    [key: string]: unknown;
+  } | null;
+}): boolean {
+  if (job.subcontractMaterialProvided === true) return false;
+
+  const notes = String(job.job_notes || "");
+  if (notes.includes(" units to be produced internally")) return false;
+
+  const notesLower = notes.toLowerCase();
+  const lineSubcontracted =
+    !!job.is_item_subcontracted ||
+    !!job.item?.is_subcontracted ||
+    String(job.item?.pricing_mode || job.item?.pricingMode || "")
+      .toLowerCase()
+      .trim() === "subcon";
+
+  return (
+    !!job.is_fully_subcontracted ||
+    String(job.sourceType || "") === "subcontract_full" ||
+    notes.includes(" units to be subcontracted") ||
+    notesLower.includes("fully subcontracted") ||
+    notesLower.includes("vendor sources their own material") ||
+    lineSubcontracted
+  );
+}
+
 export function isSubcontractLinkedPo(
   po:
     | {
@@ -113,15 +155,26 @@ export function resolveJobSourceType(job: {
   const mode = String(job.item?.fulfillment_mode || (job as any).fulfillment_mode || "").toUpperCase();
   const reserveQty = Number(job.item?.reserve_qty || (job as any).reserve_qty || 0);
   const qty = Number(job.item?.quantity || (job as any).ordered_qty || (job as any).total_order || 0);
-  const isStockReserved =
+  const notes = String(job.job_notes || "");
+  const isPartialLineStock =
+    mode === "PARTIAL_STOCK" || (reserveQty > 0 && qty > 0 && reserveQty < qty);
+  const isPartialWarehouseNote =
+    /^\d+ units reserved from warehouse\./m.test(notes) ||
+    notes.includes(" units to be subcontracted") ||
+    notes.includes(" units to be produced internally");
+
+  if (isPartialLineStock || isPartialWarehouseNote) {
+    return "reserved_partial";
+  }
+
+  const isFullStockReserved =
     job.sourceType === "reserved" ||
     mode === "STOCK_RESERVED" ||
     (reserveQty > 0 && qty > 0 && reserveQty >= qty) ||
-    String(job.job_notes || "").includes("allocated from warehouse stock") ||
-    String(job.job_notes || "").includes("reserved from warehouse") ||
-    String(job.job_notes || "").includes("Fulfilled using Warehouse Stock");
+    notes.includes("Job completed — reserved from warehouse") ||
+    notes.includes("Fulfilled using Warehouse Stock");
 
-  if (isStockReserved) {
+  if (isFullStockReserved) {
     return "reserved";
   }
 
@@ -139,9 +192,6 @@ export function resolveJobSourceType(job: {
   }
   if (job.sourceType) return job.sourceType as JobSourceType;
   if (job.item?.free_issue) return "free_issue";
-  if (mode === "PARTIAL_STOCK" || (reserveQty > 0 && (qty <= 0 || reserveQty < qty))) {
-    return "reserved_partial";
-  }
   return "standard_manufacture";
 }
 
@@ -279,6 +329,7 @@ export function hasOnlyAssemblyOrRawMaterialBom(
 export function getJobLifecycleRules(job: {
   sourceType?: JobSourceType | string | null;
   is_fully_subcontracted?: boolean;
+  is_item_subcontracted?: boolean;
   resources_allocated?: boolean;
   status?: string;
   export_job_status?: string | null;
@@ -301,6 +352,9 @@ export function getJobLifecycleRules(job: {
     quantity?: number;
     received_qty?: number;
     free_issue_eta?: string | null;
+    is_subcontracted?: boolean;
+    pricing_mode?: string | null;
+    pricingMode?: string | null;
   } | null;
   component_breakdown?: Array<{
     componentItemId?: number;
@@ -398,15 +452,21 @@ export function getJobLifecycleRules(job: {
   };
 
   const subcontractLinkedPos = vendorLinkedPos.filter((p) => isSubcontractLinkedPo(p as any));
-  const poFullyReceived = (sourceType === "subcontract_full" ? subcontractLinkedPos : linkedPos).some(
+  const vendorSourcedSubcontract = isVendorSourcedSubcontractJob({
+    ...job,
+    sourceType,
+  });
+  const treatAsVendorSubcontractPo =
+    (sourceType === "subcontract_full" || vendorSourcedSubcontract) && !isCustomerFreeIssueLine;
+  const poFullyReceived = (treatAsVendorSubcontractPo ? subcontractLinkedPos : linkedPos).some(
     isPoFullyReceived
   );
   const hasLinkedGrn =
-    sourceType === "subcontract_full" && !isCustomerFreeIssueLine
+    treatAsVendorSubcontractPo
       ? subcontractLinkedPos.some((p) => (p.grns || []).length > 0)
       : linkedPos.some((p) => (p.grns || []).length > 0) || (job.job_linked_grns || []).length > 0;
 
-  const isPureVendorSubcontract = sourceType === "subcontract_full" && !isCustomerFreeIssueLine;
+  const isPureVendorSubcontract = treatAsVendorSubcontractPo;
 
   const inHouseCompletedQty = Math.max(
     0,

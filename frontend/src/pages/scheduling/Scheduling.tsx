@@ -366,7 +366,7 @@ export const Scheduling: React.FC<{ variant?: SchedulingPageVariant }> = ({ vari
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search jobs..."
-          className="rounded-xl border border-gray-200 bg-white px-3.5 py-1.5 text-xs w-48 focus:border-[#8B0000] focus:outline-none"
+          className="rounded-xl border border-gray-200 bg-white px-3.5 py-1.5 text-xs w-full sm:w-48 focus:border-[#8B0000] focus:outline-none"
         />
         <button
           type="button"
@@ -781,7 +781,7 @@ export const Scheduling: React.FC<{ variant?: SchedulingPageVariant }> = ({ vari
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search jobs..."
-                className="rounded-xl border border-gray-200 bg-white px-3.5 py-1.5 text-xs w-48 focus:border-[#8B0000] focus:outline-none"
+                className="rounded-xl border border-gray-200 bg-white px-3.5 py-1.5 text-xs w-full sm:w-48 focus:border-[#8B0000] focus:outline-none"
               />
 
               <button

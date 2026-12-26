@@ -21,7 +21,10 @@ import {
   type ShipReadinessJob,
 } from "./salesOrderShipReadiness";
 import { formatProductionJobRef } from "../utils/operationJobDisplay";
-import { isFinishedGoodsReservedForSalesOrder } from "./jobFinishedGoodsReservation";
+import {
+  finishedUnitsReadyForSalesOrderDispatch,
+  isFinishedGoodsReservedForSalesOrder,
+} from "./jobFinishedGoodsReservation";
 
 export type ShipmentLineInput = {
   salesOrderItemId: number;
@@ -363,17 +366,27 @@ function mapJobForShipReadiness(job: SalesOrderItemJob): ShipReadinessJob {
     ordered_qty: job.ordered_qty,
     inventory_reserved_at: job.inventory_reserved_at,
     job_notes: job.job_notes,
+    item: job.item
+      ? {
+          quantity: job.item.quantity,
+          reserve_qty: job.item.reserve_qty,
+          fulfillment_mode: job.item.fulfillment_mode,
+        }
+      : null,
   };
 }
 
 function effectiveProducedQtyForShipment(job: SalesOrderItemJob): number {
+  const ready = finishedUnitsReadyForSalesOrderDispatch(job as any);
+  if (ready > 0) return ready;
   const produced = Number(job.produced_qty || 0);
   if (produced > 0) return produced;
   const status = String(job.status || "").toLowerCase();
   if (status.includes("complet")) {
+    const lineQty = Number(job.item?.quantity || 0);
+    if (lineQty > 0) return lineQty;
     const ordered = Number(job.ordered_qty || 0);
     if (ordered > 0) return ordered;
-    return Number(job.item?.quantity || 0);
   }
   return produced;
 }

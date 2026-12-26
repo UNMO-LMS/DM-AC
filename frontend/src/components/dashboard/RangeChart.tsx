@@ -77,7 +77,7 @@ const RangeChartBase: React.FC<RangeChartProps> = ({
 
   return (
     <div className="bg-white rounded-2xl border-2 border-gray-200 shadow-sm p-5 h-full flex flex-col">
-      <div className="flex items-start justify-between gap-3 mb-3 shrink-0">
+      <div className="flex flex-wrap items-start justify-between gap-3 mb-3 shrink-0">
         <div>
           <h3 className="text-base font-semibold text-gray-900">{title}</h3>
           {subtitle && <p className="text-xs text-gray-400">{subtitle}</p>}

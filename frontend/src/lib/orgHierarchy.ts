@@ -13,6 +13,7 @@ export type SystemAccessRole = "director" | "admin" | "machinist";
 
 export type OrgJobTitle =
   | "Director"
+  | "Managing Director"
   | "General Manager"
   | "Quality Manager"
   | "Business Development Manager"
@@ -35,6 +36,7 @@ export interface OrgJobTitleOption {
 /** Canonical list from the company hierarchy chart. */
 export const ORG_JOB_TITLES: OrgJobTitleOption[] = [
   { title: "Director", systemRole: "director", group: "director", groupLabel: "Directors" },
+  { title: "Managing Director", systemRole: "director", group: "director", groupLabel: "Directors" },
 
   { title: "General Manager", systemRole: "admin", group: "management", groupLabel: "Management (Admin access)" },
   { title: "Quality Manager", systemRole: "admin", group: "management", groupLabel: "Management (Admin access)" },
@@ -58,6 +60,8 @@ const byTitle = new Map(ORG_JOB_TITLES.map((t) => [t.title.toLowerCase(), t]));
 /** Normalize common aliases from the chart / free text. */
 const TITLE_ALIASES: Record<string, OrgJobTitle> = {
   director: "Director",
+  "managing director": "Managing Director",
+  md: "Managing Director",
   "general manager": "General Manager",
   "quality manager": "Quality Manager",
   "business development manager": "Business Development Manager",

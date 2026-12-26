@@ -4,6 +4,7 @@ import {
   associatedJobsRowToneFromIconKey,
   resolveSalesOrderJobStatusIcon,
 } from "../../lib/jobStatusIcon";
+import { associatedJobFulfillmentStats } from "../../lib/salesOrderLineJobs";
 
 function formatShortDate(raw?: string | null): string {
   if (!raw) return "—";
@@ -72,15 +73,15 @@ export const SalesOrderAssociatedJobsView: React.FC<Props> = ({
             {jobs.map((job) => {
               const statusIcon = resolveSalesOrderJobStatusIcon(job);
               const rowTone = associatedJobsRowToneFromIconKey(statusIcon.key);
-              const ordered =
-                Number(job.display_ordered_qty) ||
-                Number(job.ordered_qty) ||
-                Number(job.total_order) ||
-                0;
-              const produced = Number(job.produced_qty ?? 0) || 0;
-              const shipped = Number(job.shipped_qty ?? 0) || 0;
+              const fulfillment = associatedJobFulfillmentStats(job);
+              const ordered = fulfillment.lineQty;
+              const produced = fulfillment.producedForLine;
+              const shipped = fulfillment.shippedForLine;
               const producedPct = clampPct(produced, ordered);
               const shippedPct = clampPct(shipped, Math.max(produced, ordered) || ordered || 1);
+              const producedTitle = fulfillment.showAllocationSplit
+                ? `${fulfillment.warehouseReserved} from warehouse + ${Number(job.produced_qty ?? 0)} produced (${produced} of ${ordered} for the line)`
+                : `${produced} of ${ordered || "—"} produced`;
               const itemTitle = job.item_title || "—";
               const itemSub =
                 itemSubtitleByJobId[job.id] ||
@@ -144,8 +145,19 @@ export const SalesOrderAssociatedJobsView: React.FC<Props> = ({
                   </div>
                   <div className="so-associated-jobs__cell so-associated-jobs__cell--ordered">
                     <span className="so-associated-jobs__qty">{ordered || "—"}</span>
+                    {fulfillment.allocationHint ? (
+                      <span
+                        className="so-associated-jobs__job-sub so-associated-jobs__allocation-hint"
+                        title="Line total split: warehouse reserve vs job scope"
+                      >
+                        {fulfillment.allocationHint}
+                      </span>
+                    ) : null}
                   </div>
-                  <div className="so-associated-jobs__cell so-associated-jobs__cell--produced">
+                  <div
+                    className="so-associated-jobs__cell so-associated-jobs__cell--produced"
+                    title={producedTitle}
+                  >
                     <p className="so-associated-jobs__bar so-associated-jobs__bar--produced">
                       <span
                         className="so-associated-jobs__bar-fill so-associated-jobs__bar-fill--produced"

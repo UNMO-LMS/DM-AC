@@ -1,7 +1,7 @@
 import { isPromotedTemporaryLine } from "../../lib/promotedTemporaryLine";
 import { SegmentedControl } from "../ui/segmented-control";
 import { ShineBorder } from "../ui/honest-shine-border";
-import React, { useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Plus, X, ChevronDown, Package, FilePen, Handshake, Clock, AlertTriangle, Check } from "lucide-react";
 import { AnimatedTrash } from "../ui/animated-icons/AnimatedTrash";
 import type { QuotationLineItem } from "../../types/quotation.types";
@@ -74,6 +74,8 @@ interface Props {
   onEditItem?: (item: QuotationLineItem) => void;
   selectedItemKey?: string | null;
   onSelectItem?: (item: QuotationLineItem) => void;
+  /** Sales order lines with jobs — qty/price/markup/delete locked (matches canvas). */
+  lockedItemKeys?: ReadonlySet<string> | string[];
 }
 
 export const QuotationSummaryCard: React.FC<Props> = ({
@@ -107,7 +109,14 @@ export const QuotationSummaryCard: React.FC<Props> = ({
   onEditItem,
   selectedItemKey = null,
   onSelectItem,
+  lockedItemKeys,
 }) => {
+  const lockedKeySet = useMemo(() => {
+    if (!lockedItemKeys) return new Set<string>();
+    return new Set(Array.from(lockedItemKeys, (key) => String(key)));
+  }, [lockedItemKeys]);
+  const isLineJobLocked = (item: QuotationLineItem) => lockedKeySet.has(String(item.key));
+
   const [adjustmentMenuOpen, setAdjustmentMenuOpen] = useState(false);
   const [addItemMenuOpen, setAddItemMenuOpen] = useState(false);
   const adjustmentMenuRef = useRef<HTMLDivElement>(null);
@@ -496,6 +505,7 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                 const isSubcon = isSubcontractQuotationLine(it);
                 const opensInspector = usesQuotationLineInspector(it);
                 const isSelected = selectedItemKey === it.key;
+                const lineJobLocked = isLineJobLocked(it);
                 const itemTooltip = [it.item_title || "Untitled Item", it.item_subtitle]
                   .filter(Boolean)
                   .join("\n");
@@ -588,6 +598,7 @@ export const QuotationSummaryCard: React.FC<Props> = ({
 
                       <td className="text-right q-table-cell--money px-2">
                         {!readOnly &&
+                          !lineJobLocked &&
                           !isCatalog &&
                           !isManual &&
                           !isSubcon &&
@@ -621,7 +632,7 @@ export const QuotationSummaryCard: React.FC<Props> = ({
 
                       {/* Quantity */}
                       <td className="text-center q-table-cell">
-                        {!readOnly ? (
+                        {!readOnly && !lineJobLocked ? (
                           <div
                             className={`q-summary-cell-input q-summary-cell-input--qty${isSelected ? " q-summary-cell-input--on-selected" : ""
                               }`}
@@ -646,7 +657,7 @@ export const QuotationSummaryCard: React.FC<Props> = ({
 
                       {/* Markup % */}
                       <td className="text-right q-table-cell px-2">
-                        {!readOnly ? (
+                        {!readOnly && !lineJobLocked ? (
                           <div
                             className={`q-summary-cell-input q-summary-cell-input--markup${
                               isSelected ? " q-summary-cell-input--on-selected" : ""
@@ -681,19 +692,21 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                           className="text-center q-summary-delete-cell"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <button
-                            type="button"
-                            onClick={() => onRemoveItem(it.key)}
-                            className={`q-row-delete p-0.5 rounded transition-all cursor-pointer inline-flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 ${
-                            isSelected
-                              ? "q-row-delete--selected-row text-[#fecaca] hover:text-white hover:bg-white/15"
-                              : "text-[#94a3b8] hover:text-[#a00000] hover:bg-red-50"
-                          }`}
-                          title="Remove line"
-                          >
-                          <AnimatedTrash size={14} />
-                        </button>
-                      </td>
+                          {!lineJobLocked ? (
+                            <button
+                              type="button"
+                              onClick={() => onRemoveItem(it.key)}
+                              className={`q-row-delete p-0.5 rounded transition-all cursor-pointer inline-flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 ${
+                                isSelected
+                                  ? "q-row-delete--selected-row text-[#fecaca] hover:text-white hover:bg-white/15"
+                                  : "text-[#94a3b8] hover:text-[#a00000] hover:bg-red-50"
+                              }`}
+                              title="Remove line"
+                            >
+                              <AnimatedTrash size={14} />
+                            </button>
+                          ) : null}
+                        </td>
                       )}
                   </tr>
                 );

@@ -1,32 +1,45 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
-  Wrench,
-  Package,
   Search,
-  Mail,
   Users,
   FileText,
-  Send,
   X,
-  ArrowLeft,
-  ArrowRight,
   Plus,
   Minus,
   Paperclip,
-  History,
-  CheckCircle2,
-  Inbox,
   Tags,
+  ArrowLeft,
+  Upload,
+  ExternalLink,
 } from "lucide-react";
+import { Switch } from "antd";
+import { CommentInput } from "../../components/ui/CommentPanel/CommentInput";
+import { TRANSACTION_ATTACHMENT_ACCEPT } from "../../lib/transactionAttachmentTypes";
+import "../quotations/quotationEmailFigma.css";
+import { AnimatedTrash } from "../../components/ui/animated-icons/AnimatedTrash";
+import { AppSelect } from "../../components/ui/app-combobox";
 import { normalizeRfqStatus } from "../../types/rfq.types";
 import { VendorAvatar } from "../../components/shared/VendorAvatar";
 import { RfqStatusPill } from "../../components/rfqs/RfqStatusPill";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { UnsavedChangesGuard } from "../../components/ui/UnsavedChangesGuard";
-import { FormHeroShell } from "../../components/forms/FormHeroShell";
-import { FormSection } from "../../components/forms/FormSection";
+import { showConfirmModal } from "../../components/ui/ConfirmModal";
+import { QuotationDesignProvider } from "../../components/quotations/design/QuotationDesignProvider";
+import { StickyWhenFits } from "../../components/quotations/design/StickyWhenFits";
+import { QuotationTextField } from "../../components/quotations/design/QuotationTextField";
+import { QDatePicker } from "../../components/quotations/design/QDatePicker";
+import { QuotationCollapsibleCardHeader } from "../../components/quotations/QuotationCollapsibleCardHeader";
+import { QuotationFieldSelect } from "../../components/quotations/QuotationFieldSelect";
+import { QuotationInternalNoteCard } from "../../components/quotations/QuotationInternalNoteCard";
+import { CatalogItemSearchField } from "../../components/quotations/design/CatalogItemSearchField";
+import { QuotationItemAttachmentsField } from "../../components/quotations/QuotationItemAttachmentsField";
+import { QuotationHeaderTabs } from "../../components/quotations/QuotationHeaderTabs";
+import { RfqEditHistoryDrawer } from "../../components/rfqs/RfqEditHistoryDrawer";
+import { ShinyButton } from "../../components/ui/shiny-button";
+import { SpotlightButton } from "../../components/ui/button-2";
+import { FormAutosaveInline, type FormAutosaveInlineState } from "../../components/ui/FormAutosaveInline";
 import { RfqItemDrawingsPanel } from "../../components/rfqs/RfqItemDrawingsPanel";
 import {
   collectRfqShareFiles,
@@ -43,23 +56,12 @@ import { vendorService } from "../../api/vendorService";
 import { api } from "../../lib/api";
 import type { CatalogItem } from "../../types/item.types";
 import type { Vendor } from "../../types/vendor.types";
-import { AttachmentPreview } from "../../components/shared/AttachmentPreview";
-import {
-  catalogItemDescriptionLine,
-  getItemPreviewSource,
-  itemDetailHref,
-} from "../../lib/itemDetailUtils";
 
 function vendorSpecialityLabel(speciality?: string | null): string | null {
   const value = (speciality || "").trim();
   if (!value) return null;
   if (/^(none|n\/a|na|-|—)$/i.test(value)) return null;
   return value;
-}
-
-function vendorHasTags(vendor: Vendor): boolean {
-  if ((vendor.vendorTags?.length ?? 0) > 0) return true;
-  return vendorTagLabels(vendor).length > 0;
 }
 
 function normalizeVendorTagKey(label: string): string {
@@ -123,12 +125,6 @@ function VendorTagPills({ vendor, className = "" }: { vendor: Vendor; className?
   );
 }
 
-function catalogLeadTimeDays(item: CatalogItem): number | null {
-  const days = Number(item.lead_time_days);
-  if (!Number.isFinite(days) || days <= 0) return null;
-  return days;
-}
-
 function catalogLeadTimeFromDays(days: number): string {
   if (days <= 14) return "1-2 weeks";
   if (days <= 28) return "3-4 weeks";
@@ -139,30 +135,12 @@ function catalogLeadTimeFromDays(days: number): string {
   return `${days} days`;
 }
 
-function defaultCatalogLeadTime(item: CatalogItem): string {
-  const days = catalogLeadTimeDays(item);
-  if (!days) return "";
-  return catalogLeadTimeFromDays(days);
-}
-
 function parseRfqItemLeadTime(raw: Record<string, unknown>): string {
   const direct = String(raw.leadTime ?? raw.lead_time ?? "").trim();
   if (direct) return direct;
   const days = Number(raw.leadTimeDays ?? raw.lead_time_days);
   if (Number.isFinite(days) && days > 0) return catalogLeadTimeFromDays(days);
   return "";
-}
-
-function catalogDefaultUnitPrice(item: CatalogItem): number {
-  const def = Number(item.default_unit_price);
-  const per = Number(item.perUnitPrice);
-  const primary = Number((item as CatalogItem & { primaryVendorPrice?: number }).primaryVendorPrice);
-  if (Number.isFinite(def) && def > 0) return def;
-  if (Number.isFinite(per) && per > 0) return per;
-  if (Number.isFinite(primary) && primary > 0) return primary;
-  if (Number.isFinite(def)) return def;
-  if (Number.isFinite(per)) return per;
-  return 0;
 }
 
 /** RFQ target unit price — unset and zero are both omitted from emails. */
@@ -184,10 +162,6 @@ function rfqLeadTimeForEmail(raw: unknown): string | null {
   return lead;
 }
 
-function catalogSuggestedTargetPrice(item: CatalogItem): number | null {
-  return rfqTargetPriceFromRaw(catalogDefaultUnitPrice(item));
-}
-
 function rfqLineTotal(qty: number, targetPrice: number | null): number | null {
   if (targetPrice == null) return null;
   return qty * targetPrice;
@@ -205,11 +179,149 @@ export const RfqForm: React.FC = () => {
   const [isDirty, setIsDirty] = useState(false);
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
-  const [submitState, setSubmitState] = useState<'idle' | 'confirm' | 'sending' | 'success'>('idle');
-  const [submitIntent, setSubmitIntent] = useState<"send" | "save" | "resend">("send");
+  const [saveState, setSaveState] = useState<FormAutosaveInlineState>("saved");
+  const [activeTab, setActiveTab] = useState<"details" | "email">("details");
+  const [showEditHistory, setShowEditHistory] = useState(false);
+  const [rightPanel, setRightPanel] = useState<"overview" | "add-items" | "add-vendors" | "item-detail">("overview");
+  const [summaryView, setSummaryView] = useState<"items" | "vendors">("items");
+  const [activeDetailItemId, setActiveDetailItemId] = useState<number | null>(null);
+  const [detailsCollapsed, setDetailsCollapsed] = useState(false);
+  const [vendorsCollapsed, setVendorsCollapsed] = useState(true);
+  const [drawingsCollapsed, setDrawingsCollapsed] = useState(true);
+  const [emailPreviewCollapsed, setEmailPreviewCollapsed] = useState(true);
+  const rightRailRef = useRef<HTMLDivElement>(null);
 
-  // Wizard state
-  const [currentStep, setCurrentStep] = useState(1);
+  // Add Catalogue Item draft state (Quotation-style search-first flow)
+  const [draftCatalogItem, setDraftCatalogItem] = useState<CatalogItem | null>(null);
+  const [draftQty, setDraftQty] = useState<number>(1);
+  const [draftTargetPrice, setDraftTargetPrice] = useState<string>("");
+  const [draftLeadTime, setDraftLeadTime] = useState<string>("");
+  const [draftItemFiles, setDraftItemFiles] = useState<{ name: string; path: string }[]>([]);
+  const [uploadingDraftItemFiles, setUploadingDraftItemFiles] = useState(false);
+  const [uploadingRfqFiles, setUploadingRfqFiles] = useState(false);
+
+  const handleUploadDraftItemFiles = async (fileList: FileList | File[]) => {
+    const incoming = Array.from(fileList);
+    if (!incoming.length) return;
+    setUploadingDraftItemFiles(true);
+    try {
+      const uploaded = await Promise.all(
+        incoming.map(async (file) => {
+          const formData = new FormData();
+          formData.append("file", file);
+          formData.append("entityType", "RFQ");
+          const res = await api.post("/api/uploads", formData, {
+            headers: { "Content-Type": "multipart/form-data" },
+          });
+          return {
+            name: file.name,
+            path: res.data?.filePath || res.data?.path || "",
+          };
+        })
+      );
+      setDraftItemFiles((prev) => [...prev, ...uploaded.filter((u) => u.path)]);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Failed to upload item file");
+    } finally {
+      setUploadingDraftItemFiles(false);
+    }
+  };
+  const emailUploadRef = useRef<HTMLInputElement>(null);
+
+  const handleAddDraftItemToRfq = () => {
+    if (!draftCatalogItem) return;
+    setIsDirty(true);
+    const parsedPrice = draftTargetPrice.trim() ? rfqTargetPriceFromRaw(parseFloat(draftTargetPrice)) : null;
+    const qty = Math.max(1, Number(draftQty) || 1);
+    const lead = draftLeadTime.trim();
+    setSelectedItems((prev) => {
+      const existing = prev.find((p) => p.itemId === draftCatalogItem.id);
+      if (existing) {
+        return prev.map((p) =>
+          p.itemId === draftCatalogItem.id
+            ? {
+                ...p,
+                qty: p.qty + qty,
+                targetPrice: parsedPrice ?? p.targetPrice,
+                leadTime: lead || p.leadTime,
+                total: rfqLineTotal(p.qty + qty, parsedPrice ?? p.targetPrice),
+              }
+            : p
+        );
+      }
+      const defaults = rfqItemDetailDefaults(draftCatalogItem);
+      const extraDrawings = draftItemFiles.map((f) => ({
+        id: `d_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+        name: f.name,
+        path: f.path,
+        source: "upload" as const,
+        shapes: [],
+      }));
+      const newItem: RfqItem = {
+        itemId: draftCatalogItem.id,
+        itemName: draftCatalogItem.itemName || "Unknown",
+        category: draftCatalogItem.speciality || "General",
+        targetPrice: parsedPrice,
+        leadTime: lead,
+        inStock: draftCatalogItem.inventory?.quantityOnHand || 0,
+        qty,
+        total: rfqLineTotal(qty, parsedPrice),
+        ...defaults,
+        attachments: [...(defaults.attachments || []), ...extraDrawings],
+        drawing: defaults.drawing || extraDrawings[0] || null,
+      };
+      return [...prev, newItem];
+    });
+    setDraftCatalogItem(null);
+    setDraftQty(1);
+    setDraftTargetPrice("");
+    setDraftLeadTime("");
+    setDraftItemFiles([]);
+    setSummaryView("items");
+  };
+
+  const handleUploadLegacyFiles = async (fileList: FileList | File[]) => {
+    const incoming = Array.from(fileList);
+    if (!incoming.length) return;
+    setUploadingRfqFiles(true);
+    try {
+      const uploaded = await Promise.all(
+        incoming.map(async (file) => {
+          const form = new FormData();
+          form.append("entityType", "RFQ");
+          form.append("file", file);
+          const res = await api.post("/api/uploads", form, {
+            headers: { "Content-Type": "multipart/form-data" },
+          });
+          const path = res.data?.filePath || res.data?.path;
+          if (!path) throw new Error("Upload failed");
+          return {
+            name: file.name,
+            path: String(path),
+            itemName: "RFQ Attachment",
+            source: "upload" as const,
+          };
+        })
+      );
+      setLegacyAttachments((prev) => [...prev, ...uploaded]);
+      setIsDirty(true);
+      toast.success(`Uploaded ${uploaded.length} file(s)`);
+    } catch {
+      toast.error("Failed to upload attachment");
+    } finally {
+      setUploadingRfqFiles(false);
+    }
+  };
+
+  const openRightPanel = (panel: "overview" | "add-items" | "add-vendors" | "item-detail", detailItemId?: number | null) => {
+    if (detailItemId !== undefined) setActiveDetailItemId(detailItemId);
+    if (panel === "add-vendors") setSummaryView("vendors");
+    else if (panel === "add-items" || panel === "item-detail") setSummaryView("items");
+    setRightPanel(panel);
+    requestAnimationFrame(() => {
+      rightRailRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  };
 
   // Form State
   const [scope, setScope] = useState<"item" | "inventory">("item");
@@ -222,9 +334,7 @@ export const RfqForm: React.FC = () => {
 
   // Items State
   const [allCatalogItems, setAllCatalogItems] = useState<CatalogItem[]>([]);
-  const [itemSearch, setItemSearch] = useState("");
   const [selectedItems, setSelectedItems] = useState<RfqItem[]>([]);
-  const [itemPage, setItemPage] = useState(1);
   const shareableFiles = useMemo(
     () => collectRfqShareFiles(selectedItems, legacyAttachments),
     [selectedItems, legacyAttachments]
@@ -288,7 +398,24 @@ export const RfqForm: React.FC = () => {
   // Email State
   const [emailSubject, setEmailSubject] = useState("");
   const [emailBody, setEmailBody] = useState("");
-  const [rfqRecordStatus, setRfqRecordStatus] = useState<string>("draft");
+  const emailBodyHtml = useMemo(
+    () =>
+      (emailBody || "")
+        .split(/\r?\n/)
+        .map((l) => `<div>${l.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>`)
+        .join(""),
+    [emailBody]
+  );
+
+  const handleEmailHtmlChange = (html: string) => {
+    if (typeof document === "undefined") return;
+    const wrap = document.createElement("div");
+    wrap.innerHTML = html || "";
+    const text = (wrap.innerText || wrap.textContent || "").replace(/\n{3,}/g, "\n\n");
+    setEmailBody(text);
+    setIsDirty(true);
+  };
+  const [rfqRecordStatus, setRfqRecordStatus] = useState<string>("Draft");
   const [sentAtLabel, setSentAtLabel] = useState<string | null>(null);
   const [emailDispatchLog, setEmailDispatchLog] = useState<
     { id: number; action: string; summary: string | null; updatedAt: string; updatedBy: string | null }[]
@@ -368,10 +495,15 @@ export const RfqForm: React.FC = () => {
               setInternalNotes(rfq.internalNotes || "");
               setDueDate(rfq.dueDate || "");
               const statusNorm = normalizeRfqStatus(rfq.status);
-              setRfqRecordStatus(rfq.status || "draft");
-              if (["sent", "answered", "closed"].includes(statusNorm)) {
-                setCurrentStep(5);
-              }
+              const canonicalStatus =
+                statusNorm === "sent"
+                  ? "Sent"
+                  : statusNorm === "answered"
+                    ? "Answered"
+                    : statusNorm === "closed"
+                      ? "Closed"
+                      : "Draft";
+              setRfqRecordStatus(canonicalStatus);
               if (rfq.updatedAt || rfq.createdAt) {
                 setSentAtLabel(
                   new Date(rfq.updatedAt || rfq.createdAt).toLocaleString("en-GB", {
@@ -477,32 +609,14 @@ export const RfqForm: React.FC = () => {
     return () => { cancelled = true; };
   }, [isEdit, id]);
 
-  // Derived filtered lists
-  const filteredItems = allCatalogItems.filter(i => {
+  // Derived scoped item list
+  const scopedCatalogItems = allCatalogItems.filter((i) => {
     const isItemScope =
       i.item_type === "Make Sell" ||
       i.item_type === "Make Only" ||
       i.inventory_category === "Assemblies Component";
-    const matchesScope = scope === "item" ? isItemScope : !isItemScope;
-
-    if (!matchesScope) return false;
-
-    const query = itemSearch.toLowerCase();
-    return (
-      (i.itemName || "").toLowerCase().includes(query) ||
-      (i.itemId || "").toString().toLowerCase().includes(query) ||
-      (i.itemSubtitle || "").toLowerCase().includes(query) ||
-      (i.description || "").toLowerCase().includes(query)
-    );
+    return scope === "item" ? isItemScope : !isItemScope;
   });
-
-  const ITEMS_PER_PAGE = 10;
-  const totalItemPages = Math.max(1, Math.ceil(filteredItems.length / ITEMS_PER_PAGE));
-  const pageItems = filteredItems.slice((itemPage - 1) * ITEMS_PER_PAGE, itemPage * ITEMS_PER_PAGE);
-
-  useEffect(() => {
-    setItemPage(1);
-  }, [itemSearch, scope, filteredItems.length]);
 
   const filteredVendors = allVendors.filter((v) => {
     if (!vendorMatchesFilterTags(v, vendorFilterTags)) return false;
@@ -526,10 +640,10 @@ export const RfqForm: React.FC = () => {
   }, [vendorSearch, vendorFilterTags, filteredVendors.length]);
 
   useEffect(() => {
-    if (currentStep === 5 && isEdit && id) {
+    if (isEdit && id) {
       void loadEmailDispatchHistory();
     }
-  }, [currentStep, isEdit, id]);
+  }, [isEdit, id]);
 
   useEffect(() => {
     if (!allCatalogItems.length) return;
@@ -606,43 +720,6 @@ export const RfqForm: React.FC = () => {
     });
   };
 
-  const handleSelectAllItems = () => {
-    setIsDirty(true);
-    setSelectedItems(prev => {
-      const itemIds = new Set(prev.map(item => item.itemId));
-      const newItems = pageItems
-        .filter(item => !itemIds.has(item.id))
-        .map(item => {
-          return {
-            itemId: item.id,
-            itemName: item.itemName || "Unknown",
-            category: item.speciality || "General",
-            targetPrice: null,
-            leadTime: "",
-            inStock: item.inventory?.quantityOnHand || 0,
-            qty: 1,
-            total: null,
-            ...rfqItemDetailDefaults(item),
-          };
-        });
-      return [...prev, ...newItems];
-    });
-  };
-
-  const handleDeselectAllItems = () => {
-    setIsDirty(true);
-    setSelectedItems(prev => prev.filter(item => !pageItems.some(pageItem => pageItem.id === item.itemId)));
-  };
-
-  const handleToggleItemSelectionForPage = () => {
-    const allSelected = pageItems.every(item => selectedItems.some(selected => selected.itemId === item.id));
-    if (allSelected) {
-      handleDeselectAllItems();
-    } else {
-      handleSelectAllItems();
-    }
-  };
-
   const handleSelectAllVendors = () => {
     setIsDirty(true);
     setSelectedVendors(prev => {
@@ -687,22 +764,6 @@ export const RfqForm: React.FC = () => {
     }));
   };
 
-  const handleNext = () => {
-    if (currentStep === 2 && selectedItems.length === 0) {
-      toast.error("Please select at least one item before proceeding.");
-      return;
-    }
-    if (currentStep === 3 && selectedVendors.length === 0) {
-      toast.error("Please select at least one vendor before proceeding.");
-      return;
-    }
-    setCurrentStep(prev => Math.min(5, prev + 1));
-  };
-
-  const handleBack = () => {
-    setCurrentStep(prev => Math.max(1, prev - 1));
-  };
-
   const validateBeforeSave = () => {
     if (selectedItems.length === 0) {
       toast.error("Please select at least one item.");
@@ -717,21 +778,41 @@ export const RfqForm: React.FC = () => {
 
   const handleSendClick = () => {
     if (!validateBeforeSave()) return;
-    setSubmitIntent(isHistoricView ? "save" : "send");
-    setSubmitState("confirm");
+    const intent: "save" | "send" = isHistoricView ? "save" : "send";
+    showConfirmModal({
+      title: intent === "save" ? "Save RFQ changes?" : "Send RFQ to vendors?",
+      message:
+        intent === "save"
+          ? "Updates will be stored on this RFQ. No email will be sent unless you choose Resend."
+          : "This will dispatch confidential BCC emails with the selected attachments to all chosen vendors.",
+      confirmText: intent === "save" ? "Save changes" : "Send RFQ",
+      cancelText: "Cancel",
+      type: "info",
+      onConfirm: () => {
+        void performSubmit(intent);
+      },
+    });
   };
 
   const handleResendClick = () => {
     if (!validateBeforeSave()) return;
-    setSubmitIntent("resend");
-    setSubmitState("confirm");
+    showConfirmModal({
+      title: "Resend RFQ email?",
+      message:
+        "A new BCC email will go to all selected vendors with the current subject, body, and checked attachments.",
+      confirmText: "Yes, resend",
+      cancelText: "Cancel",
+      type: "info",
+      onConfirm: () => {
+        void performSubmit("resend");
+      },
+    });
   };
 
-  const performSubmit = async () => {
+  const performSubmit = async (intent: "send" | "save" | "resend") => {
     setLoading(true);
-    setSubmitState('sending');
     try {
-      const dispatchEmail = submitIntent === "send" || submitIntent === "resend";
+      const dispatchEmail = intent === "send" || intent === "resend";
       const payload = {
         id: isEdit ? Number(id) : undefined,
         rfqNumber,
@@ -758,7 +839,16 @@ export const RfqForm: React.FC = () => {
 
       const data = await res.json();
       if (data?.rfq) {
-        setRfqRecordStatus(data.rfq.status || rfqRecordStatus);
+        const nextNorm = normalizeRfqStatus(data.rfq.status || (dispatchEmail ? "Sent" : rfqRecordStatus));
+        setRfqRecordStatus(
+          nextNorm === "sent"
+            ? "Sent"
+            : nextNorm === "answered"
+              ? "Answered"
+              : nextNorm === "closed"
+                ? "Closed"
+                : "Draft"
+        );
         const ts = data.rfq.updatedAt || data.rfq.createdAt;
         if (ts) {
           setSentAtLabel(
@@ -772,19 +862,139 @@ export const RfqForm: React.FC = () => {
           );
         }
       }
-      if (submitIntent === "send" || submitIntent === "resend") {
+      if (intent === "send" || intent === "resend") {
         void loadEmailDispatchHistory();
       }
 
       setIsDirty(false); // Clear dirty state
-      setSubmitState('success');
+      if (intent === "save") {
+        toast.success("RFQ changes saved.");
+      } else {
+        toast.success("RFQ email dispatched to selected vendors.");
+        navigate("/rfqs");
+      }
     } catch (err: any) {
-      setSubmitState('idle');
       toast.error(err.message || "Error saving RFQ");
     } finally {
       setLoading(false);
     }
   };
+
+  const rfqEstimatedTotal = useMemo(() => {
+    let sum = 0;
+    let hasAny = false;
+    for (const it of selectedItems) {
+      if (it.total != null) {
+        sum += it.total;
+        hasAny = true;
+      }
+    }
+    return hasAny ? sum : null;
+  }, [selectedItems]);
+
+  const activeDetailItem = useMemo(
+    () => selectedItems.find((it) => it.itemId === activeDetailItemId) ?? null,
+    [selectedItems, activeDetailItemId]
+  );
+
+  useEffect(() => {
+    if (rightPanel === "item-detail" && !activeDetailItem) {
+      setRightPanel("overview");
+      setActiveDetailItemId(null);
+    }
+  }, [rightPanel, activeDetailItem]);
+
+  const handleCreateRfq = async () => {
+    setLoading(true);
+    setSaveState("saving");
+    try {
+      const payload = {
+        rfqNumber,
+        scope,
+        dueDate,
+        items: selectedItems,
+        vendors: selectedVendors.map((v) => v.id),
+        internalNotes,
+        attachments: shareableFiles.map((a) => a.path),
+        emailAttachments: selectedAttachments,
+        subject: emailSubject,
+        message: emailBody,
+        status: rfqRecordStatus || "Draft",
+        sendEmail: false,
+      };
+      const res = await fetch("/api/purchase-order/rfqs/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error("Failed to create RFQ");
+      const data = await res.json();
+      setIsDirty(false);
+      setSaveState("saved");
+      toast.success("RFQ created — fields will now autosave.");
+      if (data?.rfq?.id) {
+        navigate(`/rfqs/edit/${data.rfq.id}`, { replace: true });
+      }
+    } catch (err: any) {
+      setSaveState("error");
+      toast.error(err?.message || "Failed to create RFQ");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!isEdit || !id || initialLoading || !isDirty || loading) return;
+    setSaveState("pending");
+    const timer = window.setTimeout(async () => {
+      setSaveState("saving");
+      try {
+        const payload = {
+          id: Number(id),
+          rfqNumber,
+          scope,
+          dueDate,
+          items: selectedItems,
+          vendors: selectedVendors.map((v) => v.id),
+          internalNotes,
+          attachments: shareableFiles.map((a) => a.path),
+          emailAttachments: selectedAttachments,
+          subject: emailSubject,
+          message: emailBody,
+          status: rfqRecordStatus || "Draft",
+          sendEmail: false,
+        };
+        const res = await fetch("/api/purchase-order/rfqs/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error("Autosave failed");
+        setIsDirty(false);
+        setSaveState("saved");
+      } catch {
+        setSaveState("error");
+      }
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [
+    isEdit,
+    id,
+    initialLoading,
+    isDirty,
+    loading,
+    rfqNumber,
+    scope,
+    dueDate,
+    selectedItems,
+    selectedVendors,
+    internalNotes,
+    shareableFiles,
+    selectedAttachments,
+    emailSubject,
+    emailBody,
+    rfqRecordStatus,
+  ]);
 
   if (initialLoading) {
     return (
@@ -794,1064 +1004,1264 @@ export const RfqForm: React.FC = () => {
     );
   }
 
-  const steps = [
-    { number: 1, label: "Scope" },
-    { number: 2, label: "Items" },
-    { number: 3, label: "Vendors" },
-    { number: 4, label: "Details" },
-    { number: 5, label: "Email" }
-  ];
-
   return (
     <DashboardLayout hideHeader>
       <UnsavedChangesGuard isDirty={isDirty} />
-
-      <form onSubmit={e => e.preventDefault()} onChangeCapture={() => setIsDirty(true)}>
-        <FormHeroShell
-          breadcrumbs={[
-            { label: "Purchase Orders", href: "/purchase-orders" },
-            { label: "RFQs", href: "/rfqs" },
-            { label: isEdit ? "Edit RFQ" : "Create RFQ" }
-          ]}
-          title={
-            isEdit
-              ? isHistoricView
-                ? `RFQ ${rfqNumber}`
-                : `Edit RFQ ${rfqNumber}`
-              : "Create Request for Quotation"
-          }
-          subtitle={
-            isHistoricView
-              ? "This RFQ was already sent. Jump between steps to edit; step 5 shows recipients, items, attachments, and the email."
-              : "Complete RFQ details step-by-step to send pricing requests to vendors."
-          }
-          historyEntityType={isEdit ? "rfq" : undefined}
-          historyEntityId={isEdit && id ? Number(id) : undefined}
-          headerActions={
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => navigate("/rfqs")}
-                className="px-4 py-2.5 text-sm font-semibold text-white bg-black/40 border border-gray-700 backdrop-blur-md rounded-full hover:bg-black/60 transition-colors"
-              >
-                Cancel
-              </button>
-              {currentStep > 1 && (
-                <button
-                  type="button"
-                  onClick={handleBack}
-                  className="px-4 py-2.5 text-sm font-semibold text-white bg-black/40 border border-gray-700 backdrop-blur-md rounded-full hover:bg-black/60 transition-colors flex items-center gap-1.5"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  Back
-                </button>
-              )}
-              {currentStep < 5 ? (
-                <button
-                  type="button"
-                  onClick={handleNext}
-                  className="px-5 py-2.5 text-sm font-bold text-white bg-[#A00000] border border-red-900 rounded-full hover:bg-red-800 transition-colors flex items-center gap-1.5 shadow-lg"
-                >
-                  Next
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              ) : isHistoricView ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={handleResendClick}
-                    disabled={loading}
-                    className="px-4 py-2.5 text-sm font-semibold text-white bg-black/40 border border-gray-700 backdrop-blur-md rounded-full hover:bg-black/60 transition-colors disabled:opacity-50 flex items-center gap-2"
-                  >
-                    <Send className="w-4 h-4" />
-                    Resend email
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSendClick}
-                    disabled={loading}
-                    className="px-5 py-2.5 text-sm font-bold text-white bg-[#A00000] border border-red-900 rounded-full hover:bg-red-800 transition-colors disabled:opacity-50 flex items-center gap-2 shadow-lg"
-                  >
-                    <CheckCircle2 className="w-4 h-4" />
-                    {loading ? "Saving..." : "Save changes"}
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleSendClick}
-                  disabled={loading}
-                  className="px-5 py-2.5 text-sm font-bold text-white bg-[#A00000] border border-red-900 rounded-full hover:bg-red-800 transition-colors disabled:opacity-50 flex items-center gap-2 shadow-lg"
-                >
-                  <Send className="w-4 h-4" />
-                  {loading ? "Saving..." : "Save & Send RFQ"}
-                </button>
-              )}
-            </div>
-          }
-          linkage={
-            <div className="overflow-x-auto max-w-full min-w-0 w-full">
-            <div className="relative flex justify-between items-center max-w-4xl mx-auto mb-2 px-4 mt-2 w-full min-w-[30rem] sm:min-w-0">
-              <div className="absolute top-5 left-0 right-0 h-0.5 bg-white/20 -translate-y-1/2 z-0" />
-              <div
-                className="absolute top-5 left-0 h-0.5 bg-[#A00000] -translate-y-1/2 z-0 transition-all duration-300"
-                style={{ width: `${((currentStep - 1) / (steps.length - 1)) * 100}%` }}
-              />
-
-              {steps.map((step) => {
-                const isActive = step.number === currentStep;
-                const isCompleted = isHistoricView ? step.number !== currentStep : step.number < currentStep;
-                const stepReachable = isHistoricView || step.number <= currentStep;
-                return (
-                  <div key={step.number} className="relative z-10 flex flex-col items-center w-24">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (stepReachable) setCurrentStep(step.number);
-                      }}
-                      disabled={!stepReachable}
-                      className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm transition-all duration-300 ${isCompleted
-                        ? "bg-[#A00000] text-white border-2 border-[#A00000]"
-                        : isActive
-                          ? "bg-white text-[#A00000] border-2 border-[#A00000] ring-4 ring-red-500/15 scale-110"
-                          : "bg-[#1E293B] text-gray-400 border-2 border-gray-700"
-                        }`}
-                    >
-                      {step.number}
-                    </button>
-                    <span className={`mt-2.5 text-[11px] font-bold uppercase tracking-wider text-center transition-colors duration-300 ${isActive ? "text-white" : "text-gray-400"}`}>
-                      {step.label}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-            </div>
-          }
+      <QuotationDesignProvider>
+        <form
+          id="rfq-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!isEdit) handleCreateRfq();
+          }}
+          onChangeCapture={() => setIsDirty(true)}
         >
-
-          {/* STEP 1: Scope */}
-          {currentStep === 1 && (
-            <FormSection
-              title="1. Select RFQ Type"
-              subtitle="Choose the type of items you want to request a quotation for."
-              icon={<Package className="w-5 h-5 text-gray-400" />}
-            >
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-1">
-                <button
-                  type="button"
-                  onClick={() => { setScope("item"); setIsDirty(true); }}
-                  className={`relative flex flex-col items-center justify-center gap-4 min-h-[180px] p-8 rounded-2xl border-2 cursor-pointer transition-all text-center ${scope === "item" ? "border-red-600 bg-red-50/30" : "border-gray-100 bg-gray-50 hover:border-gray-300"}`}
-                >
-                  {scope === "item" && (
-                    <div className="absolute top-4 right-4 w-6 h-6 rounded-full bg-red-600 flex items-center justify-center">
-                      <div className="w-2.5 h-2.5 bg-white rounded-full" />
-                    </div>
-                  )}
-                  <div className={`p-4 rounded-xl ${scope === "item" ? "bg-red-100 text-red-600" : "bg-white text-gray-500 shadow-sm"}`}>
-                    <Wrench className="w-8 h-8" />
-                  </div>
-                  <h3 className="text-lg font-bold text-gray-900">Item</h3>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => { setScope("inventory"); setIsDirty(true); }}
-                  className={`relative flex flex-col items-center justify-center gap-4 min-h-[180px] p-8 rounded-2xl border-2 cursor-pointer transition-all text-center ${scope === "inventory" ? "border-red-600 bg-red-50/30" : "border-gray-100 bg-gray-50 hover:border-gray-300"}`}
-                >
-                  {scope === "inventory" && (
-                    <div className="absolute top-4 right-4 w-6 h-6 rounded-full bg-red-600 flex items-center justify-center">
-                      <div className="w-2.5 h-2.5 bg-white rounded-full" />
-                    </div>
-                  )}
-                  <div className={`p-4 rounded-xl ${scope === "inventory" ? "bg-red-100 text-red-600" : "bg-white text-gray-500 shadow-sm"}`}>
-                    <Package className="w-8 h-8" />
-                  </div>
-                  <h3 className="text-lg font-bold text-gray-900">Inventory</h3>
-                </button>
-              </div>
-            </FormSection>
-          )}
-
-          {/* STEP 2: Components */}
-          {currentStep === 2 && (
-            <FormSection
-              title="2. Select Components"
-              subtitle="Choose items to include in this RFQ. Set required quantities."
-              icon={<Package className="w-5 h-5 text-gray-400" />}
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-                <div className="relative flex-1 max-w-md">
-                  <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                  <input
-                    type="text"
-                    placeholder="Search Items..."
-                    value={itemSearch}
-                    onChange={e => setItemSearch(e.target.value)}
-                    className="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500"
-                  />
-                </div>
-                <div className="flex items-center gap-4">
-                  <span className="text-sm font-semibold text-gray-600">{selectedItems.length} Selected</span>
-                  {selectedItems.length > 0 && (
-                    <button type="button" onClick={() => { setSelectedItems([]); setIsDirty(true); }} className="px-4 py-2 bg-red-700 text-white text-sm font-bold rounded-xl hover:bg-red-800 transition-colors">
-                      Clear Selection
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div className="border border-gray-100 rounded-xl overflow-hidden bg-white">
-                <div className="overflow-x-auto min-w-0 max-w-full">
-                  <table className="w-full text-sm text-left min-w-[900px]">
-                    <thead className="bg-gray-50 text-gray-500 font-semibold border-b border-gray-100">
-                      <tr>
-                        <th className="px-4 py-3 w-12">
-                          <input
-                            type="checkbox"
-                            checked={pageItems.length > 0 && pageItems.every(item => selectedItems.some(selected => selected.itemId === item.id))}
-                            onChange={handleToggleItemSelectionForPage}
-                            className="w-4 h-4 text-red-600 rounded border-gray-300 focus:ring-red-500"
-                          />
-                        </th>
-                        <th className="px-4 py-3">Item</th>
-                        <th className="px-4 py-3">Category</th>
-                        <th className="px-4 py-3">Target Price</th>
-                        <th className="px-4 py-3">In Stock</th>
-                        <th className="px-4 py-3">Lead Time</th>
-                        <th className="px-4 py-3 w-32">QTY</th>
-                        <th className="px-4 py-3 text-right">Total</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-50">
-                      {pageItems.map(item => {
-                        const selected = selectedItems.find(s => s.itemId === item.id);
-                        const suggestedPrice = catalogSuggestedTargetPrice(item);
-                        const thumbPath = getItemPreviewSource(item);
-                        const descriptionLine = catalogItemDescriptionLine(item);
-                        return (
-                          <tr key={item.id} className={`hover:bg-gray-50 transition-colors ${selected ? 'bg-red-50/30' : ''}`}>
-                            <td className="px-4 py-3">
-                              <input
-                                type="checkbox"
-                                checked={!!selected}
-                                onChange={() => handleToggleItem(item)}
-                                className="w-4 h-4 text-red-600 rounded border-gray-300 focus:ring-red-500"
-                              />
-                            </td>
-                            <td className="px-4 py-3">
-                              <div className="flex items-start gap-3 min-w-0">
-                                <div
-                                  className="w-10 h-10 rounded-lg bg-[#eceff3] border border-gray-200 overflow-visible shrink-0 flex items-center justify-center relative"
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  {thumbPath ? (
-                                    <AttachmentPreview
-                                      path={thumbPath}
-                                      name={item.itemName || item.itemTitle}
-                                      openHref={item.id ? itemDetailHref(item.id) : null}
-                                      showName={false}
-                                      compact
-                                      thumbnailClassName="w-10 h-10 rounded-lg"
-                                      showHoverPreview={true}
-                                      popupZoom={true}
-                                      interactive={false}
-                                    />
-                                  ) : (
-                                    <Package className="w-5 h-5 text-gray-400" />
-                                  )}
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                  <div className="font-semibold text-gray-900 truncate">{item.itemName || "Unknown"}</div>
-                                  {descriptionLine ? (
-                                    <div className="text-xs text-gray-500 mt-0.5 max-w-md line-clamp-2 break-words">
-                                      {descriptionLine}
-                                    </div>
-                                  ) : null}
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-4 py-3 text-gray-500">{item.speciality || "General"}</td>
-                            <td className="px-4 py-3">
-                              {selected ? (
-                                <div className="flex items-center gap-2">
-                                  <span className="text-gray-500">£</span>
-                                  <input
-                                    type="number"
-                                    min={0}
-                                    step="0.01"
-                                    placeholder="Optional"
-                                    value={selected.targetPrice ?? ""}
-                                    onChange={(e) => {
-                                      const raw = e.target.value.trim();
-                                      if (raw === "") {
-                                        handleUpdateItemTargetPrice(item.id, null);
-                                        return;
-                                      }
-                                      const parsed = parseFloat(raw);
-                                      handleUpdateItemTargetPrice(
-                                        item.id,
-                                        Number.isFinite(parsed) ? parsed : null
-                                      );
-                                    }}
-                                    className="w-24 px-2 py-1 bg-white border border-gray-200 rounded text-sm focus:outline-none focus:border-red-500"
-                                  />
-                                </div>
-                              ) : (
-                                <span className="text-gray-500">{formatRfqMoney(suggestedPrice)}</span>
-                              )}
-                            </td>
-                            <td className="px-4 py-3 text-gray-500">{item.inventory?.quantityOnHand || 0} pcs</td>
-                            <td className="px-4 py-3 whitespace-nowrap min-w-[148px]">
-                              {selected ? (
-                                <select
-                                  value={selected.leadTime || ""}
-                                  onChange={(e) => handleUpdateItemLeadTime(item.id, e.target.value)}
-                                  className="w-full max-w-[168px] h-9 px-3 text-xs font-semibold border-2 border-gray-300 bg-gray-50 text-gray-900 rounded-full shadow-sm focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/15 cursor-pointer hover:border-gray-400"
-                                >
-                                  <option value="">Lead time…</option>
-                                  {LEAD_TIME_OPTIONS.map((opt) => (
-                                    <option key={opt} value={opt}>
-                                      {opt}
-                                    </option>
-                                  ))}
-                                  {selected.leadTime && !LEAD_TIME_OPTIONS.includes(selected.leadTime) && (
-                                    <option value={selected.leadTime}>{selected.leadTime}</option>
-                                  )}
-                                </select>
-                              ) : (
-                                <span className="text-gray-500">{defaultCatalogLeadTime(item) || "—"}</span>
-                              )}
-                            </td>
-                            <td className="px-4 py-3">
-                              {selected ? (
-                                <div className="flex items-center justify-between gap-2 bg-white border border-gray-200 rounded-lg px-2 py-1">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleUpdateItemQty(item.id, selected.qty - 1)}
-                                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-gray-200 bg-gray-50 text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition"
-                                    aria-label="Decrease quantity"
-                                  >
-                                    <Minus size={14} />
-                                  </button>
-                                  <input
-                                    type="number"
-                                    min={1}
-                                    value={selected.qty}
-                                    onChange={e => handleUpdateItemQty(item.id, parseInt(e.target.value) || 1)}
-                                    className="w-16 text-center text-sm font-semibold text-gray-900 outline-none"
-                                  />
-                                  <button
-                                    type="button"
-                                    onClick={() => handleUpdateItemQty(item.id, selected.qty + 1)}
-                                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-gray-200 bg-gray-50 text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition"
-                                    aria-label="Increase quantity"
-                                  >
-                                    <Plus size={14} />
-                                  </button>
-                                </div>
-                              ) : (
-                                <span className="text-gray-300">-</span>
-                              )}
-                            </td>
-                            <td className="px-4 py-3 text-right font-bold text-gray-900">
-                              {formatRfqMoney(selected ? selected.total : suggestedPrice)}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                      {pageItems.length === 0 && (
-                        <tr>
-                          <td colSpan={8} className="px-4 py-8 text-center text-gray-500">No items found.</td>
-                        </tr>
+          <div id="quotation-form" className="w-full px-3 sm:px-6 pt-3 pb-4 sm:pt-4 sm:pb-5 max-w-full overflow-x-clip">
+            <QuotationHeaderTabs
+              quotationNumber={rfqNumber || (id ? `Edit RFQ #${id}` : undefined)}
+              isEdit={Boolean(isEdit)}
+              activeTab={showEditHistory ? "history" : activeTab}
+              onTabChange={(t) => {
+                if (t === "history") {
+                  setShowEditHistory(true);
+                  return;
+                }
+                setShowEditHistory(false);
+                setActiveTab(t === "email" ? "email" : "details");
+              }}
+              saveState={saveState}
+              createActionLabel="Create RFQ"
+              formId="rfq-form"
+              createTitle="Create Request for Quotation"
+              saving={loading}
+              disabled={loading}
+              tabs={[
+                { key: "details", label: "Details" },
+                { key: "history", label: "History" },
+                { key: "email", label: "Email" },
+              ]}
+              titleBadge={isEdit ? <RfqStatusPill status={rfqRecordStatus} /> : undefined}
+              editSubtitle={
+                <>
+                  {isHistoricView ? (
+                    <>
+                      <span>Already dispatched to vendors</span>
+                      {sentAtLabel && (
+                        <>
+                          <span aria-hidden>·</span>
+                          <span>Last updated {sentAtLabel}</span>
+                        </>
                       )}
-                    </tbody>
-                  </table>
-                  <div className="bg-gray-50 px-4 py-3 border-t border-gray-100 text-xs text-gray-500 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <span>Showing {pageItems.length} of {filteredItems.length} Items</span>
-                    {filteredItems.length > ITEMS_PER_PAGE && (
-                      <div className="inline-flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setItemPage((prev) => Math.max(1, prev - 1))}
-                          disabled={itemPage === 1}
-                          className="rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-semibold text-gray-700 disabled:cursor-not-allowed disabled:opacity-50 hover:bg-gray-50"
-                        >
-                          Previous
-                        </button>
-                        <span className="text-xs text-gray-500">Page {itemPage} of {totalItemPages}</span>
-                        <button
-                          type="button"
-                          onClick={() => setItemPage((prev) => Math.min(totalItemPages, prev + 1))}
-                          disabled={itemPage === totalItemPages}
-                          className="rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-semibold text-gray-700 disabled:cursor-not-allowed disabled:opacity-50 hover:bg-gray-50"
-                        >
-                          Next
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </FormSection>
-          )}
+                    </>
+                  ) : (
+                    <span>Update RFQ details, items, and vendors</span>
+                  )}
+                  <span aria-hidden>·</span>
+                  <FormAutosaveInline saveState={saveState} quotationStyle />
+                </>
+              }
+              editAction={
+                <ShinyButton
+                  type="button"
+                  onClick={isHistoricView ? handleResendClick : handleSendClick}
+                  disabled={loading}
+                  loading={loading}
+                >
+                  {isHistoricView ? "Resend RFQ" : "Send RFQ"}
+                </ShinyButton>
+              }
+            />
 
-          {/* STEP 3: Vendors */}
-          {currentStep === 3 && (
-            <FormSection
-              title="3. Select Vendor"
-              subtitle="Choose suppliers to receive this RFQ."
-              icon={<Users className="w-5 h-5 text-gray-400" />}
-            >
-              <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 mb-4">
-                <div className="flex flex-col sm:flex-row gap-3 flex-1 min-w-0">
-                  <div className="relative flex-1 min-w-0" ref={vendorTagFilterRef}>
-                    <Tags className="w-4 h-4 absolute left-3 top-3 text-gray-400 z-10 pointer-events-none" />
-                    <div
-                      className="flex flex-wrap items-center gap-1.5 min-h-[42px] w-full pl-9 pr-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus-within:ring-2 focus-within:ring-red-500/20 focus-within:border-red-500"
-                      onClick={() => setVendorTagSuggestOpen(true)}
+            {activeTab === "details" && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start w-full max-w-full">
+                {/* LEFT COLUMN: Details Card + Sticky Summary Card */}
+                <div className="q-left-col space-y-6 min-w-0">
+                  {/* 1. Details Card (QuotationDetailsCard pattern) */}
+                  <div className="q-quotation-card">
+                    <QuotationCollapsibleCardHeader
+                      collapsed={detailsCollapsed}
+                      onToggle={() => setDetailsCollapsed((v) => !v)}
+                      ariaLabel={detailsCollapsed ? "Expand details" : "Collapse details"}
                     >
-                      {vendorFilterTags.map((tag, idx) => (
-                        <span
-                          key={`${normalizeVendorTagKey(tag)}-${idx}`}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 bg-red-50 text-red-800 border border-red-200 rounded-md text-xs font-semibold"
-                        >
-                          {tag}
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              removeVendorFilterTag(idx);
-                            }}
-                            className="text-red-700 hover:text-red-900 leading-none"
-                            aria-label={`Remove filter ${tag}`}
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
-                        </span>
-                      ))}
-                      <input
-                        type="text"
-                        value={vendorTagDraft}
-                        onChange={(e) => {
-                          setVendorTagDraft(e.target.value);
-                          setVendorTagSuggestOpen(true);
-                        }}
-                        onFocus={() => setVendorTagSuggestOpen(true)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            const draft = vendorTagDraft.trim();
-                            if (!draft) return;
-                            const exact = vendorTagSuggestions.find(
-                              (t) => normalizeVendorTagKey(t) === normalizeVendorTagKey(draft)
-                            );
-                            addVendorFilterTag(exact || draft);
-                          } else if (e.key === "Backspace" && !vendorTagDraft && vendorFilterTags.length > 0) {
-                            removeVendorFilterTag(vendorFilterTags.length - 1);
-                          }
-                        }}
-                        placeholder={
-                          vendorFilterTags.length
-                            ? "Add another tag…"
-                            : "Filter by tag — type and press Enter"
-                        }
-                        className="flex-1 min-w-[140px] bg-transparent border-none outline-none text-sm text-gray-900 placeholder:text-gray-400"
-                      />
+                      <h2 className="q-card-title">Details</h2>
+                    </QuotationCollapsibleCardHeader>
+
+                    <div className={`q-quotation-card__body-wrap ${detailsCollapsed ? "q-quotation-card__body-wrap--collapsed" : ""}`}>
+                      <div className="q-quotation-card__body-inner">
+                        <div className="q-quotation-card__body">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-[9px] sm:gap-3">
+                            <div className="space-y-[9px]">
+                              <QuotationFieldSelect
+                                label="RFQ Type"
+                                value={scope}
+                                options={[
+                                  { value: "item", label: "Item (Make)" },
+                                  { value: "inventory", label: "Inventory" },
+                                ]}
+                                onChange={(val) => {
+                                  setScope(val === "inventory" ? "inventory" : "item");
+                                  setIsDirty(true);
+                                }}
+                              />
+                              <QDatePicker
+                                label="Due Date"
+                                value={dueDate}
+                                onChange={(val) => {
+                                  setDueDate(val);
+                                  setIsDirty(true);
+                                }}
+                              />
+                            </div>
+                            <div className="space-y-[9px]">
+                              <QuotationTextField
+                                id="rfq-number-field"
+                                label="RFQ Number"
+                                value={rfqNumber || "Auto-generated"}
+                                locked
+                              />
+                              <QuotationFieldSelect
+                                label="Status"
+                                statusField
+                                value={rfqRecordStatus}
+                                options={[
+                                  ...(!isHistoricView ? [{ value: "Draft", label: "Draft" }] : []),
+                                  { value: "Sent", label: "Sent" },
+                                  { value: "Answered", label: "Answered" },
+                                  { value: "Closed", label: "Closed" },
+                                ]}
+                                onChange={(val) => {
+                                  if (isHistoricView && val === "Draft") return;
+                                  setRfqRecordStatus(val);
+                                  setIsDirty(true);
+                                }}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
                     </div>
-                    {vendorTagSuggestOpen && (vendorTagSuggestions.length > 0 || vendorTagDraft.trim()) && (
-                      <div className="absolute top-full left-0 right-0 mt-1 z-50 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden max-h-48 overflow-y-auto">
-                        {vendorTagSuggestions.map((tag) => (
-                          <button
-                            key={normalizeVendorTagKey(tag)}
-                            type="button"
-                            onMouseDown={(e) => e.preventDefault()}
-                            onClick={() => addVendorFilterTag(tag)}
-                            className="w-full text-left px-3 py-2 text-sm text-gray-800 hover:bg-gray-50 border-b border-gray-50 last:border-0"
-                          >
-                            {tag}
-                          </button>
-                        ))}
-                        {vendorTagDraft.trim() &&
-                          !vendorTagSuggestions.some(
-                            (t) => normalizeVendorTagKey(t) === normalizeVendorTagKey(vendorTagDraft)
-                          ) &&
-                          !vendorFilterTags.some(
-                            (t) => normalizeVendorTagKey(t) === normalizeVendorTagKey(vendorTagDraft)
-                          ) && (
+                  </div>
+
+                  {/* 2. Sticky Summary Card (QuotationSummaryCard pattern) */}
+                  <StickyWhenFits>
+                    <div className="q-quotation-card q-quotation-card--flush space-y-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <h2 className="q-card-title-lg">Summary</h2>
+                          <div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
                             <button
                               type="button"
-                              onMouseDown={(e) => e.preventDefault()}
-                              onClick={() => addVendorFilterTag(vendorTagDraft)}
-                              className="w-full text-left px-3 py-2 text-sm font-semibold text-[#A00000] hover:bg-red-50"
-                            >
-                              Add tag &ldquo;{vendorTagDraft.trim()}&rdquo;
-                            </button>
-                          )}
-                      </div>
-                    )}
-                  </div>
-                  <div className="relative w-full sm:max-w-[240px] shrink-0">
-                    <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                    <input
-                      type="text"
-                      placeholder="Name, email, contact…"
-                      value={vendorSearch}
-                      onChange={(e) => setVendorSearch(e.target.value)}
-                      className="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500"
-                    />
-                  </div>
-                </div>
-                <div className="flex items-center gap-4 shrink-0">
-                  <span className="text-sm font-semibold text-gray-600">{selectedVendors.length} Selected</span>
-                  {selectedVendors.length > 0 && (
-                    <button type="button" onClick={() => { setSelectedVendors([]); setIsDirty(true); }} className="px-4 py-2 bg-red-700 text-white text-sm font-bold rounded-xl hover:bg-red-800 transition-colors">
-                      Clear Selection
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div className="border border-gray-100 rounded-xl overflow-hidden bg-white">
-                <div className="overflow-x-auto min-w-0 max-w-full">
-                  <table className="w-full text-sm text-left min-w-[700px]">
-                    <thead className="bg-gray-50 text-gray-500 font-semibold border-b border-gray-100">
-                      <tr>
-                        <th className="px-4 py-3 w-12">
-                          <input
-                            type="checkbox"
-                            checked={pageVendors.length > 0 && pageVendors.every(vendor => selectedVendors.some(selected => selected.id === vendor.id))}
-                            onChange={handleToggleVendorSelectionForPage}
-                            className="w-4 h-4 text-red-600 rounded border-gray-300 focus:ring-red-500"
-                          />
-                        </th>
-                        <th className="px-4 py-3">Vendor Name</th>
-                        <th className="px-4 py-3">Email</th>
-                        <th className="px-4 py-3">Contact</th>
-                        <th className="px-4 py-3">Speciality & Tags</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-50">
-                      {pageVendors.map(vendor => {
-                        const selected = selectedVendors.find(s => s.id === vendor.id);
-                        const speciality = vendorSpecialityLabel(vendor.speciality);
-                        return (
-                          <tr key={vendor.id} className={`hover:bg-gray-50 transition-colors ${selected ? 'bg-red-50/30' : ''}`}>
-                            <td className="px-4 py-3">
-                              <input
-                                type="checkbox"
-                                checked={!!selected}
-                                onChange={() => handleToggleVendor(vendor)}
-                                className="w-4 h-4 text-red-600 rounded border-gray-300 focus:ring-red-500"
-                              />
-                            </td>
-                            <td className="px-4 py-3">
-                              <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 rounded-full bg-gray-100 border border-gray-200 flex-shrink-0 overflow-hidden flex items-center justify-center">
-                                  {vendor.profilePicture ? (
-                                    <img src={vendor.profilePicture} alt={vendor.vendorName} className="w-full h-full object-cover" />
-                                  ) : (
-                                    <span className="text-[10px] font-bold text-gray-500">{vendor.vendorName?.substring(0, 2).toUpperCase()}</span>
-                                  )}
-                                </div>
-                                <div className="min-w-0">
-                                  <p className="font-bold text-gray-900">{vendor.vendorName}</p>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-4 py-3 text-gray-500">{vendor.emailAddress || "N/A"}</td>
-                            <td className="px-4 py-3 text-gray-500">{vendor.pointOfContact || vendor.phoneNo || "N/A"}</td>
-                            <td className="px-4 py-3">
-                              <div className="flex items-center gap-1 flex-wrap">
-                                {speciality && (
-                                  <span className="px-2 py-0.5 bg-blue-50 text-blue-600 rounded text-xs font-semibold">
-                                    {speciality}
-                                  </span>
-                                )}
-                                <VendorTagPills vendor={vendor} />
-                                {!speciality && !vendorHasTags(vendor) && (
-                                  <span className="text-gray-400 text-xs italic">None</span>
-                                )}
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                      {pageVendors.length === 0 && (
-                        <tr>
-                          <td colSpan={6} className="px-4 py-8 text-center text-gray-500">No vendors found.</td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                  <div className="bg-gray-50 px-4 py-3 border-t border-gray-100 text-xs text-gray-500 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <span>Showing {pageVendors.length} of {filteredVendors.length} Vendors</span>
-                    {filteredVendors.length > VENDORS_PER_PAGE && (
-                      <div className="inline-flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setVendorPage((prev) => Math.max(1, prev - 1))}
-                          disabled={vendorPage === 1}
-                          className="rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-semibold text-gray-700 disabled:cursor-not-allowed disabled:opacity-50 hover:bg-gray-50"
-                        >
-                          Previous
-                        </button>
-                        <span className="text-xs text-gray-500">Page {vendorPage} of {totalVendorPages}</span>
-                        <button
-                          type="button"
-                          onClick={() => setVendorPage((prev) => Math.min(totalVendorPages, prev + 1))}
-                          disabled={vendorPage === totalVendorPages}
-                          className="rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-semibold text-gray-700 disabled:cursor-not-allowed disabled:opacity-50 hover:bg-gray-50"
-                        >
-                          Next
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </FormSection>
-          )}
-
-          {/* STEP 4: Per-item drawings */}
-          {currentStep === 4 && (
-            <RfqItemDrawingsPanel
-              rfqNumber={rfqNumber}
-              dueDate={dueDate}
-              onDueDateChange={(value) => {
-                setDueDate(value);
-                setIsDirty(true);
-              }}
-              internalNotes={internalNotes}
-              onInternalNotesChange={(value) => {
-                setInternalNotes(value);
-                setIsDirty(true);
-              }}
-              items={selectedItems}
-              catalogItems={allCatalogItems}
-              scope={scope}
-              legacyFiles={legacyAttachments}
-              onChangeItem={(itemId, patch) => {
-                setIsDirty(true);
-                setSelectedItems((prev) =>
-                  prev.map((item) => {
-                    if (item.itemId !== itemId) return item;
-                    const next = { ...item, ...patch };
-                    if (patch.qty != null) {
-                      next.qty = Math.max(1, Number(patch.qty) || 1);
-                      next.total = rfqLineTotal(next.qty, next.targetPrice);
-                    }
-                    return next;
-                  })
-                );
-              }}
-              onAddCatalogItem={handleToggleItem}
-              onUseLegacyFile={(itemId, file) => {
-                setIsDirty(true);
-                setSelectedItems((prev) =>
-                  prev.map((item) =>
-                    item.itemId === itemId
-                      ? {
-                          ...item,
-                          attachments: [
-                            ...rfqItemFiles(item).filter((entry) => entry.path !== file.path),
-                            { name: file.name, path: file.path, annotatedPath: null, shapes: [], source: "upload" as const },
-                          ],
-                          drawing: item.drawing?.path
-                            ? item.drawing
-                            : { name: file.name, path: file.path, annotatedPath: null, shapes: [], source: "upload" as const },
-                        }
-                      : item
-                  )
-                );
-                setLegacyAttachments((prev) => prev.filter((entry) => entry.path !== file.path));
-                void itemService.appendAttachments(itemId, [file.path]).catch(() => {
-                  toast.error("Saved on this RFQ, but could not add the file to the item.");
-                });
-              }}
-            />
-          )}
-
-          {/* STEP 5: Summary + email */}
-          {currentStep === 5 && (
-            <div className="space-y-6">
-              {isHistoricView && (
-                <div className="rounded-2xl border-2 border-emerald-200 bg-white shadow-md overflow-hidden">
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between px-5 py-4 bg-gradient-to-r from-emerald-50 via-white to-white border-b border-emerald-100">
-                    <div className="flex items-start gap-3">
-                      <div className="w-11 h-11 rounded-xl bg-emerald-100 border border-emerald-200 flex items-center justify-center shrink-0 shadow-sm">
-                        <History className="w-5 h-5 text-emerald-800" />
-                      </div>
-                      <div>
-                        <p className="text-base font-bold text-emerald-950">Already dispatched to vendors</p>
-                        <p className="text-xs text-emerald-900/80 mt-1 max-w-xl leading-relaxed">
-                          {sentAtLabel ? `Last updated ${sentAtLabel}. ` : ""}
-                          Edit any step, then <strong>Save changes</strong>. Use <strong>Resend email</strong> only when you need another BCC dispatch.
-                        </p>
-                      </div>
-                    </div>
-                    <div className="shrink-0 self-start sm:self-center">
-                      <RfqStatusPill status={rfqRecordStatus} />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch">
-                <div className="flex flex-col rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden min-h-[220px]">
-                  <div className="flex items-center gap-3 px-4 py-3 bg-gradient-to-r from-gray-50 to-white border-b border-gray-100">
-                    <div className="w-9 h-9 rounded-full bg-red-50 border border-red-100 flex items-center justify-center">
-                      <Users className="w-4 h-4 text-[#A00000]" />
-                    </div>
-                    <div className="min-w-0">
-                      <h4 className="text-sm font-bold text-gray-900">Recipients (BCC)</h4>
-                      <p className="text-xs text-gray-500 truncate">{selectedVendors.length} supplier(s)</p>
-                    </div>
-                  </div>
-                  <div className="flex-1 overflow-y-auto max-h-56">
-                    {selectedVendors.length === 0 ? (
-                      <p className="px-4 py-8 text-sm text-gray-500 text-center">No vendors — step 3</p>
-                    ) : (
-                      <ul className="divide-y divide-gray-100">
-                        {selectedVendors.map((v) => (
-                          <li key={v.id} className="flex items-center gap-3 px-4 py-2.5">
-                            <VendorAvatar logoUrl={v.profilePicture} name={v.vendorName} size="sm" />
-                            <div className="flex-1 min-w-0">
-                              <div className="font-semibold text-sm text-gray-900 truncate">{v.vendorName}</div>
-                              <VendorTagPills vendor={v} className="mt-0.5" />
-                              <div className="text-xs text-gray-500 flex items-center gap-1 truncate mt-0.5">
-                                <Mail className="w-3 h-3 shrink-0" />
-                                {v.emailAddress || "—"}
-                              </div>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex flex-col rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden min-h-[220px]">
-                  <div className="flex items-center gap-3 px-4 py-3 bg-gradient-to-r from-gray-50 to-white border-b border-gray-100">
-                    <div className="w-9 h-9 rounded-full bg-red-50 border border-red-100 flex items-center justify-center">
-                      <Package className="w-4 h-4 text-[#A00000]" />
-                    </div>
-                    <div className="min-w-0">
-                      <h4 className="text-sm font-bold text-gray-900">Items requested</h4>
-                      <p className="text-xs text-gray-500">{selectedItems.length} line(s)</p>
-                    </div>
-                  </div>
-                  <div className="flex-1 overflow-y-auto max-h-56">
-                    {selectedItems.length === 0 ? (
-                      <p className="px-4 py-8 text-sm text-gray-500 text-center">No items — step 2</p>
-                    ) : (
-                      <ul className="divide-y divide-gray-100">
-                        {selectedItems.map((it) => (
-                          <li key={it.itemId} className="flex items-center gap-2 px-4 py-2.5">
-                            <div className="w-8 h-8 rounded-lg bg-amber-50 border border-amber-100 flex items-center justify-center shrink-0">
-                              <Package className="w-3.5 h-3.5 text-amber-800" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="font-semibold text-sm text-gray-900 truncate">{it.itemName}</div>
-                              <div className="text-xs text-gray-500">
-                                Qty {it.qty}
-                                {rfqTargetPriceFromRaw(it.targetPrice) != null
-                                  ? ` · ${formatRfqMoney(it.targetPrice)}`
-                                  : ""}
-                                {rfqLeadTimeForEmail(it.leadTime) ? ` · ${rfqLeadTimeForEmail(it.leadTime)}` : ""}
-                              </div>
-                            </div>
-                            <div className="text-xs font-bold text-gray-900 shrink-0">
-                              {formatRfqMoney(it.total)}
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex flex-col rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden min-h-[220px] md:col-span-2 xl:col-span-1">
-                  <div className="flex items-center gap-3 px-4 py-3 bg-gradient-to-r from-gray-50 to-white border-b border-gray-100">
-                    <div className="w-9 h-9 rounded-full bg-red-50 border border-red-100 flex items-center justify-center">
-                      <Paperclip className="w-4 h-4 text-[#A00000]" />
-                    </div>
-                    <div className="min-w-0">
-                      <h4 className="text-sm font-bold text-gray-900">Drawings</h4>
-                      <p className="text-xs text-gray-500">{shareableFiles.length} file(s)</p>
-                    </div>
-                  </div>
-                  <div className="flex-1 overflow-y-auto max-h-56">
-                    {shareableFiles.length === 0 ? (
-                      <p className="px-4 py-8 text-sm text-gray-500 text-center">No drawings on the selected items</p>
-                    ) : (
-                      <ul className="divide-y divide-gray-100">
-                        {shareableFiles.map((f) => {
-                          const isChecked = selectedAttachments.includes(f.path);
-                          return (
-                            <li key={f.path} className="flex items-center gap-2 px-4 py-2.5">
-                              <FileText className="w-4 h-4 text-gray-400 shrink-0" />
-                              <div className="min-w-0 flex-1">
-                                <a
-                                  href={f.path.startsWith("/") ? f.path : `/${f.path}`}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="block text-xs font-semibold text-[#A00000] hover:underline truncate"
-                                >
-                                  {f.name || f.path.split("/").pop()}
-                                </a>
-                                {f.itemName && <p className="text-[10px] text-gray-400 truncate">{f.itemName}</p>}
-                              </div>
-                              <label className="flex items-center gap-1 text-[10px] font-bold text-gray-600 shrink-0">
-                                <input
-                                  type="checkbox"
-                                  checked={isChecked}
-                                  onChange={() => {
-                                    if (isChecked) dismissedAttachmentPaths.current.add(f.path);
-                                    else dismissedAttachmentPaths.current.delete(f.path);
-                                    setSelectedAttachments((prev) =>
-                                      isChecked ? prev.filter((p) => p !== f.path) : [...prev, f.path]
-                                    );
-                                  }}
-                                  className="w-3 h-3 text-red-600 rounded border-gray-300"
-                                />
-                                {isHistoricView ? "Resend" : "Send"}
-                              </label>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {isEdit && (
-                <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-                  <div className="flex items-center gap-3 px-4 py-3 bg-gray-50 border-b border-gray-100">
-                    <div className="w-9 h-9 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center">
-                      <Send className="w-4 h-4 text-blue-700" />
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-gray-900">Email dispatch log</h4>
-                      <p className="text-xs text-gray-500">Recorded sends and resends for this RFQ</p>
-                    </div>
-                  </div>
-                  {emailDispatchLog.length === 0 ? (
-                    <p className="px-4 py-6 text-sm text-gray-500">
-                      No dispatched emails recorded yet. They appear here after the first send or resend.
-                    </p>
-                  ) : (
-                    <ul className="divide-y divide-gray-100 max-h-48 overflow-y-auto">
-                      {emailDispatchLog.map((entry) => (
-                        <li key={entry.id} className="px-4 py-3 text-sm">
-                          <div className="flex flex-wrap items-center gap-2 mb-1">
-                            <span
-                              className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
-                                entry.action === "email_resent"
-                                  ? "bg-amber-100 text-amber-900"
-                                  : "bg-blue-100 text-blue-900"
+                              onClick={() => setSummaryView("items")}
+                              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                                summaryView === "items"
+                                  ? "bg-white text-slate-900 shadow-2xs"
+                                  : "text-slate-500 hover:text-slate-800"
                               }`}
                             >
-                              {entry.action === "email_resent" ? "Resent" : "Sent"}
-                            </span>
-                            <span className="text-xs text-gray-500">
-                              {entry.updatedAt
-                                ? new Date(entry.updatedAt).toLocaleString("en-GB", {
-                                    day: "2-digit",
-                                    month: "short",
-                                    year: "numeric",
-                                    hour: "2-digit",
-                                    minute: "2-digit",
-                                  })
-                                : "—"}
-                              {entry.updatedBy ? ` · ${entry.updatedBy}` : ""}
+                              Items ({selectedItems.length})
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setSummaryView("vendors")}
+                              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                                summaryView === "vendors"
+                                  ? "bg-white text-slate-900 shadow-2xs"
+                                  : "text-slate-500 hover:text-slate-800"
+                              }`}
+                            >
+                              Vendors ({selectedVendors.length})
+                            </button>
+                          </div>
+                        </div>
+                        <div className="q-summary-actions flex flex-wrap items-center gap-3">
+                          <div className="relative">
+                            <SpotlightButton
+                              type="button"
+                              variant="secondary"
+                              onClick={() => openRightPanel("add-vendors")}
+                              className={`q-action-btn-secondary px-3 py-1 border rounded transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs ${
+                                summaryView === "vendors"
+                                  ? "bg-red-50 border-[#8B0000]/40 text-[#8B0000]"
+                                  : "bg-[#F1F5F9] border-[#cbd5e1] text-[#334155] hover:bg-slate-200"
+                              }`}
+                            >
+                              <Users className="w-3.5 h-3.5 text-slate-600" />
+                              <span>Select Vendors</span>
+                            </SpotlightButton>
+                          </div>
+                          <div className="relative">
+                            <SpotlightButton
+                              type="button"
+                              variant="primary"
+                              onClick={() => openRightPanel("add-items")}
+                              className="q-action-btn-primary px-3 py-1 text-white bg-[#a00000] rounded hover:bg-[#8a0000] transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+                            >
+                              <Plus className="q-btn-plus w-3 h-3 shrink-0" />
+                              <span>Add Item</span>
+                            </SpotlightButton>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="q-summary-table-wrap">
+                        {summaryView === "vendors" ? (
+                          selectedVendors.length === 0 ? (
+                            <div className="q-summary-empty-bar">
+                              No Vendors Selected
+                            </div>
+                          ) : (
+                            <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
+                              <table className="w-full text-xs text-left">
+                                <thead className="sticky top-0 z-10 bg-white border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+                                  <tr>
+                                    <th className="py-2.5 pl-6 pr-3">Vendor</th>
+                                    <th className="py-2.5 px-2">Email</th>
+                                    <th className="py-2.5 px-2">Contact</th>
+                                    <th className="py-2.5 pl-2 pr-5 w-8"></th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                  {selectedVendors.map((v) => (
+                                    <tr key={v.id} className="hover:bg-slate-50/80 transition-colors">
+                                      <td className="py-2.5 pl-6 pr-3">
+                                        <div className="flex items-center gap-2.5">
+                                          <VendorAvatar logoUrl={v.profilePicture} name={v.vendorName} size="sm" />
+                                          <div className="min-w-0">
+                                            <div className="font-semibold text-slate-900 truncate max-w-[180px]">
+                                              {v.vendorName}
+                                            </div>
+                                            <VendorTagPills vendor={v} className="mt-0.5" />
+                                          </div>
+                                        </div>
+                                      </td>
+                                      <td className="py-2.5 px-2 text-slate-600 truncate max-w-[180px]">
+                                        {v.emailAddress || "—"}
+                                      </td>
+                                      <td className="py-2.5 px-2 text-slate-500 truncate max-w-[140px]">
+                                        {v.pointOfContact || v.phoneNo || "—"}
+                                      </td>
+                                      <td className="py-2.5 pl-2 pr-5 text-right">
+                                        <button
+                                          type="button"
+                                          onClick={() => handleToggleVendor(v)}
+                                          className="q-row-delete p-1 rounded text-slate-400 hover:text-[#a00000] hover:bg-red-50 transition-colors inline-flex items-center justify-center cursor-pointer"
+                                          title="Remove vendor"
+                                        >
+                                          <AnimatedTrash size={14} />
+                                        </button>
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          )
+                        ) : selectedItems.length === 0 ? (
+                          <div className="q-summary-empty-bar">
+                            No List Items Added
+                          </div>
+                        ) : (
+                          <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
+                            <table className="w-full text-[13px] text-left">
+                              <thead className="sticky top-0 z-10 bg-[#F8FAFC] border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+                                <tr>
+                                  <th className="py-2.5 pl-6 pr-2 w-8">#</th>
+                                  <th className="py-2.5 px-3">List Item</th>
+                                  <th className="py-2.5 px-2 w-24">Target £</th>
+                                  <th className="py-2.5 px-2 w-24">Qty</th>
+                                  <th className="py-2.5 px-2 w-32">Lead Time</th>
+                                  <th className="py-2.5 px-2 text-right">Total</th>
+                                  <th className="py-2.5 pl-2 pr-5 w-8"></th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-slate-100">
+                                {selectedItems.map((item, idx) => {
+                                  const isSelected =
+                                    rightPanel === "item-detail" && activeDetailItemId === item.itemId;
+                                  const fileCount = rfqItemFiles(item).length;
+                                  return (
+                                    <tr
+                                      key={item.itemId}
+                                      onClick={() => {
+                                        if (isSelected) {
+                                          openRightPanel("overview", null);
+                                        } else {
+                                          openRightPanel("item-detail", item.itemId);
+                                        }
+                                      }}
+                                      className={`cursor-pointer transition-colors ${
+                                        isSelected
+                                          ? "bg-[#8B0000] text-white"
+                                          : "hover:bg-slate-50/80 text-slate-900"
+                                      }`}
+                                    >
+                                      <td className={`py-3 pl-6 pr-2 font-semibold ${isSelected ? "text-white/90" : "text-slate-500"}`}>
+                                        {idx + 1}
+                                      </td>
+                                      <td className="py-3 px-3">
+                                        <div className={`font-semibold truncate max-w-[180px] ${isSelected ? "text-white" : "text-slate-900"}`}>
+                                          {item.itemName}
+                                        </div>
+                                        <div className={`text-[11px] flex items-center gap-1.5 ${isSelected ? "text-white/80" : "text-slate-400"}`}>
+                                          <span>{item.category || "General"}</span>
+                                          {fileCount > 0 && (
+                                            <span className="inline-flex items-center gap-0.5">
+                                              · <Paperclip className="w-2.5 h-2.5" /> {fileCount}
+                                            </span>
+                                          )}
+                                        </div>
+                                      </td>
+                                      <td className="py-3 px-2" onClick={(e) => e.stopPropagation()}>
+                                        <input
+                                          type="number"
+                                          min={0}
+                                          step="0.01"
+                                          placeholder="Optional"
+                                          value={item.targetPrice ?? ""}
+                                          onChange={(e) => {
+                                            const raw = e.target.value.trim();
+                                            if (raw === "") {
+                                              handleUpdateItemTargetPrice(item.itemId, null);
+                                              return;
+                                            }
+                                            const parsed = parseFloat(raw);
+                                            handleUpdateItemTargetPrice(
+                                              item.itemId,
+                                              Number.isFinite(parsed) ? parsed : null
+                                            );
+                                          }}
+                                          className="w-20 px-2 py-1 border border-slate-200 rounded bg-white text-xs text-slate-900 outline-none focus:border-[#8B0000]"
+                                        />
+                                      </td>
+                                      <td className="py-3 px-2" onClick={(e) => e.stopPropagation()}>
+                                        <div className="flex items-center border border-slate-200 rounded bg-white w-20 text-slate-900">
+                                          <button
+                                            type="button"
+                                            onClick={() => handleUpdateItemQty(item.itemId, item.qty - 1)}
+                                            className="px-1.5 py-1 text-slate-500 hover:text-slate-900"
+                                          >
+                                            <Minus size={10} />
+                                          </button>
+                                          <input
+                                            type="number"
+                                            min={1}
+                                            value={item.qty}
+                                            onChange={(e) => handleUpdateItemQty(item.itemId, parseInt(e.target.value) || 1)}
+                                            className="w-full text-center text-xs font-semibold text-slate-900 outline-none"
+                                          />
+                                          <button
+                                            type="button"
+                                            onClick={() => handleUpdateItemQty(item.itemId, item.qty + 1)}
+                                            className="px-1.5 py-1 text-slate-500 hover:text-slate-900"
+                                          >
+                                            <Plus size={10} />
+                                          </button>
+                                        </div>
+                                      </td>
+                                      <td className="py-3 px-2" onClick={(e) => e.stopPropagation()}>
+                                        <AppSelect
+                                          value={item.leadTime || ""}
+                                          onChange={(e) => handleUpdateItemLeadTime(item.itemId, e.target.value)}
+                                          className="w-28 px-2 py-1 border border-slate-200 rounded bg-white text-xs text-slate-800 outline-none focus:border-[#8B0000]"
+                                        >
+                                          <option value="">Lead time…</option>
+                                          {LEAD_TIME_OPTIONS.map((opt) => (
+                                            <option key={opt} value={opt}>{opt}</option>
+                                          ))}
+                                          {item.leadTime && !LEAD_TIME_OPTIONS.includes(item.leadTime) && (
+                                            <option value={item.leadTime}>{item.leadTime}</option>
+                                          )}
+                                        </AppSelect>
+                                      </td>
+                                      <td className={`py-3 px-2 text-right font-semibold whitespace-nowrap ${isSelected ? "text-white" : "text-slate-900"}`}>
+                                        {formatRfqMoney(item.total)}
+                                      </td>
+                                      <td className="py-3 pl-2 pr-5 text-right" onClick={(e) => e.stopPropagation()}>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setIsDirty(true);
+                                            setSelectedItems((prev) => prev.filter((p) => p.itemId !== item.itemId));
+                                          }}
+                                          className={`q-row-delete p-1 rounded transition-colors inline-flex items-center justify-center cursor-pointer ${
+                                            isSelected
+                                              ? "q-row-delete--selected-row text-[#fecaca] hover:text-white hover:bg-white/15"
+                                              : "text-slate-400 hover:text-[#a00000] hover:bg-red-50"
+                                          }`}
+                                          title="Remove item"
+                                        >
+                                          <AnimatedTrash size={14} />
+                                        </button>
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                      </div>
+
+                      {summaryView === "items" && selectedItems.length > 0 && (
+                        <div className="px-6 py-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                          <span className="text-slate-500 font-medium">
+                            {selectedItems.length} {selectedItems.length === 1 ? "line" : "lines"}
+                          </span>
+                          <div className="flex items-center gap-4">
+                            <span className="text-slate-500">
+                              Est. Target Total:{" "}
+                              <strong className="text-slate-900 font-bold">
+                                {formatRfqMoney(rfqEstimatedTotal)}
+                              </strong>
                             </span>
                           </div>
-                          <p className="text-xs text-gray-700 leading-relaxed">{entry.summary || "RFQ email dispatched."}</p>
-                        </li>
-                      ))}
-                    </ul>
+                        </div>
+                      )}
+                      {summaryView === "vendors" && selectedVendors.length > 0 && (
+                        <div className="px-6 py-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                          <span className="text-slate-500 font-medium">
+                            {selectedVendors.length} {selectedVendors.length === 1 ? "vendor" : "vendors"} in BCC
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => { setSelectedVendors([]); setIsDirty(true); }}
+                            className="text-xs font-semibold text-slate-500 hover:text-red-700 transition-colors"
+                          >
+                            Clear vendors
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </StickyWhenFits>
+                </div>
+
+                {/* RIGHT COLUMN: Quotation Right Rail */}
+                <div ref={rightRailRef} className="q-quotation-right-rail min-w-0 scroll-mt-24">
+                  {rightPanel === "add-items" && (
+                    <div className="q-quotation-card q-catalog-item-card">
+                      <div className="q-cat-header q-quotation-card__header bg-[#8B0000] flex items-center justify-between text-white gap-2">
+                        <h2 className="q-card-title truncate">
+                          Add {scope === "item" ? "Catalogue" : "Inventory"} Item
+                        </h2>
+                        <button
+                          type="button"
+                          onClick={() => setRightPanel("overview")}
+                          className="q-cat-close p-1 rounded hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0"
+                          aria-label="Close"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      <div className="q-cat-body p-3.5 sm:p-5 flex flex-col gap-[9px]">
+                        <CatalogItemSearchField
+                          itemName={draftCatalogItem?.itemName || ""}
+                          selectedId={draftCatalogItem?.id ?? null}
+                          items={scopedCatalogItems as any}
+                          currencyCode="GBP"
+                          quantity={draftQty}
+                          emptyHint={`No matching ${scope === "item" ? "make" : "inventory"} items found.`}
+                          onSelect={(item) => {
+                            setDraftCatalogItem(item as unknown as CatalogItem);
+                          }}
+                          onClear={() => {
+                            setDraftCatalogItem(null);
+                            setDraftTargetPrice("");
+                            setDraftLeadTime("");
+                          }}
+                        />
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-[9px]">
+                          <QuotationTextField
+                            id="rfq-draft-target-price"
+                            label="Target Price (£)"
+                            type="number"
+                            value={draftTargetPrice}
+                            disabled={!draftCatalogItem}
+                            onChange={setDraftTargetPrice}
+                          />
+                          <QuotationTextField
+                            id="rfq-draft-qty"
+                            label="Qty"
+                            type="number"
+                            value={String(draftQty)}
+                            disabled={!draftCatalogItem}
+                            onChange={(val) => setDraftQty(Math.max(1, parseInt(val, 10) || 1))}
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-[9px]">
+                          <QuotationFieldSelect
+                            label="Lead Time"
+                            value={draftLeadTime}
+                            disabled={!draftCatalogItem}
+                            placeholder="Select lead time"
+                            options={LEAD_TIME_OPTIONS.map((opt) => ({ value: opt, label: opt }))}
+                            onChange={setDraftLeadTime}
+                          />
+                          <QuotationTextField
+                            id="rfq-draft-stock"
+                            label="In Stock"
+                            value={
+                              draftCatalogItem
+                                ? `${draftCatalogItem.inventory?.quantityOnHand || 0} pcs`
+                                : "—"
+                            }
+                            locked
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-[9px]">
+                          <QuotationTextField
+                            id="rfq-draft-category"
+                            label="Category"
+                            value={draftCatalogItem?.speciality || "—"}
+                            locked
+                          />
+                          <QuotationTextField
+                            id="rfq-draft-uom"
+                            label="UOM"
+                            value={draftCatalogItem?.unit_of_measure || "EA"}
+                            locked
+                          />
+                        </div>
+
+                        <QuotationItemAttachmentsField
+                          files={draftItemFiles}
+                          uploading={uploadingDraftItemFiles}
+                          optional
+                          onUpload={handleUploadDraftItemFiles}
+                          onRemove={(idx) =>
+                            setDraftItemFiles((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                        />
+
+                        <button
+                          type="button"
+                          disabled={!draftCatalogItem}
+                          onClick={handleAddDraftItemToRfq}
+                          className="mt-2 w-full h-10 rounded-lg text-xs font-bold text-white bg-[#8B0000] hover:bg-[#730000] disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                        >
+                          Add to RFQ
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {rightPanel === "add-vendors" && (
+                    <div className="q-quotation-card q-catalog-item-card">
+                      <div className="q-cat-header q-quotation-card__header bg-[#8B0000] flex items-center justify-between text-white gap-2">
+                        <h2 className="q-card-title truncate">Select Vendors</h2>
+                        <button
+                          type="button"
+                          onClick={() => setRightPanel("overview")}
+                          className="q-cat-close p-1 rounded hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0"
+                          aria-label="Close"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      <div className="q-cat-body p-3.5 sm:p-5 space-y-3">
+                        <div className="relative" ref={vendorTagFilterRef}>
+                          <Tags className="w-3.5 h-3.5 absolute left-3 top-3 text-slate-400 z-10 pointer-events-none" />
+                          <div
+                            className="flex flex-wrap items-center gap-1.5 min-h-[38px] w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs"
+                            onClick={() => setVendorTagSuggestOpen(true)}
+                          >
+                            {vendorFilterTags.map((tag, idx) => (
+                              <span
+                                key={`${normalizeVendorTagKey(tag)}-${idx}`}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 bg-red-50 text-red-800 border border-red-200 rounded text-[11px] font-semibold"
+                              >
+                                {tag}
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    removeVendorFilterTag(idx);
+                                  }}
+                                >
+                                  <X className="w-3 h-3" />
+                                </button>
+                              </span>
+                            ))}
+                            <input
+                              type="text"
+                              value={vendorTagDraft}
+                              onChange={(e) => {
+                                setVendorTagDraft(e.target.value);
+                                setVendorTagSuggestOpen(true);
+                              }}
+                              onFocus={() => setVendorTagSuggestOpen(true)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  const draft = vendorTagDraft.trim();
+                                  if (!draft) return;
+                                  const exact = vendorTagSuggestions.find(
+                                    (t) => normalizeVendorTagKey(t) === normalizeVendorTagKey(draft)
+                                  );
+                                  addVendorFilterTag(exact || draft);
+                                } else if (e.key === "Backspace" && !vendorTagDraft && vendorFilterTags.length > 0) {
+                                  removeVendorFilterTag(vendorFilterTags.length - 1);
+                                }
+                              }}
+                              placeholder={vendorFilterTags.length ? "Add tag…" : "Filter by tag…"}
+                              className="flex-1 min-w-[100px] bg-transparent border-none outline-none text-xs text-slate-900 placeholder:text-slate-400"
+                            />
+                          </div>
+                          {vendorTagSuggestOpen && (vendorTagSuggestions.length > 0 || vendorTagDraft.trim()) && (
+                            <div className="absolute top-full left-0 right-0 mt-1 z-50 bg-white border border-slate-200 rounded-lg shadow-lg overflow-hidden max-h-40 overflow-y-auto">
+                              {vendorTagSuggestions.map((tag) => (
+                                <button
+                                  key={normalizeVendorTagKey(tag)}
+                                  type="button"
+                                  onMouseDown={(e) => e.preventDefault()}
+                                  onClick={() => addVendorFilterTag(tag)}
+                                  className="w-full text-left px-3 py-1.5 text-xs text-slate-800 hover:bg-slate-50 border-b border-slate-50 last:border-0"
+                                >
+                                  {tag}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="relative flex-1">
+                            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                            <input
+                              type="text"
+                              placeholder="Search name, email, contact…"
+                              value={vendorSearch}
+                              onChange={(e) => setVendorSearch(e.target.value)}
+                              className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-[#8B0000]"
+                            />
+                          </div>
+                          <label className="flex items-center gap-1.5 text-xs font-medium text-slate-600 shrink-0 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={
+                                pageVendors.length > 0 &&
+                                pageVendors.every((v) => selectedVendors.some((s) => s.id === v.id))
+                              }
+                              onChange={handleToggleVendorSelectionForPage}
+                              className="w-3.5 h-3.5 text-[#8B0000] rounded border-slate-300"
+                            />
+                            Select page
+                          </label>
+                        </div>
+
+                        <div className="divide-y divide-slate-100 max-h-[500px] overflow-y-auto border border-slate-100 rounded-lg">
+                          {pageVendors.map((vendor) => {
+                            const selected = selectedVendors.find((s) => s.id === vendor.id);
+                            const speciality = vendorSpecialityLabel(vendor.speciality);
+                            return (
+                              <div
+                                key={vendor.id}
+                                onClick={() => handleToggleVendor(vendor)}
+                                className={`flex items-start gap-3 px-3.5 py-2.5 cursor-pointer transition-colors ${
+                                  selected ? "bg-red-50/40" : "hover:bg-slate-50"
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={!!selected}
+                                  onChange={() => handleToggleVendor(vendor)}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="mt-1 w-3.5 h-3.5 text-[#8B0000] rounded border-slate-300 shrink-0"
+                                />
+                                <VendorAvatar logoUrl={vendor.profilePicture} name={vendor.vendorName} size="sm" />
+                                <div className="min-w-0 flex-1">
+                                  <p className="font-semibold text-xs text-slate-900 truncate">{vendor.vendorName}</p>
+                                  <p className="text-[11px] text-slate-500 truncate">
+                                    {vendor.emailAddress || "N/A"} · {vendor.pointOfContact || vendor.phoneNo || "N/A"}
+                                  </p>
+                                  <div className="flex items-center gap-1 flex-wrap mt-1">
+                                    {speciality && (
+                                      <span className="px-1.5 py-0.5 bg-blue-50 text-blue-600 rounded text-[10px] font-semibold">
+                                        {speciality}
+                                      </span>
+                                    )}
+                                    <VendorTagPills vendor={vendor} />
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                          {pageVendors.length === 0 && (
+                            <p className="py-8 text-center text-xs text-slate-400">No vendors found.</p>
+                          )}
+                        </div>
+
+                        {filteredVendors.length > VENDORS_PER_PAGE && (
+                          <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
+                            <span>Showing {pageVendors.length} of {filteredVendors.length}</span>
+                            <div className="inline-flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setVendorPage((prev) => Math.max(1, prev - 1))}
+                                disabled={vendorPage === 1}
+                                className="px-2.5 py-1 rounded border border-slate-200 bg-white font-semibold disabled:opacity-50"
+                              >
+                                Prev
+                              </button>
+                              <span>{vendorPage} / {totalVendorPages}</span>
+                              <button
+                                type="button"
+                                onClick={() => setVendorPage((prev) => Math.min(totalVendorPages, prev + 1))}
+                                disabled={vendorPage === totalVendorPages}
+                                className="px-2.5 py-1 rounded border border-slate-200 bg-white font-semibold disabled:opacity-50"
+                              >
+                                Next
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {rightPanel === "item-detail" && activeDetailItem && (
+                    <RfqItemDrawingsPanel
+                      inspectorOnly
+                      selectedItemId={activeDetailItem.itemId}
+                      onClose={() => openRightPanel("overview", null)}
+                      rfqNumber={rfqNumber}
+                        dueDate={dueDate}
+                        onDueDateChange={(value) => {
+                          setDueDate(value);
+                          setIsDirty(true);
+                        }}
+                        internalNotes={internalNotes}
+                        onInternalNotesChange={(value) => {
+                          setInternalNotes(value);
+                          setIsDirty(true);
+                        }}
+                        items={selectedItems}
+                        catalogItems={allCatalogItems}
+                        scope={scope}
+                        legacyFiles={legacyAttachments}
+                        onChangeItem={(itemId, patch) => {
+                          setIsDirty(true);
+                          setSelectedItems((prev) =>
+                            prev.map((item) => {
+                              if (item.itemId !== itemId) return item;
+                              const next = { ...item, ...patch };
+                              if (patch.qty != null) {
+                                next.qty = Math.max(1, Number(patch.qty) || 1);
+                                next.total = rfqLineTotal(next.qty, next.targetPrice);
+                              }
+                              return next;
+                            })
+                          );
+                        }}
+                        onAddCatalogItem={handleToggleItem}
+                        onUseLegacyFile={(itemId, file) => {
+                          setIsDirty(true);
+                          setSelectedItems((prev) =>
+                            prev.map((item) =>
+                              item.itemId === itemId
+                                ? {
+                                    ...item,
+                                    attachments: [
+                                      ...rfqItemFiles(item).filter((entry) => entry.path !== file.path),
+                                      { name: file.name, path: file.path, annotatedPath: null, shapes: [], source: "upload" as const },
+                                    ],
+                                    drawing: item.drawing?.path
+                                      ? item.drawing
+                                      : { name: file.name, path: file.path, annotatedPath: null, shapes: [], source: "upload" as const },
+                                  }
+                                : item
+                            )
+                          );
+                          setLegacyAttachments((prev) => prev.filter((entry) => entry.path !== file.path));
+                          void itemService.appendAttachments(itemId, [file.path]).catch(() => {
+                            toast.error("Saved on this RFQ, but could not add the file to the item.");
+                          });
+                        }}
+                      />
+                  )}
+
+                  {rightPanel === "overview" && (
+                    <div className="space-y-6 q-quotation-right-stack--enter">
+                      {/* Vendors (BCC) Card */}
+                      <div className="q-quotation-card">
+                        <QuotationCollapsibleCardHeader
+                          collapsed={vendorsCollapsed}
+                          onToggle={() => setVendorsCollapsed((v) => !v)}
+                          ariaLabel={vendorsCollapsed ? "Expand vendors" : "Collapse vendors"}
+                        >
+                          <h2 className="q-card-title">Vendors ({selectedVendors.length})</h2>
+                        </QuotationCollapsibleCardHeader>
+
+                        <div className={`q-quotation-card__body-wrap ${vendorsCollapsed ? "q-quotation-card__body-wrap--collapsed" : ""}`}>
+                          <div className="q-quotation-card__body-inner">
+                            <div className="q-quotation-card__body space-y-3">
+                              {selectedVendors.length === 0 ? (
+                                <p className="text-xs text-slate-500">
+                                  No vendors selected.{" "}
+                                  <button
+                                    type="button"
+                                    onClick={() => openRightPanel("add-vendors")}
+                                    className="font-semibold text-[#8B0000] hover:underline"
+                                  >
+                                    Select vendors
+                                  </button>
+                                </p>
+                              ) : (
+                                <>
+                                  <ul className="divide-y divide-slate-100 max-h-56 overflow-y-auto">
+                                    {selectedVendors.map((v) => (
+                                      <li key={v.id} className="flex items-center gap-3 py-2">
+                                        <VendorAvatar logoUrl={v.profilePicture} name={v.vendorName} size="sm" />
+                                        <div className="flex-1 min-w-0">
+                                          <div className="font-semibold text-xs text-slate-900 truncate">{v.vendorName}</div>
+                                          <div className="text-[11px] text-slate-500 truncate">{v.emailAddress || "—"}</div>
+                                        </div>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleToggleVendor(v)}
+                                          className="p-1 text-slate-400 hover:text-red-600"
+                                        >
+                                          <X className="w-3.5 h-3.5" />
+                                        </button>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                  <button
+                                    type="button"
+                                    onClick={() => openRightPanel("add-vendors")}
+                                    className="text-xs font-semibold text-[#8B0000] hover:underline"
+                                  >
+                                    + Add / Edit Vendors
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* File Attachments Card (Quotation-style dropzone + item drawings) */}
+                      <div className="q-quotation-card">
+                        <QuotationCollapsibleCardHeader
+                          collapsed={drawingsCollapsed}
+                          onToggle={() => setDrawingsCollapsed((v) => !v)}
+                          ariaLabel={drawingsCollapsed ? "Expand attachments" : "Collapse attachments"}
+                        >
+                          <h2 className="q-card-title">File Attachments</h2>
+                        </QuotationCollapsibleCardHeader>
+
+                        <div className={`q-quotation-card__body-wrap ${drawingsCollapsed ? "q-quotation-card__body-wrap--collapsed" : ""}`}>
+                          <div className="q-quotation-card__body-inner">
+                            <div className="q-quotation-card__body space-y-4">
+                              <QuotationItemAttachmentsField
+                                files={legacyAttachments.map((f) => ({ name: f.name, path: f.path }))}
+                                uploading={uploadingRfqFiles}
+                                optional
+                                onUpload={handleUploadLegacyFiles}
+                                onRemove={(idx) => {
+                                  setLegacyAttachments((prev) => prev.filter((_, i) => i !== idx));
+                                  setIsDirty(true);
+                                }}
+                              />
+                              {shareableFiles.length > 0 && (
+                                <div className="pt-2 border-t border-slate-100">
+                                  <p className="text-[11px] font-semibold text-slate-500 mb-2">
+                                    Included in RFQ Email ({selectedAttachments.length}/{shareableFiles.length})
+                                  </p>
+                                  <ul className="divide-y divide-slate-100 max-h-44 overflow-y-auto">
+                                    {shareableFiles.map((f) => {
+                                      const isChecked = selectedAttachments.includes(f.path);
+                                      return (
+                                        <li key={f.path} className="flex items-center gap-2 py-1.5">
+                                          <FileText className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                          <a
+                                            href={f.path.startsWith("/") ? f.path : `/${f.path}`}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="flex-1 text-xs font-semibold text-[#8B0000] hover:underline truncate"
+                                          >
+                                            {f.name || f.path.split("/").pop()}
+                                          </a>
+                                          <label className="flex items-center gap-1 text-[11px] font-semibold text-slate-600 shrink-0 cursor-pointer">
+                                            <input
+                                              type="checkbox"
+                                              checked={isChecked}
+                                              onChange={() => {
+                                                if (isChecked) dismissedAttachmentPaths.current.add(f.path);
+                                                else dismissedAttachmentPaths.current.delete(f.path);
+                                                setSelectedAttachments((prev) =>
+                                                  isChecked ? prev.filter((p) => p !== f.path) : [...prev, f.path]
+                                                );
+                                              }}
+                                              className="w-3.5 h-3.5 text-[#8B0000] rounded border-slate-300"
+                                            />
+                                            {isHistoricView ? "Resend" : "Send"}
+                                          </label>
+                                        </li>
+                                      );
+                                    })}
+                                  </ul>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Internal Notes Card (reused directly from Quotation) */}
+                      <QuotationInternalNoteCard
+                        note={internalNotes}
+                        defaultCollapsed
+                        onNoteChange={(newNote) => {
+                          setInternalNotes(newNote);
+                          setIsDirty(true);
+                        }}
+                      />
+
+                      {/* Email Preview Card */}
+                      <div className="q-quotation-card">
+                        <QuotationCollapsibleCardHeader
+                          collapsed={emailPreviewCollapsed}
+                          onToggle={() => setEmailPreviewCollapsed((v) => !v)}
+                          ariaLabel={emailPreviewCollapsed ? "Expand email preview" : "Collapse email preview"}
+                        >
+                          <h2 className="q-card-title">Email Preview</h2>
+                        </QuotationCollapsibleCardHeader>
+
+                        <div className={`q-quotation-card__body-wrap ${emailPreviewCollapsed ? "q-quotation-card__body-wrap--collapsed" : ""}`}>
+                          <div className="q-quotation-card__body-inner">
+                            <div className="q-quotation-card__body space-y-2 text-xs">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-semibold text-slate-900 truncate">{emailSubject}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => setActiveTab("email")}
+                                  className="text-xs font-semibold text-[#8B0000] hover:underline shrink-0"
+                                >
+                                  Open Email Editor
+                                </button>
+                              </div>
+                              <pre className="p-2.5 rounded bg-slate-50 border border-slate-100 text-[11px] text-slate-700 whitespace-pre-wrap font-sans max-h-40 overflow-y-auto">
+                                {emailBody}
+                              </pre>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   )}
                 </div>
-              )}
+              </div>
+            )}
 
-              <FormSection
-                title="Email message"
-                subtitle={isHistoricView ? "Subject and body as sent (editable)." : "Preview and customize before sending."}
-                icon={<Inbox className="w-5 h-5 text-[#A00000]" />}
-                iconWrapClassName="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center border border-red-100"
-              >
-                <div className="border border-gray-200 rounded-2xl overflow-hidden bg-white">
-                  <div className="px-5 py-3 bg-gray-50 border-b border-gray-200 space-y-2 text-sm">
-                    <div className="flex gap-3">
-                      <span className="w-14 shrink-0 text-gray-400 font-medium">From</span>
-                      <span className="text-gray-900">enquiries@strategic-innovations.co.uk</span>
-                    </div>
-                    <div className="flex gap-3">
-                      <span className="w-14 shrink-0 text-gray-400 font-medium">To</span>
-                      <span className="text-gray-900">confidential-rfq@strategic.ampracore.com</span>
-                    </div>
-                    <div className="flex gap-3 items-center">
-                      <span className="w-14 shrink-0 text-gray-400 font-medium">Subject</span>
+            {activeTab === "email" && (
+              <div className="q-qe">
+                <header className="q-qe__head">
+                  <div className="q-qe__head-copy">
+                    <h2 className="q-qe__title">Email RFQ</h2>
+                    <p className="q-qe__sub">
+                      Send {rfqNumber || "this RFQ"} to {selectedVendors.length} selected vendor(s) via BCC with attached drawings
+                    </p>
+                  </div>
+                  <div className="q-qe__actions">
+                    <button
+                      type="button"
+                      className="q-qe__link-btn"
+                      onClick={() => setActiveTab("details")}
+                    >
+                      <ArrowLeft size={14} aria-hidden /> Back to Details
+                    </button>
+                    <button
+                      type="button"
+                      className="q-qe__btn q-qe__btn--ghost"
+                      onClick={() => setActiveTab("details")}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      className="q-qe__btn q-qe__btn--primary"
+                      onClick={isHistoricView ? handleResendClick : handleSendClick}
+                      disabled={loading}
+                    >
+                      {loading ? "Sending…" : isHistoricView ? "Resend Email" : "Send Email"}
+                    </button>
+                  </div>
+                </header>
+
+                <div className="q-qe__grid">
+                  <section className="q-qe__card q-qe__compose">
+                    <div className="q-qe__fbox">
+                      <label className="q-qe__flabel" htmlFor="rfq-email-to">
+                        To
+                      </label>
                       <input
+                        id="rfq-email-to"
+                        type="email"
+                        value="confidential-rfq@strategic.ampracore.com"
+                        readOnly
+                        className="q-qe__finput text-slate-600"
+                      />
+                    </div>
+
+                    <div className="q-qe__fbox">
+                      <label className="q-qe__flabel" htmlFor="rfq-email-bcc">
+                        Bcc ({selectedVendors.length})
+                      </label>
+                      <input
+                        id="rfq-email-bcc"
+                        type="text"
+                        value={
+                          selectedVendors.length > 0
+                            ? selectedVendors.map((v) => v.emailAddress || v.vendorName).join(", ")
+                            : "No vendors selected"
+                        }
+                        readOnly
+                        className="q-qe__finput text-slate-600"
+                      />
+                    </div>
+
+                    <div className="q-qe__fbox">
+                      <label className="q-qe__flabel" htmlFor="rfq-email-subject">
+                        Subject
+                      </label>
+                      <input
+                        id="rfq-email-subject"
                         type="text"
                         value={emailSubject}
                         onChange={(e) => setEmailSubject(e.target.value)}
-                        className="flex-1 bg-white border border-gray-200 rounded-lg px-3 py-1.5 font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-red-500/20"
+                        className="q-qe__finput"
                       />
                     </div>
-                  </div>
-                  <textarea
-                    value={emailBody}
-                    onChange={(e) => setEmailBody(e.target.value)}
-                    rows={14}
-                    className="w-full p-5 text-sm text-gray-800 focus:outline-none resize-y min-h-[240px]"
-                  />
-                </div>
-              </FormSection>
-            </div>
-          )}
 
-          {/* Stepper Footer Controls */}
-          <div className="mt-8 bg-gray-50 flex items-center justify-between p-6 rounded-2xl border border-gray-200">
-            <div>
-              {currentStep > 1 ? (
-                <button
-                  type="button"
-                  onClick={handleBack}
-                  className="px-5 py-2.5 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-full hover:bg-gray-50 transition-colors flex items-center gap-1.5 shadow-sm"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  Back
-                </button>
-              ) : (
-                <span className="text-xs text-gray-400 italic">Select a scope type to begin.</span>
-              )}
-            </div>
-            <div>
-              {currentStep < 5 ? (
-                <button
-                  type="button"
-                  onClick={handleNext}
-                  className="px-6 py-2.5 text-sm font-bold text-white bg-[#A00000] rounded-full hover:bg-red-800 transition-colors flex items-center gap-1.5 shadow-sm"
-                >
-                  Next Step
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              ) : isHistoricView ? (
-                <div className="flex flex-wrap items-center justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={handleResendClick}
-                    disabled={loading}
-                    className="px-5 py-2.5 text-sm font-semibold text-gray-800 bg-white border border-gray-300 rounded-full hover:bg-gray-50 transition-colors disabled:opacity-50 flex items-center gap-2 shadow-sm"
-                  >
-                    Resend email
-                    <Send className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSendClick}
-                    disabled={loading}
-                    className="px-6 py-2.5 text-sm font-bold text-white bg-[#A00000] rounded-full hover:bg-red-800 transition-colors disabled:opacity-50 flex items-center gap-2 shadow-sm"
-                  >
-                    {loading ? "Saving..." : "Save changes"}
-                    <CheckCircle2 className="w-4 h-4" />
-                  </button>
+                    <div className="q-qe__editor">
+                      <CommentInput
+                        value={emailBodyHtml}
+                        onChange={handleEmailHtmlChange}
+                        onPost={() => undefined}
+                        placeholder="Add a message for your vendors..."
+                        hideSubmit
+                        hideHint
+                        variant="embedded"
+                        tools={{
+                          bold: true,
+                          italic: true,
+                          underline: true,
+                          attachFile: false,
+                          image: false,
+                          emoji: false,
+                          mention: false,
+                        }}
+                        mentions={[]}
+                      />
+                    </div>
+                  </section>
+
+                  <aside className="q-qe__side">
+                    <section className="q-qe__card">
+                      <h3 className="q-qe__card-title">File Attachments</h3>
+                      <input
+                        ref={emailUploadRef}
+                        type="file"
+                        multiple
+                        accept={TRANSACTION_ATTACHMENT_ACCEPT}
+                        className="hidden"
+                        onChange={(e) => {
+                          if (e.target.files?.length) void handleUploadLegacyFiles(e.target.files);
+                          e.target.value = "";
+                        }}
+                      />
+                      <div className="q-qe__upload-row">
+                        <button
+                          type="button"
+                          className="q-qe__upload-input"
+                          onClick={() => emailUploadRef.current?.click()}
+                          disabled={uploadingRfqFiles}
+                        >
+                          <span>{uploadingRfqFiles ? "Uploading…" : "Upload a file"}</span>
+                          <Upload size={14} aria-hidden />
+                        </button>
+                        <button
+                          type="button"
+                          className="q-qe__plus"
+                          aria-label="Add files"
+                          onClick={() => emailUploadRef.current?.click()}
+                          disabled={uploadingRfqFiles}
+                        >
+                          <Plus size={16} aria-hidden />
+                        </button>
+                      </div>
+
+                      {legacyAttachments.length > 0 ? (
+                        <div className="q-qe__tiles">
+                          {legacyAttachments.map((f, idx) => (
+                            <div key={f.path} className="q-qe__tile">
+                              <button
+                                type="button"
+                                className="q-qe__tile-remove"
+                                aria-label={`Remove ${f.name || f.path}`}
+                                onClick={() => {
+                                  setLegacyAttachments((prev) => prev.filter((_, i) => i !== idx));
+                                  setIsDirty(true);
+                                }}
+                              >
+                                <X size={12} aria-hidden />
+                              </button>
+                              <button
+                                type="button"
+                                className="q-qe__tile-thumb"
+                                onClick={() =>
+                                  window.open(
+                                    f.path.startsWith("/") ? f.path : `/${f.path}`,
+                                    "_blank",
+                                    "noopener,noreferrer"
+                                  )
+                                }
+                              >
+                                <ExternalLink size={16} aria-hidden />
+                              </button>
+                              <span className="q-qe__tile-name" title={f.name || f.path}>
+                                {f.name || f.path.split("/").pop()}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
+                    </section>
+
+                    <section className="q-qe__card">
+                      <h3 className="q-qe__card-title">Attachments from related records</h3>
+                      <div className="q-qe__table" role="table">
+                        <div className="q-qe__tr q-qe__tr--head" role="row">
+                          <span role="columnheader">Type</span>
+                          <span role="columnheader">Document</span>
+                          <span role="columnheader" aria-hidden />
+                        </div>
+
+                        {shareableFiles.length === 0 ? (
+                          <div className="py-4 text-xs text-slate-400 text-center">
+                            No drawings or files attached
+                          </div>
+                        ) : (
+                          shareableFiles.map((f) => {
+                            const isChecked = selectedAttachments.includes(f.path);
+                            const label = f.name || f.path.split("/").pop() || f.path;
+                            return (
+                              <div key={f.path} className="q-qe__tr" role="row">
+                                <span className="q-qe__type">Drawing</span>
+                                <span className="q-qe__doc" title={label}>
+                                  {label}
+                                </span>
+                                <span className="q-qe__row-actions">
+                                  <button
+                                    type="button"
+                                    className="q-qe__open"
+                                    aria-label={`Open ${label}`}
+                                    onClick={() =>
+                                      window.open(
+                                        f.path.startsWith("/") ? f.path : `/${f.path}`,
+                                        "_blank",
+                                        "noopener,noreferrer"
+                                      )
+                                    }
+                                  >
+                                    <ExternalLink size={13} aria-hidden />
+                                  </button>
+                                  <Switch
+                                    size="small"
+                                    checked={isChecked}
+                                    aria-label={`Attach ${label}`}
+                                    onChange={(on) => {
+                                      if (!on) dismissedAttachmentPaths.current.add(f.path);
+                                      else dismissedAttachmentPaths.current.delete(f.path);
+                                      setSelectedAttachments((prev) =>
+                                        on
+                                          ? Array.from(new Set([...prev, f.path]))
+                                          : prev.filter((p) => p !== f.path)
+                                      );
+                                    }}
+                                  />
+                                </span>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+                    </section>
+
+                    {isEdit && emailDispatchLog.length > 0 && (
+                      <section className="q-qe__card">
+                        <h3 className="q-qe__card-title">Email Dispatch Log</h3>
+                        <ul className="divide-y divide-slate-100 max-h-40 overflow-y-auto">
+                          {emailDispatchLog.map((entry) => (
+                            <li key={entry.id} className="py-2 text-xs">
+                              <span
+                                className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full mr-2 ${
+                                  entry.action === "email_resent"
+                                    ? "bg-amber-100 text-amber-900"
+                                    : "bg-blue-100 text-blue-900"
+                                }`}
+                              >
+                                {entry.action === "email_resent" ? "Resent" : "Sent"}
+                              </span>
+                              <span className="text-slate-500">
+                                {entry.updatedAt
+                                  ? new Date(entry.updatedAt).toLocaleString("en-GB", {
+                                      day: "2-digit",
+                                      month: "short",
+                                      year: "numeric",
+                                      hour: "2-digit",
+                                      minute: "2-digit",
+                                    })
+                                  : "—"}
+                              </span>
+                              <p className="text-slate-700 mt-1">{entry.summary || "RFQ email dispatched."}</p>
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    )}
+                  </aside>
                 </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleSendClick}
-                  disabled={loading}
-                  className="px-6 py-2.5 text-sm font-bold text-white bg-[#A00000] rounded-full hover:bg-red-800 transition-colors disabled:opacity-50 flex items-center gap-2 shadow-sm"
-                >
-                  {loading ? "Creating..." : "Save & Send RFQ"}
-                  <Send className="w-4 h-4" />
-                </button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
-        </FormHeroShell>
-      </form>
-
-      {/* Submit Confirmation Flow Modal */}
-      {submitState !== 'idle' && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            {submitState === 'confirm' && (
-              <div className="p-8 text-center">
-                <div className="w-24 h-24 rounded-full border-[6px] border-blue-200 text-blue-400 mx-auto flex items-center justify-center text-[56px] font-medium mb-6">
-                  ?
-                </div>
-                <h3 className="text-3xl font-bold text-gray-700 mb-6 tracking-tight">
-                  {submitIntent === "save"
-                    ? "Save RFQ changes?"
-                    : submitIntent === "resend"
-                      ? "Resend RFQ email?"
-                      : "Confirm Send RFQ"}
-                </h3>
-                <p className="text-gray-600 mb-8 text-[17px] leading-relaxed">
-                  {submitIntent === "save"
-                    ? "Updates will be stored on this RFQ. No email will be sent unless you choose Resend."
-                    : submitIntent === "resend"
-                      ? "A new BCC email will go to all selected vendors with the current subject, body, and checked attachments."
-                      : "Are you sure you want to dispatch this quotation request to the selected suppliers?"}
-                </p>
-                <div className="flex flex-col sm:flex-row justify-center gap-3">
-                  <button
-                    onClick={performSubmit}
-                    className="px-6 py-3 bg-[#A00000] hover:bg-red-800 text-white font-bold rounded-lg transition-colors"
-                  >
-                    {submitIntent === "save" ? "Yes, save" : submitIntent === "resend" ? "Yes, resend" : "Yes, Send RFQ"}
-                  </button>
-                  <button
-                    onClick={() => setSubmitState('idle')}
-                    className="px-6 py-3 bg-[#6b7280] hover:bg-gray-600 text-white font-bold rounded-lg transition-colors"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {submitState === 'sending' && (
-              <div className="p-12 text-center">
-                <h3 className="text-3xl font-bold text-gray-700 mb-6 tracking-tight">Sending RFQ...</h3>
-                <p className="text-gray-600 mb-10 text-[17px]">
-                  Dispatched in BCC for confidentiality. Please wait...
-                </p>
-                <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
-              </div>
-            )}
-
-            {submitState === 'success' && (
-              <div className="p-8 text-center">
-                <div className="w-24 h-24 rounded-full border-[6px] border-green-100 text-green-400 mx-auto flex items-center justify-center text-[56px] mb-6">
-                  <svg className="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>
-                </div>
-                <h3 className="text-3xl font-bold text-gray-700 mb-6 tracking-tight">
-                  {submitIntent === "save" ? "RFQ saved" : "RFQ Dispatched!"}
-                </h3>
-                <p className="text-gray-600 mb-8 text-[17px] leading-relaxed">
-                  {submitIntent === "save"
-                    ? "Your changes have been saved. Vendors were not emailed."
-                    : "Confidential Request for Quotation emails have been successfully sent to all selected vendors in BCC."}
-                </p>
-                <button
-                  onClick={() => {
-                    if (submitIntent === "save") setSubmitState("idle");
-                    else navigate("/rfqs");
-                  }}
-                  className="px-10 py-3 bg-[#A00000] hover:bg-red-800 text-white font-bold rounded-lg transition-colors"
-                >
-                  {submitIntent === "save" ? "Continue editing" : "OK"}
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+        </form>
+      </QuotationDesignProvider>
+      {isEdit && id && (
+        <RfqEditHistoryDrawer
+          open={showEditHistory}
+          rfqId={Number(id)}
+          onClose={() => setShowEditHistory(false)}
+          onRestoreDraft={(snap) => {
+            setScope(snap.scope === "inventory" ? "inventory" : "item");
+            const restoredStatus = normalizeRfqStatus(snap.status);
+            if (!(isHistoricView && restoredStatus === "Draft")) {
+              setRfqRecordStatus(restoredStatus);
+            }
+            setDueDate(snap.dueDate || "");
+            setSelectedItems(Array.isArray(snap.items) ? snap.items : []);
+            const vendorList = Array.isArray(snap.vendors) ? snap.vendors : [];
+            const resolvedVendors = vendorList
+              .map((v: any) =>
+                typeof v === "object" && v?.id
+                  ? v
+                  : allVendors.find((av) => av.id === Number(v))
+              )
+              .filter(Boolean) as Vendor[];
+            setSelectedVendors(resolvedVendors);
+            setInternalNotes(snap.internalNotes || "");
+            setLegacyAttachments(Array.isArray(snap.attachments) ? snap.attachments : []);
+            if (snap.subject != null) setEmailSubject(snap.subject);
+            if (snap.message != null) setEmailBody(snap.message);
+            setIsDirty(true);
+            return true;
+          }}
+        />
       )}
     </DashboardLayout>
   );

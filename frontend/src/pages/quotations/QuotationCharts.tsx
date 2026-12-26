@@ -60,13 +60,13 @@ export const QuotationCharts: React.FC<Props> = ({ trend, funnel }) => {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
       {/* Quotation Trend */}
-      <div className="lg:col-span-2 bg-white p-6 rounded-2xl border-2 border-gray-300 shadow-md hover:shadow-lg hover:-translate-y-1 hover:border-gray-400 transition-all duration-300 ease-out">
-        <div className="flex justify-between items-start mb-8">
+      <div className="lg:col-span-2 min-w-0 bg-white p-4 sm:p-6 rounded-2xl border-2 border-gray-300 shadow-md hover:shadow-lg hover:-translate-y-1 hover:border-gray-400 transition-all duration-300 ease-out">
+        <div className="flex flex-wrap justify-between items-start gap-3 mb-8">
           <div>
             <h3 className="text-lg font-semibold text-[#0F172A] tracking-tight">Quotation Trend</h3>
             <p className="text-sm text-[#94A3B8] font-normal">Created vs Approved vs Won</p>
           </div>
-          <div className="flex flex-col items-end gap-3 mt-1">
+          <div className="flex flex-col items-start sm:items-end gap-3 mt-1 max-w-full">
             <div className="inline-flex rounded-full bg-gray-50 border border-gray-200 p-1">
               {(
                 [
@@ -92,7 +92,7 @@ export const QuotationCharts: React.FC<Props> = ({ trend, funnel }) => {
                 );
               })}
             </div>
-            <div className="flex items-center space-x-6">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
               {TREND_LINES.map((line) => (
                 <div key={line.key} className="flex items-center text-sm font-medium text-[#64748B]">
                   <span className="w-4 h-[3px] mr-2 inline-block rounded-full" style={{ backgroundColor: line.color }} />

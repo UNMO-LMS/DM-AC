@@ -5,6 +5,11 @@ export type JobReserveSignals = {
   job_notes?: string | null;
   produced_qty?: number | null;
   ordered_qty?: number | null;
+  item?: {
+    quantity?: number | null;
+    reserve_qty?: number | null;
+    fulfillment_mode?: string | null;
+  } | null;
 };
 
 /** Sum of explicit "[Reservation Engine] Reserved N finished units" notes (supports incremental reserve). */
@@ -18,19 +23,84 @@ export function getFinishedGoodsReservedQtyFromNotes(notes: string | null | unde
   return total;
 }
 
+export function isFullWarehouseStockFulfillmentNote(notes: string | null | undefined): boolean {
+  return String(notes || "").includes("Job completed — reserved from warehouse");
+}
+
+export function isPartialWarehouseRemainderNote(notes: string | null | undefined): boolean {
+  const n = String(notes || "");
+  return (
+    /^\d+ units reserved from warehouse\./m.test(n) ||
+    n.includes(" units to be subcontracted") ||
+    n.includes(" units to be produced internally")
+  );
+}
+
+export function getSalesOrderLineReserveContext(job: JobReserveSignals) {
+  const lineQty = Number(job.item?.quantity ?? job.ordered_qty ?? 0);
+  const warehouseReserved = Number(job.item?.reserve_qty ?? 0);
+  const mode = String(job.item?.fulfillment_mode || "").toUpperCase();
+  const isPartialLineStock =
+    mode === "PARTIAL_STOCK" || (lineQty > 0 && warehouseReserved > 0 && warehouseReserved < lineQty);
+  return { lineQty, warehouseReserved, isPartialLineStock };
+}
+
+/** Warehouse-reserved + produced units available to dispatch on this SO line. */
+export function finishedUnitsReadyForSalesOrderDispatch(
+  job: JobReserveSignals & {
+    produced_qty?: number | null;
+    sourceType?: string | null;
+    total_order?: number | null;
+    warehouse_reserved_qty?: number | null;
+  }
+): number {
+  const produced = Math.max(0, Number(job.produced_qty || 0));
+  const lineQty = Math.max(
+    0,
+    Number(job.item?.quantity ?? job.total_order ?? job.ordered_qty ?? 0)
+  );
+  const warehouseReserved = Math.max(
+    0,
+    Number(job.item?.reserve_qty ?? job.warehouse_reserved_qty ?? 0)
+  );
+  const mode = String(job.item?.fulfillment_mode || "").toUpperCase();
+  const isPartialLineStock =
+    mode === "PARTIAL_STOCK" ||
+    String(job.sourceType || "") === "reserved_partial" ||
+    (lineQty > 0 && warehouseReserved > 0 && warehouseReserved < lineQty);
+
+  if (isPartialLineStock && lineQty > 0) {
+    return Math.min(lineQty, warehouseReserved + produced);
+  }
+  return produced;
+}
+
+function vendorFinishedGoodsReady(notesLower: string): boolean {
+  return (
+    notesLower.includes("awaiting reservation for sales order") ||
+    notesLower.includes("vendor goods received") ||
+    notesLower.includes("completed from grn") ||
+    notesLower.includes("completed from po receipt") ||
+    notesLower.includes("subcontracted grn")
+  );
+}
+
 /** Units finished for the SO minus units already in reservation-engine notes. */
 export function getFinishedGoodsReserveShortfall(job: JobReserveSignals): number {
+  const fgReserved = getFinishedGoodsReservedQtyFromNotes(job.job_notes);
   const produced = Number(job.produced_qty || 0);
-  const reserved = getFinishedGoodsReservedQtyFromNotes(job.job_notes);
-  const ordered = Number(job.ordered_qty ?? (job as any).item?.quantity ?? 0);
-  const notes = String(job.job_notes || "").toLowerCase();
-  const vendorFgReady =
-    notes.includes("awaiting reservation for sales order") ||
-    notes.includes("vendor goods received") ||
-    notes.includes("completed from grn") ||
-    notes.includes("completed from po receipt") ||
-    notes.includes("subcontracted grn");
+  const { lineQty, warehouseReserved, isPartialLineStock } = getSalesOrderLineReserveContext(job);
+  const notesLower = String(job.job_notes || "").toLowerCase();
+  const vendorFgReady = vendorFinishedGoodsReady(notesLower);
 
+  if (isPartialLineStock && lineQty > 0) {
+    const needFgReserve = Math.max(0, lineQty - warehouseReserved);
+    if (needFgReserve <= 0) return 0;
+    const vendorUnitsReady = Math.min(needFgReserve, Math.max(produced, 0));
+    return Math.max(0, vendorUnitsReady - fgReserved);
+  }
+
+  const ordered = Number(job.ordered_qty ?? job.item?.quantity ?? 0);
   let unitsReady = produced;
   if (ordered > 0) {
     if (vendorFgReady) {
@@ -40,7 +110,7 @@ export function getFinishedGoodsReserveShortfall(job: JobReserveSignals): number
     }
   }
 
-  return Math.max(0, unitsReady - reserved);
+  return Math.max(0, unitsReady - fgReserved);
 }
 
 export function isFinishedGoodsReservedForSalesOrder(job: JobReserveSignals): boolean {
@@ -48,16 +118,22 @@ export function isFinishedGoodsReservedForSalesOrder(job: JobReserveSignals): bo
   if (getFinishedGoodsReserveShortfall(job) > 0) return false;
 
   const produced = Number(job.produced_qty || 0);
-  const reserved = getFinishedGoodsReservedQtyFromNotes(job.job_notes);
+  const fgReserved = getFinishedGoodsReservedQtyFromNotes(job.job_notes);
+  const { isPartialLineStock, lineQty, warehouseReserved } = getSalesOrderLineReserveContext(job);
 
-  if (produced > 0 && reserved >= produced) return true;
+  if (isPartialLineStock && lineQty > 0) {
+    const needFg = Math.max(0, lineQty - warehouseReserved);
+    return needFg <= 0 || fgReserved >= needFg;
+  }
 
-  if (job.inventory_reserved_at && reserved >= produced && produced > 0) return true;
+  if (produced > 0 && fgReserved >= produced) return true;
+
+  if (job.inventory_reserved_at && fgReserved >= produced && produced > 0) return true;
   const notes = String(job.job_notes || "");
-  if (notes.includes("Reserved - Waiting for Dispatch") && reserved > 0 && getFinishedGoodsReserveShortfall(job) <= 0) {
+  if (notes.includes("Reserved - Waiting for Dispatch") && fgReserved > 0 && getFinishedGoodsReserveShortfall(job) <= 0) {
     return true;
   }
-  if (notes.includes("reserved from warehouse") || notes.includes("allocated from warehouse stock")) return true;
+  if (isFullWarehouseStockFulfillmentNote(notes)) return true;
   return /\[Reservation Engine\][\s\S]*Reserved \d+ finished units for Sales Order/i.test(notes);
 }
 
@@ -80,7 +156,6 @@ export function isFinishedGoodsLeftInGeneralPool(job: JobReserveSignals): boolea
   );
 }
 
-/** True when the job still needs an explicit reserve-for-SO action before dispatch. */
 export function jobNeedsReserveForSalesOrder(job: JobReserveSignals): boolean {
   if ((job as any).sourceType === "reserved") return false;
 

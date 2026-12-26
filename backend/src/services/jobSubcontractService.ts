@@ -472,7 +472,12 @@ export class JobSubcontractService {
 
     const priorStatus = linked.status;
     const alreadyDone = isCompletedStatus(linked.status);
-    const receivedQty = Number(po.receivedQuantityTotal || linked.ordered_qty || 0);
+    const {
+      getCumulativeAcceptedTotalForPo,
+    } = require("./grnReceivingMetrics.service") as typeof import("./grnReceivingMetrics.service");
+    const acceptedFromGrn = await getCumulativeAcceptedTotalForPo(Number(po.id));
+    const receivedQty = acceptedFromGrn;
+    if (receivedQty <= 0) return null;
     const priorProduced = Number(linked.produced_qty || 0);
     const ordered = Number(linked.ordered_qty || linked.item?.quantity || 0);
     const totalProduced = (priorProduced > 0 && ordered > 0 && priorProduced < ordered)

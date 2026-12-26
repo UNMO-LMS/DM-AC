@@ -9,6 +9,7 @@ import { StatusBadge } from "../ui/StatusBadge";
 import { useItemsCatalog } from "../../hooks/useItems";
 import { ItemsSummaryCards } from "./ItemsSummaryCards";
 import { ItemsKpiCards } from "./ItemsKpiCards";
+import { InventoryKpiCards } from "./InventoryKpiCards";
 import { ThumbHoverPreview } from "./ThumbHoverPreview";
 import { ItemsSkeleton } from "./ItemsSkeleton";
 import { ItemDetailPanelV2 } from "./ItemDetailPanelV2";
@@ -18,6 +19,7 @@ import {
 } from "../../lib/itemDetailUtils";
 import { PdfThumbnail } from "../shared/PdfThumbnail";
 import { ItemRowMenuV2 } from "./ItemRowMenuV2";
+import { CreateItemModal } from "./CreateItemModal";
 import { CreateItemModalV2 } from "./CreateItemModalV2";
 import {
   expectedSupplyDelta,
@@ -34,7 +36,6 @@ import starFilledIcon from "../../assets/ant-design_star-filled.svg";
 import type { CatalogItem } from "../../types/item.types";
 import { exportToCsv } from "../../lib/exportCsv";
 import { CatalogV2ToolbarSelect } from "./CatalogV2ToolbarSelect";
-import { buildInventoryV2CatalogColumns } from "./inventoryV2CatalogColumns";
 import { buildItemsV2CatalogColumns } from "./itemsV2CatalogColumns";
 
 const TYPE_STYLE: Record<string, string> = {
@@ -133,6 +134,7 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
 
   const isInventoryList = mode === "inventory" || mode === "inventory-v2";
   const isCatalogV2List = mode === "inventory-v2" || mode === "items-v2";
+  const isModernCatalog = mode === "items-v2" || isInventoryList;
   const catalogMode =
     mode === "inventory-v2"
       ? "inventory-v2"
@@ -142,29 +144,17 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
           ? "inventory"
           : "items";
 
-  const inventoryV2Columns = useMemo(
-    () =>
-      buildInventoryV2CatalogColumns({
-        piecesView,
-        catalogMode,
-        onItemDeleted: (itemId) => {
-          if (selectedId === itemId) setSelectedId(null);
-          refetch();
-        },
-      }),
-    [piecesView, catalogMode, refetch, selectedId]
-  );
-
   const itemsV2Columns = useMemo(
     () =>
       buildItemsV2CatalogColumns({
         catalogMode,
+        piecesView: isInventoryList ? piecesView : undefined,
         onItemDeleted: (itemId) => {
           if (selectedId === itemId) setSelectedId(null);
           refetch();
         },
       }),
-    [catalogMode, refetch, selectedId]
+    [catalogMode, isInventoryList, piecesView, refetch, selectedId]
   );
 
   const legacyColumns: ColumnDef<CatalogItem>[] = [
@@ -377,14 +367,9 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
     },
   ];
 
-  const columns =
-    mode === "inventory-v2"
-      ? inventoryV2Columns
-      : mode === "items-v2"
-        ? itemsV2Columns
-        : legacyColumns;
+  const columns = isModernCatalog ? itemsV2Columns : legacyColumns;
 
-  if (loading && mode === "items-v2" && !summary) {
+  if (loading && isModernCatalog && !summary) {
     return (
       <DashboardLayout>
         <ItemsSkeleton />
@@ -392,7 +377,7 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
     );
   }
 
-  if (loading && mode !== "items-v2") {
+  if (loading && !isModernCatalog) {
     return (
       <DashboardLayout>
         <div className="flex items-center justify-center h-full p-12">
@@ -421,7 +406,7 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
   }
 
   const piecesToolbar =
-    isInventoryList && isCatalogV2List ? (
+    isInventoryList && isModernCatalog ? (
       <CatalogV2ToolbarSelect
         id="inventory-pieces-view"
         ariaLabel="Pieces view"
@@ -438,17 +423,15 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
 
   return (
         <DashboardLayout hideHeader>
-      <div className={`flex flex-col min-h-0 h-full w-full max-w-[1920px] mx-auto ${mode === "items-v2" ? "items-fp" : ""} ${mode === "items-v2" && entering ? "items-enter" : ""}`}>
+      <div
+        data-inventory-list={isInventoryList ? "true" : undefined}
+        className={`flex flex-col min-h-0 h-full w-full max-w-[1920px] mx-auto ${isModernCatalog ? "items-fp" : ""} ${isModernCatalog && entering ? "items-enter" : ""}`}
+      >
         <div className="px-4 sm:px-6 md:px-8 pt-5 pb-3 w-full min-w-0 shrink-0 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-[22px] sm:text-[24px] font-bold text-[#111827] tracking-tight leading-tight">
-              {mode === "inventory-v2" ? "Inventory Management" : "Items Management"}
+              {isInventoryList ? "Inventory Management" : "Items Management"}
             </h1>
-            <p className="text-[12.5px] text-gray-500 mt-0.5 leading-snug">
-              {mode === "inventory-v2"
-                ? "Stock levels, locations and inventory adjustments"
-                : null}
-            </p>
           </div>
           <div className="items-head-actions flex items-center gap-3 flex-wrap justify-end">
             <button
@@ -465,25 +448,27 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
               className="flex items-center shrink-0 whitespace-nowrap px-6 py-2.5 bg-[#A00000] text-white rounded-lg text-[14px] font-semibold hover:bg-[#8A0E1A] transition-colors shadow-[inset_4px_4px_12px_5px_#FF000096]"
             >
               <Plus className="w-4 h-4 mr-2" strokeWidth={2.5} />
-              {mode === "inventory-v2" ? "Create Inventory" : "Create Item"}
+              {isInventoryList ? "Create Inventory" : "Create Item"}
             </button>
             <NotificationBellButton />
           </div>
         </div>
         <div className="px-4 sm:px-6 md:px-8 pb-4 w-full min-w-0 shrink-0">
-          {/* kpi5:start */}{String(mode) === "items-v2" ? (
+          {/* kpi5:start */}{mode === "items-v2" ? (
             <ItemsKpiCards summary={summary} items={items} activeId={activeFilter} onSelect={setActiveFilter} />
+          ) : isInventoryList ? (
+            <InventoryKpiCards items={items} activeId={activeFilter} onSelect={setActiveFilter} />
           ) : (
 <ItemsSummaryCards
             summary={summary}
             highlight={summaryHighlight}
             useInventoryIcons={isCatalogV2List}
-            showAmounts={mode === "items-v2"}
+            showAmounts={false}
           />
           )}{/* kpi5:end */}
         </div>
 
-        {mode === "items-v2" && activeFilter !== "all" && (
+        {isModernCatalog && activeFilter !== "all" && (
           <div className="fp-chip-row shrink-0">
             <button type="button" className="fp-chip" onClick={() => setActiveFilter("all")}>{activeFilter} &times;</button>
           </div>
@@ -491,10 +476,10 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
 
         <div
           className={`flex flex-1 min-h-0 px-4 sm:px-6 md:px-8 pb-4 w-full items-stretch ${
-            isCatalogV2List ? "" : "border-t border-gray-200"
-          } ${isCatalogV2List && selectedItem ? "gap-0" : "gap-4"}`}
+            isModernCatalog || isCatalogV2List ? "" : "border-t border-gray-200"
+          } ${(isModernCatalog || isCatalogV2List) && selectedItem ? "gap-0" : "gap-4"}`}
         >
-          {String(mode) === "items-v2" ? (
+          {isModernCatalog ? (
             <div
               className={
                 selectedItem
@@ -511,13 +496,13 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
                   catalogSplitEmbedded={Boolean(selectedItem)}
                   toolbarAfterExport={piecesToolbar}
                   title={
-                    mode === "inventory-v2" ? "Inventory List" : "Item List"
+                    isInventoryList ? "Inventory List" : "Item List"
                   }
                   description={`${items.length} entries`}
                   data={items}
                   columns={columns}
                   onRowClick={(item) => toggleItem(item.id)}
-                  activeRowId={selectedId} boxedPagination={mode === "items-v2"}
+                  activeRowId={selectedId} boxedPagination={isModernCatalog}
                   searchPlaceholder="Search by name, description, location, tags, status..."
                   tableLayout="fixed"
                   searchPredicate={(item, term) => itemSearchText(item).includes(term.toLowerCase())}
@@ -531,7 +516,18 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
                   onFilterChange={setActiveFilter}
                   filterPredicate={(item, f) => {
                     if (!f || f === "all") return true;
-                    if (f === "buy lot tracked" || f === "make sell") return String(item.item_type || "").toLowerCase() === f; if (f === "make" || f === "buy" || f === "sell") return String(item.item_type || "").toLowerCase().includes(f); return (item.status || "active").toLowerCase() === f;
+                    if (f === "low stock") return isLowStock(item);
+                    if (
+                      f === "raw material" ||
+                      f === "tooling" ||
+                      f === "consumables & hardware" ||
+                      f === "assemblies component"
+                    ) {
+                      return String(resolveInventoryCategoryLabel(item) || "").toLowerCase() === f;
+                    }
+                    if (f === "buy lot tracked" || f === "make sell") return String(item.item_type || "").toLowerCase() === f;
+                    if (f === "make" || f === "buy" || f === "sell") return String(item.item_type || "").toLowerCase().includes(f);
+                    return (item.status || "active").toLowerCase() === f;
                   }}
                   sortOptions={[
                     { label: "Most Recent", value: "recent" },
@@ -679,20 +675,12 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
               compactToolbar={isCatalogV2List && selectedItem != null}
               connectedDetailPanel={isCatalogV2List && selectedItem != null}
               toolbarAfterExport={piecesToolbar}
-              title={
-                mode === "inventory-v2"
-                  ? "Inventory List"
-                  : mode === "items-v2"
-                    ? "Item List"
-                  : isInventoryList
-                    ? "Inventory List"
-                    : "Item List"
-              }
+              title={isInventoryList ? "Inventory List" : "Item List"}
               description={`${items.length} entries`}
               data={items}
               columns={columns}
               onRowClick={(item) => setSelectedId((prev) => (prev === item.id ? null : item.id))}
-              activeRowId={selectedId} boxedPagination={mode === "items-v2"}
+              activeRowId={selectedId} boxedPagination={isModernCatalog}
               searchPlaceholder="Search by name, description, location, tags, status..."
               tableLayout="fixed"
               searchPredicate={(item, term) => itemSearchText(item).includes(term.toLowerCase())}
@@ -746,33 +734,44 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
         </div>
       </div>
 
-      <CreateItemModalV2
-        open={createOpen}
-        mode={catalogMode}
-        addSizeParentId={mode === "inventory-v2" ? addSizeParentId : null}
-        presetMaterialGrade={mode === "inventory-v2" ? createPresetMaterialGrade : null}
-        presetMaterialForm={mode === "inventory-v2" ? createPresetMaterialForm : null}
-        onClose={closeCreateModal}
-        onCreated={(created) => {
-          refetch();
-          if (mode === "items-v2") {
-            const newId = Number(created?.id ?? created?.itemId);
-            if (Number.isFinite(newId) && newId > 0) {
-              navigate(`/items-v2/view/${newId}`);
+      {mode === "inventory" ? (
+        <CreateItemModal
+          open={createOpen}
+          mode="inventory"
+          onClose={closeCreateModal}
+          onCreated={() => {
+            refetch();
+          }}
+        />
+      ) : (
+        <CreateItemModalV2
+          open={createOpen}
+          mode={catalogMode}
+          addSizeParentId={mode === "inventory-v2" ? addSizeParentId : null}
+          presetMaterialGrade={mode === "inventory-v2" ? createPresetMaterialGrade : null}
+          presetMaterialForm={mode === "inventory-v2" ? createPresetMaterialForm : null}
+          onClose={closeCreateModal}
+          onCreated={(created) => {
+            refetch();
+            if (mode === "items-v2") {
+              const newId = Number(created?.id ?? created?.itemId);
+              if (Number.isFinite(newId) && newId > 0) {
+                navigate(`/items-v2/view/${newId}`);
+              }
             }
-          }
-          if (mode === "inventory-v2") {
-            const parentId = Number(
-              created?.parent?.id ?? created?.parentId ?? created?.id ?? created?.itemId
-            );
-            const grade = String(created?.parent?.material_grade ?? created?.material_grade ?? "").trim();
-            if (Number.isFinite(parentId) && parentId > 0) {
-              const q = grade ? `?grade=${encodeURIComponent(grade)}` : "";
-              navigate(`/inventory-v2/view/${parentId}${q}`);
+            if (mode === "inventory-v2") {
+              const parentId = Number(
+                created?.parent?.id ?? created?.parentId ?? created?.id ?? created?.itemId
+              );
+              const grade = String(created?.parent?.material_grade ?? created?.material_grade ?? "").trim();
+              if (Number.isFinite(parentId) && parentId > 0) {
+                const q = grade ? `?grade=${encodeURIComponent(grade)}` : "";
+                navigate(`/inventory-v2/view/${parentId}${q}`);
+              }
             }
-          }
-        }}
-      />
+          }}
+        />
+      )}
     </DashboardLayout>
   );
 };

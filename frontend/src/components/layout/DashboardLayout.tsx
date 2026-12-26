@@ -11,6 +11,7 @@ import {
   DASHBOARD_BG_URL,
   preloadDashboardBg,
 } from "../../lib/dashboardBg";
+import { isEmbedMode } from "../../lib/embedMode";
 
 const MemoHeader = React.memo(Header);
 
@@ -25,8 +26,9 @@ interface DashboardLayoutProps {
 }
 
 export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, showHeader = false, hideHeader, hideHeaderDesktop, disableScroll }) => {
+  const embed = isEmbedMode();
   useActivityHeartbeat();
-  const showBg = Boolean(showHeader && !hideHeader);
+  const showBg = Boolean(showHeader && !hideHeader) && !embed;
   const [isSupportOpen, setIsSupportOpen] = useState(false);
 
   const [isFullScreen, setIsFullScreen] = useState(() => typeof document !== "undefined" && !!document.fullscreenElement);
@@ -65,7 +67,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, show
           : undefined
       }
     >
-      {!isFullScreen && <Sidebar />}
+      {!isFullScreen && !embed && <Sidebar />}
       <div
         className={`dash-content flex-1 flex flex-col min-w-0 w-full ${disableScroll ? "overflow-hidden" : "overflow-y-auto"} overflow-x-hidden h-screen relative z-0 ${
           showBg ? "bg-transparent" : ""
@@ -75,10 +77,10 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, show
         <main className={`flex-1 w-full relative ${showBg ? "bg-transparent" : "bg-[#F8FAFC]"}`}>
           {children}
         </main>
-        <ScrollTopButton />
+        {!embed && <ScrollTopButton />}
       </div>
 
-      <SupportCenterModal isOpen={isSupportOpen} onClose={() => setIsSupportOpen(false)} />
+      {!embed && <SupportCenterModal isOpen={isSupportOpen} onClose={() => setIsSupportOpen(false)} />}
     </div>
   );
 };

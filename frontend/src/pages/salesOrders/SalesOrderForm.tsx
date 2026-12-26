@@ -7,6 +7,8 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
+import { publishEmbedFormDirty } from "../../components/extension/embedFormBridge";
+import { EMBED_READY_MESSAGE, isEmbedMode, isFramedWindow } from "../../lib/embedMode";
 import { UnsavedChangesGuard } from "../../components/ui/UnsavedChangesGuard";
 import { useDebouncedAutosave } from "../../hooks/useDebouncedAutosave";
 import { notifyAutosaved, notifyAutosavedThrottled } from "../../lib/autosaveToast";
@@ -1156,6 +1158,9 @@ const SalesOrderFormScreen: React.FC = () => {
       produced_qty: j.produced_qty,
       shipped_qty: (j as { shipped_qty?: number }).shipped_qty,
       ordered_qty: j.ordered_qty ?? j.display_ordered_qty,
+      total_order: j.total_order,
+      warehouse_reserved_qty: j.warehouse_reserved_qty,
+      sourceType: j.sourceType,
     })
   );
   const allJobsCompleted =
@@ -1184,6 +1189,29 @@ const SalesOrderFormScreen: React.FC = () => {
 
   const formatShippedLabel = (apiStatus: string) =>
     capitalize(String(apiStatus || "").replace(/_/g, " "));
+
+  const applySalesOrderHeaderStatuses = (o: {
+    status?: string | null;
+    payment_status?: string | null;
+    shipped_status?: string | null;
+  }) => {
+    if (o.payment_status) {
+      setPaymentStatus(formatSalesOrderPaymentStatus(o.payment_status));
+    }
+    const loadedShipped = o.shipped_status
+      ? capitalize(String(o.shipped_status).replace(/_/g, " "))
+      : "Not Shipped";
+    setShippedStatus(loadedShipped);
+    setShippedStatusAtLoad(loadedShipped);
+    if (String(loadedShipped).toLowerCase() === "shipped") {
+      setShippedLocked(true);
+    }
+    if (o.status) {
+      const nextStatus = resolveStatusLabelFromApi(o.status);
+      setStatus(nextStatus);
+      setStatusAtLoad(nextStatus);
+    }
+  };
 
   const openDespatchNote = (despatchNoteId?: number) => {
     setActiveDespatchNoteId(despatchNoteId ?? null);
@@ -1272,7 +1300,15 @@ const SalesOrderFormScreen: React.FC = () => {
     if (String(payload.shippedStatus || "").toLowerCase() === "shipped") {
       setShippedLocked(true);
     }
-    if (isEdit && id) void refreshShipmentLockState(Number(id));
+    if (isEdit && id) {
+      void refreshShipmentLockState(Number(id));
+      try {
+        const latestSo = await salesOrderService.getById(Number(id));
+        applySalesOrderHeaderStatuses(latestSo);
+      } catch {
+        /* non-fatal */
+      }
+    }
     setHasAnyDespatchNote(true);
     setDespatchSidebarKey((k) => k + 1);
     setInvoiceSidebarKey((k) => k + 1);
@@ -2511,6 +2547,17 @@ const SalesOrderFormScreen: React.FC = () => {
     statusAtLoad != null && status.trim() !== String(statusAtLoad).trim();
 
   const hasUnsavedChanges = !initialLoading && (isDirty || soNumberNeedsSave || statusChangedFromLoad);
+  const embedMode = isEmbedMode();
+
+  useEffect(() => {
+    if (!embedMode && !isFramedWindow()) return;
+    return publishEmbedFormDirty(() => isDirtyRef.current || soNumberNeedsSave || statusChangedFromLoad);
+  }, [embedMode, soNumberNeedsSave, statusChangedFromLoad]);
+
+  useEffect(() => {
+    if ((!embedMode && !isFramedWindow()) || initialLoading) return;
+    window.parent.postMessage({ type: EMBED_READY_MESSAGE }, window.location.origin);
+  }, [embedMode, initialLoading]);
 
   const formAutosaveInFlight =
     saving ||
@@ -3243,6 +3290,7 @@ const SalesOrderFormScreen: React.FC = () => {
         (linkedQuote as any)?.markup_percent
       )
     );
+    applySalesOrderHeaderStatuses(o);
     if (o.items) {
       setSoItems(o.items);
       setApiSoItems(o.items);
@@ -3983,7 +4031,7 @@ const SalesOrderFormScreen: React.FC = () => {
 
   useEffect(() => {
     if (!isEdit || !id || !isDirty || initialLoading || isOrderReadOnly) return;
-    if (!customer || items.length === 0) return;
+    if (!isBlankSo && !customer) return;
     if (saving || isSavingRef.current) return;
     const timer = window.setTimeout(() => {
       void performActualSave(itemsRef.current, { quiet: true });
@@ -4014,14 +4062,6 @@ const SalesOrderFormScreen: React.FC = () => {
     if (!validate()) return;
     if (!isBlankSo && !customer) {
       toast.error("Select a customer.");
-      return;
-    }
-    if (!items || items.length === 0) {
-      toast.error(
-        isBlankSo
-          ? "Add at least one assembly component line before creating the blank sales order."
-          : "Please add at least one item before saving the sales order."
-      );
       return;
     }
     const previousStatus = statusAtLoad || status;
@@ -4186,6 +4226,12 @@ const SalesOrderFormScreen: React.FC = () => {
       normalized = reconcileCanvasLineKeysWithSoItems(normalized, authoritySoItems);
     }
     const removed = items.filter((old) => !normalized.some((n) => n.key === old.key));
+    const jobBlocked = removed.filter((r) => lockedItemKeys.has(String(r.key)));
+    if (jobBlocked.length > 0) {
+      const title = jobBlocked[0].item_title || "This line";
+      toast.error(`${title}: cannot remove — a job has already been created for this item.`);
+      return;
+    }
     const blocked = removed.filter((r) => (r as any).quotation_item_id != null);
     if (blocked.length === 0) {
       setItems(normalized);
@@ -4804,6 +4850,7 @@ const SalesOrderFormScreen: React.FC = () => {
                     <QuotationSummaryCard
                       key={`sosec-summary-${soSectionResetKey}`}
                       items={items}
+                      lockedItemKeys={lockedItemKeys}
                       currencyCode={currencyCode}
                       quotationStatus={status}
                       documentMarkupPct={markupPct}
@@ -4872,10 +4919,23 @@ const SalesOrderFormScreen: React.FC = () => {
                       onOpenCreateTemporaryItem={() => openSoCreateItem("temporary")}
                       onEditItem={(item) => openLineEditorDrawer(item)}
                       onRemoveItem={(key) => {
+                        if (lockedItemKeys.has(String(key))) {
+                          toast.error("Cannot remove this line — a job has already been created for this item.");
+                          return;
+                        }
                         if (selectedItemKeyForPanels === key) clearItemSelection();
                         handleSoItemsChange(items.filter((it) => it.key !== key));
                       }}
                       onUpdateItem={(key, patch) => {
+                        if (
+                          lockedItemKeys.has(String(key)) &&
+                          (patch.quantity !== undefined ||
+                            patch.price !== undefined ||
+                            patch.markup_pct !== undefined)
+                        ) {
+                          toast.error("This line is locked — a job has already been created for this item.");
+                          return;
+                        }
                         let recostTarget: { itemId: number; qty: number; line: QuotationLineItem } | null = null;
                         const next = itemsRef.current.map((it) => {
                           if (it.key !== key) return it;

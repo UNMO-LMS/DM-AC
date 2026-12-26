@@ -1383,6 +1383,14 @@ export const updateQuotation = async (req: Request, res: Response) => {
         const quoteItems = await itemRepo.find({
           where: { quotation: { id: quotation.id } },
         });
+        const productItems = quoteItems.filter(
+          (row) => String(row.item_subtitle || "") !== "__ADDITIONAL_COST__"
+        );
+        if (productItems.length === 0) {
+          return res.status(422).json({
+            message: "Add at least one item before marking this quotation as Won.",
+          });
+        }
         const readiness = assertQuotationReadyForWonStatus(quoteItems, newStatus, quotation);
         if (readiness.ok === false) {
           return res.status(422).json({ message: readiness.message });

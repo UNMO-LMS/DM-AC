@@ -73,6 +73,12 @@ export interface SalesOrderJob {
   ordered_qty?: number;
   display_ordered_qty?: number;
   total_order?: number;
+  /** Units reserved from warehouse on the SO line (partial reserve + remainder job). */
+  warehouse_reserved_qty?: number;
+  reservedQtyForJob?: number;
+  /** Job manufacturing / subcontract scope (line total minus warehouse reserve). */
+  job_scope_qty?: number;
+  produceQty?: number;
   produced_qty?: number;
   shipped_qty?: number;
   job_type?: string;

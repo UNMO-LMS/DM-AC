@@ -26,6 +26,7 @@ import {
 } from "./lib/tutorials/tutorialProgress";
 import { usePageVisitTracker } from "./lib/pageVisitTracker";
 import { DropdownRouteCloser } from "./components/ui/anchored-select/DropdownRouteCloser";
+import { EmbedModeKeeper } from "./components/extension/EmbedModeKeeper";
 
 // Import new module pages
 import { DashboardOverview } from "./pages/dashboard/DashboardOverview";
@@ -39,6 +40,7 @@ import { ContractForm } from "./pages/contracts/ContractForm";
 import { ContractReviewPreview } from "./pages/contracts/ContractReviewPreview";
 import { JobList } from "./pages/jobs/JobList";
 import { JobDetail } from "./pages/jobs/JobDetail";
+import { JobNcrCreatePage } from "./pages/jobs/JobNcrCreatePage";
 import { CreateStockJobPage } from "./pages/jobs/CreateStockJobPage";
 import { Scheduling } from "./pages/scheduling/Scheduling";
 import { MachineDetailPage } from "./pages/scheduling/MachineDetailPage";
@@ -308,6 +310,8 @@ function AppRoutes() {
         <Route path="/jobs/create-stock" element={<CreateStockJobPage />} />
         <Route path="/jobs" element={<JobList />} />
         <Route path="/jobs/edit/:id" element={<RemountByParam Component={JobDetail} />} />
+        <Route path="/jobs/edit/:id/ncr/new" element={<RemountByParam Component={JobNcrCreatePage} />} />
+        <Route path="/jobs/edit/:id/ncr/:ncrId" element={<RemountByParam Component={JobNcrCreatePage} />} />
 
         {/* Scheduling Module — admin/director only (API also gated) */}
         <Route
@@ -504,6 +508,7 @@ const router = createBrowserRouter(
         <ChatAppWrapper>
           <KioskIsolationGuard>
             <NetworkSessionLock>
+              <EmbedModeKeeper />
               <AppRoutes />
             </NetworkSessionLock>
           </KioskIsolationGuard>

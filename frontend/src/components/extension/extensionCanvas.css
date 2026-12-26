@@ -1,0 +1,244 @@
+.extension-canvas-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10060;
+  display: flex;
+  flex-direction: column;
+  background: #e8eef4;
+}
+
+.extension-canvas-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #fff;
+}
+
+.extension-canvas-toolbar h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.extension-canvas-toolbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.extension-canvas-mode {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.extension-canvas-mode button,
+.extension-canvas-close,
+.extension-canvas-zoom button,
+.extension-frame-node__state button,
+.extension-canvas-banner button {
+  border: 0;
+  background: transparent;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.extension-canvas-mode button.is-active {
+  background: #8b0000;
+  color: #fff;
+}
+
+.extension-canvas-close,
+.extension-canvas-zoom button,
+.extension-frame-node__state button,
+.extension-canvas-banner button {
+  border: 1px solid #e2e8f0;
+  background: #fff;
+}
+
+.extension-canvas-zoom {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.extension-canvas-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  background: #fff7ed;
+  color: #9a3412;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.extension-canvas-help-trigger {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: #fff;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.extension-canvas-help-trigger[aria-expanded="true"] {
+  border-color: #8b0000;
+  color: #8b0000;
+  background: #fdf4f6;
+}
+
+.extension-canvas-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+.extension-canvas-help {
+  flex: 0 0 clamp(168px, 26vw, 300px);
+  max-width: min(300px, 38vw);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-right: 1px solid #e2e8f0;
+  background: #fff;
+  min-width: 0;
+  overflow: auto;
+}
+
+.extension-canvas-help__heading {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.extension-canvas-help__video {
+  width: 100%;
+  max-height: min(42vh, 280px);
+  border-radius: 8px;
+  background: #0f172a;
+}
+
+.extension-canvas-help__placeholder {
+  margin: 0;
+  padding: 16px 10px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.extension-canvas-help__skip {
+  align-self: flex-start;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.extension-canvas-stage {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+}
+
+.extension-canvas-hand-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  cursor: grab;
+}
+
+.extension-canvas-hand-layer:active {
+  cursor: grabbing;
+}
+
+.extension-canvas-stage.is-hand .react-flow__pane,
+.extension-canvas-stage.is-hand .extension-frame-node__hand-cover {
+  cursor: grab;
+}
+
+.extension-canvas-stage.is-hand .react-flow__pane:active,
+.extension-canvas-stage.is-hand .extension-frame-node__hand-cover:active {
+  cursor: grabbing;
+}
+
+.extension-frame-node {
+  width: 1440px;
+}
+
+.extension-frame-node__label {
+  margin-bottom: 8px;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.extension-frame-node__viewport {
+  position: relative;
+  width: 1440px;
+  height: 900px;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+}
+
+.extension-frame-node__iframe {
+  display: block;
+  width: 1440px;
+  height: 900px;
+  border: 0;
+  background: #fff;
+}
+
+.extension-frame-node__hand-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.extension-frame-node__state {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(248, 250, 252, 0.92);
+  color: #334155;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.extension-frame-node__state p {
+  margin: 0;
+}

@@ -13,6 +13,7 @@ import {
 import { requireAuth } from "../middlewares/requireAuth";
 import { requireRole } from "../middlewares/requireRole";
 import jobDimensionalInspectionRoutes from "./jobDimensionalInspectionRoutes";
+import { jobNcrController } from "../controllers/jobNcrController";
 
 const router = Router();
 
@@ -32,6 +33,10 @@ router.get("/:jobId/dimensional-reports", requireAuth, listJobFinalDimensionalRe
 router.get("/:jobId/dimensional-reports/:versionId/pdf", requireAuth, getJobFinalDimensionalReportPdf);
 router.get("/:jobId/traveler/pdf", jobController.getTravelerPdf);
 router.get("/:jobId/traveler", jobController.getTraveler);
+router.get("/:jobId/ncrs", requireAuth, jobNcrController.list);
+router.post("/:jobId/ncrs", requireAuth, jobNcrController.create);
+router.get("/:jobId/ncrs/:ncrId", requireAuth, jobNcrController.getOne);
+router.patch("/:jobId/ncrs/:ncrId", requireAuth, jobNcrController.update);
 router.get("/:jobId", jobController.getById);
 router.get("/:jobId/component-availability", jobController.checkComponentAvailability);
 router.post("/:jobId/tool-condition", requireAuth, jobController.submitToolCondition);

@@ -295,10 +295,6 @@ export const replaceQuotationItems = async (req: Request, res: Response) => {
     const existingNormalized = normalizeQuotationItemRows(existing);
     const incomingNormalized = normalizeQuotationItemRows(items);
 
-    if (!items || !items.length) {
-      return res.status(400).json({ message: "At least one item is required in a quotation." });
-    }
-
     const fallbackLeadTime = String(quotation.lead_time || "").trim() || "Standard";
     for (const item of items) {
       if (!isAdditionalCostItem(item) && !String(item?.lead_time || item?.leadTime || "").trim()) {

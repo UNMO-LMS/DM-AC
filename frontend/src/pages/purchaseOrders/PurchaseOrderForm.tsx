@@ -1631,7 +1631,6 @@ const PurchaseOrderFormScreen: React.FC = () => {
     if (isSavingRef.current) return;
     if (grnModal.open) return;
     if (!vendor && !(customerId && customerId > 0)) return;
-    if (!itemsRef.current?.length) return;
 
     const fingerprint = JSON.stringify(buildSavePayload());
     if (fingerprint === savedPoFingerprintRef.current) {
@@ -1699,11 +1698,6 @@ const PurchaseOrderFormScreen: React.FC = () => {
     }
     if (!vendor && !customerId) {
       if (!quiet) toast.error("Select a vendor or customer.");
-      return;
-    }
-    const latestItems = itemsRef.current;
-    if (!latestItems || latestItems.length === 0) {
-      if (!quiet) toast.error("Please add at least one item before saving the purchase order.");
       return;
     }
     if (

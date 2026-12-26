@@ -9,7 +9,22 @@ export const api = axios.create({
 });
 
 api.interceptors.response.use(
-  (res) => res,
+  (res) => {
+    const method = String(res.config.method || "get").toLowerCase();
+    if (method !== "get" && method !== "head" && typeof window !== "undefined") {
+      try {
+        if (window.self !== window.top) {
+          window.parent.postMessage(
+            { type: "mrp-embed-saved", url: res.config.url || "" },
+            window.location.origin
+          );
+        }
+      } catch {
+        /* parent is unavailable */
+      }
+    }
+    return res;
+  },
   (err) => {
     const code = err?.response?.data?.code;
     if (err?.response?.status === 401 && code === "MACHINIST_SESSION_EXPIRED") {

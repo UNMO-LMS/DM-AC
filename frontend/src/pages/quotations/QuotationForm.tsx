@@ -124,6 +124,11 @@ import { QuotationDetailsCard } from "../../components/quotations/QuotationDetai
 import { QuotationSummaryCard } from "../../components/quotations/QuotationSummaryCard";
 import { QuotationCatalogItemInspector } from "../../components/quotations/QuotationCatalogItemInspector";
 import { QuotationBomRoutingOverlay } from "../../components/quotations/QuotationBomRoutingOverlay";
+import { loadQuotationExtensionLink } from "../../components/extension/loadQuotationExtensionGraph";
+import { publishEmbedFormDirty } from "../../components/extension/embedFormBridge";
+import { EMBED_READY_MESSAGE, isEmbedMode, isFramedWindow } from "../../lib/embedMode";
+
+const ExtensionCanvas = React.lazy(() => import("../../components/extension/ExtensionCanvas"));
 import { isCatalogQuotationLine, usesQuotationLineInspector } from "../../lib/quotationCatalogLine";
 import { CreateManualItemDrawer } from "../../components/quotations/CreateManualItemDrawer";
 import { CreateManualItemCard, type DrawerItemMode } from "../../components/quotations/CreateManualItemCard";
@@ -584,6 +589,12 @@ const QuotationFormScreen: React.FC = () => {
 
   // linkage
   const [salesOrder, setSalesOrder] = useState<any>(null);
+  const [extensionOpen, setExtensionOpen] = useState(false);
+  const [extensionSalesOrderId, setExtensionSalesOrderId] = useState<number | null>(null);
+  const [quotationReloadKey, setQuotationReloadKey] = useState(0);
+  const extensionOpenRef = useRef(false);
+  extensionOpenRef.current = extensionOpen;
+  const embedMode = isEmbedMode();
   const [linkedJobs, setLinkedJobs] = useState<any[]>([]);
   const [linkedPOs, setLinkedPOs] = useState<any[]>([]);
   const [associatedRecordsRefresh, setAssociatedRecordsRefresh] = useState(0);
@@ -1076,7 +1087,10 @@ const QuotationFormScreen: React.FC = () => {
           setFiles(parseAttachments(q.attachments));
 
           // Set linkage details
-          setSalesOrder(q.salesOrder || null);
+          setSalesOrder(
+            q.salesOrder ||
+              (Number(q.sales_order_id) > 0 ? { id: Number(q.sales_order_id) } : null)
+          );
           setLinkedJobs(q.linked_jobs || []);
           setLinkedPOs(q.linked_purchase_orders || []);
 
@@ -1227,7 +1241,7 @@ const QuotationFormScreen: React.FC = () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, [id, quotationReloadKey]);
 
   const clearQuotationLineSelection = useCallback(() => {
     setSelectedItemKey(null);
@@ -1486,6 +1500,16 @@ const QuotationFormScreen: React.FC = () => {
     if (!bomRoutingLineKey) return null;
     return items.find((it) => it.key === bomRoutingLineKey) ?? null;
   }, [items, bomRoutingLineKey]);
+
+  useEffect(() => {
+    if (!embedMode && !isFramedWindow()) return;
+    return publishEmbedFormDirty(() => isDirtyRef.current || hasUnpersistedQuotationLines(itemsRef.current));
+  }, [embedMode]);
+
+  useEffect(() => {
+    if ((!embedMode && !isFramedWindow()) || initialLoading) return;
+    window.parent.postMessage({ type: EMBED_READY_MESSAGE }, window.location.origin);
+  }, [embedMode, initialLoading]);
 
   const handleBomRoutingLinePatch = useCallback(
     (patch: Partial<QuotationLineItem>) => {
@@ -1950,7 +1974,7 @@ const QuotationFormScreen: React.FC = () => {
     const refreshLinkage = () => {
       void quotationService
         .getById(id)
-        .then((q) => setSalesOrder(q.salesOrder || null))
+        .then((q) => setSalesOrder(q.salesOrder || (Number(q.sales_order_id) > 0 ? { id: Number(q.sales_order_id) } : null)))
         .catch(() => { });
       bumpAssociatedRecords();
     };
@@ -1988,10 +2012,6 @@ const QuotationFormScreen: React.FC = () => {
     }
 
     const latestItems = itemsRef.current;
-    if (!latestItems || latestItems.length === 0) {
-      toast.error("Please add at least one item before saving the quotation.");
-      return;
-    }
 
     const restrictedAtLoad =
       isEdit &&
@@ -2285,6 +2305,13 @@ const QuotationFormScreen: React.FC = () => {
       }
     }
 
+    if (currentStatus.toLowerCase() === "won" || currentStatus.toLowerCase() === "partially won") {
+      if (!currentItems.length) {
+        toast.error("Add at least one item before marking this quotation as Won.");
+        return;
+      }
+    }
+
     if (currentStatus.toLowerCase() === "won") {
       if (currentItems.some((it) => it.isWon === false)) {
         toast.error(
@@ -2567,7 +2594,7 @@ const QuotationFormScreen: React.FC = () => {
         void quotationService
           .getById(savedId)
           .then((q) => {
-            setSalesOrder(q.salesOrder || null);
+            setSalesOrder(q.salesOrder || (Number(q.sales_order_id) > 0 ? { id: Number(q.sales_order_id) } : null));
             bumpAssociatedRecords();
           })
           .catch(() => { });
@@ -3176,6 +3203,7 @@ const QuotationFormScreen: React.FC = () => {
   const showManualSaveButton = !isEdit || autosaveFailed || isDirty || hasUnsavedLines;
 
   const runQuietAutosave = useCallback(async () => {
+    if (extensionOpenRef.current) return;
     if (!isEdit || !id || initialLoading) return;
     if (isSavingRef.current) {
       pendingAutosaveRef.current = true;
@@ -3330,7 +3358,7 @@ const QuotationFormScreen: React.FC = () => {
         void quotationService
           .getById(id)
           .then((q) => {
-            setSalesOrder(q.salesOrder || null);
+            setSalesOrder(q.salesOrder || (Number(q.sales_order_id) > 0 ? { id: Number(q.sales_order_id) } : null));
             bumpAssociatedRecords();
           })
           .catch(() => { });
@@ -3430,6 +3458,7 @@ const QuotationFormScreen: React.FC = () => {
   runQuietAutosaveRef.current = runQuietAutosave;
 
   useEffect(() => {
+    if (extensionOpen) return;
     if (!isEdit || !id || !isDirty || initialLoading) return;
     if (partialWonLinePickerOpen || priceBreakModalOpen || missingFieldsModalOpen || rejectionModalOpen) {
       return;
@@ -3450,6 +3479,7 @@ const QuotationFormScreen: React.FC = () => {
     missingFieldsModalOpen,
     rejectionModalOpen,
     runQuietAutosave,
+    extensionOpen,
   ]);
 
   const promotingAllWonRef = useRef(false);
@@ -3613,7 +3643,7 @@ const QuotationFormScreen: React.FC = () => {
           } else {
             void quotationService
               .getById(id)
-              .then((q) => setSalesOrder(q.salesOrder || null))
+              .then((q) => setSalesOrder(q.salesOrder || (Number(q.sales_order_id) > 0 ? { id: Number(q.sales_order_id) } : null)))
               .catch(() => { });
           }
           setAssociatedRecordsRefresh((n) => n + 1);
@@ -3628,7 +3658,7 @@ const QuotationFormScreen: React.FC = () => {
             );
             void quotationService
               .getById(id)
-              .then((q) => setSalesOrder(q.salesOrder || null))
+              .then((q) => setSalesOrder(q.salesOrder || (Number(q.sales_order_id) > 0 ? { id: Number(q.sales_order_id) } : null)))
               .catch(() => { });
           } else {
             throw addErr;
@@ -3916,6 +3946,34 @@ const QuotationFormScreen: React.FC = () => {
             saving={saving}
             disabled={isRestricted}
           />
+          {isEdit && id && Number(salesOrder?.id) > 0 && !embedMode ? (
+            <div className="flex justify-end -mt-3 mb-4">
+              <button
+                type="button"
+                className="px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-[#8B0000] hover:bg-[#730000] cursor-pointer"
+                onClick={() => {
+                  void (async () => {
+                    if (isDirtyRef.current || isDirty || hasUnsavedLines) {
+                      await handleSaveRef.current();
+                      if (isDirtyRef.current || hasUnpersistedQuotationLines(itemsRef.current)) {
+                        return;
+                      }
+                    }
+                    try {
+                      const link = await loadQuotationExtensionLink(Number(id));
+                      setBomRoutingLineKey(null);
+                      setExtensionSalesOrderId(link.salesOrderId);
+                      setExtensionOpen(true);
+                    } catch (err: unknown) {
+                      toast.error(err instanceof Error ? err.message : "Could not open extension.");
+                    }
+                  })();
+                }}
+              >
+                Extension
+              </button>
+            </div>
+          ) : null}
 
           {activeTab === "email" && isEdit && id ? (
             <QuotationEmailScreen
@@ -4276,7 +4334,10 @@ const QuotationFormScreen: React.FC = () => {
                       allowNotesWhenReadOnly={isEdit && Boolean(id)}
                       subconVendorLocked={Boolean(salesOrder)}
                       onClose={clearQuotationLineSelection}
-                      onOpenBomRouting={() => setBomRoutingLineKey(selectedInspectorLine.key)}
+                      onOpenBomRouting={() => {
+                        setExtensionOpen(false);
+                        setBomRoutingLineKey(selectedInspectorLine.key);
+                      }}
                       onUpdateItem={(patch) => {
                         const key = selectedInspectorLine.key;
                         const isNotesOnlyPatch =
@@ -4535,6 +4596,21 @@ const QuotationFormScreen: React.FC = () => {
         />
 
       </form>
+
+      {extensionOpen && isEdit && id && extensionSalesOrderId ? (
+        <React.Suspense fallback={null}>
+          <ExtensionCanvas
+            open={extensionOpen}
+            quotationId={Number(id)}
+            salesOrderId={extensionSalesOrderId}
+            onClose={() => {
+              setExtensionOpen(false);
+              setExtensionSalesOrderId(null);
+              setQuotationReloadKey((value) => value + 1);
+            }}
+          />
+        </React.Suspense>
+      ) : null}
 
       {bomRoutingLine?.itemId ? (
         <QuotationBomRoutingOverlay

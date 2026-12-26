@@ -20,7 +20,6 @@ import { ItemDetailInventoryTab } from "../../components/items/detail/ItemDetail
 import { ItemDetailProductionLotsTab } from "../../components/items/detail/ItemDetailProductionLotsTab";
 import { ItemDetailQuotationsTab } from "../../components/items/detail/ItemDetailQuotationsTab";
 import { ItemDetailDetailsTab } from "../../components/items/detail/ItemDetailDetailsTab";
-import { ItemDetailMetrics } from "../../components/items/detail/ItemDetailMetrics";
 import { ItemDetailStepper } from "../../components/items/detail/ItemDetailStepper";
 import { isMakeItem, isBuyItem } from "../../lib/itemFilters";
 import { ASSEMBLIES_COMPONENT_CATEGORY } from "../../types/item.types";
@@ -57,8 +56,6 @@ const ItemDetailPage: React.FC = () => {
   const isItemsV2Detail = location.pathname.includes("/items-v2/");
   const bomV2Picker = true;
   const [item, setItem] = useState<CatalogItem | null>(null);
-  const [inventory, setInventory] = useState<any>(null);
-  const [supply, setSupply] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showPrintLabelModal, setShowPrintLabelModal] = useState(false);
@@ -74,15 +71,9 @@ const ItemDetailPage: React.FC = () => {
       setLoading(true);
       setError(null);
       try {
-        const [data, invData, supplyData] = await Promise.all([
-          itemService.getById(id),
-          itemService.getInventory(id).catch(() => null),
-          itemService.getExpectedSupply(id).catch(() => null),
-        ]);
+        const data = await itemService.getById(id);
         if (!cancelled) {
           setItem(data);
-          setInventory(invData);
-          setSupply(supplyData);
         }
       } catch (err: any) {
         if (!cancelled) setError(err?.response?.data?.message || "Failed to load item");
@@ -211,8 +202,8 @@ const ItemDetailPage: React.FC = () => {
     ? Math.floor((new Date().getTime() - new Date(item.createdAt).getTime()) / (1000 * 60 * 60 * 24)) 
     : 0;
 
-  /** Items module detail (not opened from legacy Inventory list). */
-  const itemsV2DetailsChrome = item ? !fromInventory : false;
+  /** Use Abdur Rehman's updated details chrome for both Items and Inventory v1. */
+  const itemsV2DetailsChrome = Boolean(item);
 
   return (
     <DashboardLayout hideHeader>
@@ -274,17 +265,6 @@ const ItemDetailPage: React.FC = () => {
               variant={itemsV2DetailsChrome ? "inventory-v2" : "default"}
             />
           </div>
-
-          {activeTab === "details" && fromInventory && (
-            <ItemDetailMetrics
-              onHand={supply?.onHand ?? item.inventory?.quantityOnHand ?? 0}
-              available={supply?.available ?? item.inventory?.quantityAvailable ?? 0}
-              inventoryLevel={inventory?.inventory?.reorderLevel ?? item.minimum_stock_level ?? item.minStockOnHand ?? 0}
-              demands={supply?.demand ?? 0}
-              unitCost={Number(item.perUnitPrice ?? item.default_unit_price ?? 0)}
-              age={ageInDays}
-            />
-          )}
         </div>
 
         {/* Tab content */}

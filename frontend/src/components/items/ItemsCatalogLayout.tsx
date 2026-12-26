@@ -84,7 +84,8 @@ export const ItemsCatalogLayout: React.FC<Props> = ({
         <div className="flex items-center gap-3 min-w-0 text-left">
           <div className="item-row-avatar group relative w-10 h-10 rounded-lg bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-400 shrink-0 overflow-visible transition-all duration-150 hover:border-[#A00000] hover:shadow-sm">
             {(() => {
-              const previewSrc = getItemPreviewSource(item as any);
+              const isInventoryMode = mode === "inventory";
+              const previewSrc = isInventoryMode ? null : getItemPreviewSource(item as any);
               if (previewSrc) {
                 return (
                   <AttachmentPreview
@@ -99,7 +100,7 @@ export const ItemsCatalogLayout: React.FC<Props> = ({
                   />
                 );
               }
-              if (item.cadThumbnailUrl) {
+              if (!isInventoryMode && item.cadThumbnailUrl) {
                 return <img src={item.cadThumbnailUrl} alt="" className="w-full h-full object-contain" />;
               }
               return <span className="text-xs font-bold">{itemDisplayName(item).slice(0, 2).toUpperCase()}</span>;

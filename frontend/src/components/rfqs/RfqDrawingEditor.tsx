@@ -22,6 +22,8 @@ import {
   ArrowLeftRight,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { SpotlightButton } from "../ui/button-2";
+import { showConfirmModal } from "../ui/ConfirmModal";
 import { api } from "../../lib/api";
 import { fetchAuthenticatedArrayBuffer } from "../../lib/fetchAuthenticatedBlob";
 import { normalizeUploadPath } from "../../lib/itemDetailUtils";
@@ -190,6 +192,9 @@ export const RfqDrawingEditor: React.FC<Props> = ({
   const [shapesOpen, setShapesOpen] = useState(true);
   const [textEditId, setTextEditId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [pdfPages, setPdfPages] = useState<{ pageNum: number; thumbUrl: string; width: number; height: number }[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const pdfBytesRef = useRef<Uint8Array | null>(null);
   const [logical, setLogical] = useState({ w: 1200, h: 800 });
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [imageState, setImageState] = useState<"none" | "loading" | "ready" | "failed">("none");
@@ -264,32 +269,52 @@ export const RfqDrawingEditor: React.FC<Props> = ({
     let loadingTask: { destroy?: () => Promise<void> } | null = null;
     setImage(null);
     setImageState("loading");
+    setPdfPages([]);
+    setCurrentPage(1);
 
     const load = async () => {
       const data = await fetchAuthenticatedArrayBuffer(fileUrl.split("#")[0]);
       if (cancelled) return;
-      const task = pdfjsLib.getDocument({ data: new Uint8Array(data.slice(0)) });
+      const bytes = new Uint8Array(data.slice(0));
+      pdfBytesRef.current = bytes;
+      const task = pdfjsLib.getDocument({ data: bytes.slice(0) });
       loadingTask = task;
       const pdf = await task.promise;
-      const page = await pdf.getPage(1);
-      const base = page.getViewport({ scale: 1 });
-      const scale = Math.min(2, 1800 / base.width);
-      const viewport = page.getViewport({ scale });
-      const sheet = document.createElement("canvas");
-      sheet.width = Math.round(viewport.width);
-      sheet.height = Math.round(viewport.height);
-      const sheetCtx = sheet.getContext("2d");
-      if (!sheetCtx) throw new Error("Could not draw the PDF page.");
-      await page.render({ canvasContext: sheetCtx, viewport, canvas: sheet }).promise;
+      const totalPages = pdf.numPages || 1;
+
+      const renderPage = async (pageNum: number, maxW: number) => {
+        const page = await pdf.getPage(pageNum);
+        const base = page.getViewport({ scale: 1 });
+        const scale = Math.min(2, maxW / base.width);
+        const viewport = page.getViewport({ scale });
+        const sheet = document.createElement("canvas");
+        sheet.width = Math.round(viewport.width);
+        sheet.height = Math.round(viewport.height);
+        const sheetCtx = sheet.getContext("2d");
+        if (!sheetCtx) throw new Error("Could not draw the PDF page.");
+        await page.render({ canvasContext: sheetCtx, viewport, canvas: sheet }).promise;
+        return { dataUrl: sheet.toDataURL("image/png"), width: sheet.width, height: sheet.height };
+      };
+
+      const first = await renderPage(1, 1800);
       if (cancelled) return;
       const img = new Image();
       img.onload = () => {
         if (cancelled) return;
-        setLogical({ w: sheet.width, h: sheet.height });
+        setLogical({ w: first.width, h: first.height });
         setImage(img);
         setImageState("ready");
       };
-      img.src = sheet.toDataURL("image/png");
+      img.src = first.dataUrl;
+
+      const thumbs: { pageNum: number; thumbUrl: string; width: number; height: number }[] = [];
+      for (let p = 1; p <= totalPages; p += 1) {
+        if (cancelled) return;
+        const t = await renderPage(p, 240);
+        const full = p === 1 ? first : await renderPage(p, 1800);
+        thumbs.push({ pageNum: p, thumbUrl: t.dataUrl, width: full.width, height: full.height });
+      }
+      if (!cancelled) setPdfPages(thumbs);
     };
 
     void load().catch(() => {
@@ -301,6 +326,42 @@ export const RfqDrawingEditor: React.FC<Props> = ({
       void loadingTask?.destroy?.();
     };
   }, [isPdf, fileUrl]);
+
+  useEffect(() => {
+    if (!isPdf || !pdfBytesRef.current || currentPage < 1) return;
+    let cancelled = false;
+    let loadingTask: { destroy?: () => Promise<void> } | null = null;
+    const loadPage = async () => {
+      const task = pdfjsLib.getDocument({ data: pdfBytesRef.current!.slice(0) });
+      loadingTask = task;
+      const pdf = await task.promise;
+      if (currentPage > pdf.numPages) return;
+      const page = await pdf.getPage(currentPage);
+      const base = page.getViewport({ scale: 1 });
+      const scale = Math.min(2, 1800 / base.width);
+      const viewport = page.getViewport({ scale });
+      const sheet = document.createElement("canvas");
+      sheet.width = Math.round(viewport.width);
+      sheet.height = Math.round(viewport.height);
+      const sheetCtx = sheet.getContext("2d");
+      if (!sheetCtx) return;
+      await page.render({ canvasContext: sheetCtx, viewport, canvas: sheet }).promise;
+      if (cancelled) return;
+      const img = new Image();
+      img.onload = () => {
+        if (cancelled) return;
+        setLogical({ w: sheet.width, h: sheet.height });
+        setImage(img);
+        setImageState("ready");
+      };
+      img.src = sheet.toDataURL("image/png");
+    };
+    void loadPage().catch(() => undefined);
+    return () => {
+      cancelled = true;
+      void loadingTask?.destroy?.();
+    };
+  }, [isPdf, currentPage]);
 
   const paint = () => {
     const canvas = canvasRef.current;
@@ -321,7 +382,8 @@ export const RfqDrawingEditor: React.FC<Props> = ({
       ctx.fillRect(0, 0, logical.w, logical.h);
     }
     if (image) ctx.drawImage(image, 0, 0, logical.w, logical.h);
-    const visible = draft ? [...shapes, draft] : shapes;
+    const pageShapes = shapes.filter((s) => ((s as any).page ?? 1) === currentPage);
+    const visible = draft ? [...pageShapes, draft] : pageShapes;
     drawShapes(ctx, visible, selectedId, textEditId);
     if (polygonDraft.length) drawPolygonDraft(ctx, polygonDraft, style.color, logicalStroke(zoom));
   };
@@ -457,6 +519,7 @@ export const RfqDrawingEditor: React.FC<Props> = ({
       return;
     }
     const shape = blankShape("polygon", polygonDraft[0], style);
+    (shape as any).page = currentPage;
     shape.strokeWidth = logicalStroke(zoomRef.current);
     shape.points = polygonDraft;
     commit([...shapesRef.current, shape]);
@@ -510,6 +573,7 @@ export const RfqDrawingEditor: React.FC<Props> = ({
       y: Math.min(Math.max(font + 12, point.y), Math.max(font + 12, logical.h - 12)),
     };
     const shape = blankShape("text", point, style);
+    (shape as any).page = currentPage;
     shape.fontSize = font;
     shape.strokeWidth = logicalStroke(zoomRef.current);
     const before = shapesRef.current;
@@ -664,7 +728,7 @@ export const RfqDrawingEditor: React.FC<Props> = ({
     draftRef.current = null;
     setDraft(null);
     if (!drawn) return;
-    const shape = normalizeClosedShape(drawn);
+    const shape = { ...normalizeClosedShape(drawn), page: currentPage } as RfqDrawShape;
     const tooSmall =
       (shape.type === "rect" || shape.type === "ellipse") && (shape.w < 4 || shape.h < 4);
     const shortLine =
@@ -709,7 +773,17 @@ export const RfqDrawingEditor: React.FC<Props> = ({
 
   const requestClose = () => {
     const dirty = JSON.stringify(shapesRef.current) !== initialJson.current || polygonDraft.length > 0;
-    if (dirty && !window.confirm("Discard drawing changes?")) return;
+    if (dirty) {
+      showConfirmModal({
+        title: "Discard drawing changes?",
+        message: "Your unsaved drawing annotations will be lost.",
+        confirmText: "Discard",
+        cancelText: "Keep editing",
+        type: "warning",
+        onConfirm: onCancel,
+      });
+      return;
+    }
     onCancel();
   };
 
@@ -724,9 +798,22 @@ export const RfqDrawingEditor: React.FC<Props> = ({
         annotatedPath = null;
       } else if (isPdf) {
         if (!fileUrl || !image) throw new Error("The PDF page is still loading. Wait for it, then save again.");
-        const overlay = await renderAnnotationOverlay(finalShapes, logical.w, logical.h);
+        const byPage = new Map<number, RfqDrawShape[]>();
+        for (const s of finalShapes) {
+          const p = (s as any).page ?? 1;
+          const arr = byPage.get(p) || [];
+          arr.push(s);
+          byPage.set(p, arr);
+        }
+        const overlays = new Map<number, Uint8Array>();
+        for (const [p, pShapes] of byPage.entries()) {
+          const dims = pdfPages.find((pp) => pp.pageNum === p);
+          const w = dims?.width || logical.w;
+          const h = dims?.height || logical.h;
+          overlays.set(p, await renderAnnotationOverlay(pShapes, w, h));
+        }
         const source = await fetchAuthenticatedArrayBuffer(fileUrl.split("#")[0]);
-        const pdfBytes = await applyMarksToPdf(source, overlay);
+        const pdfBytes = await applyMarksToPdf(source, overlays);
         annotatedPath = await uploadDrawingFile(pdfFileFromBytes(pdfBytes, markedPdfFileName(drawing.name)));
       } else if (!canFlatten) {
         toast.error("The drawing image is unavailable, so marks were saved without a flattened copy.");
@@ -767,7 +854,7 @@ export const RfqDrawingEditor: React.FC<Props> = ({
   const editingShape = textEditId ? shapes.find((s) => s.id === textEditId) : null;
 
   return createPortal(
-    <div ref={rootRef} className="fixed inset-0 z-[80] flex flex-col bg-white">
+    <div ref={rootRef} className="fixed inset-0 z-[1000] flex flex-col bg-white">
       <header className="flex items-center justify-between gap-4 border-b border-gray-200 px-5 py-3">
         <div className="min-w-0">
           <h2 className="text-lg font-bold text-gray-900">Edit Drawing</h2>
@@ -821,12 +908,24 @@ export const RfqDrawingEditor: React.FC<Props> = ({
           <button type="button" onClick={toggleFullscreen} className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50" aria-label="Fullscreen">
             <Maximize2 className="w-4 h-4" />
           </button>
-          <button type="button" onClick={requestClose} disabled={saving} className="h-9 rounded-lg border border-gray-200 px-4 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+          <SpotlightButton
+            type="button"
+            variant="secondary"
+            onClick={requestClose}
+            disabled={saving}
+            className="h-9 px-4 rounded-lg border border-gray-200 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50"
+          >
             Cancel
-          </button>
-          <button type="button" onClick={() => void handleSave()} disabled={saving || imageState === "loading"} className="h-9 rounded-lg bg-[#D0122D] px-4 text-sm font-semibold text-white hover:bg-[#b01026] disabled:opacity-60">
-            {saving ? "Saving..." : "Save Drawing"}
-          </button>
+          </SpotlightButton>
+          <SpotlightButton
+            type="button"
+            variant="primary"
+            onClick={() => void handleSave()}
+            disabled={saving || imageState === "loading"}
+            className="h-9 px-4 bg-[#a00000] text-white rounded-lg text-sm font-semibold hover:bg-[#8a0000] transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          >
+            <span>{saving ? "Saving..." : "Save Drawing"}</span>
+          </SpotlightButton>
         </div>
       </header>
 
@@ -1104,15 +1203,45 @@ export const RfqDrawingEditor: React.FC<Props> = ({
             </div>
             </div>
           </div>
-          <div className="pointer-events-none absolute bottom-4 left-4 h-[68px] w-[92px] overflow-hidden rounded-md border-2 border-[#E11D48] bg-white shadow-sm">
-            {previewUrl || image?.src ? (
-              <img src={previewUrl || image?.src} alt="" className="h-full w-full object-contain" />
-            ) : (
-              <div className="flex h-full items-center justify-center px-1 text-center text-[10px] font-bold text-gray-400">
-                {(drawing.name.split(".").pop() || "FILE").slice(0, 4).toUpperCase()}
-              </div>
-            )}
-          </div>
+          {isPdf && pdfPages.length > 1 ? (
+            <div className="absolute bottom-4 left-4 right-4 flex items-center gap-2 overflow-x-auto pb-1">
+              {pdfPages.map((p) => {
+                const isActive = p.pageNum === currentPage;
+                return (
+                  <button
+                    key={p.pageNum}
+                    type="button"
+                    onClick={() => {
+                      setTextEditId(null);
+                      setSelectedId(null);
+                      setCurrentPage(p.pageNum);
+                    }}
+                    className={`relative h-[68px] w-[92px] shrink-0 overflow-hidden rounded-md bg-white shadow-sm cursor-pointer transition-all ${
+                      isActive
+                        ? "border-2 border-[#E11D48] ring-2 ring-[#E11D48]/25"
+                        : "border border-gray-200 hover:border-gray-400"
+                    }`}
+                    title={`Page ${p.pageNum}`}
+                  >
+                    <img src={p.thumbUrl} alt={`Page ${p.pageNum}`} className="h-full w-full object-contain" />
+                    <span className="absolute bottom-0.5 right-1 rounded bg-black/65 px-1 text-[9px] font-semibold text-white">
+                      {p.pageNum}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="pointer-events-none absolute bottom-4 left-4 h-[68px] w-[92px] overflow-hidden rounded-md border-2 border-[#E11D48] bg-white shadow-sm">
+              {previewUrl || image?.src ? (
+                <img src={previewUrl || image?.src} alt="" className="h-full w-full object-contain" />
+              ) : (
+                <div className="flex h-full items-center justify-center px-1 text-center text-[10px] font-bold text-gray-400">
+                  {(drawing.name.split(".").pop() || "FILE").slice(0, 4).toUpperCase()}
+                </div>
+              )}
+            </div>
+          )}
           {imageState === "loading" && (
             <div className="absolute left-1/2 top-6 -translate-x-1/2 rounded-full bg-white px-3 py-1 text-xs font-medium text-gray-500 shadow">
               Loading drawing...

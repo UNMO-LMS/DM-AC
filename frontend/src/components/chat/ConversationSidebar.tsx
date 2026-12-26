@@ -1,15 +1,21 @@
 import React, { useMemo, useState } from "react";
-import { Search, Plus, MessageCircle, Users } from "lucide-react";
+import { Search, Plus, MessageCircle, Users, X } from "lucide-react";
+import { Menu } from "@base-ui/react/menu";
 import { useChat } from "../../contexts/ChatContext";
 import { ConversationListItem } from "./ConversationListItem";
 import { sortConversationsRecent } from "../../lib/chatUtils";
+import { SegmentedControl } from "../ui/segmented-control";
 
 export const ConversationSidebar: React.FC = () => {
   const { conversations, activeConversationId, selectConversation, setNewGroupOpen, setNewChatOpen } =
     useChat();
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState<"all" | "unread" | "direct" | "group">("all");
-  const [plusMenuOpen, setPlusMenuOpen] = useState(false);
+
+  const unreadCountTotal = useMemo(
+    () => conversations.filter((c) => c.unreadCount > 0).length,
+    [conversations]
+  );
 
   // Single WhatsApp-style list: whatever got the newest message floats to the top,
   // whether it's a direct chat or a group.
@@ -47,86 +53,86 @@ export const ConversationSidebar: React.FC = () => {
 
   return (
     <div className="w-full h-full flex flex-col min-h-0 bg-white">
-      <div className="p-4 border-b border-[#EEEEEF] space-y-3">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6B7280]" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search conversation…"
-            className="w-full pl-9 pr-3 py-2 rounded-full bg-[#F7F7F8] text-sm outline-none placeholder:text-[#6B7280]"
-          />
-        </div>
-
-        <div className="flex items-center justify-between gap-1 bg-[#F7F7F8] p-1 rounded-xl">
-          {(["all", "unread", "direct", "group"] as const).map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => setActiveTab(tab)}
-              className={`flex-1 text-[11px] font-bold py-1.5 rounded-lg capitalize transition-all duration-150 ${
-                activeTab === tab
-                  ? "bg-white text-[#A00000] shadow-sm"
-                  : "text-[#6B7280] hover:text-[#1A1A1A]"
-              }`}
-            >
-              {tab}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="flex-1 overflow-y-auto py-2 px-2 mr-0.5 custom-scrollbar">
-        <div className="px-3 pt-2 pb-1 flex items-center justify-between text-xs font-semibold text-[#6B7280] uppercase tracking-wide">
-          <span>{sectionLabel}</span>
-          <div className="relative shrink-0 normal-case tracking-normal">
-            <button
-              type="button"
-              onClick={() => setPlusMenuOpen((prev) => !prev)}
-              className="w-7 h-7 rounded-lg flex items-center justify-center text-[#00a884] hover:bg-[#00a884]/10 hover:text-[#008069] font-bold transition-colors"
-              title="New conversation"
-              aria-label="New conversation"
-              aria-expanded={plusMenuOpen}
-            >
-              <Plus className="w-5 h-5 stroke-[2.5]" />
-            </button>
-            {plusMenuOpen && (
-              <>
-                <div
-                  className="fixed inset-0 z-[60] cursor-default"
-                  onClick={() => setPlusMenuOpen(false)}
-                />
-                <div className="absolute right-0 top-8 z-[61] w-36 bg-white rounded-xl shadow-lg border border-gray-100 py-1 animate-in fade-in zoom-in-95 font-medium">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPlusMenuOpen(false);
-                      setNewChatOpen(true);
-                    }}
-                    className="w-full text-left px-3 py-2 text-xs text-gray-700 hover:bg-emerald-50 hover:text-[#00a884] flex items-center gap-2 transition-colors"
-                  >
-                    <MessageCircle className="w-4 h-4 text-[#00a884]" />
-                    New chat
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPlusMenuOpen(false);
-                      setNewGroupOpen(true);
-                    }}
-                    className="w-full text-left px-3 py-2 text-xs text-gray-700 hover:bg-emerald-50 hover:text-[#00a884] flex items-center gap-2 transition-colors border-t border-gray-50"
-                  >
-                    <Users className="w-4 h-4 text-[#00a884]" />
-                    New group
-                  </button>
-                </div>
-              </>
+      <div className="p-3.5 border-b border-slate-200/80 space-y-2.5">
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search conversations…"
+              className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-100/80 border border-transparent text-[13px] text-slate-900 outline-none placeholder:text-slate-400 transition-all focus:bg-white focus:border-slate-300 focus:ring-2 focus:ring-[#A00000]/10"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
             )}
           </div>
+
+          <Menu.Root>
+            <Menu.Trigger
+              aria-label="New conversation"
+              title="New conversation"
+              className="w-9 h-9 shrink-0 rounded-xl border border-slate-200/80 bg-white hover:bg-[#A00000]/5 hover:border-[#A00000]/30 text-[#A00000] flex items-center justify-center transition-colors cursor-pointer outline-none"
+            >
+              <Plus className="w-4 h-4 stroke-[2.25]" />
+            </Menu.Trigger>
+            <Menu.Portal>
+              <Menu.Positioner align="end" sideOffset={6} className="z-[80]">
+                <Menu.Popup className="w-40 bg-white rounded-xl shadow-lg border border-slate-200/80 py-1 outline-none">
+                  <Menu.Item
+                    onClick={() => setNewChatOpen(true)}
+                    className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 data-[highlighted]:bg-slate-100 data-[highlighted]:text-[#A00000] flex items-center gap-2 cursor-pointer outline-none"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5 text-[#A00000]" />
+                    New chat
+                  </Menu.Item>
+                  <Menu.Item
+                    onClick={() => setNewGroupOpen(true)}
+                    className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 data-[highlighted]:bg-slate-100 data-[highlighted]:text-[#A00000] flex items-center gap-2 cursor-pointer outline-none"
+                  >
+                    <Users className="w-3.5 h-3.5 text-[#A00000]" />
+                    New group
+                  </Menu.Item>
+                </Menu.Popup>
+              </Menu.Positioner>
+            </Menu.Portal>
+          </Menu.Root>
+        </div>
+
+        <SegmentedControl
+          aria-label="Filter conversations"
+          value={activeTab}
+          onValueChange={setActiveTab}
+          tone="dark"
+          className="w-full rounded-xl bg-slate-100 border-slate-200/60 [&>button]:flex-1 [&>button]:px-2 [&>button]:h-7 [&>button]:rounded-lg [&>button>span.absolute]:rounded-lg"
+          options={[
+            { value: "all", label: "All" },
+            {
+              value: "unread",
+              label: "Unread",
+              badge: unreadCountTotal > 0 ? unreadCountTotal : undefined,
+            },
+            { value: "direct", label: "Direct" },
+            { value: "group", label: "Group" },
+          ]}
+        />
+      </div>
+
+      <div className="flex-1 overflow-y-auto py-2 px-2.5 custom-scrollbar">
+        <div className="px-2 pt-1 pb-2 flex items-center justify-between text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+          <span>{sectionLabel}</span>
+          <span>{filtered.length}</span>
         </div>
 
         {filtered.length === 0 ? (
-          <div className="px-3 py-8 text-center text-xs text-[#9CA3AF]">
+          <div className="px-3 py-10 text-center text-xs text-slate-400">
             {activeTab === "unread"
               ? "No unread conversations"
               : activeTab === "direct"
@@ -136,14 +142,16 @@ export const ConversationSidebar: React.FC = () => {
                   : "No conversations yet"}
           </div>
         ) : (
-          filtered.map((c) => (
-            <ConversationListItem
-              key={c.id}
-              conversation={c}
-              active={c.id === activeConversationId}
-              onClick={() => selectConversation(c.id)}
-            />
-          ))
+          <div className="space-y-1">
+            {filtered.map((c) => (
+              <ConversationListItem
+                key={c.id}
+                conversation={c}
+                active={c.id === activeConversationId}
+                onClick={() => selectConversation(c.id)}
+              />
+            ))}
+          </div>
         )}
       </div>
     </div>
