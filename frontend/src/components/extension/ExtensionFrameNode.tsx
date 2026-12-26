@@ -25,6 +25,13 @@ export const ExtensionFrameNode: React.FC<NodeProps<ExtensionFrameFlowNode>> = (
   return (
     <div className="extension-frame-node">
       <div className="extension-frame-node__label">{data.title}</div>
+      {data.kind === "quotation" ? (
+        <svg className="extension-cable" width="80" height="90" aria-hidden="true">
+          <path d="M 0 10 C 34 70, 46 70, 80 10" fill="none" stroke="#8b0000" strokeWidth="3" strokeLinecap="round" />
+          <circle cx="0" cy="10" r="7" fill="#fff" stroke="#8b0000" strokeWidth="3" />
+          <circle cx="80" cy="10" r="7" fill="#fff" stroke="#8b0000" strokeWidth="3" />
+        </svg>
+      ) : null}
       <div className="extension-frame-node__viewport">
         {data.status !== "ready" ? (
           <div className="extension-frame-node__state">

@@ -27,6 +27,9 @@ import {
   probeExtensionTourVideo,
 } from "../../lib/extensionTourStorage";
 import "./extensionCanvas.css";
+import { ExtensionThemeToggle } from "./ExtensionThemeToggle";
+import { ExtensionViewTabs } from "./ExtensionViewTabs";
+import { ExtensionModeToolbar } from "./ExtensionModeToolbar";
 
 const nodeTypes: NodeTypes = {
   frame: ExtensionFrameNode,
@@ -167,37 +170,53 @@ function ExtensionCanvasInner({
   useEffect(() => {
     const onToolbar = (event: Event) => {
       const action = (event as CustomEvent<string>).detail;
-      if (action === "in") zoomIn({ duration: 160 });
-      if (action === "out") zoomOut({ duration: 160 });
+      window.cancelAnimationFrame(glideRef.current);
+      if (action === "in") zoomIn({ duration: 300 });
+      if (action === "out") zoomOut({ duration: 300 });
       if (action === "fit") void fitView({ padding: 0.12, duration: 200 });
+      if (action === "quotation" || action === "sales-order") void fitView({ nodes: [{ id: `${action}-frame` }], padding: 0.06, duration: 250 });
     };
     window.addEventListener("mrp-extension-zoom", onToolbar);
     return () => window.removeEventListener("mrp-extension-zoom", onToolbar);
   }, [fitView, zoomIn, zoomOut]);
 
   const panRef = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
+  const glideRef = useRef(0);
+  const trailRef = useRef<{ t: number; x: number; y: number }[]>([]);
+  useEffect(() => () => window.cancelAnimationFrame(glideRef.current), []);
 
   useEffect(() => {
     const layer = handLayerRef.current;
     if (!layer || !hand) return;
+    let target = 0;
+    let frame = 0;
+    let pointerX = 0;
+    let pointerY = 0;
+    const step = () => {
+      const view = getViewport();
+      const eased = view.zoom + (target - view.zoom) * 0.22;
+      const done = Math.abs(target - eased) < 0.001;
+      const zoom = done ? target : eased;
+      const k = zoom / view.zoom;
+      void setViewport({ x: pointerX - (pointerX - view.x) * k, y: pointerY - (pointerY - view.y) * k, zoom });
+      frame = done ? 0 : window.requestAnimationFrame(step);
+    };
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
-      const viewport = getViewport();
-      const nextZoom = Math.min(1.4, Math.max(0.25, viewport.zoom * (event.deltaY > 0 ? 0.92 : 1.08)));
-      if (nextZoom === viewport.zoom) return;
+      window.cancelAnimationFrame(glideRef.current);
       const bounds = layer.getBoundingClientRect();
-      const pointerX = event.clientX - bounds.left;
-      const pointerY = event.clientY - bounds.top;
-      const flowX = (pointerX - viewport.x) / viewport.zoom;
-      const flowY = (pointerY - viewport.y) / viewport.zoom;
-      void setViewport({
-        x: pointerX - flowX * nextZoom,
-        y: pointerY - flowY * nextZoom,
-        zoom: nextZoom,
-      });
+      pointerX = event.clientX - bounds.left;
+      pointerY = event.clientY - bounds.top;
+      const base = frame ? target : getViewport().zoom;
+      const speed = event.ctrlKey ? 0.01 : 0.0015;
+      target = Math.min(1.4, Math.max(0.25, base * Math.exp(-event.deltaY * speed)));
+      if (!frame) frame = window.requestAnimationFrame(step);
     };
     layer.addEventListener("wheel", onWheel, { passive: false });
-    return () => layer.removeEventListener("wheel", onWheel);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      layer.removeEventListener("wheel", onWheel);
+    };
   }, [getViewport, hand, setViewport]);
 
   return (
@@ -219,31 +238,53 @@ function ExtensionCanvasInner({
       deleteKeyCode={null}
       onMoveStart={() => undefined}
     >
-      <Background gap={22} color="#d6dee8" />
+      <Background id="minor" gap={24} size={1.2} color="#64748b" />
+      <Background id="major" gap={96} size={2.6} color="#94a3b8" />
       {hand && quotationStatus !== "error" && salesOrderStatus !== "error" ? (
         <div
           ref={handLayerRef}
           className="extension-canvas-hand-layer"
           onPointerDown={(event) => {
+            window.cancelAnimationFrame(glideRef.current);
             event.currentTarget.setPointerCapture(event.pointerId);
             const viewport = getViewport();
-            panRef.current = {
-              x: event.clientX,
-              y: event.clientY,
-              vx: viewport.x,
-              vy: viewport.y,
-            };
+            panRef.current = { x: event.clientX, y: event.clientY, vx: viewport.x, vy: viewport.y };
+            trailRef.current = [{ t: event.timeStamp, x: event.clientX, y: event.clientY }];
           }}
           onPointerMove={(event) => {
             if (!panRef.current) return;
-            const viewport = getViewport();
+            const trail = trailRef.current;
+            trail.push({ t: event.timeStamp, x: event.clientX, y: event.clientY });
+            while (trail.length > 2 && event.timeStamp - trail[0].t > 100) trail.shift();
             void setViewport({
               x: panRef.current.vx + (event.clientX - panRef.current.x),
               y: panRef.current.vy + (event.clientY - panRef.current.y),
-              zoom: viewport.zoom,
+              zoom: getViewport().zoom,
             });
           }}
-          onPointerUp={() => {
+          onPointerUp={(event) => {
+            if (!panRef.current) return;
+            panRef.current = null;
+            const first = trailRef.current[0];
+            const last = trailRef.current[trailRef.current.length - 1];
+            const time = last.t - first.t;
+            if (time <= 0 || event.timeStamp - last.t > 50) return;
+            if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+            let speedX = (last.x - first.x) / time;
+            let speedY = (last.y - first.y) / time;
+            let before = performance.now();
+            const glide = (now: number) => {
+              const dt = Math.max(0, Math.min(now - before, 32));
+              before = now;
+              const view = getViewport();
+              void setViewport({ x: view.x + speedX * dt, y: view.y + speedY * dt, zoom: view.zoom });
+              speedX *= 0.995 ** dt;
+              speedY *= 0.995 ** dt;
+              if (Math.hypot(speedX, speedY) > 0.01) glideRef.current = window.requestAnimationFrame(glide);
+            };
+            glideRef.current = window.requestAnimationFrame(glide);
+          }}
+          onPointerCancel={() => {
             panRef.current = null;
           }}
         />
@@ -533,6 +574,7 @@ const ExtensionCanvas: React.FC<Props> = ({ open, quotationId, salesOrderId, onC
     <div className="extension-canvas-overlay" role="dialog" aria-modal="true" aria-label="Extension">
       <div className="extension-canvas-toolbar">
         <h2>Extension</h2>
+        <ExtensionViewTabs />
         <div className="extension-canvas-toolbar__actions">
           <button
             type="button"
@@ -555,24 +597,8 @@ const ExtensionCanvas: React.FC<Props> = ({ open, quotationId, salesOrderId, onC
               Fit view
             </button>
           </div>
-          <div className="extension-canvas-mode" role="group" aria-label="Canvas mode">
-            <button
-              type="button"
-              className={mode === "hand" ? "is-active" : ""}
-              aria-pressed={mode === "hand"}
-              onClick={() => setMode("hand")}
-            >
-              Hand
-            </button>
-            <button
-              type="button"
-              className={mode === "edit" ? "is-active" : ""}
-              aria-pressed={mode === "edit"}
-              onClick={() => setMode("edit")}
-            >
-              Edit
-            </button>
-          </div>
+          <ExtensionModeToolbar value={mode} onChange={setMode} />
+          <ExtensionThemeToggle />
           <button type="button" className="extension-canvas-close" onClick={requestClose}>
             Close
           </button>

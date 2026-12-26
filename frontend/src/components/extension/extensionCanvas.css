@@ -242,3 +242,34 @@
 .extension-frame-node__state p {
   margin: 0;
 }
+
+.extension-halo { position: relative; display: inline-flex; padding: 1px; border-radius: 999px; }
+.extension-halo__glow { position: absolute; inset: 0; overflow: hidden; border-radius: 999px; pointer-events: none; }
+.extension-halo__blob { position: absolute; bottom: -16px; width: 110px; height: 36px; filter: blur(14px); opacity: 0.75; }
+.extension-halo__blob--cool { left: -5%; background: linear-gradient(90deg, #ff0080, #7928ca, #00d4ff, #0070f3); }
+.extension-halo__blob--warm { left: 65%; background: linear-gradient(90deg, #ff4d4d, #f9cb28, #ff0080); }
+.extension-halo__track { position: relative; display: flex; padding: 3px; border: 1px solid rgba(226, 232, 240, 0.9); border-radius: 999px; background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(20px); }
+.extension-halo__track button { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: #64748b; font-size: 12px; font-weight: 700; cursor: pointer; }
+.extension-halo__track button[aria-pressed="true"] { color: #8b0000; }
+.extension-halo__track button > svg, .extension-halo__track button > span:not(.extension-halo__thumb) { position: relative; z-index: 1; }
+.extension-halo__thumb { position: absolute; inset: 0; border: 1px solid #e2e8f0; border-radius: 999px; background: linear-gradient(to bottom, #fff, #f1f5f9); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); }
+
+.extension-tabs { display: inline-flex; gap: 4px; margin-right: auto; padding: 4px 4px 0; border: 1px solid #e7e5e4; border-radius: 10px 10px 0 0; background: #fafaf9; }
+.extension-tabs button { position: relative; height: 30px; padding: 0 14px; border: 0; background: transparent; color: #78716c; font-size: 12px; font-weight: 600; cursor: pointer; }
+.extension-tabs button[aria-pressed="true"] { color: #8b0000; }
+.extension-tabs button > span:last-child { position: relative; z-index: 1; }
+.extension-tabs__plate { position: absolute; inset: 0 0 -1px; border: 1px solid #e7e5e4; border-bottom: 0; border-radius: 8px 8px 0 0; background: #fff; }
+.extension-frame-node { position: relative; }
+.extension-cable { position: absolute; left: 100%; top: 380px; overflow: visible; pointer-events: none; }
+
+.extension-theme { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; color: #334155; cursor: pointer; }
+.extension-canvas-stage, .extension-canvas-stage .react-flow { background: #f1f5f9 !important; }
+.extension-canvas-overlay[data-theme="dark"] .extension-canvas-stage,
+.extension-canvas-overlay[data-theme="dark"] .extension-canvas-stage .react-flow { background: #141414 !important; }
+.extension-canvas-overlay[data-theme="dark"] .extension-canvas-toolbar { background: #1c1c1c; border-color: #333; }
+.extension-canvas-overlay[data-theme="dark"] .extension-canvas-toolbar h2 { color: #f8fafc; }
+.extension-canvas-overlay[data-theme="dark"] .extension-canvas-zoom button,
+.extension-canvas-overlay[data-theme="dark"] .extension-canvas-close,
+.extension-canvas-overlay[data-theme="dark"] .extension-canvas-help-trigger,
+.extension-canvas-overlay[data-theme="dark"] .extension-theme { background: #262626; border-color: #404040; color: #e2e8f0; }
+.extension-canvas-overlay[data-theme="dark"] .extension-frame-node__label { color: #cbd5e1; }
