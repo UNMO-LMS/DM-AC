@@ -3242,6 +3242,10 @@ video {
   width: 1px;
 }
 
+.w-\[200px\] {
+  width: 200px;
+}
+
 .w-\[204px\] {
   width: 204px;
 }
