@@ -9,6 +9,7 @@ import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { publishEmbedFormDirty } from "../../components/extension/embedFormBridge";
 import { EMBED_READY_MESSAGE, isEmbedMode, isFramedWindow } from "../../lib/embedMode";
+const ExtensionCanvas = React.lazy(() => import("../../components/extension/ExtensionCanvas"));
 import { UnsavedChangesGuard } from "../../components/ui/UnsavedChangesGuard";
 import { useDebouncedAutosave } from "../../hooks/useDebouncedAutosave";
 import { notifyAutosaved, notifyAutosavedThrottled } from "../../lib/autosaveToast";
@@ -2548,6 +2549,7 @@ const SalesOrderFormScreen: React.FC = () => {
 
   const hasUnsavedChanges = !initialLoading && (isDirty || soNumberNeedsSave || statusChangedFromLoad);
   const embedMode = isEmbedMode();
+  const [extensionOpen, setExtensionOpen] = useState(false);
 
   useEffect(() => {
     if (!embedMode && !isFramedWindow()) return;
@@ -4030,6 +4032,7 @@ const SalesOrderFormScreen: React.FC = () => {
   };
 
   useEffect(() => {
+    if (extensionOpen) return;
     if (!isEdit || !id || !isDirty || initialLoading || isOrderReadOnly) return;
     if (!isBlankSo && !customer) return;
     if (saving || isSavingRef.current) return;
@@ -4038,7 +4041,7 @@ const SalesOrderFormScreen: React.FC = () => {
     }, 1200);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- driven by dirtyEpoch; save latest items from this render
-  }, [dirtyEpoch, isDirty, isEdit, id, initialLoading, isOrderReadOnly, saving]);
+  }, [dirtyEpoch, isDirty, isEdit, id, initialLoading, isOrderReadOnly, saving, extensionOpen]);
 
   const handleSave = async (
     statusOverride?: string,
@@ -4625,6 +4628,26 @@ const SalesOrderFormScreen: React.FC = () => {
             saving={saving || soNumberAutosaveSaving}
             disabled={isOrderReadOnly}
           />
+
+          {isEdit && id && Number(quotation?.id) > 0 && !embedMode ? (
+            <div className="flex justify-end -mt-3 mb-4">
+              <button
+                type="button"
+                className="px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-[#8B0000] hover:bg-[#730000] cursor-pointer"
+                onClick={() => {
+                  void (async () => {
+                    if (hasUnsavedChanges) {
+                      await handleSave();
+                      if (isDirtyRef.current) return;
+                    }
+                    setExtensionOpen(true);
+                  })();
+                }}
+              >
+                Extension
+              </button>
+            </div>
+          ) : null}
 
           <WorkflowPageTagsBanner entityType="sales_order" />
 
@@ -5388,6 +5411,21 @@ const SalesOrderFormScreen: React.FC = () => {
           ) : null}
         </div>
       </form>
+
+      {extensionOpen && isEdit && id && Number(quotation?.id) > 0 ? (
+        <React.Suspense fallback={null}>
+          <ExtensionCanvas
+            open={extensionOpen}
+            quotationId={Number(quotation?.id)}
+            salesOrderId={Number(id)}
+            onClose={() => {
+              setExtensionOpen(false);
+              // Canvas ke andar ki saved changes is page par bhi aa jayein.
+              window.location.reload();
+            }}
+          />
+        </React.Suspense>
+      ) : null}
 
       {bomRoutingLine?.itemId ? (
         <QuotationBomRoutingOverlay
