@@ -4,6 +4,7 @@ import { ExtensionFrameNode, EXTENSION_FRAME_WIDTH, type ExtensionFrameNodeData 
 import type { ExtensionCanvasMode, ExtensionFrameKind, ExtensionView } from "./extensionCanvas.types";
 import type { ExtensionRecordInfo } from "./loadQuotationExtensionGraph";
 import { linkBetween } from "./extensionEdge";
+import { ExtensionLoading } from "./ExtensionLoading";
 import { clearExtensionLog, downloadExtensionLog, extensionLog, startExtensionLog } from "./extensionLog";
 
 type View = { x: number; y: number; s: number };
@@ -692,6 +693,8 @@ export function ExtensionStage(props: Props) {
           );
         })}
       </div>
+
+      <ExtensionLoading quotationStatus={quotationStatus} salesOrderStatus={salesOrderStatus} />
 
       <p className="xc-hint">Drag a card to move it, drag the background or scroll to pan</p>
 

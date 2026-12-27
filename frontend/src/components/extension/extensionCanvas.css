@@ -352,3 +352,17 @@
 .xc-viewport[data-carding] .xc-item { will-change: transform; }
 .xc-viewport[data-moving] .xc-edge__line,
 .xc-viewport[data-carding] .xc-edge__line { animation: none; }
+
+/* Loading screen and busy bar (transform animations keep moving while scripts run) */
+.xc-loading { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: hsl(var(--muted)); color: hsl(var(--foreground)); cursor: default; }
+.xc-loading p { margin: 0; font-size: 15px; font-weight: 600; }
+.xc-loading span { font-size: 12px; color: hsl(var(--muted-foreground)); }
+.xc-loading__track { width: min(320px, 70%); height: 6px; overflow: hidden; border-radius: 999px; background: hsl(var(--border)); }
+.xc-loading__fill { width: 100%; height: 100%; background: #8b0000; transform-origin: left; transform: scaleX(var(--to)); animation: xc-fill 12s cubic-bezier(0.1, 0.7, 0.2, 1) both; }
+@keyframes xc-fill { from { transform: scaleX(var(--from)); } to { transform: scaleX(var(--to)); } }
+.xc-busy { position: absolute; top: 0; left: 0; z-index: 9; width: 40%; height: 3px; background: #8b0000; opacity: 0; pointer-events: none; }
+.xc-busy.is-on { opacity: 1; animation: xc-slide 1.1s linear infinite; }
+@keyframes xc-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.extension-canvas-overlay[data-theme="dark"] .xc-loading__fill,
+.extension-canvas-overlay[data-theme="dark"] .xc-busy { background: #f87171; }
+@media (prefers-reduced-motion: reduce) { .xc-loading__fill, .xc-busy.is-on { animation: none; } }
