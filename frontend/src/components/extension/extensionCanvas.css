@@ -328,3 +328,19 @@
 .extension-canvas-overlay[data-theme="dark"] .xc-toolbar { box-shadow: 0 0 0 1px oklch(1 0 0 / 0.08), 0 1px 2px oklch(0 0 0 / 0.4), 0 6px 16px -6px oklch(0 0 0 / 0.6); }
 @media (max-width: 640px) { .xc-hint { display: none; } }
 @media (prefers-reduced-motion: reduce) { .xc-tool { transition: background-color 150ms ease-out; } }
+
+/* Draggable cards and the link between them */
+.xc-item { z-index: 1; cursor: grab; outline: none; touch-action: none; }
+.xc-item.is-active { z-index: 2; }
+.xc-item:active { cursor: grabbing; }
+.xc-item:focus-visible { outline: 4px solid hsl(var(--foreground)); outline-offset: 8px; border-radius: 16px; }
+.extension-frame-node__header { cursor: grab; }
+.xc-edge { position: absolute; top: 0; left: 0; z-index: 0; overflow: visible; pointer-events: none; color: #8b0000; }
+.xc-edge__line { fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 12 12; animation: xc-march 0.8s linear infinite; }
+.xc-edge__arrow { fill: currentColor; }
+.xc-edge__dot { fill: hsl(var(--background)); stroke: currentColor; stroke-width: 4; }
+.xc-edge-label { position: absolute; z-index: 0; transform: translate(-50%, -50%); padding: 4px 14px; border: 2px solid #8b0000; border-radius: 999px; background: hsl(var(--background)); color: hsl(var(--foreground)); font-size: 16px; font-weight: 600; pointer-events: none; }
+.extension-canvas-overlay[data-theme="dark"] .xc-edge { color: #f87171; }
+.extension-canvas-overlay[data-theme="dark"] .xc-edge-label { border-color: #f87171; }
+@keyframes xc-march { to { stroke-dashoffset: -24; } }
+@media (prefers-reduced-motion: reduce) { .xc-edge__line { animation: none; } }

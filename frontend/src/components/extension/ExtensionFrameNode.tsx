@@ -93,14 +93,6 @@ export const ExtensionFrameNode: React.FC<{ data: ExtensionFrameNodeData }> = ({
           </a>
         </div>
       </div>
-      {data.kind === "quotation" ? (
-        <svg className="extension-cable" width="80" height="90" aria-hidden="true">
-          <path className="extension-cable__wire" d="M 0 10 C 34 70, 46 70, 80 10" />
-          <circle cx="0" cy="10" r="7" />
-          <circle cx="80" cy="10" r="7" />
-          <text x="40" y="78" textAnchor="middle">Linked</text>
-        </svg>
-      ) : null}
       <div className="extension-frame-node__viewport" style={{ height }}>
         {data.status !== "ready" ? (
           <div className="extension-frame-node__state">

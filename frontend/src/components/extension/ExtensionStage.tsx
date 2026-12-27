@@ -3,6 +3,7 @@ import { animate, type AnimationPlaybackControls } from "motion/react";
 import { ExtensionFrameNode, EXTENSION_FRAME_WIDTH, type ExtensionFrameNodeData } from "./ExtensionFrameNode";
 import type { ExtensionCanvasMode, ExtensionFrameKind, ExtensionView } from "./extensionCanvas.types";
 import type { ExtensionRecordInfo } from "./loadQuotationExtensionGraph";
+import { linkBetween } from "./extensionEdge";
 
 type View = { x: number; y: number; s: number };
 type Point = { x: number; y: number };
@@ -24,8 +25,25 @@ const WHEEL_SPEED = 0.0015;
 const PAGE_SCROLL_GRACE = 250;
 const LINE_HEIGHT = 33;
 const QUOTATION_POSITION = { x: 0, y: 0 };
-const SALES_ORDER_POSITION = { x: EXTENSION_FRAME_WIDTH + 80, y: 0 };
-const HOME = { x: EXTENSION_FRAME_WIDTH + 40, y: 480 };
+const SALES_ORDER_POSITION = { x: EXTENSION_FRAME_WIDTH + 200, y: 0 };
+const LAYOUT_KEY = "mrp.extension.layout";
+const MOVE_STEP = 24;
+
+type Positions = Record<ExtensionFrameKind, Point>;
+type Sizes = Partial<Record<ExtensionFrameKind, { width: number; height: number }>>;
+const DEFAULT_POSITIONS: Positions = { quotation: QUOTATION_POSITION, "sales-order": SALES_ORDER_POSITION };
+
+function loadPositions(): Positions {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(LAYOUT_KEY) || "null") as Positions | null;
+    const valid = (p?: Point) => Boolean(p) && Number.isFinite(p?.x) && Number.isFinite(p?.y);
+    if (saved && valid(saved.quotation) && valid(saved["sales-order"])) return saved;
+  } catch {
+    /* use the default layout */
+  }
+  return DEFAULT_POSITIONS;
+}
+const HOME = { x: EXTENSION_FRAME_WIDTH + 100, y: 480 };
 const CONTROLS = "button, a, [data-canvas-toolbar]";
 
 const clampScale = (s: number) => Math.min(Math.max(s, MIN_SCALE), MAX_SCALE);
@@ -62,6 +80,7 @@ type Api = {
   fit: () => void;
   reset: () => void;
   show: (view: ExtensionView) => void;
+  scale: () => number;
 };
 
 type FrameStatus = "loading" | "ready" | "error";
@@ -109,6 +128,10 @@ export function ExtensionStage(props: Props) {
   const movedRef = useRef(false);
   const onUserMoveRef = useRef(onUserMove);
   const [engineReady, setEngineReady] = useState(false);
+  const [positions, setPositions] = useState<Positions>(loadPositions);
+  const [sizes, setSizes] = useState<Sizes>({});
+  const [active, setActive] = useState<ExtensionFrameKind>("quotation");
+  const cardDrag = useRef<{ kind: ExtensionFrameKind; x: number; y: number; from: Point; moved: boolean } | null>(null);
 
   useEffect(() => {
     onUserMoveRef.current = onUserMove;
@@ -227,8 +250,7 @@ export function ExtensionStage(props: Props) {
       let minY = Infinity;
       let maxX = -Infinity;
       let maxY = -Infinity;
-      for (const child of layer.children) {
-        const el = child as HTMLElement;
+      for (const el of layer.querySelectorAll<HTMLElement>(".xc-item")) {
         minX = Math.min(minX, el.offsetLeft);
         minY = Math.min(minY, el.offsetTop);
         maxX = Math.max(maxX, el.offsetLeft + el.offsetWidth);
@@ -246,7 +268,9 @@ export function ExtensionStage(props: Props) {
     // Both screens, or one screen filled to the width and aligned to its top.
     const show = (target: ExtensionView) => {
       if (target === "fit") return fit();
-      const position = target === "quotation" ? QUOTATION_POSITION : SALES_ORDER_POSITION;
+      const card = layer.querySelector<HTMLElement>(`[data-kind="${target}"]`);
+      if (!card) return;
+      const position = { x: card.offsetLeft, y: card.offsetTop };
       const s = clampScale(Math.min(1, (width - FIT_PADDING * 2) / EXTENSION_FRAME_WIDTH));
       flyTo({ s, x: width / 2 - (position.x + EXTENSION_FRAME_WIDTH / 2) * s, y: FIT_PADDING - position.y * s });
     };
@@ -257,7 +281,7 @@ export function ExtensionStage(props: Props) {
       flyTo({ ...base, x: base.x + dx, y: base.y + dy });
     };
 
-    api.current = { zoomBy: (factor) => zoomTo(factor, center()), fit, reset, show };
+    api.current = { zoomBy: (factor) => zoomTo(factor, center()), fit, reset, show, scale: () => view.s };
 
     const pointers = new Map<number, Point>();
     let samples: { t: number; x: number; y: number }[] = [];
@@ -272,6 +296,11 @@ export function ExtensionStage(props: Props) {
       if (e.pointerType === "mouse" && e.button !== 0) return;
       if ((e.target as Element).closest(CONTROLS)) return;
       stopMomentum();
+      // A press on a card belongs to the card: it moves the card, not the canvas.
+      if ((e.target as Element).closest(".xc-item")) {
+        stopFlight();
+        return;
+      }
       stopFlight();
       if (pointers.size === 0) {
         const rect = vp.getBoundingClientRect();
@@ -501,6 +530,86 @@ export function ExtensionStage(props: Props) {
     salesOrderStatus,
   ]);
 
+  // Track each card's real size so the line stays attached.
+  useEffect(() => {
+    const cards = world.current?.querySelectorAll<HTMLElement>(".xc-item");
+    if (!cards) return;
+    const observer = new ResizeObserver(() => {
+      const next: Sizes = {};
+      cards.forEach((card) => {
+        next[card.dataset.kind as ExtensionFrameKind] = { width: card.offsetWidth, height: card.offsetHeight };
+      });
+      setSizes(next);
+    });
+    cards.forEach((card) => observer.observe(card));
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(LAYOUT_KEY, JSON.stringify(positions));
+    } catch {
+      /* the layout is just not remembered */
+    }
+  }, [positions]);
+
+  const moveCard = (kind: ExtensionFrameKind, point: Point) =>
+    setPositions((current) => ({ ...current, [kind]: point }));
+
+  const startCardDrag = (kind: ExtensionFrameKind, event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || (event.target as Element).closest(CONTROLS)) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setActive(kind);
+    cardDrag.current = { kind, x: event.clientX, y: event.clientY, from: positions[kind], moved: false };
+  };
+
+  const dragCard = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = cardDrag.current;
+    if (!drag) return;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 3) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      movedRef.current = true;
+      onUserMove();
+    }
+    const scale = api.current?.scale() ?? 1;
+    moveCard(drag.kind, { x: drag.from.x + dx / scale, y: drag.from.y + dy / scale });
+  };
+
+  const endCardDrag = () => {
+    cardDrag.current = null;
+  };
+
+  const nudgeCard = (kind: ExtensionFrameKind, event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget) return;
+    const moves: Record<string, [number, number]> = {
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+      ArrowUp: [0, -1],
+      ArrowDown: [0, 1],
+    };
+    const by = moves[event.key];
+    if (!by) return;
+    event.preventDefault();
+    const step = MOVE_STEP * (event.shiftKey ? 4 : 1);
+    movedRef.current = true;
+    moveCard(kind, { x: positions[kind].x + by[0] * step, y: positions[kind].y + by[1] * step });
+  };
+
+  const tidy = () => {
+    setPositions(DEFAULT_POSITIONS);
+    window.setTimeout(() => onShowView("fit"), 50);
+  };
+
+  const sizeA = sizes.quotation;
+  const sizeB = sizes["sales-order"];
+  const link =
+    sizeA && sizeB
+      ? linkBetween({ ...positions.quotation, ...sizeA }, { ...positions["sales-order"], ...sizeB })
+      : null;
+
   return (
     <div
       ref={viewport}
@@ -511,14 +620,41 @@ export function ExtensionStage(props: Props) {
       tabIndex={0}
     >
       <div ref={world} className="xc-world">
-        {nodes.map((node) => (
-          <div key={node.data.kind} className="xc-item" style={{ left: node.position.x, top: node.position.y }}>
-            <ExtensionFrameNode data={node.data} />
-          </div>
-        ))}
+        {link ? (
+          <svg className="xc-edge" width="1" height="1" aria-hidden="true">
+            <path className="xc-edge__line" d={link.path} />
+            <path className="xc-edge__arrow" d={link.arrow} />
+            <circle className="xc-edge__dot" cx={link.from.x} cy={link.from.y} r="9" />
+          </svg>
+        ) : null}
+        {link ? (
+          <span className="xc-edge-label" style={{ left: link.label.x, top: link.label.y }}>
+            Linked
+          </span>
+        ) : null}
+        {nodes.map((node) => {
+          const kind = node.data.kind;
+          return (
+            <div
+              key={kind}
+              data-kind={kind}
+              className={`xc-item${active === kind ? " is-active" : ""}`}
+              style={{ left: positions[kind].x, top: positions[kind].y }}
+              tabIndex={0}
+              aria-label={`${node.data.title} card. Arrow keys move it.`}
+              onPointerDown={(event) => startCardDrag(kind, event)}
+              onPointerMove={dragCard}
+              onPointerUp={endCardDrag}
+              onPointerCancel={endCardDrag}
+              onKeyDown={(event) => nudgeCard(kind, event)}
+            >
+              <ExtensionFrameNode data={node.data} />
+            </div>
+          );
+        })}
       </div>
 
-      <p className="xc-hint">Drag or scroll to pan, pinch to zoom</p>
+      <p className="xc-hint">Drag a card to move it, drag the background or scroll to pan</p>
 
       <div data-canvas-toolbar className="xc-toolbar">
         <button type="button" aria-label="Zoom out" className="xc-tool" onClick={() => api.current?.zoomBy(1 / BUTTON_ZOOM)}>
@@ -541,6 +677,9 @@ export function ExtensionStage(props: Props) {
         <span aria-hidden="true" className="xc-divider" />
         <button type="button" className="xc-tool xc-tool--fit" onClick={() => onShowView("fit")}>
           Fit
+        </button>
+        <button type="button" className="xc-tool xc-tool--fit" title="Put the cards back in a row" onClick={tidy}>
+          Tidy
         </button>
       </div>
     </div>
