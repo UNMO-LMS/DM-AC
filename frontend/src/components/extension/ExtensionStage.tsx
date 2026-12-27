@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { animate, type AnimationPlaybackControls } from "motion/react";
 import { ExtensionFrameNode, EXTENSION_FRAME_WIDTH, type ExtensionFrameNodeData } from "./ExtensionFrameNode";
 import type { ExtensionCanvasMode, ExtensionFrameKind, ExtensionView } from "./extensionCanvas.types";
 import type { ExtensionRecordInfo } from "./loadQuotationExtensionGraph";
 import { linkBetween } from "./extensionEdge";
 import { ExtensionLoading } from "./ExtensionLoading";
+import { ExtensionPageCard, pageTitle } from "./ExtensionPageCard";
+import { attachFrameBridge } from "./extensionFrameBridge";
+import { EMBED_OPEN_MESSAGE, boardPath } from "../../lib/embedBoard";
 import { clearExtensionLog, downloadExtensionLog, extensionLog, startExtensionLog } from "./extensionLog";
 
 type View = { x: number; y: number; s: number };
@@ -31,8 +34,9 @@ const SALES_ORDER_POSITION = { x: EXTENSION_FRAME_WIDTH + 200, y: 0 };
 const LAYOUT_KEY = "mrp.extension.layout";
 const MOVE_STEP = 24;
 
-type Positions = Record<ExtensionFrameKind, Point>;
-type Sizes = Partial<Record<ExtensionFrameKind, { width: number; height: number }>>;
+type Positions = Record<string, Point>;
+type Sizes = Record<string, { width: number; height: number }>;
+type PageCard = { key: string; path: string; from: string };
 const DEFAULT_POSITIONS: Positions = { quotation: QUOTATION_POSITION, "sales-order": SALES_ORDER_POSITION };
 
 function loadPositions(): Positions {
@@ -78,7 +82,7 @@ type Api = {
   zoomBy: (factor: number) => void;
   fit: () => void;
   reset: () => void;
-  show: (view: ExtensionView) => void;
+  show: (view: string) => void;
   scale: () => number;
 };
 
@@ -130,8 +134,10 @@ export function ExtensionStage(props: Props) {
   const [engineReady, setEngineReady] = useState(false);
   const [positions, setPositions] = useState<Positions>(loadPositions);
   const [sizes, setSizes] = useState<Sizes>({});
-  const [active, setActive] = useState<ExtensionFrameKind>("quotation");
-  const cardDrag = useRef<{ kind: ExtensionFrameKind; x: number; y: number; from: Point; moved: boolean } | null>(null);
+  const [active, setActive] = useState<string>("quotation");
+  const [pages, setPages] = useState<PageCard[]>([]);
+  const pagesRef = useRef<PageCard[]>([]);
+  const cardDrag = useRef<{ kind: string; x: number; y: number; from: Point; moved: boolean } | null>(null);
 
   useEffect(() => {
     onUserMoveRef.current = onUserMove;
@@ -293,7 +299,7 @@ export function ExtensionStage(props: Props) {
     const reset = () => flyTo(centeredOn(HOME, 1, width, height));
 
     // Both screens, or one screen filled to the width and aligned to its top.
-    const show = (target: ExtensionView) => {
+    const show = (target: string) => {
       if (target === "fit") return fit();
       const card = layer.querySelector<HTMLElement>(`[data-kind="${target}"]`);
       if (!card) return;
@@ -467,6 +473,17 @@ export function ExtensionStage(props: Props) {
       paint();
     });
 
+    // Pan requests coming from inside a form (middle or Space drag).
+    const onFramePan = (event: Event) => {
+      const by = (event as CustomEvent<Point>).detail;
+      stopMomentum();
+      stopFlight();
+      moved();
+      view = { ...view, x: view.x + by.x, y: view.y + by.y };
+      paint();
+    };
+    vp.addEventListener("xc-pan", onFramePan);
+
     paint();
     resize.observe(vp);
     vp.addEventListener("pointerdown", onPointerDown);
@@ -486,6 +503,7 @@ export function ExtensionStage(props: Props) {
       stopMomentum();
       stopFlight();
       api.current = null;
+      vp.removeEventListener("xc-pan", onFramePan);
       vp.removeEventListener("pointerdown", onPointerDown);
       vp.removeEventListener("pointermove", onPointerMove);
       vp.removeEventListener("pointerup", onPointerEnd);
@@ -559,20 +577,85 @@ export function ExtensionStage(props: Props) {
     salesOrderStatus,
   ]);
 
-  // Track each card's real size so the line stays attached.
+  // Track each card's real size so the lines stay attached.
   useEffect(() => {
     const cards = world.current?.querySelectorAll<HTMLElement>(".xc-item");
     if (!cards) return;
     const observer = new ResizeObserver(() => {
       const next: Sizes = {};
       cards.forEach((card) => {
-        next[card.dataset.kind as ExtensionFrameKind] = { width: card.offsetWidth, height: card.offsetHeight };
+        next[card.dataset.kind as string] = { width: card.offsetWidth, height: card.offsetHeight };
       });
       setSizes(next);
     });
     cards.forEach((card) => observer.observe(card));
     return () => observer.disconnect();
+  }, [pages]);
+
+  // Forms load and reload on their own, so hook each new document as it appears.
+  useEffect(() => {
+    const stage = viewport.current;
+    if (!stage) return;
+    const hooked = new Map<Document, () => void>();
+    const timer = window.setInterval(() => {
+      stage.querySelectorAll("iframe").forEach((iframe) => {
+        const doc = iframe.contentDocument;
+        if (!doc || hooked.has(doc) || iframe.contentWindow?.location.href === "about:blank") return;
+        hooked.set(doc, attachFrameBridge(iframe, stage));
+      });
+    }, 500);
+    return () => {
+      window.clearInterval(timer);
+      hooked.forEach((detach) => detach());
+    };
   }, []);
+
+  // A card asked to open another page: put it on the board, linked to that card.
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin || event.data?.type !== EMBED_OPEN_MESSAGE) return;
+      const path = boardPath(String(event.data.path || ""));
+      const source = Array.from(viewport.current?.querySelectorAll("iframe") ?? []).find(
+        (iframe) => iframe.contentWindow === event.source
+      );
+      const from = source?.closest<HTMLElement>(".xc-item")?.dataset.kind;
+      if (!path || !from) return;
+      const record = path.split("?")[0];
+      const existing =
+        record === `/quotations/edit/${quotationId}`
+          ? "quotation"
+          : record === `/sales-orders/edit/${salesOrderId}`
+            ? "sales-order"
+            : pagesRef.current.find((page) => page.path.split("?")[0] === record)?.key;
+      movedRef.current = true;
+      if (existing) {
+        setActive(existing);
+        api.current?.show(existing);
+        return;
+      }
+      const key = `page-${Date.now()}`;
+      const cards = Array.from(world.current?.querySelectorAll<HTMLElement>(".xc-item") ?? []);
+      const right = Math.max(...cards.map((card) => card.offsetLeft + card.offsetWidth));
+      const top = source?.closest<HTMLElement>(".xc-item")?.offsetTop ?? 0;
+      pagesRef.current = [...pagesRef.current, { key, path, from }];
+      setPositions((current) => ({ ...current, [key]: { x: right + 200, y: top } }));
+      setPages(pagesRef.current);
+      setActive(key);
+      extensionLog("OPEN", `${pageTitle(path)} from ${from}`);
+      window.setTimeout(() => api.current?.show(key), 80);
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [quotationId, salesOrderId]);
+
+  const closePage = (key: string) => {
+    // Cards opened from this one move up to its parent, so no line is left dangling.
+    const closed = pagesRef.current.find((page) => page.key === key);
+    pagesRef.current = pagesRef.current
+      .filter((page) => page.key !== key)
+      .map((page) => (page.from === key && closed ? { ...page, from: closed.from } : page));
+    setPages(pagesRef.current);
+  };
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -585,10 +668,10 @@ export function ExtensionStage(props: Props) {
     return () => window.clearTimeout(timer);
   }, [positions]);
 
-  const moveCard = (kind: ExtensionFrameKind, point: Point) =>
+  const moveCard = (kind: string, point: Point) =>
     setPositions((current) => ({ ...current, [kind]: point }));
 
-  const startCardDrag = (kind: ExtensionFrameKind, event: React.PointerEvent<HTMLDivElement>) => {
+  const startCardDrag = (kind: string, event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || (event.target as Element).closest(CONTROLS)) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     setActive(kind);
@@ -616,7 +699,7 @@ export function ExtensionStage(props: Props) {
     cardDrag.current = null;
   };
 
-  const nudgeCard = (kind: ExtensionFrameKind, event: React.KeyboardEvent<HTMLDivElement>) => {
+  const nudgeCard = (kind: string, event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget) return;
     const moves: Record<string, [number, number]> = {
       ArrowLeft: [-1, 0],
@@ -638,16 +721,19 @@ export function ExtensionStage(props: Props) {
   useEffect(() => extensionLog("FRAME", `sales-order ${salesOrderStatus} ${salesOrderError ?? ""}`), [salesOrderStatus, salesOrderError]);
 
   const tidy = () => {
-    setPositions(DEFAULT_POSITIONS);
+    setPositions({
+      ...DEFAULT_POSITIONS,
+      ...Object.fromEntries(
+        pages.map((page, index) => [page.key, { x: (index + 2) * (EXTENSION_FRAME_WIDTH + 200), y: 0 }])
+      ),
+    });
     window.setTimeout(() => onShowView("fit"), 50);
   };
 
-  const sizeA = sizes.quotation;
-  const sizeB = sizes["sales-order"];
-  const link =
-    sizeA && sizeB
-      ? linkBetween({ ...positions.quotation, ...sizeA }, { ...positions["sales-order"], ...sizeB })
-      : null;
+  const links = [{ key: "sales-order", from: "quotation" }, ...pages].flatMap(({ key, from }) => {
+    if (!sizes[from] || !sizes[key] || !positions[from] || !positions[key]) return [];
+    return [{ key, ...linkBetween({ ...positions[from], ...sizes[from] }, { ...positions[key], ...sizes[key] }) }];
+  });
 
   return (
     <div
@@ -660,18 +746,18 @@ export function ExtensionStage(props: Props) {
     >
       <div ref={gridRef} className="xc-grid" aria-hidden="true" />
       <div ref={world} className="xc-world">
-        {link ? (
-          <svg className="xc-edge" width="1" height="1" aria-hidden="true">
-            <path className="xc-edge__line" d={link.path} />
-            <path className="xc-edge__arrow" d={link.arrow} />
-            <circle className="xc-edge__dot" cx={link.from.x} cy={link.from.y} r="9" />
-          </svg>
-        ) : null}
-        {link ? (
-          <span className="xc-edge-label" style={{ left: link.label.x, top: link.label.y }}>
-            Linked
-          </span>
-        ) : null}
+        {links.map((link) => (
+          <Fragment key={link.key}>
+            <svg className="xc-edge" width="1" height="1" aria-hidden="true">
+              <path className="xc-edge__line" d={link.path} />
+              <path className="xc-edge__arrow" d={link.arrow} />
+              <circle className="xc-edge__dot" cx={link.from.x} cy={link.from.y} r="9" />
+            </svg>
+            <span className="xc-edge-label" style={{ left: link.label.x, top: link.label.y }}>
+              Linked
+            </span>
+          </Fragment>
+        ))}
         {nodes.map((node) => {
           const kind = node.data.kind;
           return (
@@ -692,11 +778,33 @@ export function ExtensionStage(props: Props) {
             </div>
           );
         })}
+        {pages.map((page) => (
+          <div
+            key={page.key}
+            data-kind={page.key}
+            className={`xc-item${active === page.key ? " is-active" : ""}`}
+            style={{ left: positions[page.key]?.x ?? 0, top: positions[page.key]?.y ?? 0 }}
+            tabIndex={0}
+            aria-label={`${pageTitle(page.path)} card. Arrow keys move it.`}
+            onPointerDown={(event) => startCardDrag(page.key, event)}
+            onPointerMove={dragCard}
+            onPointerUp={endCardDrag}
+            onPointerCancel={endCardDrag}
+            onKeyDown={(event) => nudgeCard(page.key, event)}
+          >
+            <ExtensionPageCard
+              path={page.path}
+              hand={hand}
+              onFocus={() => api.current?.show(page.key)}
+              onClose={() => closePage(page.key)}
+            />
+          </div>
+        ))}
       </div>
 
       <ExtensionLoading quotationStatus={quotationStatus} salesOrderStatus={salesOrderStatus} />
 
-      <p className="xc-hint">Drag a card to move it, drag the background or scroll to pan</p>
+      <p className="xc-hint">{hand ? "Drag a card to move it, drag the background or scroll to pan" : "Scroll to pan, Ctrl + scroll to zoom, Space or middle drag to move"}</p>
 
       <div data-canvas-toolbar className="xc-toolbar">
         <button type="button" aria-label="Zoom out" className="xc-tool" onClick={() => api.current?.zoomBy(1 / BUTTON_ZOOM)}>

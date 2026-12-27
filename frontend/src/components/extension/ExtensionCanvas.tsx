@@ -317,9 +317,8 @@ const ExtensionCanvas: React.FC<Props> = ({ open, quotationId, salesOrderId, onC
   }, [open, showView]);
 
   const requestClose = useCallback(() => {
-    const quotationDirty = readEmbeddedFormDirty(quotationFrameRef.current);
-    const salesOrderDirty = readEmbeddedFormDirty(salesOrderFrameRef.current);
-    if (quotationDirty || salesOrderDirty) {
+    const frames = Array.from(document.querySelectorAll<HTMLIFrameElement>(".extension-canvas-overlay iframe"));
+    if (frames.some((frame) => readEmbeddedFormDirty(frame))) {
       const ok = window.confirm("One of these screens has unsaved changes. Close without saving?");
       if (!ok) return;
     }

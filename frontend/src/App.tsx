@@ -1,3 +1,4 @@
+import { openPagesOnBoard } from "./lib/embedBoard";
 import { useState, useCallback, useEffect, lazy, Suspense } from "react";
 import { createBrowserRouter, RouterProvider, Routes, Route, Navigate, useParams, useLocation } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
@@ -521,6 +522,7 @@ const router = createBrowserRouter(
   ],
   { basename: "/app" }
 );
+openPagesOnBoard(router);
 
 function App() {
   return <RouterProvider router={router} />;
