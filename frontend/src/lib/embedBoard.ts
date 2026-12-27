@@ -40,7 +40,10 @@ export function openPagesOnBoard(router: Router) {
       const here = router.state.location.pathname.replace(/^\/app(?=\/|$)/, "");
       const next = path.split("?")[0];
       // Same record (tabs, preview) or saving a new record stays in this card.
-      const same = next === here || next.startsWith(`${here}/`) || here.startsWith(`${next}/`) || /\/(new|create)$/.test(here);
+      // From a list, opening a record is a new card; within a record it stays put.
+      const onRecord = /\/\d+(\/|$)/.test(here);
+      const same =
+        next === here || (onRecord && (next.startsWith(`${here}/`) || here.startsWith(`${next}/`))) || /\/(new|create|add)$/.test(here);
       if (!same) {
         send(path);
         return Promise.resolve();

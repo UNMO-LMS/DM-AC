@@ -7,18 +7,22 @@ const ITEMS: { value: ExtensionView; label: string }[] = [
   { value: "sales-order", label: "Sales Order" },
 ];
 
-type Props = { value: ExtensionView | null; onChange: (value: ExtensionView) => void };
+type Props = {
+  value: ExtensionView | null;
+  pages: { key: string; title: string }[];
+  onChange: (value: ExtensionView) => void;
+};
 
-export function ExtensionViewTabs({ value, onChange }: Props) {
+export function ExtensionViewTabs({ value, pages, onChange }: Props) {
   const reduced = useReducedMotion();
 
   return (
     <div className="extension-tabs" role="group" aria-label="Focus screen">
-      {ITEMS.map((item, index) => (
+      {[...ITEMS, ...pages.map((page) => ({ value: page.key, label: page.title }))].map((item, index) => (
         <button
           key={item.value}
           type="button"
-          title={`Shortcut: ${index + 1}`}
+          title={index < ITEMS.length ? `Shortcut: ${index + 1}` : item.label}
           aria-pressed={item.value === value}
           onClick={() => onChange(item.value)}
         >

@@ -21,6 +21,7 @@ import {
 import "./extensionCanvas.css";
 import { ExtensionThemeToggle } from "./ExtensionThemeToggle";
 import { ExtensionViewTabs } from "./ExtensionViewTabs";
+import { ExtensionAddPage } from "./ExtensionAddPage";
 import { ExtensionModeToolbar } from "./ExtensionModeToolbar";
 
 type FrameStatus = "loading" | "ready" | "error";
@@ -49,6 +50,12 @@ const ExtensionCanvas: React.FC<Props> = ({ open, quotationId, salesOrderId, onC
   const [salesOrderError, setSalesOrderError] = useState<string | null>(null);
   const [viewRequest, setViewRequest] = useState<ExtensionViewRequest | null>(null);
   const [activeView, setActiveView] = useState<ExtensionView | null>("fit");
+  const [pageTabs, setPageTabs] = useState<{ key: string; title: string }[]>([]);
+  const [openRequest, setOpenRequest] = useState<{ path: string; nonce: number } | null>(null);
+  const openFromMenu = useCallback(
+    (path: string) => setOpenRequest((previous) => ({ path, nonce: (previous?.nonce ?? 0) + 1 })),
+    []
+  );
   const [records, setRecords] = useState<{ quotation: ExtensionRecordInfo; salesOrder: ExtensionRecordInfo } | null>(null);
   const [savedTick, setSavedTick] = useState(0);
   const [staleWarning, setStaleWarning] = useState<StaleWarning | null>(null);
@@ -358,7 +365,10 @@ const ExtensionCanvas: React.FC<Props> = ({ open, quotationId, salesOrderId, onC
     <div className="extension-canvas-overlay" role="dialog" aria-modal="true" aria-label="Extension">
       <div className="extension-canvas-toolbar">
         <h2>Extension</h2>
-        <ExtensionViewTabs value={activeView} onChange={showView} />
+        <div className="xc-tabsbar">
+          <ExtensionViewTabs value={activeView} pages={pageTabs} onChange={showView} />
+          <ExtensionAddPage onOpen={openFromMenu} />
+        </div>
         <div className="extension-canvas-toolbar__actions">
           <button
             type="button"
@@ -417,6 +427,8 @@ const ExtensionCanvas: React.FC<Props> = ({ open, quotationId, salesOrderId, onC
               records={records}
               viewRequest={viewRequest}
               onShowView={showView}
+              openRequest={openRequest}
+              onPagesChange={setPageTabs}
               onModeChange={setMode}
               onUserMove={clearActiveView}
               quotationReloadKey={quotationReloadKey}

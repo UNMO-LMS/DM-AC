@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { animate, type AnimationPlaybackControls } from "motion/react";
 import { ExtensionFrameNode, EXTENSION_FRAME_WIDTH, type ExtensionFrameNodeData } from "./ExtensionFrameNode";
 import type { ExtensionCanvasMode, ExtensionFrameKind, ExtensionView } from "./extensionCanvas.types";
@@ -99,6 +99,8 @@ type Props = {
   onShowView: (view: ExtensionView) => void;
   onModeChange: (mode: ExtensionCanvasMode) => void;
   onUserMove: () => void;
+  openRequest: { path: string; nonce: number } | null;
+  onPagesChange: (pages: { key: string; title: string }[]) => void;
   quotationReloadKey: number;
   salesOrderReloadKey: number;
   quotationStatus: FrameStatus;
@@ -121,7 +123,7 @@ export function ExtensionStage(props: Props) {
     quotationId, salesOrderId, mode, records, viewRequest, onShowView, onUserMove,
     quotationReloadKey, salesOrderReloadKey, quotationStatus, salesOrderStatus,
     quotationError, salesOrderError, onQuotationLoad, onSalesOrderLoad,
-    onQuotationRetry, onSalesOrderRetry,
+    onQuotationRetry, onSalesOrderRetry, openRequest, onPagesChange,
   } = props;
   const hand = mode === "hand";
   const viewport = useRef<HTMLDivElement>(null);
@@ -610,16 +612,18 @@ export function ExtensionStage(props: Props) {
     };
   }, []);
 
-  // A card asked to open another page: put it on the board, linked to that card.
+  const activeRef = useRef("quotation");
   useEffect(() => {
-    const onMessage = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin || event.data?.type !== EMBED_OPEN_MESSAGE) return;
-      const path = boardPath(String(event.data.path || ""));
-      const source = Array.from(viewport.current?.querySelectorAll("iframe") ?? []).find(
-        (iframe) => iframe.contentWindow === event.source
-      );
-      const from = source?.closest<HTMLElement>(".xc-item")?.dataset.kind;
-      if (!path || !from) return;
+    activeRef.current = active;
+  }, [active]);
+
+  useEffect(() => {
+    onPagesChange(pages.map((page) => ({ key: page.key, title: pageTitle(page.path) })));
+  }, [onPagesChange, pages]);
+
+  // Put a page on the board, linked to the card it came from. Already open: go to it.
+  const openPage = useCallback(
+    (path: string, from: string) => {
       const record = path.split("?")[0];
       const existing =
         record === `/quotations/edit/${quotationId}`
@@ -630,23 +634,47 @@ export function ExtensionStage(props: Props) {
       movedRef.current = true;
       if (existing) {
         setActive(existing);
-        api.current?.show(existing);
+        onShowView(existing);
         return;
       }
       const key = `page-${Date.now()}`;
       const cards = Array.from(world.current?.querySelectorAll<HTMLElement>(".xc-item") ?? []);
       const right = Math.max(...cards.map((card) => card.offsetLeft + card.offsetWidth));
-      const top = source?.closest<HTMLElement>(".xc-item")?.offsetTop ?? 0;
+      const top = cards.find((card) => card.dataset.kind === from)?.offsetTop ?? 0;
       pagesRef.current = [...pagesRef.current, { key, path, from }];
       setPositions((current) => ({ ...current, [key]: { x: right + 200, y: top } }));
       setPages(pagesRef.current);
       setActive(key);
       extensionLog("OPEN", `${pageTitle(path)} from ${from}`);
-      window.setTimeout(() => api.current?.show(key), 80);
+      window.setTimeout(() => onShowView(key), 80);
+    },
+    [onShowView, quotationId, salesOrderId]
+  );
+
+  // A card asked to open another page.
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin || event.data?.type !== EMBED_OPEN_MESSAGE) return;
+      const path = boardPath(String(event.data.path || ""));
+      const source = Array.from(viewport.current?.querySelectorAll("iframe") ?? []).find(
+        (iframe) => iframe.contentWindow === event.source
+      );
+      const from = source?.closest<HTMLElement>(".xc-item")?.dataset.kind;
+      if (path && from) openPage(path, from);
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [quotationId, salesOrderId]);
+  }, [openPage]);
+
+  // The "+" menu: link the new page to the card in use.
+  const handledOpen = useRef(0);
+  useEffect(() => {
+    if (!openRequest || openRequest.nonce === handledOpen.current) return;
+    handledOpen.current = openRequest.nonce;
+    const from = activeRef.current;
+    const known = from === "quotation" || from === "sales-order" || pagesRef.current.some((page) => page.key === from);
+    openPage(openRequest.path, known ? from : "quotation");
+  }, [openPage, openRequest]);
 
   const closePage = (key: string) => {
     // Cards opened from this one move up to its parent, so no line is left dangling.
@@ -795,7 +823,10 @@ export function ExtensionStage(props: Props) {
             <ExtensionPageCard
               path={page.path}
               hand={hand}
-              onFocus={() => api.current?.show(page.key)}
+              onFocus={() => {
+                setActive(page.key);
+                onShowView(page.key);
+              }}
               onClose={() => closePage(page.key)}
             />
           </div>
