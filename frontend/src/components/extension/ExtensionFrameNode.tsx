@@ -22,6 +22,7 @@ export type ExtensionFrameNodeData = {
   onLoad: () => void;
   onRetry: () => void;
   onFocus: (kind: ExtensionFrameKind) => void;
+  hold?: boolean;
 };
 
 function FrameNode({ data }: { data: ExtensionFrameNodeData }) {
@@ -30,6 +31,11 @@ function FrameNode({ data }: { data: ExtensionFrameNodeData }) {
   const growthsRef = useRef(0);
   const [height, setHeight] = useState(EXTENSION_FRAME_HEIGHT);
   const [dirty, setDirty] = useState(false);
+  const [started, setStarted] = useState(!data.hold);
+
+  useEffect(() => {
+    if (!data.hold) setStarted(true);
+  }, [data.hold]);
 
   const attach = useCallback(
     (node: HTMLIFrameElement | null) => {
@@ -111,17 +117,19 @@ function FrameNode({ data }: { data: ExtensionFrameNodeData }) {
             )}
           </div>
         ) : null}
-        <iframe
-          key={data.reloadKey}
-          ref={attach}
-          className="extension-frame-node__iframe"
-          title={data.title}
-          src={data.src}
-          width={EXTENSION_FRAME_WIDTH}
-          height={height}
-          onLoad={data.onLoad}
-          style={{ height, pointerEvents: data.hand ? "none" : "auto" }}
-        />
+        {started ? (
+          <iframe
+            key={data.reloadKey}
+            ref={attach}
+            className="extension-frame-node__iframe"
+            title={data.title}
+            src={data.src}
+            width={EXTENSION_FRAME_WIDTH}
+            height={height}
+            onLoad={data.onLoad}
+            style={{ height, pointerEvents: data.hand ? "none" : "auto" }}
+          />
+        ) : null}
         {data.hand && data.status === "ready" ? <div className="extension-frame-node__hand-cover" /> : null}
       </div>
     </div>

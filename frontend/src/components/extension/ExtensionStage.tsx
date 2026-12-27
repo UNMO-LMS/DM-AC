@@ -45,7 +45,7 @@ function loadPositions(): Positions {
   return DEFAULT_POSITIONS;
 }
 const HOME = { x: EXTENSION_FRAME_WIDTH + 100, y: 480 };
-const GRID_PAD = 300;
+const GRID_PAD = 600;
 const CONTROLS = "button, a, [data-canvas-toolbar]";
 
 const clampScale = (s: number) => Math.min(Math.max(s, MIN_SCALE), MAX_SCALE);
@@ -152,26 +152,39 @@ export function ExtensionStage(props: Props) {
     let gridAlpha = -1;
     let percent = -1;
 
+    // The dots are painted for one scale, then moved and stretched by the GPU.
+    const paintGrid = () => {
+      gridScale = view.s;
+      const minor = GRID * view.s;
+      const major = minor * 4;
+      const { alpha, size } = gridState(view);
+      if (alpha !== gridAlpha) {
+        gridLayer.style.backgroundImage = gridImage(alpha);
+        gridAlpha = alpha;
+      }
+      gridLayer.style.backgroundSize = size;
+      gridLayer.style.backgroundPosition = `${GRID_PAD - minor / 2}px ${GRID_PAD - minor / 2}px, ${GRID_PAD - major / 2}px ${GRID_PAD - major / 2}px`;
+    };
+    const placeGrid = () => {
+      const k = view.s / gridScale;
+      const major = GRID * 4 * view.s;
+      const offsetX = (((view.x % major) + major) % major) + GRID_PAD * (1 - k);
+      const offsetY = (((view.y % major) + major) % major) + GRID_PAD * (1 - k);
+      gridLayer.style.transform = `translate3d(${offsetX}px, ${offsetY}px, 0) scale(${k})`;
+    };
+
     const paint = () => {
       vp.dataset.moving = "";
       window.clearTimeout(settle);
-      settle = window.setTimeout(() => delete vp.dataset.moving, 200);
+      settle = window.setTimeout(() => {
+        delete vp.dataset.moving;
+        paintGrid();
+        placeGrid();
+      }, 350);
       layer.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.s})`;
-      const minor = GRID * view.s;
-      const major = minor * 4;
-      if (view.s !== gridScale) {
-        gridScale = view.s;
-        const { alpha, size } = gridState(view);
-        if (alpha !== gridAlpha) {
-          gridLayer.style.backgroundImage = gridImage(alpha);
-          gridAlpha = alpha;
-        }
-        gridLayer.style.backgroundSize = size;
-        gridLayer.style.backgroundPosition = `${GRID_PAD - minor / 2}px ${GRID_PAD - minor / 2}px, ${GRID_PAD - major / 2}px ${GRID_PAD - major / 2}px`;
-      }
-      const offsetX = ((view.x % major) + major) % major;
-      const offsetY = ((view.y % major) + major) % major;
-      gridLayer.style.transform = `translate3d(${offsetX}px, ${offsetY}px, 0)`;
+      const ratio = view.s / gridScale;
+      if (gridScale <= 0 || ratio < 0.8 || ratio > 1.5) paintGrid();
+      placeGrid();
       const next = Math.round(view.s * 100);
       if (next !== percent) {
         zoomText.textContent = `${next}%`;
@@ -522,6 +535,7 @@ export function ExtensionStage(props: Props) {
         error: salesOrderError,
         recordNumber: records?.salesOrder.number ?? "",
         recordStatus: records?.salesOrder.status ?? "",
+        hold: quotationStatus === "loading",
         onLoad: onSalesOrderLoad,
         onRetry: onSalesOrderRetry,
       }),

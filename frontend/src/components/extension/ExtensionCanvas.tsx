@@ -269,13 +269,13 @@ const ExtensionCanvas: React.FC<Props> = ({ open, quotationId, salesOrderId, onC
           setQuotationStatus("error");
           setQuotationError("The quotation screen timed out.");
         }
-      }, 20000),
+      }, 90000),
       window.setTimeout(() => {
         if (salesOrderStatus === "loading") {
           setSalesOrderStatus("error");
           setSalesOrderError("The sales order screen timed out.");
         }
-      }, 20000),
+      }, 90000),
     ];
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [open, quotationReloadKey, salesOrderReloadKey, quotationStatus, salesOrderStatus]);
