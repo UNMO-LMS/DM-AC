@@ -4,6 +4,7 @@ import { ExtensionFrameNode, EXTENSION_FRAME_WIDTH, type ExtensionFrameNodeData 
 import type { ExtensionCanvasMode, ExtensionFrameKind, ExtensionView } from "./extensionCanvas.types";
 import type { ExtensionRecordInfo } from "./loadQuotationExtensionGraph";
 import { linkBetween } from "./extensionEdge";
+import { clearExtensionLog, downloadExtensionLog, extensionLog, startExtensionLog } from "./extensionLog";
 
 type View = { x: number; y: number; s: number };
 type Point = { x: number; y: number };
@@ -44,6 +45,7 @@ function loadPositions(): Positions {
   return DEFAULT_POSITIONS;
 }
 const HOME = { x: EXTENSION_FRAME_WIDTH + 100, y: 480 };
+const GRID_PAD = 300;
 const CONTROLS = "button, a, [data-canvas-toolbar]";
 
 const clampScale = (s: number) => Math.min(Math.max(s, MIN_SCALE), MAX_SCALE);
@@ -68,11 +70,7 @@ function gridState(view: View) {
   const minor = GRID * view.s;
   const major = minor * 4;
   const alpha = Math.round(Math.min(Math.max((minor - 8) / 10, 0), 1) * 16);
-  return {
-    alpha,
-    size: `${minor}px ${minor}px, ${major}px ${major}px`,
-    position: `${view.x - minor / 2}px ${view.y - minor / 2}px, ${view.x - major / 2}px ${view.y - major / 2}px`,
-  };
+  return { alpha, size: `${minor}px ${minor}px, ${major}px ${major}px` };
 }
 
 type Api = {
@@ -124,6 +122,7 @@ export function ExtensionStage(props: Props) {
   const viewport = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
   const zoomLabel = useRef<HTMLSpanElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
   const api = useRef<Api | null>(null);
   const movedRef = useRef(false);
   const onUserMoveRef = useRef(onUserMove);
@@ -141,7 +140,10 @@ export function ExtensionStage(props: Props) {
     const vp = viewport.current;
     const layer = world.current;
     const zoomText = zoomLabel.current;
-    if (!vp || !layer || !zoomText) return;
+    const gridLayer = gridRef.current;
+    if (!vp || !layer || !zoomText || !gridLayer) return;
+    let gridScale = -1;
+    let settle = 0;
     const reduce = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     let width = vp.clientWidth;
@@ -151,14 +153,25 @@ export function ExtensionStage(props: Props) {
     let percent = -1;
 
     const paint = () => {
+      vp.dataset.moving = "";
+      window.clearTimeout(settle);
+      settle = window.setTimeout(() => delete vp.dataset.moving, 200);
       layer.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.s})`;
-      const grid = gridState(view);
-      if (grid.alpha !== gridAlpha) {
-        vp.style.backgroundImage = gridImage(grid.alpha);
-        gridAlpha = grid.alpha;
+      const minor = GRID * view.s;
+      const major = minor * 4;
+      if (view.s !== gridScale) {
+        gridScale = view.s;
+        const { alpha, size } = gridState(view);
+        if (alpha !== gridAlpha) {
+          gridLayer.style.backgroundImage = gridImage(alpha);
+          gridAlpha = alpha;
+        }
+        gridLayer.style.backgroundSize = size;
+        gridLayer.style.backgroundPosition = `${GRID_PAD - minor / 2}px ${GRID_PAD - minor / 2}px, ${GRID_PAD - major / 2}px ${GRID_PAD - major / 2}px`;
       }
-      vp.style.backgroundSize = grid.size;
-      vp.style.backgroundPosition = grid.position;
+      const offsetX = ((view.x % major) + major) % major;
+      const offsetY = ((view.y % major) + major) % major;
+      gridLayer.style.transform = `translate3d(${offsetX}px, ${offsetY}px, 0)`;
       const next = Math.round(view.s * 100);
       if (next !== percent) {
         zoomText.textContent = `${next}%`;
@@ -454,6 +467,7 @@ export function ExtensionStage(props: Props) {
     setEngineReady(true);
     return () => {
       window.removeEventListener("scroll", onPageScroll, { capture: true });
+      window.clearTimeout(settle);
       resize.disconnect();
       stopMomentum();
       stopFlight();
@@ -546,11 +560,14 @@ export function ExtensionStage(props: Props) {
   }, []);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(LAYOUT_KEY, JSON.stringify(positions));
-    } catch {
-      /* the layout is just not remembered */
-    }
+    const timer = window.setTimeout(() => {
+      try {
+        window.localStorage.setItem(LAYOUT_KEY, JSON.stringify(positions));
+      } catch {
+        /* the layout is just not remembered */
+      }
+    }, 400);
+    return () => window.clearTimeout(timer);
   }, [positions]);
 
   const moveCard = (kind: ExtensionFrameKind, point: Point) =>
@@ -571,6 +588,7 @@ export function ExtensionStage(props: Props) {
     if (!drag.moved && Math.hypot(dx, dy) < 3) return;
     if (!drag.moved) {
       drag.moved = true;
+      if (viewport.current) viewport.current.dataset.carding = "";
       movedRef.current = true;
       onUserMove();
     }
@@ -579,6 +597,7 @@ export function ExtensionStage(props: Props) {
   };
 
   const endCardDrag = () => {
+    delete viewport.current?.dataset.carding;
     cardDrag.current = null;
   };
 
@@ -597,6 +616,11 @@ export function ExtensionStage(props: Props) {
     movedRef.current = true;
     moveCard(kind, { x: positions[kind].x + by[0] * step, y: positions[kind].y + by[1] * step });
   };
+
+  useEffect(() => (viewport.current ? startExtensionLog(viewport.current) : undefined), []);
+  useEffect(() => extensionLog("MODE", mode), [mode]);
+  useEffect(() => extensionLog("FRAME", `quotation ${quotationStatus} ${quotationError ?? ""}`), [quotationStatus, quotationError]);
+  useEffect(() => extensionLog("FRAME", `sales-order ${salesOrderStatus} ${salesOrderError ?? ""}`), [salesOrderStatus, salesOrderError]);
 
   const tidy = () => {
     setPositions(DEFAULT_POSITIONS);
@@ -619,6 +643,7 @@ export function ExtensionStage(props: Props) {
       aria-label="Quotation and sales order canvas"
       tabIndex={0}
     >
+      <div ref={gridRef} className="xc-grid" aria-hidden="true" />
       <div ref={world} className="xc-world">
         {link ? (
           <svg className="xc-edge" width="1" height="1" aria-hidden="true">
@@ -680,6 +705,14 @@ export function ExtensionStage(props: Props) {
         </button>
         <button type="button" className="xc-tool xc-tool--fit" title="Put the cards back in a row" onClick={tidy}>
           Tidy
+        </button>
+        <button
+          type="button"
+          className="xc-tool xc-tool--fit"
+          title="Download log (.txt). Shift + click clears it."
+          onClick={(event) => (event.shiftKey ? clearExtensionLog() : downloadExtensionLog())}
+        >
+          Log
         </button>
       </div>
     </div>

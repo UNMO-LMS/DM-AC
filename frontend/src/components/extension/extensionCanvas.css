@@ -344,3 +344,11 @@
 .extension-canvas-overlay[data-theme="dark"] .xc-edge-label { border-color: #f87171; }
 @keyframes xc-march { to { stroke-dashoffset: -24; } }
 @media (prefers-reduced-motion: reduce) { .xc-edge__line { animation: none; } }
+
+/* Performance: cheap panning, no line animation while moving */
+.xc-grid { position: absolute; inset: -300px; z-index: -1; pointer-events: none; }
+.xc-viewport[data-moving] .xc-world { will-change: transform; }
+.xc-viewport[data-moving] .xc-grid { will-change: transform; }
+.xc-viewport[data-carding] .xc-item { will-change: left, top; }
+.xc-viewport[data-moving] .xc-edge__line,
+.xc-viewport[data-carding] .xc-edge__line { animation: none; }

@@ -24,7 +24,7 @@ export type ExtensionFrameNodeData = {
   onFocus: (kind: ExtensionFrameKind) => void;
 };
 
-export const ExtensionFrameNode: React.FC<{ data: ExtensionFrameNodeData }> = ({ data }) => {
+function FrameNode({ data }: { data: ExtensionFrameNodeData }) {
   const registry = useContext(ExtensionFrameRegistryContext);
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const growthsRef = useRef(0);
@@ -126,4 +126,6 @@ export const ExtensionFrameNode: React.FC<{ data: ExtensionFrameNodeData }> = ({
       </div>
     </div>
   );
-};
+}
+
+export const ExtensionFrameNode = React.memo(FrameNode);
