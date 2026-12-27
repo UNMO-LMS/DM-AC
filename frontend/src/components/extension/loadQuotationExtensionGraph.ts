@@ -34,3 +34,20 @@ export async function readExtensionRecordRevisions(
     salesOrder: String(salesOrderStamp || ""),
   };
 }
+
+export type ExtensionRecordInfo = { number: string; status: string };
+
+export async function readExtensionRecordInfo(
+  quotationId: number,
+  salesOrderId: number
+): Promise<{ quotation: ExtensionRecordInfo; salesOrder: ExtensionRecordInfo }> {
+  const { salesOrderService } = await import("../../api/salesOrderService");
+  const [quotation, salesOrder] = await Promise.all([
+    quotationService.getById(quotationId),
+    salesOrderService.getById(salesOrderId),
+  ]);
+  return {
+    quotation: { number: quotation.quotation_number || "", status: quotation.status || "" },
+    salesOrder: { number: salesOrder.sales_order_number || "", status: salesOrder.status || "" },
+  };
+}

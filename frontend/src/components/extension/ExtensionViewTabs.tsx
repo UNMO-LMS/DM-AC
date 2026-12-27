@@ -1,27 +1,26 @@
-import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
+import type { ExtensionView } from "./extensionCanvas.types";
 
-const ITEMS = [
-  { value: "fit", label: "Dono" },
+const ITEMS: { value: ExtensionView; label: string }[] = [
+  { value: "fit", label: "Both" },
   { value: "quotation", label: "Quotation" },
   { value: "sales-order", label: "Sales Order" },
 ];
 
-export function ExtensionViewTabs() {
-  const [value, setValue] = useState("fit");
+type Props = { value: ExtensionView | null; onChange: (value: ExtensionView) => void };
+
+export function ExtensionViewTabs({ value, onChange }: Props) {
   const reduced = useReducedMotion();
 
   return (
     <div className="extension-tabs" role="group" aria-label="Focus screen">
-      {ITEMS.map((item) => (
+      {ITEMS.map((item, index) => (
         <button
           key={item.value}
           type="button"
+          title={`Shortcut: ${index + 1}`}
           aria-pressed={item.value === value}
-          onClick={() => {
-            setValue(item.value);
-            window.dispatchEvent(new CustomEvent("mrp-extension-zoom", { detail: item.value }));
-          }}
+          onClick={() => onChange(item.value)}
         >
           {item.value === value ? (
             <motion.span
