@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { animate, AnimatePresence, motion } from "framer-motion";
-import { Activity, Layers, Search, Users } from "lucide-react";
+import { Activity, Layers, Users } from "lucide-react";
 import type { CalendarEventType } from "../../types/calendar.types";
 import type { Employee } from "../../types/employee.types";
-import { EmployeeAvatar } from "../shared/EmployeeAvatar";
 import "./teamPanels.css";
+import { PeopleDirectory, PeopleSkeleton } from "./PeopleDirectory";
 import { AvailabilitySkeleton, AvailabilitySlots, type Status } from "./AvailabilitySlots";
 import { CategoryCards, CategorySkeleton } from "./CategoryCards";
 import { SectionSkeleton } from "./InsightsSkeletons";
@@ -104,31 +104,15 @@ export function TeamPanels(p: Props) {
       )}
 
       {(!p.only || p.only === "people") && (
-      <Panel title="People" note={p.people.length === 1 ? "1 teammate" : `${p.people.length} teammates`} icon={<Users />} loading={p.loading}>
-        <label className="tp-search">
-          <Search />
-          <input type="text" aria-label="Search teammates" value={p.peopleSearch} onChange={(e) => p.onPeopleSearch(e.target.value)} placeholder="Search teammates..." />
-        </label>
-        <div className="tp-people">
-          {p.people.length === 0 && <p className="tp-empty">No teammates found</p>}
-          <AnimatePresence initial={false}>
-            {p.people.map((emp) => {
-              const online = emp.lastActivityAt ? Date.now() - new Date(emp.lastActivityAt).getTime() < 45 * 1000 : false;
-              return (
-                <motion.button key={emp.id} type="button" className="tp-person" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.2 }} onClick={() => p.onOpenEmployee(emp.id)}>
-                  <span className="tp-avatar">
-                    <EmployeeAvatar name={emp.fullName || "?"} avatarUrl={p.resolveAvatarUrl(emp) ?? undefined} avatarPresetId={emp.avatarPresetId} size="sm" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <strong>{emp.fullName}</strong>
-                    <small>{emp.designation || emp.role || "Staff"}</small>
-                  </span>
-                  <i style={{ background: online ? "#22c55e" : "#d4d4d8" }} title={online ? "Online" : "Offline"} />
-                </motion.button>
-              );
-            })}
-          </AnimatePresence>
-        </div>
+      <Panel title="People" note={p.people.length === 1 ? "1 teammate" : `${p.people.length} teammates`} icon={<Users />} loading={p.loading} skeleton={<PeopleSkeleton />}>
+        <PeopleDirectory
+          everyone={Object.values(p.groups).flat()}
+          people={p.people}
+          search={p.peopleSearch}
+          onSearch={p.onPeopleSearch}
+          resolveAvatarUrl={p.resolveAvatarUrl}
+          onOpenEmployee={p.onOpenEmployee}
+        />
       </Panel>
       )}
     </aside>
