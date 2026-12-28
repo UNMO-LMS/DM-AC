@@ -34,3 +34,11 @@
 .calx.calx-outlook .ol-strip .ol-split .cal-dd-wrap > button svg { width: 14px !important; height: 14px !important; }
 .calx.calx-outlook.calx-outlook.calx-gc.calx-gc .calx-head { z-index: 60; }
 .calx.calx-outlook .ol-strip button.is-filtered { color: #a80000; }
+
+/* change1: checkbox tick center mein (button svg ka 19px/20px size override) */
+.cal-dd button .cal-dd__box svg,
+.calx.calx-outlook .ol-strip .cal-dd button .cal-dd__box svg { width: 13px !important; height: 13px !important; stroke-width: 3; }
+.cal-dd__box { box-sizing: border-box; overflow: hidden; line-height: 0; }
+/* poora filter menu bina scroll ke nazar aaye */
+.cal-dd.cal-dd--filter { max-height: calc(100vh - 16px); }
+.cal-dd--filter button, .calx.calx-outlook .ol-strip .cal-dd--filter button { height: 40px !important; }

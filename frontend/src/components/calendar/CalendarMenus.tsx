@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { CalendarPlus, Check, ChevronRight, Mail } from "lucide-react";
+import { CalendarPlus, Check, ChevronRight, Mail, Minus } from "lucide-react";
 import { CALENDAR_LAYER_DEFAULTS, type CalendarEventType } from "../../types/calendar.types";
 import "./calendarMenus.css";
 
@@ -119,9 +119,9 @@ const GROUPS: { label: string; options: Option[] }[] = [
   { label: "Duration", options: [{ label: "Full day", key: "length:full" }, { label: "Timed", key: "length:timed" }] },
 ];
 
-const Box = ({ on }: { on: boolean }) => (
-  <span className={`cal-dd__box ${on ? "is-on" : ""}`} aria-hidden>
-    <Check />
+const Box = ({ on, mixed }: { on: boolean; mixed?: boolean }) => (
+  <span className={`cal-dd__box ${on ? "is-on" : ""} ${mixed ? "is-on is-mixed" : ""}`} aria-hidden>
+    {mixed ? <Minus /> : <Check />}
   </span>
 );
 
@@ -187,7 +187,7 @@ export function FilterMenuItems({ layers, onLayers, hidden, onHidden }: {
                 }
               }}
             >
-              <Box on={all} /> {g.label}
+              <Box on={all} mixed={!all && g.options.some(isOn)} /> {g.label}
               <ChevronRight className="cal-dd__more" aria-hidden />
             </button>
             {open && (

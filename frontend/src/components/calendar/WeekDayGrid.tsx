@@ -133,13 +133,6 @@ export function WeekDayGrid({
     return () => clearInterval(t);
   }, []);
 
-  // Auto-scroll to daytime hours (~7:00 AM) on mount
-  useEffect(() => {
-    if (containerRef.current) {
-      const scrollHour = Math.max(0, Math.min(new Date().getHours() - 1, 7));
-      containerRef.current.scrollTop = scrollHour * HOUR_HEIGHT;
-    }
-  }, []);
 
   const hours = Array.from({ length: DAY_END_HOUR - DAY_START_HOUR }, (_, i) => DAY_START_HOUR + i);
   const gridHeight = hours.length * HOUR_HEIGHT;
@@ -182,9 +175,10 @@ export function WeekDayGrid({
 
   const colCountClass = singleColumn ? "grid-cols-1" : days.length === 7 ? "grid-cols-7" : `grid-cols-${days.length}`;
 
+  // All-day events hon to upar se shuru, warna subah ke hours par
   useEffect(() => {
     if (containerRef.current) {
-      containerRef.current.scrollTop = 7.5 * HOUR_HEIGHT;
+      containerRef.current.scrollTop = hasAnyAllDayEvents ? 0 : 7.5 * HOUR_HEIGHT;
     }
   }, []);
 
@@ -226,9 +220,11 @@ export function WeekDayGrid({
             </div>
           </div>
 
-          {/* All-Day Events Section Row */}
+        </div>
+
+          {/* change1: all-day row sticky header se bahar, scroll ke saath chalti hai */}
           {hasAnyAllDayEvents && (
-            <div className="flex border-t border-[#F3F4F6] bg-[#FAFAFA]/50">
+            <div className="flex border-b border-[#EEEEEF] bg-[#FAFAFA]/50">
               <div className="w-14 shrink-0 border-r border-[#EEEEEF] flex items-center justify-end pr-2 text-[9px] font-extrabold text-gray-400 uppercase tracking-wider select-none">
                 all-day
               </div>
@@ -266,7 +262,6 @@ export function WeekDayGrid({
               </div>
             </div>
           )}
-        </div>
 
         {/* Timed Hour Grid Body */}
         <div className="flex">

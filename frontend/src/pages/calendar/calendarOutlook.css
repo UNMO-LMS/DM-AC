@@ -165,9 +165,6 @@
 
 /* 6. Sidebar toggle: menu icon turns into X, sidebar slides open and closed */
 .calx.calx-outlook .gc-icon svg > * { transform-box: view-box; transform-origin: 12px 12px; transition: transform .3s ease, opacity .2s ease; }
-.calx.calx-outlook .gc-icon[aria-expanded="true"] svg > :nth-child(1) { transform: rotate(45deg) translateY(6px); }
-.calx.calx-outlook .gc-icon[aria-expanded="true"] svg > :nth-child(2) { opacity: 0; }
-.calx.calx-outlook .gc-icon[aria-expanded="true"] svg > :nth-child(3) { transform: rotate(-45deg) translateY(-6px); }
 @media (min-width: 1024px) {
   .calx.calx-simple.calx-outlook.calx-gc.calx-gc.calx-gc.calx-gc.calx-gc .gc-side { overflow: clip; animation: none; transition: width .3s ease, padding .3s ease, margin .3s ease, opacity .25s ease, visibility .3s; }
   .calx.calx-simple.calx-outlook.calx-gc.calx-gc.calx-gc.calx-gc.calx-gc.calx-gc .gc-side.is-closed { display: flex; width: 0; min-width: 0; padding-inline: 0; margin-right: -24px; border: 0; opacity: 0; visibility: hidden; }
