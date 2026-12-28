@@ -1,0 +1,36 @@
+.cal-dd-wrap { display: inline-flex; }
+.cal-dd { position: fixed; z-index: 200; display: flex; flex-direction: column; min-width: 150px; max-height: min(420px, calc(100vh - 16px)); overflow-y: auto; padding: 6px; background: #fff; border: 1px solid #d5d9df; border-radius: 8px; box-shadow: 0 4px 14px rgba(31,41,55,.10); font-family: Inter, Roboto, system-ui, sans-serif; animation: cal-dd-in 160ms ease-out; }
+.cal-dd--filter, .cal-dd--filter .cal-dd { width: 240px; padding: 8px 0; border-radius: 9px; }
+.cal-dd--side { animation-name: cal-dd-side; }
+@keyframes cal-dd-in { from { opacity: 0; transform: translateY(-5px); } }
+@keyframes cal-dd-side { from { opacity: 0; transform: translateX(-5px); } }
+.cal-dd__row { display: flex; flex-direction: column; flex-shrink: 0; }
+.calx.calx-outlook .ol-strip .cal-dd button, .cal-dd button { display: flex; flex-shrink: 0; align-items: center; justify-content: flex-start; gap: 12px; width: 100% !important; height: 44px !important; padding: 0 15px !important; border: 0 !important; border-radius: 6px !important; background: transparent; color: #1f2937; font-size: 14px !important; font-weight: 500; text-align: left; white-space: nowrap; transition: background-color .15s, color .15s; }
+.cal-dd--filter button, .calx.calx-outlook .ol-strip .cal-dd--filter button { height: 46px !important; padding: 0 14px !important; border-radius: 0 !important; font-weight: 400; }
+.cal-dd button svg { width: 19px !important; height: 19px !important; }
+.calx.calx-outlook .ol-strip .cal-dd button:hover:not(:disabled), .cal-dd button:hover:not(:disabled), .cal-dd button[aria-expanded="true"] { background: #f8eeee !important; }
+.cal-dd button:active:not(:disabled) { color: #a80000; }
+.calx.calx-outlook .ol-strip .cal-dd button:disabled, .cal-dd button:disabled { color: #9ca3af; cursor: default; }
+.calx.calx-outlook .ol-strip .cal-dd button:focus-visible, .cal-dd button:focus-visible { outline: 2px solid #a80000; outline-offset: -2px; }
+.calx.calx-outlook .ol-strip .cal-dd button[role="menuitemradio"][aria-checked="true"], .cal-dd button[role="menuitemradio"][aria-checked="true"] { background: #f8eeee; color: #a80000; font-weight: 600; }
+.cal-dd__tick { opacity: 0; }
+[aria-checked="true"] > .cal-dd__tick { opacity: 1; }
+.cal-dd__box { display: grid; place-items: center; flex-shrink: 0; width: 19px; height: 19px; border: 1px solid #aeb4bc; border-radius: 4px; background: #fff; transition: background-color .15s, border-color .15s; }
+.cal-dd__box svg { width: 14px !important; height: 14px !important; color: #fff; opacity: 0; transform: scale(.6); transition: opacity .15s, transform .15s; }
+.cal-dd__box.is-on { background: #a80000; border-color: #a80000; }
+.cal-dd__box.is-on svg { opacity: 1; transform: none; }
+.cal-dd button svg.cal-dd__more { margin-left: auto; width: 15px !important; height: 15px !important; color: #64748b; }
+.cal-dd hr { flex-shrink: 0; margin: 4px 0; border: 0; border-top: 1px solid #e5e7eb; }
+@media (prefers-reduced-motion: reduce) { .cal-dd { animation: none; } }
+.calx.calx-outlook .ol-day { display: inline-flex; gap: 0 !important; }
+.calx.calx-outlook .ol-day .cal-dd-wrap > button { padding: 0 3px !important; }
+.calx.calx-outlook .ol-day .cal-dd-wrap > button > svg { width: 13px !important; height: 13px !important; }
+.calx.calx-outlook .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.calx.calx-outlook .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.calx.calx-outlook .grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.calx.calx-outlook .grid-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.calx.calx-outlook .ol-strip .ol-split .cal-dd-wrap > button { margin: 0; padding: 0 10px !important; border-radius: 0 6px 6px 0 !important; border-left-color: rgba(255,255,255,.35) !important; background: #0f6cbd !important; color: #fff !important; }
+.calx.calx-outlook .ol-strip .ol-split .cal-dd-wrap > button:hover:not(:disabled), .calx.calx-outlook .ol-strip .ol-split .cal-dd-wrap > button[aria-expanded="true"] { background: #115ea3 !important; }
+.calx.calx-outlook .ol-strip .ol-split .cal-dd-wrap > button svg { width: 14px !important; height: 14px !important; }
+.calx.calx-outlook.calx-outlook.calx-gc.calx-gc .calx-head { z-index: 60; }
+.calx.calx-outlook .ol-strip button.is-filtered { color: #a80000; }

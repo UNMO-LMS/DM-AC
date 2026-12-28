@@ -27,7 +27,7 @@ import "./calendarOutlook.css";
 import { CalendarDays, ChevronRight, Menu, Plus, Search } from "lucide-react";
 import { CAL_COLORS, layerColor } from "../../lib/calendarTheme";
 import type { CalendarEvent, CalendarEventType } from "../../types/calendar.types";
-import { clampCalendarAnchor, formatDateKey } from "../../lib/calendarUtils";
+import { addDays, clampCalendarAnchor, formatDateKey } from "../../lib/calendarUtils";
 import { showSuccessToast } from "../../components/ui/CustomToast";
 import { employeeService } from "../../api/employeeService";
 import { Clock, FileText, Users } from "lucide-react";
@@ -61,6 +61,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
     canGoNext,
     weekDays,
     myTasks,
+    dayCount,
+    setDayCount,
   } = useCalendar();
 
   // Scope to machinist if specified
@@ -98,7 +100,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
   const [draftStart, setDraftStart] = useState<Date | undefined>();
   const [draftEnd, setDraftEnd] = useState<Date | undefined>();
   const [peopleSearch, setPeopleSearch] = useState("");
-  const [showFilters, setShowFilters] = useState(false);
   const [workWeek, setWorkWeek] = useState(false);
   const [showInsights, setShowInsights] = useState(false);
   const [sideOpen, setSideOpen] = useState(() => window.innerWidth >= 1200);
@@ -157,12 +158,19 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
   const [panelOpen, setPanelOpen] = useState(false);
   const [openSignal, setOpenSignal] = useState(0);
   const pinned = useRef(false);
+  const lastPicked = useRef<CalendarEvent | null>(null);
+  const lastSlot = useRef<{ start: Date; end: Date; at: number } | null>(null);
+  const panelTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const slotTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const selectEvent = useCallback((ev: CalendarEvent | null) => {
     if (hoverTimer.current) clearTimeout(hoverTimer.current);
     pinned.current = Boolean(ev);
     setHoverEvent(ev);
     if (ev) setOpenSignal((n) => n + 1);
-    setPanelOpen(Boolean(ev));
+    // Panel thori der baad, taake double-click beech mein na ruke
+    if (ev) lastPicked.current = ev;
+    clearTimeout(panelTimer.current);
+    panelTimer.current = setTimeout(() => setPanelOpen(Boolean(ev)), 220);
   }, []);
 
   useEffect(() => {
@@ -173,6 +181,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
   const openCreate = (type: CalendarEventType) => {
     if (isMachinistPortalView && type !== "absence") return;
     setEditEvent(null);
+    setDraftStart(undefined);
+    setDraftEnd(undefined);
     setModalType(isMachinistPortalView ? "absence" : type);
     setDraftTitle("");
     setModalOpen(true);
@@ -303,7 +313,44 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
     start.setHours(Math.floor(startMin / 60), startMin % 60, 0, 0);
     const end = new Date(day);
     end.setHours(Math.floor(endMin / 60), endMin % 60, 0, 0);
-    setQuickCreate({ start, end, rect });
+    lastSlot.current = { start, end, at: Date.now() };
+    clearTimeout(slotTimer.current);
+    slotTimer.current = setTimeout(() => setQuickCreate({ start, end, rect }), 250);
+  };
+
+  const createOn = (day: Date, start?: Date, end?: Date) => {
+    setSelectedDate(day);
+    setAnchorDate(day);
+    setEditEvent(null);
+    setDraftTitle("");
+    setDraftStart(start);
+    setDraftEnd(end);
+    setModalType(isMachinistPortalView ? "absence" : "event");
+    setModalOpen(true);
+  };
+
+  // Double-click: event par edit, khali jagah par naya event
+  const handleBoardDoubleClick = (e: React.MouseEvent) => {
+    const target = e.target as HTMLElement;
+    clearTimeout(panelTimer.current);
+    clearTimeout(slotTimer.current);
+    setQuickCreate(null);
+    if (target.closest(".cal-chip, [data-event-block]")) {
+      const picked = lastPicked.current;
+      if (picked) {
+        setPanelOpen(false);
+        openEdit(picked);
+      }
+      return;
+    }
+    if (target.closest(".cal-more")) return;
+    const label = target.closest(".cal-day")?.querySelector(".cal-day__num:not(:disabled)")?.getAttribute("aria-label");
+    if (label) {
+      createOn(new Date(label.split(",")[0]));
+      return;
+    }
+    const slot = lastSlot.current;
+    if (slot && Date.now() - slot.at < 800) createOn(slot.start, slot.start, slot.end);
   };
 
   const saveQuickEvent = async (title: string) => {
@@ -343,7 +390,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
   }, [goToday, goPrev, goNext, canGoPrev, canGoNext, setView, modalOpen]);
 
   const displayDays =
-    view === "day" ? [selectedDate] : workWeek ? weekDays.filter((d) => d.getDay() !== 0 && d.getDay() !== 6) : weekDays;
+    view === "day" ? Array.from({ length: dayCount }, (_, i) => addDays(anchorDate, i)) : workWeek ? weekDays.filter((d) => d.getDay() !== 0 && d.getDay() !== 6) : weekDays;
 
   // Stats calculation
   const now = new Date();
@@ -444,12 +491,16 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
                   canGoNext={canGoNext}
                   onViewChange={(v) => { setWorkWeek(false); setView(v); }}
                   workWeek={workWeek}
-                  onNew={isMachinistPortalView ? undefined : () => openCreate("event")}
+                  onNew={isMachinistPortalView ? undefined : openCreate}
                   onWorkWeek={() => { setWorkWeek(true); setView("week"); }}
                   search={filters.search}
                   onSearchChange={(s) => setFilters({ ...filters, search: s })}
-                  showFilters={showFilters}
-                  onToggleFilters={() => setShowFilters(!showFilters)}
+                  dayCount={dayCount}
+                  onDayCount={(n) => { setDayCount(n); setView("day"); }}
+                  layers={layers}
+                  onLayers={setLayers}
+                  hidden={filters.hidden ?? []}
+                  onHidden={(hidden) => setFilters((f) => ({ ...f, hidden }))}
                   renderTitle={(title) => (
                     <DateJumper
                       title={title}
@@ -612,39 +663,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
             <div className="flex flex-col xl:flex-row gap-6 flex-1 min-w-0">
 
               {/* Calendar Grid Container */}
-              <div className="calx-board flex-1 flex flex-col min-w-0 basis-0 bg-white rounded-[24px] border border-[#EEEEEF] shadow-sm p-4">
+              <div onDoubleClick={handleBoardDoubleClick} className="calx-board flex-1 flex flex-col min-w-0 basis-0 bg-white rounded-[24px] border border-[#EEEEEF] shadow-sm p-4">
 
                 {isMachinistPortalView && toolbarEl}
-
-                {showFilters && (
-                  <div className="cal-drop mb-4 p-4 rounded-xl border border-[#EEEEEF] bg-white flex flex-wrap gap-4 text-sm shrink-0">
-                    <label className="flex items-center gap-2">
-                      Priority
-                      <select
-                        value={filters.priority}
-                        onChange={(e) => setFilters({ ...filters, priority: e.target.value })}
-                        className="rounded-lg border border-gray-200 px-2 py-1 outline-none"
-                      >
-                        <option value="all">All</option>
-                        <option value="urgent">Urgent</option>
-                        <option value="medium">Medium</option>
-                        <option value="low">Low</option>
-                      </select>
-                    </label>
-                    <label className="flex items-center gap-2">
-                      Full day
-                      <select
-                        value={filters.fullDay}
-                        onChange={(e) => setFilters({ ...filters, fullDay: e.target.value })}
-                        className="rounded-lg border border-gray-200 px-2 py-1 outline-none"
-                      >
-                        <option value="all">All</option>
-                        <option value="1">Full-day</option>
-                        <option value="0">Timed</option>
-                      </select>
-                    </label>
-                  </div>
-                )}
 
                 {/* Calendar Core Views */}
                 <div key={view} className="cal-view flex-1 mt-2 min-h-[480px]">
@@ -669,7 +690,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
                       events={filteredByPeople}
                       onSelectDay={(d) => {
                         setSelectedDate(d);
-                        setPanelOpen(true);
+                        clearTimeout(panelTimer.current);
+                        panelTimer.current = setTimeout(() => setPanelOpen(true), 220);
                         setAnchorDate(d);
                       }}
                       onEventClick={selectEvent}
@@ -684,7 +706,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
                     <WeekDayGrid
                       days={displayDays}
                       events={filteredByPeople}
-                      singleColumn={view === "day"}
+                      singleColumn={view === "day" && dayCount === 1}
                       onSlotClick={handleSlotClick}
                       onEventClick={selectEvent}
                       onEventHover={handleEventHover}
@@ -773,6 +795,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
         draftEnd={draftEnd}
         myTasks={myTasks}
         absenceOnly={isMachinistPortalView}
+        events={filteredByPeople}
         onClose={() => {
           setModalOpen(false);
           setEditEvent(null);

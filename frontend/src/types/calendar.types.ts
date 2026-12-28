@@ -95,6 +95,8 @@ export interface CalendarFilters {
   priority: string;
   assignedUserId: string;
   fullDay: string;
+  /** Filter menu mein uncheck ki hui cheezen */
+  hidden?: string[];
 }
 
 export const CALENDAR_LAYER_DEFAULTS: Record<CalendarEventType, boolean> = {

@@ -85,3 +85,40 @@
 .calx.calx-outlook .gcal__more { align-self: center; display: grid; place-items: center; width: 100%; height: 24px; margin-top: 4px; border-bottom: 1px solid var(--line); color: #616161; }
 .calx.calx-outlook .gcal__more svg { width: 16px; height: 16px; }
 .calx.calx-outlook .ol-label { font-size: 14px; }
+
+/* change4: action strip */
+.calx.calx-outlook.calx-outlook.calx-gc.calx-gc .calx-head { background: #fff; border-bottom: 1px solid #dadce0; }
+.calx.calx-outlook.calx-outlook.calx-gc.calx-gc .calx-head header > div.ol-strip { order: 1; margin: 0 -16px; padding: 7px 16px; gap: 6px; min-height: 58px; background: #fff; border-radius: 0; box-shadow: none; border-block: 1px solid #dadce0; }
+.calx.calx-outlook .ol-strip > * { order: 0 !important; }
+.calx.calx-outlook .ol-strip button { display: inline-flex; align-items: center; gap: 8px; height: 42px !important; width: auto !important; min-width: 0 !important; margin: 0; padding: 0 11px !important; border: 1px solid transparent !important; border-radius: 6px !important; background: transparent; box-shadow: none !important; color: #444746; font-size: 15px !important; font-weight: 500; white-space: nowrap; transition: background-color .15s; }
+.calx.calx-outlook .ol-strip button svg { width: 20px !important; height: 20px !important; flex-shrink: 0; }
+.calx.calx-outlook .ol-strip button:hover:not(:disabled) { background: #f1f3f4 !important; }
+.calx.calx-outlook .ol-strip button[aria-pressed="true"] { background: #f1f3f4 !important; border-color: #80868b !important; color: #202124; }
+.calx.calx-outlook .ol-strip button:disabled { color: #bdc1c6; cursor: default; }
+.calx.calx-outlook .ol-strip button:focus-visible { outline: 2px solid #0f6cbd; outline-offset: 1px; }
+.calx.calx-outlook .ol-strip .cal-views { gap: 4px; padding: 0; border: 0; background: transparent; }
+.calx.calx-outlook .ol-strip .ol-chev { width: 13px !important; height: 13px !important; }
+.calx.calx-outlook .ol-strip .ol-share svg { color: #0f6cbd; }
+.calx.calx-outlook .ol-divider { width: 1px; height: 28px; margin: 0 5px; background: #e0e0e0; }
+.calx.calx-outlook .ol-split { position: relative; display: inline-flex; gap: 0 !important; margin-right: 8px; }
+.calx.calx-outlook .ol-split > button { margin: 0 !important; background: #0f6cbd !important; color: #fff !important; font-weight: 600; }
+.calx.calx-outlook .ol-strip .ol-split > button:hover:not(:disabled) { background: #115ea3 !important; }
+.calx.calx-outlook .ol-split > button.ol-new { gap: 10px; padding: 0 16px !important; border-radius: 6px 0 0 6px !important; }
+.calx.calx-outlook .ol-split > button.ol-caret { padding: 0 10px !important; border-radius: 0 6px 6px 0 !important; border-left-color: rgba(255,255,255,.35) !important; }
+.calx.calx-outlook .ol-split > .ol-caret svg { width: 14px !important; height: 14px !important; }
+.calx.calx-outlook .ol-menu { position: absolute; z-index: 130; top: calc(100% + 4px); left: 0; display: flex; flex-direction: column; min-width: 190px; padding: 4px; background: #fff; border: 1px solid #dadce0; border-radius: 6px; box-shadow: 0 6px 16px rgba(0,0,0,.14); }
+.calx.calx-outlook .ol-strip .ol-menu button { justify-content: flex-start; height: 36px !important; font-weight: 400; }
+@media (max-width: 1399px) {
+  .calx.calx-outlook.calx-outlook.calx-gc.calx-gc .calx-head header > div.ol-strip { gap: 1px; }
+  .calx.calx-outlook .ol-strip button { gap: 6px; padding: 0 7px !important; font-size: 14px !important; }
+  .calx.calx-outlook .ol-strip .cal-views { gap: 1px; }
+  .calx.calx-outlook .ol-divider { margin: 0 3px; }
+}
+@media (max-width: 1099px) {
+  .calx.calx-outlook .ol-splitview { display: none !important; }
+  .calx.calx-outlook .ol-strip > .ol-item span, .calx.calx-outlook .ol-strip > .ol-item .ol-chev { display: none; }
+}
+@media print {
+  body:has(.calx-outlook) :is(nav, aside, .calx-head, .gc-side, .gc-drawer) { display: none !important; }
+  body:has(.calx-outlook) .custom-red-scrollbar { height: auto !important; min-height: 0 !important; overflow: visible !important; }
+}

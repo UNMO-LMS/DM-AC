@@ -8,7 +8,26 @@ import {
   CheckSquare,
   UserX,
   Bell,
+  Accessibility,
+  Briefcase,
+  Clock,
+  Image as ImageIcon,
+  LayoutGrid,
+  Lock,
+  Maximize2,
+  Minimize2,
+  Paperclip,
+  Printer,
+  Repeat,
+  Save,
+  Smile,
+  SpellCheck,
+  Tag,
+  Type,
+  Users,
 } from "lucide-react";
+import { DayPreview } from "./EventModalParts";
+import "./eventModal.css";
 import toast from "react-hot-toast";
 import type { CalendarEvent, CalendarEventType } from "../../types/calendar.types";
 import {
@@ -45,6 +64,7 @@ interface Props {
   onSave: (payload: Record<string, unknown>, id?: string) => Promise<void>;
   onDelete?: (id: string | number) => Promise<void>;
   absenceOnly?: boolean;
+  events?: CalendarEvent[];
 }
 
 export const EventCreateModal: React.FC<Props> = ({
@@ -59,7 +79,12 @@ export const EventCreateModal: React.FC<Props> = ({
   onSave,
   onDelete,
   absenceOnly = false,
+  events = [],
 }) => {
+  const [expanded, setExpanded] = useState(false);
+  const [online, setOnline] = useState(false);
+  const [spell, setSpell] = useState(true);
+  const [peopleOpen, setPeopleOpen] = useState(false);
   const { user: currentUser, refetch: refetchCurrentUser } = useCurrentUser();
   const [title, setTitle] = useState("");
   const [eventType, setEventType] = useState<CalendarEventType>(initialType);
@@ -100,6 +125,8 @@ export const EventCreateModal: React.FC<Props> = ({
 
   useEffect(() => {
     if (!open) return;
+    setOnline(false);
+    setExpanded(false);
     if (absenceOnly) {
       setEventType("absence");
     }
@@ -267,9 +294,6 @@ export const EventCreateModal: React.FC<Props> = ({
 
   const kind = lockedType === "absence" ? "Absence" : lockedType === "task" ? "Task" : lockedType === "appointment" ? "Appointment" : "Meeting";
   const heading = editEvent ? `Edit ${kind}` : lockedType === "absence" ? "Request Leave" : `Create ${kind}`;
-  const labelCls = "block mb-1 text-xs font-semibold text-gray-600";
-  const fieldCls = "w-full h-10 rounded-lg border border-gray-200 bg-white px-3 text-[13px] text-gray-900 outline-none placeholder-gray-400 transition-colors focus:border-[#A00000] focus:ring-2 focus:ring-[#A00000]/10";
-
   const pick = (emp: Employee) => {
     setInvitedEmployees(eventType === "task" ? [emp] : [...invitedEmployees, emp]);
     setInviteText("");
@@ -280,244 +304,240 @@ export const EventCreateModal: React.FC<Props> = ({
     .filter((emp) => !query || emp.fullName?.toLowerCase().includes(query) || String(emp.id).includes(query))
     .slice(0, 6);
 
+  const TypeIcon = categoryOptions.find((o) => o.type === lockedType)?.icon ?? CalendarIcon;
+  const timed = lockedType !== "absence";
+  const bounds = timed ? calendarDateBounds : leaveBounds;
+
+  const chooseType = (type: CalendarEventType) => {
+    setEventType(type);
+    if (type === "absence" && invitedEmployees.length === 0 && currentUser) {
+      const self =
+        employees.find((emp) => emp.id === currentUser.id) ||
+        ({
+          id: currentUser.id,
+          fullName: currentUser.fullName || "Me",
+          email: currentUser.email || "",
+          role: currentUser.role || "employee",
+        } as Employee);
+      setInvitedEmployees([self]);
+    }
+  };
+  const pickDate = (key: string) => {
+    setDate(key);
+    if (!timed && (!endDate || endDate < key)) setEndDate(key);
+  };
+  const addEmoji = (emoji: string) => setDescription((d) => d + emoji);
+  const later = (label: string, icon: React.ReactNode, text?: string) => (
+    <button type="button" className="evm-tool" disabled title={`${label} is not available yet`} aria-label={label}>
+      {icon}
+      {text}
+    </button>
+  );
+
   return (
-    <div className="ecm-backdrop fixed inset-0 z-[300] flex items-center justify-center p-3 sm:p-4 bg-black/45">
-      <style>{`
-        .ecm-backdrop { animation: ecm-fade .12s ease-out; }
-        .ecm-panel { animation: ecm-rise .16s ease-out; }
-        @keyframes ecm-fade { from { opacity: 0; } }
-        @keyframes ecm-rise { from { opacity: 0; transform: translateY(8px) scale(.985); } }
-        @media (prefers-reduced-motion: reduce) { .ecm-backdrop, .ecm-panel { animation: none; } }
-      `}</style>
-      <form
-        onSubmit={handleSubmit}
-        role="dialog"
-        aria-modal="true"
-        aria-label={heading}
-        className="ecm-panel w-full max-w-[600px] max-h-[92vh] flex flex-col overflow-hidden rounded-2xl bg-white shadow-[0_20px_50px_rgba(0,0,0,0.18)]"
-      >
-        <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100">
-          <h2 className="text-base font-bold text-gray-900">{heading}</h2>
-          <button type="button" aria-label="Close" onClick={onClose} className="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center">
-            <X className="w-4 h-4 text-gray-500" />
-          </button>
+    <div className="evm-backdrop">
+      <form onSubmit={handleSubmit} role="dialog" aria-modal="true" aria-label={heading} className={`evm ${expanded ? "evm--full" : ""}`}>
+        <header className="evm-head">
+          <h2>{editEvent ? heading : lockedType === "absence" ? "Request leave" : "New event"}</h2>
+          <span>
+            <button type="button" aria-label={expanded ? "Restore size" : "Expand"} onClick={() => setExpanded((v) => !v)}>
+              {expanded ? <Minimize2 /> : <Maximize2 />}
+            </button>
+            <button type="button" aria-label="Close" onClick={onClose}><X /></button>
+          </span>
+        </header>
+
+        <div className="evm-bar">
+          <button type="submit" className="evm-save" disabled={saving}><Save aria-hidden /> {saving ? "Saving..." : "Save"}</button>
+          <i className="evm-sep" />
+          <label className="evm-tool" title="Event type">
+            <TypeIcon className="evm-ico" />
+            <select aria-label="Event type" value={lockedType} disabled={absenceOnly} onChange={(e) => chooseType(e.target.value as CalendarEventType)}>
+              {categoryOptions.map((o) => <option key={o.type} value={o.type}>{o.label}</option>)}
+            </select>
+          </label>
+          {timed && (
+            <label className="evm-tool" title="Series">
+              <Repeat className="evm-ico" />
+              <select aria-label="Repeat" value={repeat} onChange={(e) => setRepeat(e.target.value)}>
+                <option value="none">Does not repeat</option>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+                <option value="yearly">Yearly</option>
+              </select>
+            </label>
+          )}
+          <i className="evm-sep" />
+          {later("Show as", <Briefcase className="evm-ico" />, "Busy")}
+          {later("Reminder", <Clock className="evm-ico" />)}
+          {timed && (
+            <label className="evm-tool" title="Priority">
+              <Tag className="evm-ico" />
+              <select aria-label="Priority" value={priority} onChange={(e) => setPriority(e.target.value)}>
+                <option value="low">Low Priority</option>
+                <option value="medium">Medium Priority</option>
+                <option value="high">High Priority</option>
+                <option value="urgent">Urgent</option>
+              </select>
+            </label>
+          )}
+          {later("Privacy", <Lock className="evm-ico" />)}
+          {later("More options", <LayoutGrid className="evm-ico" />)}
+          <button type="button" className="evm-tool" aria-label="Print" title="Print" onClick={() => window.print()}><Printer className="evm-ico" /></button>
+          {editEvent && (editEvent.type === "absence" || editEvent.machinistAbsenceId) && onDelete && (
+            <button
+              type="button"
+              className="evm-danger"
+              onClick={async () => {
+                if (window.confirm("Are you sure you want to cancel this leave request?")) {
+                  onClose();
+                  await onDelete(editEvent.id);
+                }
+              }}
+            >
+              Cancel Leave Request
+            </button>
+          )}
         </div>
 
-        <div className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden px-5 py-4 space-y-4">
-          {!absenceOnly && (
-            <div role="group" aria-label="Event category" className="flex flex-wrap gap-1.5">
-              {categoryOptions.map((opt) => {
-                const OptIcon = opt.icon;
-                const selected = eventType === opt.type;
-                return (
-                  <button
-                    key={opt.type}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => {
-                      setEventType(opt.type);
-                      if (opt.type === "absence" && invitedEmployees.length === 0 && currentUser) {
-                        const self =
-                          employees.find((emp) => emp.id === currentUser.id) ||
-                          ({
-                            id: currentUser.id,
-                            fullName: currentUser.fullName || "Me",
-                            email: currentUser.email || "",
-                            role: currentUser.role || "employee",
-                          } as Employee);
-                        setInvitedEmployees([self]);
-                      }
-                    }}
-                    className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full border text-xs font-semibold transition-colors ${
-                      selected ? "border-[#A00000] bg-[#FCEAEA] text-[#A00000]" : "border-gray-200 text-gray-600 hover:bg-gray-50"
-                    }`}
-                  >
-                    <OptIcon className="w-3.5 h-3.5" />
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          <input
-            autoFocus
-            aria-label={lockedType === "absence" ? "Absence reason" : `${kind} title`}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder={lockedType === "absence" ? "Add absence reason" : `Add ${kind.toLowerCase()} title`}
-            className="w-full border-0 border-b-2 border-gray-200 bg-transparent px-0 py-2 text-lg font-semibold text-gray-900 outline-none placeholder-gray-400 focus:border-[#A00000]"
-            required
-          />
-
-          {lockedType === "absence" && (
-            <>
-              <p className="text-xs text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
-                This leave is for you only, from today through 31 December {leaveBounds.maxYear}. It goes to your line
-                manager for approval and appears on the calendar after approval. At the top of the working hierarchy
-                (or reporting directly to a director), it is approved immediately.
-              </p>
-              <label className="block">
-                <span className={labelCls}>Leave type</span>
-                <select value={leaveType} onChange={(e) => setLeaveType(e.target.value)} className={fieldCls}>
-                  <option value="paid_leave">Paid Leave</option>
-                  <option value="sickness">Sickness / Medical Leave</option>
-                  <option value="other">Other Absence</option>
-                </select>
-              </label>
-              <div className="flex flex-wrap gap-3">
-                <LeaveDateSelect label="Start Date" value={date} min={leaveBounds.min} max={leaveBounds.max} onChange={setDate} />
-                <ArrowRight className="w-4 h-4 text-gray-400 shrink-0 mt-5 hidden md:block" />
-                <LeaveDateSelect label="End Date" value={endDate} min={leaveBounds.min} max={leaveBounds.max} onChange={setEndDate} />
-              </div>
-            </>
-          )}
-
-          {lockedType !== "absence" && (
-            <div className={`grid grid-cols-2 gap-3 ${lockedType === "task" ? "" : "sm:grid-cols-[1.4fr_1fr_1fr]"}`}>
-              <label className={lockedType === "task" ? "" : "col-span-2 sm:col-span-1"}>
-                <span className={labelCls}>{lockedType === "task" ? "Due date" : "Date"}</span>
-                <input type="date" value={date} min={calendarDateBounds.min} max={calendarDateBounds.max} onChange={(e) => setDate(e.target.value)} className={fieldCls} />
-              </label>
-              <label>
-                <span className={labelCls}>{lockedType === "task" ? "Due time" : "Starts"}</span>
-                <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className={fieldCls} />
-              </label>
-              {lockedType !== "task" && (
-                <label>
-                  <span className={labelCls}>Ends</span>
-                  <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className={fieldCls} />
-                </label>
-              )}
-            </div>
-          )}
-
-          {!absenceOnly && lockedType !== "absence" && (
-            <div>
-              <span className={labelCls}>{eventType === "task" ? "Assignee" : "Participants"}</span>
-              <div className="flex flex-wrap items-center gap-1.5 min-h-10 rounded-lg border border-gray-200 px-2 py-1 focus-within:border-[#A00000]">
-                {invitedEmployees.map((emp) => (
-                  <span key={emp.id} className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 pl-1 pr-2 py-0.5 text-xs font-semibold text-gray-800">
-                    <span className="w-5 h-5 rounded-full overflow-hidden shrink-0">
-                      <EmployeeAvatar name={emp.fullName || "?"} avatarUrl={emp.profileImage || undefined} avatarPresetId={emp.avatarPresetId} size="xs" />
-                    </span>
-                    {emp.fullName}
-                    <button type="button" aria-label={`Remove ${emp.fullName}`} onClick={() => handleRemoveInvitee(emp.id)} className="hover:text-red-600">
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                ))}
+        <div className="evm-body">
+          <div className="evm-left">
+            <section className="evm-card">
+              <div className="evm-row evm-row--title">
+                <TypeIcon className="evm-ico" />
                 <input
-                  type="text"
-                  aria-label="Search teammates"
-                  placeholder="Search by name or ID"
-                  value={inviteText}
-                  onChange={(e) => setInviteText(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key !== "Enter") return;
-                    e.preventDefault();
-                    if (!query) return;
-                    if (matches[0]) pick(matches[0]);
-                    else toast.error("Employee not found");
-                  }}
-                  className="flex-1 min-w-[140px] border-0 bg-transparent px-1 py-1 text-[13px] outline-none"
+                  autoFocus
+                  aria-label={lockedType === "absence" ? "Absence reason" : `${kind} title`}
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder={lockedType === "absence" ? "Add absence reason" : "Add title"}
+                  required
                 />
               </div>
-              {matches.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {matches.map((emp) => (
-                    <button key={emp.id} type="button" title={`ID #${emp.id}`} onClick={() => pick(emp)} className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 pl-1 pr-2.5 py-0.5 text-xs text-gray-700 hover:border-[#A00000] hover:bg-[#FCEAEA]">
-                      <span className="w-5 h-5 rounded-full overflow-hidden shrink-0">
-                        <EmployeeAvatar name={emp.fullName || "?"} avatarUrl={emp.profileImage || undefined} avatarPresetId={emp.avatarPresetId} size="xs" />
-                      </span>
+
+              {!absenceOnly && timed && (
+                <div className="evm-row evm-row--wrap">
+                  <Users className="evm-ico" />
+                  {invitedEmployees.map((emp) => (
+                    <span key={emp.id} className="evm-chip">
+                      <span><EmployeeAvatar name={emp.fullName || "?"} avatarUrl={emp.profileImage || undefined} avatarPresetId={emp.avatarPresetId} size="xs" /></span>
                       {emp.fullName}
-                    </button>
+                      <button type="button" aria-label={`Remove ${emp.fullName}`} onClick={() => handleRemoveInvitee(emp.id)}><X /></button>
+                    </span>
                   ))}
+                  <input
+                    type="text"
+                    aria-label="Search teammates"
+                    placeholder={eventType === "task" ? "Invite assignee" : "Invite required attendees"}
+                    value={inviteText}
+                    onFocus={() => setPeopleOpen(true)}
+                    onBlur={() => setTimeout(() => setPeopleOpen(false), 150)}
+                    onChange={(e) => { setInviteText(e.target.value); setPeopleOpen(true); }}
+                    onKeyDown={(e) => {
+                      if (e.key !== "Enter") return;
+                      e.preventDefault();
+                      if (!query) return;
+                      if (matches[0]) pick(matches[0]);
+                      else toast.error("Employee not found");
+                    }}
+                  />
+                  {peopleOpen && matches.length > 0 && (
+                    <div className="evm-people">
+                      {matches.map((emp) => (
+                        <button key={emp.id} type="button" title={`ID #${emp.id}`} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(emp)}>
+                          <span><EmployeeAvatar name={emp.fullName || "?"} avatarUrl={emp.profileImage || undefined} avatarPresetId={emp.avatarPresetId} size="xs" /></span>
+                          {emp.fullName}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
-            </div>
-          )}
 
-          {lockedType === "event" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <label>
-                <span className={labelCls}>Video call link</span>
-                <span className="relative block">
-                  <Video className="absolute left-3 top-3 w-4 h-4 text-gray-400 pointer-events-none" />
-                  <input type="text" value={videoLink} onChange={(e) => setVideoLink(e.target.value)} placeholder="Google Meet or Zoom URL" className={`${fieldCls} !pl-9`} />
-                </span>
-              </label>
-              <label>
-                <span className={labelCls}>Location</span>
-                <span className="relative block">
-                  <MapPin className="absolute left-3 top-3 w-4 h-4 text-gray-400 pointer-events-none" />
-                  <input type="text" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Conference Room A" className={`${fieldCls} !pl-9`} />
-                </span>
-              </label>
-            </div>
-          )}
+              {timed ? (
+                <div className="evm-row evm-row--wrap">
+                  <Clock className="evm-ico" />
+                  <input type="date" aria-label={lockedType === "task" ? "Due date" : "Date"} value={date} min={calendarDateBounds.min} max={calendarDateBounds.max} onChange={(e) => setDate(e.target.value)} />
+                  <input type="time" aria-label={lockedType === "task" ? "Due time" : "Starts"} value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+                  {lockedType !== "task" && (
+                    <>
+                      <span>to</span>
+                      <input type="time" aria-label="Ends" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
+                    </>
+                  )}
+                </div>
+              ) : (
+                <div className="evm-leave">
+                  <p>
+                    This leave is for you only, from today through 31 December {leaveBounds.maxYear}. It goes to your line
+                    manager for approval and appears on the calendar after approval. At the top of the working hierarchy
+                    (or reporting directly to a director), it is approved immediately.
+                  </p>
+                  <label>
+                    Leave type
+                    <select value={leaveType} onChange={(e) => setLeaveType(e.target.value)}>
+                      <option value="paid_leave">Paid Leave</option>
+                      <option value="sickness">Sickness / Medical Leave</option>
+                      <option value="other">Other Absence</option>
+                    </select>
+                  </label>
+                  <div>
+                    <LeaveDateSelect label="Start Date" value={date} min={leaveBounds.min} max={leaveBounds.max} onChange={setDate} />
+                    <ArrowRight className="evm-ico" />
+                    <LeaveDateSelect label="End Date" value={endDate} min={leaveBounds.min} max={leaveBounds.max} onChange={setEndDate} />
+                  </div>
+                </div>
+              )}
 
-          {lockedType !== "absence" && (
-            <div className="grid grid-cols-2 gap-3">
-              <label>
-                <span className={labelCls}>Priority</span>
-                <select value={priority} onChange={(e) => setPriority(e.target.value)} className={fieldCls}>
-                  <option value="low">Low Priority</option>
-                  <option value="medium">Medium Priority</option>
-                  <option value="high">High Priority</option>
-                  <option value="urgent">Urgent</option>
-                </select>
-              </label>
-              <label>
-                <span className={labelCls}>Repeat</span>
-                <select value={repeat} onChange={(e) => setRepeat(e.target.value)} className={fieldCls}>
-                  <option value="none">Does not repeat</option>
-                  <option value="daily">Daily</option>
-                  <option value="weekly">Weekly</option>
-                  <option value="monthly">Monthly</option>
-                  <option value="yearly">Yearly</option>
-                </select>
-              </label>
-            </div>
-          )}
+              {lockedType === "event" && (
+                <>
+                  <div className="evm-row">
+                    <MapPin className="evm-ico" />
+                    <input type="text" aria-label="Location" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Search for a location" />
+                  </div>
+                  <div className="evm-row evm-row--wrap">
+                    <button type="button" role="switch" aria-checked={online || Boolean(videoLink)} aria-label="Online meeting" className="evm-switch" onClick={() => { if (online || videoLink) setVideoLink(""); setOnline(!(online || videoLink)); }} />
+                    <Video className="evm-ico" />
+                    <span>Online meeting</span>
+                    {(online || videoLink) && <input type="text" aria-label="Video call link" value={videoLink} onChange={(e) => setVideoLink(e.target.value)} placeholder="Teams, Google Meet or Zoom link" />}
+                  </div>
+                </>
+              )}
+            </section>
 
-          <label className="block">
-            <span className={labelCls}>Description</span>
-            <textarea
-              rows={3}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Add details, links, or instructions"
-              className={`${fieldCls} !h-auto py-2`}
-            />
-          </label>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 px-5 py-3 border-t border-gray-100">
-          <div>
-            {editEvent && (editEvent.type === "absence" || editEvent.machinistAbsenceId) && onDelete && (
-              <button
-                type="button"
-                onClick={async () => {
-                  if (window.confirm("Are you sure you want to cancel this leave request?")) {
-                    onClose();
-                    await onDelete(editEvent.id);
-                  }
-                }}
-                className="h-9 px-3 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-[13px] font-semibold"
-              >
-                Cancel Leave Request
-              </button>
-            )}
+            <section className="evm-card evm-editor">
+              <textarea aria-label="Description" value={description} spellCheck={spell} onChange={(e) => setDescription(e.target.value)} placeholder="Add details, links, or instructions" />
+              <div className="evm-editor__bar">
+                {later("Attach file", <Paperclip className="evm-ico" />)}
+                {later("Insert image", <ImageIcon className="evm-ico" />)}
+                <label className="evm-tool" title="Insert emoji">
+                  <Smile className="evm-ico" />
+                  <select aria-label="Insert emoji" value="" onChange={(e) => addEmoji(e.target.value)}>
+                    <option value="" disabled>Emoji</option>
+                    {["\u{1F642}", "\u{1F44D}", "\u{1F389}", "\u{2705}", "\u{1F4CC}", "\u{26A0}"].map((x) => <option key={x} value={x}>{x}</option>)}
+                  </select>
+                </label>
+                {later("Formatting", <Type className="evm-ico" />)}
+                <button type="button" className="evm-tool" aria-pressed={spell} title="Spell check" aria-label="Spell check" onClick={() => setSpell((v) => !v)}><SpellCheck className="evm-ico" /></button>
+                {later("Accessibility check", <Accessibility className="evm-ico" />)}
+              </div>
+            </section>
           </div>
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={onClose} className="h-9 px-4 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[13px] font-semibold">
-              Cancel
-            </button>
-            <button type="submit" disabled={saving} className="h-9 px-6 rounded-lg bg-[#A00000] hover:bg-[#8A0000] text-white text-[13px] font-semibold disabled:opacity-50">
-              {saving ? "Saving..." : "Save"}
-            </button>
-          </div>
+
+          <DayPreview
+            date={date}
+            min={bounds.min}
+            max={bounds.max}
+            start={startTime}
+            end={lockedType === "task" ? startTime : endTime}
+            timed={timed}
+            title={title}
+            events={events}
+            editId={editEvent?.id}
+            onDate={pickDate}
+            onTimes={lockedType === "task" ? undefined : (s, e) => { setStartTime(s); setEndTime(e); }}
+          />
         </div>
       </form>
     </div>

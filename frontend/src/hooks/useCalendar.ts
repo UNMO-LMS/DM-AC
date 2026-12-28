@@ -37,6 +37,7 @@ export function useCalendar() {
       return clampCalendarAnchor(next);
     });
   }, []);
+  const [dayCount, setDayCount] = useState(1);
   const [layers, setLayers] = useState({ ...CALENDAR_LAYER_DEFAULTS });
   const [filters, setFilters] = useState<CalendarFilters>({
     search: "",
@@ -97,6 +98,16 @@ export function useCalendar() {
         const isFull = ev.allDay ? "1" : "0";
         if (isFull !== filters.fullDay) return false;
       }
+      if (filters.hidden?.length) {
+        const keys = [
+          `status:${ev.status}`,
+          `repeat:${ev.recurrenceRule ? "yes" : "no"}`,
+          `place:${ev.videoLink ? "online" : ev.location ? "inperson" : "none"}`,
+          `priority:${ev.priority || "none"}`,
+          `length:${ev.allDay ? "full" : "timed"}`,
+        ];
+        if (keys.some((k) => filters.hidden!.includes(k))) return false;
+      }
       return true;
     });
   }, [events, layers, filters]);
@@ -114,7 +125,7 @@ export function useCalendar() {
           ? addMonths(d, view === "year" ? -12 : -1)
           : view === "week"
             ? addDays(d, -7)
-            : addDays(d, -1);
+            : addDays(d, -dayCount);
       if (view === "month" || view === "agenda" || view === "year") {
         if (!canNavigateToMonth(prev)) return d;
       } else if (!isWithinCalendarNavBounds(prev)) {
@@ -122,7 +133,7 @@ export function useCalendar() {
       }
       return prev;
     });
-  }, [view, setAnchorDate]);
+  }, [view, dayCount, setAnchorDate]);
 
   const goNext = useCallback(() => {
     setAnchorDate((d) => {
@@ -131,7 +142,7 @@ export function useCalendar() {
           ? addMonths(d, view === "year" ? 12 : 1)
           : view === "week"
             ? addDays(d, 7)
-            : addDays(d, 1);
+            : addDays(d, dayCount);
       if (view === "month" || view === "agenda" || view === "year") {
         if (!canNavigateToMonth(next)) return d;
       } else if (!isWithinCalendarNavBounds(next)) {
@@ -139,25 +150,25 @@ export function useCalendar() {
       }
       return next;
     });
-  }, [view, setAnchorDate]);
+  }, [view, dayCount, setAnchorDate]);
 
   const canGoPrev = useMemo(() => {
     if (view === "month" || view === "agenda" || view === "year") {
       return canNavigateToMonth(addMonths(anchorDate, view === "year" ? -12 : -1));
     }
     const prev =
-      view === "week" ? addDays(anchorDate, -7) : addDays(anchorDate, -1);
+      view === "week" ? addDays(anchorDate, -7) : addDays(anchorDate, -dayCount);
     return isWithinCalendarNavBounds(prev);
-  }, [anchorDate, view]);
+  }, [anchorDate, view, dayCount]);
 
   const canGoNext = useMemo(() => {
     if (view === "month" || view === "agenda" || view === "year") {
       return canNavigateToMonth(addMonths(anchorDate, view === "year" ? 12 : 1));
     }
     const next =
-      view === "week" ? addDays(anchorDate, 7) : addDays(anchorDate, 1);
+      view === "week" ? addDays(anchorDate, 7) : addDays(anchorDate, dayCount);
     return isWithinCalendarNavBounds(next);
-  }, [anchorDate, view]);
+  }, [anchorDate, view, dayCount]);
 
   const weekDays = useMemo(() => {
     const start = startOfWeek(anchorDate);
@@ -190,6 +201,8 @@ export function useCalendar() {
     canGoPrev,
     canGoNext,
     weekDays,
+    dayCount,
+    setDayCount,
     myTasks,
   };
 }
