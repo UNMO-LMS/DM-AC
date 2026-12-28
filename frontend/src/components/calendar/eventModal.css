@@ -104,3 +104,27 @@
   body:has(.evm-backdrop) * { visibility: hidden; }
   body:has(.evm-backdrop) .evm, body:has(.evm-backdrop) .evm * { visibility: visible; }
 }
+
+/* change1: centered modal layout */
+.evm-backdrop { z-index: 1000; padding: 24px; }
+.evm { width: 100%; max-width: 1400px; height: 100%; max-height: 850px; }
+.evm--full { max-width: none; max-height: none; }
+.evm-bar { margin: 16px; }
+.evm-body { gap: 16px; padding: 0 16px 16px; }
+.evm-left { gap: 16px; scrollbar-width: thin; }
+@media (max-height: 800px) {
+  .evm-head { height: 50px; }
+  .evm-bar { min-height: 48px; margin: 10px 12px; padding: 4px 10px; }
+  .evm-body { gap: 12px; padding: 0 12px 12px; }
+  .evm-left { gap: 12px; }
+  .evm-left > .evm-card:not(.evm-editor) { padding-block: 4px; }
+  .evm-row { min-height: 46px; }
+  .evm-row--title input { height: 44px; }
+  .evm-left > .evm-editor { flex-basis: 140px; }
+  .evm-editor textarea { min-height: 90px; }
+}
+@media (max-width: 900px) {
+  .evm-backdrop { padding: 12px; }
+  .evm-bar { margin: 10px; }
+  .evm-body { padding: 0 10px 10px; }
+}

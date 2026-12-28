@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Calendar as CalendarIcon,
   Video,
@@ -334,7 +335,7 @@ export const EventCreateModal: React.FC<Props> = ({
     </button>
   );
 
-  return (
+  return createPortal(
     <div className="evm-backdrop">
       <form onSubmit={handleSubmit} role="dialog" aria-modal="true" aria-label={heading} className={`evm ${expanded ? "evm--full" : ""}`}>
         <header className="evm-head">
@@ -540,7 +541,8 @@ export const EventCreateModal: React.FC<Props> = ({
           />
         </div>
       </form>
-    </div>
+    </div>,
+    document.body
   );
 };
 
