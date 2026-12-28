@@ -1,6 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { ShopFloorCard } from "../../components/dashboard/ShopFloorCard";
+import { Coin3D } from "../../components/dashboard/Coin3D";
+import { ListChart } from "../../components/dashboard/ListChart";
+import { ExpandableBox } from "../../components/dashboard/ExpandableBox";
+import { CutReveal, ProximityText } from "../../components/dashboard/GreetingText";
+import { SegmentBreakdown } from "../../components/dashboard/SegmentBreakdown";
 import { Link, useNavigate } from "react-router-dom";
-import { ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import {
   Users,
   FileText,
@@ -14,12 +19,12 @@ import {
   Clock,
   FileQuestion,
   X,
-  ArrowRight,
 } from "lucide-react";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { KpiCard, type KpiCardProps } from "../../components/dashboard/KpiCard";
 import { TrendChart } from "../../components/dashboard/TrendChart";
 import { GradientBg } from "../../components/dashboard/GradientBg";
+import { RecentActivity } from "../../components/dashboard/RecentActivity";
 import { motion } from "motion/react";
 import { dashboardService, type DashboardOverview as OverviewData } from "../../api/dashboardService";
 import { workflowService, type WorkflowTask } from "../../api/workflowService";
@@ -70,7 +75,7 @@ const GRADIENTS = [
   ["#F59E0B", "#A78BFA", "#FCD34D"],
   ["#3B82F6", "#A78BFA", "#FBCFE8"],
   ["#EC4899", "#F472B6", "#3B82F6"],
-  ["#A00000", "#EC4899", "#F59E0B"],
+  ["#A00000", "#F472B6", "#FCD34D"],
 ];
 
 const formatStatusLabel = (status: string) => {
@@ -104,6 +109,7 @@ export const DashboardOverview: React.FC = () => {
   const [workflowLoading, setWorkflowLoading] = useState(true);
   const [lowStockItems, setLowStockItems] = useState<CatalogItem[]>([]);
   const [showLowStockModal, setShowLowStockModal] = useState(false);
+  const [taskTab, setTaskTab] = useState<"approvals" | "schedule">("approvals");
   const [poRange, setPoRange] = useState<"week" | "month" | "year">("month");
   const [feedbackPeriod, setFeedbackPeriod] = useState<string>("all");
   const [updatedAt, setUpdatedAt] = useState(() => new Date());
@@ -331,8 +337,6 @@ export const DashboardOverview: React.FC = () => {
   }
 
   const machineTotal = data.machineStatus.total || 0;
-  const selectedPoReview = data.poReviewByRange?.[poRange] ?? data.poReview;
-  const poMax = Math.max(1, ...selectedPoReview.rows.map((r) => r.value));
 
   const pendingPills = [
     { value: data.pending.quotations, label: "Pending Quotations", sub: "Awaiting Approval", to: "/quotations", color: "#A00000", icon: FileText },
@@ -350,10 +354,10 @@ export const DashboardOverview: React.FC = () => {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h1 className="text-2xl font-bold text-gray-900">Hello {userName || "there"}</h1>
+              <h1 className="text-3xl sm:text-4xl font-black tracking-tighter text-gray-900"><CutReveal text={`Hello ${userName || "there"}`} /></h1>
               <span className="text-xs text-gray-400 font-medium">{today}</span>
             </div>
-            <p className="text-sm text-gray-500 mt-1">Here's what's happening across your portfolio today.</p>
+            <p className="text-sm text-gray-500 mt-1"><ProximityText text="Here's what's happening across your portfolio today." /></p>
           </div>
           <button
             type="button"
@@ -369,6 +373,13 @@ export const DashboardOverview: React.FC = () => {
           </button>
         </div>
 
+        <ShopFloorCard
+          openJobs={data.kpis.activeJobs}
+          overdueJobs={data.pending.overdueJobs}
+          machines={data.machineStatus.total || 0}
+          running={data.machineStatus.runningCount ?? 0}
+          idle={data.machineStatus.idleCount ?? 0}
+        />
 <DashboardBoard>
 <DashWidget id="kpis" span={12}>
         {/* Stat cards */}
@@ -404,23 +415,16 @@ export const DashboardOverview: React.FC = () => {
             emptyState={<EmptyState message="No purchase orders yet" subtext="New POs will appear here" />}
           >
             <div className="flex-1 flex flex-col">
-              <div className="space-y-4">
-                {data.poReviewByRange?.[poRange].rows.map((row) => (
-                  <Link key={row.label} to={`/purchase-orders?status=${encodeURIComponent(row.label.toLowerCase())}`} className="block group">
-                    <div className="flex items-center justify-between text-xs mb-1">
-                      <span className="text-gray-600 font-medium group-hover:text-[#A00000] group-hover:underline">{row.label}</span>
-                      <span className="text-gray-900 font-semibold">{row.value}</span>
-                    </div>
-                    <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
-                      <div className="h-full rounded-full transition-all group-hover:opacity-80" style={{ width: `${(row.value / poMax) * 100}%`, background: PO_COLORS[row.label] || BRAND }} />
-                    </div>
-                  </Link>
-                ))}
-              </div>
-              <div className="flex justify-between mt-auto pt-6 border-t border-gray-100">
-                <MiniStat label="Total PO's" value={String(data.poReviewByRange?.[poRange].totalCount ?? 0)} href="/purchase-orders" />
-                <MiniStat label="Total Value" value={money(data.poReviewByRange?.[poRange].totalValue ?? 0)} align="right" href="/purchase-orders" />
-              </div>
+              <SegmentBreakdown
+                headline={data.poReviewByRange?.[poRange].totalCount ?? 0}
+                caption={`Purchase orders, ${money(data.poReviewByRange?.[poRange].totalValue ?? 0)} total`}
+                segments={(data.poReviewByRange?.[poRange].rows ?? []).map((row) => ({
+                  label: row.label,
+                  value: row.value,
+                  color: PO_COLORS[row.label] || BRAND,
+                  href: `/purchase-orders?status=${encodeURIComponent(row.label.toLowerCase())}`,
+                }))}
+              />
             </div>
           </DashboardCard>
 
@@ -438,68 +442,17 @@ export const DashboardOverview: React.FC = () => {
             isEmpty={machineTotal === 0}
             emptyState={<EmptyState message="No machines configured" subtext="Add machines in Scheduling to see utilization" />}
           >
-            <div className="flex-1 flex flex-col justify-between pt-1">
-              <Link to="/scheduling" className="block group">
-                <div className="h-[145px] relative my-1">
-                  <ResponsiveContainer width="100%" height="100%" debounce={150}>
-                    <PieChart>
-                      <Pie
-                        data={data.machineStatus.rows.filter((r: any) => r.name !== "Total")}
-                        isAnimationActive={false}
-                        innerRadius={46}
-                        outerRadius={66}
-                        paddingAngle={3}
-                        dataKey="value"
-                        stroke="none"
-                      >
-                        {data.machineStatus.rows.filter((r: any) => r.name !== "Total").map((entry: any, i: number) => (
-                          <Cell key={entry.name || i} fill={entry.color || MACHINE_COLORS[i % MACHINE_COLORS.length]} />
-                        ))}
-                      </Pie>
-                    </PieChart>
-                  </ResponsiveContainer>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                    <span className="text-2xl font-bold text-gray-900 leading-none group-hover:text-[#A00000] transition-colors">
-                      {machineTotal >= 1000 ? `${(machineTotal / 1000).toFixed(1)}k` : machineTotal}
-                    </span>
-                    <span className="text-xs text-gray-400 font-medium mt-0.5">Total</span>
-                  </div>
-                </div>
-              </Link>
-
-              <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 my-2 px-1">
-                {data.machineStatus.rows.map((e: any, i: number) => {
-                  const isTotal = e.name === "Total";
-                  const pct = isTotal ? 100 : (machineTotal ? Math.round((e.value / machineTotal) * 100) : 0);
-                  const color = e.color || MACHINE_COLORS[i % MACHINE_COLORS.length];
-                  return (
-                    <div key={e.name} className="flex items-center justify-between text-xs text-gray-700">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
-                        <span className="truncate font-medium">{e.name}</span>
-                      </div>
-                      <span className="font-bold text-gray-900 ml-1">{isTotal ? `${e.value}` : `${pct}%`}</span>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="pt-3 border-t border-gray-100/80 mt-auto flex flex-wrap items-center justify-between gap-2 px-1">
-                <div>
-                  <p className="text-sm font-bold text-gray-900 leading-tight">{machineTotal}</p>
-                  <p className="text-[11px] text-gray-400 font-medium">Total</p>
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-gray-900 leading-tight">
-                    {data.machineStatus.runningCount ?? (data.machineStatus.rows.find((r: any) => r.name === "Running")?.value || 0)}
-                  </p>
-                  <p className="text-[11px] text-gray-400 font-medium">Running</p>
-                </div>
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-100/80">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>Live</span>
-                </div>
-              </div>
+            <div className="flex-1 flex flex-col">
+              <SegmentBreakdown
+                headline={machineTotal}
+                caption={`Machines, ${data.machineStatus.runningCount ?? (data.machineStatus.rows.find((r) => r.name === "Running")?.value || 0)} running`}
+                segments={data.machineStatus.rows.filter((r) => r.name !== "Total").map((r, i) => ({
+                  label: r.name,
+                  value: r.value,
+                  color: r.color || MACHINE_COLORS[i % MACHINE_COLORS.length],
+                  href: "/scheduling",
+                }))}
+              />
             </div>
           </DashboardCard>
 </DashWidget>
@@ -514,66 +467,9 @@ export const DashboardOverview: React.FC = () => {
             emptyState={<EmptyState message="No recent activity" subtext="Actions across the system will show up here" />}
             bodyClassName="!items-stretch !justify-between flex-col h-full"
           >
-            <div className="w-full flex-1 flex flex-col justify-between">
-              <div className="space-y-1 w-full">
-                {data.activities.slice(0, 8).map((a, i) => {
-                  const activityType = String(a.recordType || "").toLowerCase();
-                  const ActivityIcon =
-                    activityType === "purchase-order" || activityType === "purchase_order"
-                      ? Package
-                      : activityType === "sales-order" || activityType === "sales_order"
-                        ? ShoppingCart
-                        : activityType === "quotation"
-                          ? FileText
-                          : activityType === "customer" || activityType === "vendor"
-                            ? Users
-                            : activityType === "job"
-                              ? Briefcase
-                              : activityType === "item"
-                                ? Boxes
-                                : FileText;
-                  const content = (
-                    <>
-                      <span className="w-8 h-8 rounded-full bg-[#FDF4F6] shrink-0 mt-0.5 flex items-center justify-center">
-                        <ActivityIcon className="w-3.5 h-3.5 text-[#A00000]" />
-                      </span>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-semibold text-gray-800 truncate">{a.title}</p>
-                        <p className="text-[11px] text-gray-400 truncate">{a.detail}</p>
-                      </div>
-                      <span className="text-[11px] text-[#A00000] font-medium shrink-0">{relativeTime(a.time)}</span>
-                    </>
-                  );
-                  if (a.href) {
-                    return (
-                      <Link
-                        key={`${a.recordType}-${a.recordId}-${i}`}
-                        to={a.href}
-                        className="flex items-start gap-2.5 py-2 border-b border-gray-50 last:border-0 hover:bg-[#FDF4F6] rounded-lg px-1 -mx-1 transition-colors"
-                      >
-                        {content}
-                      </Link>
-                    );
-                  }
-                  return (
-                    <div key={i} className="flex items-start gap-2.5 py-2 border-b border-gray-50 last:border-0">
-                      {content}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {data.activities.length > 0 && (
-                <div className="pt-3 border-t border-gray-100/80 text-right mt-3">
-                  <Link
-                    to="/notifications"
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#A00000] hover:underline"
-                  >
-                    View all activities <ArrowRight className="w-3 h-3" />
-                  </Link>
-                </div>
-              )}
-            </div>
+            <ExpandableBox collapsed={300}>
+            <RecentActivity items={data.activities} timeLabel={relativeTime} />
+            </ExpandableBox>
           </DashboardCard>
 
 </DashWidget>
@@ -583,13 +479,24 @@ export const DashboardOverview: React.FC = () => {
             subtitle={
               `Workflow & scheduled items${lateTaskCount > 0 ? ` · ${lateTaskCount} late` : ""}`
             }
+            action={
+              <div role="group" aria-label="Task view" className="inline-flex shrink-0 rounded-full bg-gray-100 p-1">
+                {([["approvals", "Approvals", workflowTasks.length], ["schedule", "Schedule", data.todayTasks.length]] as const).map(([key, label, count]) => (
+                  <button key={key} type="button" aria-pressed={taskTab === key} onClick={() => setTaskTab(key)}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold ${taskTab === key ? "bg-white text-gray-900 shadow-sm" : "text-gray-600"}`}>
+                    {label} {count}
+                  </button>
+                ))}
+              </div>
+            }
             isEmpty={!workflowLoading && workflowTasks.length === 0 && data.todayTasks.length === 0}
             emptyState={<EmptyState message="No tasks or schedule items right now." subtext="Assigned tasks will appear here" />}
             bodyClassName="!items-stretch !justify-start"
           >
-            <div className="flex-1 flex flex-col w-full">
-              {workflowTasks.length > 0 && (
-                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1.5">Workflow & Approvals</p>
+            <div className="flex-1 flex flex-col w-full max-h-[26rem] overflow-y-auto">
+              <div hidden={taskTab !== "approvals"}>
+              {!workflowLoading && workflowTasks.length === 0 && (
+                <p className="py-8 text-center text-sm text-gray-500">No approvals waiting.</p>
               )}
               <WorkflowTaskList
                 tasks={workflowTasks.slice(0, 5)}
@@ -599,9 +506,12 @@ export const DashboardOverview: React.FC = () => {
                 compact
                 emptyMessage=""
               />
-              {data.todayTasks.length > 0 && (
-                <div className="mt-3 pt-3 border-t border-gray-100">
-                  <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1.5">Scheduled To-Dos & Events</p>
+              </div>
+              {taskTab === "schedule" && data.todayTasks.length === 0 && (
+                <p className="py-8 text-center text-sm text-gray-500">Nothing scheduled today.</p>
+              )}
+              {taskTab === "schedule" && data.todayTasks.length > 0 && (
+                <div>
                   <div className="space-y-1.5">
                     {data.todayTasks.map((t, i) => {
                       const done = Boolean((t as any).isCompleted) || t.status?.toLowerCase().includes("complet") || t.status?.toLowerCase().includes("done");
@@ -662,13 +572,13 @@ export const DashboardOverview: React.FC = () => {
                           to={href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex items-center gap-2 p-1.5 rounded-lg border border-gray-100 hover:border-[#A00000]/30 hover:bg-[#FDF4F6] transition-colors"
+                          className="flex items-center gap-3 p-2.5 rounded-xl bg-gray-50 hover:bg-[#FDF4F6] transition-colors"
                         >
                           <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${done ? "text-[#10B981]" : "text-gray-300"}`} />
                           <div className="flex-1 min-w-0">
-                            <p className={`text-[11px] font-medium truncate ${done ? "line-through text-gray-400" : "text-gray-800"}`}>{t.title}</p>
+                            <p className={`text-[13px] font-medium truncate ${done ? "line-through text-gray-400" : "text-gray-800"}`}>{t.title}</p>
                           </div>
-                          {t.time && <span className="text-[9px] text-gray-400 shrink-0">{t.time}</span>}
+                          {t.time && <span className="text-xs text-gray-500 shrink-0">{t.time}</span>}
                         </Link>
                       );
                     })}
@@ -690,6 +600,12 @@ export const DashboardOverview: React.FC = () => {
             isEmpty={data.arrivingItems.length === 0}
             emptyMessage="No upcoming shipments"
           >
+            <ListChart
+              nameLabel="Vendor"
+              valueLabel="Quantity"
+              format={(n) => n.toLocaleString("en-GB")}
+              rows={data.arrivingItems.map((r) => ({ date: r.date, name: r.vendor, value: Number(r.qty) || 0 }))}
+            />
             <MiniTable
               head={["Item", "Vendor", "PO", "Date", "QTY", "Status"]}
               rows={data.arrivingItems.map((r) => {
@@ -723,6 +639,16 @@ export const DashboardOverview: React.FC = () => {
             isEmpty={data.recentSalesOrders.length === 0}
             emptyMessage="No sales orders yet"
           >
+            <ListChart
+              nameLabel="Customer"
+              valueLabel="Order value"
+              format={(n) => money(n)}
+              rows={[...data.recentSalesOrders].reverse().map((r) => ({
+                date: r.date,
+                name: r.customer,
+                value: Number(String(r.amount).replace(/[^0-9.-]/g, "")) || 0,
+              }))}
+            />
             <MiniTable
               head={["PO", "Customer", "Date", "Amount", "Status"]}
               rows={data.recentSalesOrders.map((r) => {
@@ -762,7 +688,7 @@ export const DashboardOverview: React.FC = () => {
         {/* Pending pills */}
         <section aria-label="Needs attention">
           <h2 className="mb-2 text-sm font-semibold text-gray-900">Needs attention</h2>
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 overflow-hidden rounded-2xl bg-[#0a0a0b]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 overflow-hidden rounded-2xl bg-white">
             {pendingPills.map((p, i) => (
               <Link
                 key={p.label}
@@ -773,23 +699,23 @@ export const DashboardOverview: React.FC = () => {
                     setShowLowStockModal(true);
                   }
                 }}
-                className="relative isolate block min-w-0 overflow-hidden no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white"
+                className="relative isolate block min-w-0 overflow-hidden no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gray-900"
               >
                 <GradientBg colors={GRADIENTS[i % GRADIENTS.length]} />
                 <motion.span
-                  className="relative flex h-full flex-col px-1 py-3 text-white"
+                  className="relative flex h-full flex-col px-4 py-3 text-gray-950"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  transition={{ duration: 0.5, delay: 0.1 * i }}
+                  transition={{ duration: 0.4 }}
                 >
-                  <span className="text-sm font-normal leading-tight">{p.label}</span>
-                  <span className="mt-1 text-4xl xl:text-5xl font-medium tabular-nums">{Number(p.value) || 0}</span>
-                  <span className="mt-3 text-xs text-white/80">{p.sub}</span>
+                  <Coin3D icon={p.icon} color={p.color} />
+                  <span className="text-base leading-tight">{p.label}</span>
+                  <span className="mt-2 text-4xl xl:text-5xl font-medium leading-none tabular-nums">{(Number(p.value) || 0).toLocaleString("en-GB")}</span>
+                  <span className="mt-3 text-sm text-gray-700">{p.sub}</span>
                 </motion.span>
               </Link>
             ))}
           </div>
-
         </section>
 
 </DashWidget>
@@ -909,18 +835,6 @@ export const DashboardOverview: React.FC = () => {
 
 /* ------------------------------- helpers ------------------------------- */
 
-const MiniStat: React.FC<{ label: string; value: string; align?: "left" | "right"; href?: string }> = ({ label, value, align = "left", href }) => {
-  const content = (
-    <div className={`${align === "right" ? "text-right" : ""} ${href ? "hover:opacity-80 transition-opacity" : ""}`}>
-      <p className="text-[11px] text-gray-400 font-medium">{label}</p>
-      <p className="text-base font-bold text-gray-900">{value}</p>
-    </div>
-  );
-  if (href) {
-    return <Link to={href}>{content}</Link>;
-  }
-  return content;
-};
 
 const TableCard: React.FC<{
   title: string;

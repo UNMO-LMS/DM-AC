@@ -56,3 +56,16 @@
 @keyframes dash-blob { from { transform: translate(0, 0) scale(1); } to { transform: translate(35%, 12%) scale(1.25); } }
 @media (prefers-reduced-motion: reduce) { .dash-page-root > div:first-child::before, .dash-page-root > div:first-child::after { animation: none; } }
 
+
+/* change2: dashboard restructure */
+.dash-board-bar { margin: -.75rem 0 .5rem; }
+.dash-widget[data-wid="kpis"] a[href$="/sales-orders"] { background: #fff; border-color: #d1d5db; }
+.dash-widget[data-wid="kpis"] a[href$="/sales-orders"] :is(p, p span, span.min-w-0, span.truncate) { color: #111827; }
+.dash-widget[data-wid="kpis"] a[href$="/sales-orders"] > p { border-color: #f3f4f6; }
+.dash-widget[data-wid="kpis"] a[href$="/sales-orders"] > p span { color: #6b7280; }
+@media (min-width: 1024px) {
+  .dash-page-root { padding-right: 5rem; }
+  .dash-widget[data-wid="kpis"] a[href$="/sales-orders"] > div.h-20 { min-height: 5rem; }
+  .dash-widget[data-wid="kpis"] a[href$="/sales-orders"] p.text-4xl { font-size: 3rem; }
+}
+

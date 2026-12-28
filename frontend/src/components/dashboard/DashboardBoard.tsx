@@ -3,8 +3,8 @@ import { MotionConfig, motion } from "motion/react";
 import { ChevronLeft, ChevronRight, GripVertical, LayoutGrid, RotateCcw } from "lucide-react";
 import "./dashboardBoard.css";
 
-const KEY = "ampra.dashboard.layout.v1";
-const DEFAULT_ORDER = ["attention", "kpis", "revenue", "po", "machines", "tasks", "activity",
+const KEY = "ampra.dashboard.layout.v2";
+const DEFAULT_ORDER = ["attention", "kpis", "tasks", "activity", "revenue", "po", "machines",
   "arriving", "sales", "feedback"];
 
 function loadOrder(): string[] {
