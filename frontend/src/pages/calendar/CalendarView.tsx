@@ -9,6 +9,8 @@ import { calendarService } from "../../api/calendarService";
 import { useCalendar } from "../../hooks/useCalendar";
 import { CalendarSidebar } from "../../components/calendar/CalendarSidebar";
 import { CalendarToolbar } from "../../components/calendar/CalendarToolbar";
+import { MyCalendars } from "../../components/calendar/MyCalendars";
+import { PillSearch } from "../../components/ui/pill-search";
 import { MonthGrid, DayMorePopover } from "../../components/calendar/MonthView";
 import { WeekDayGrid } from "../../components/calendar/WeekDayGrid";
 import { AgendaView } from "../../components/calendar/AgendaView";
@@ -26,7 +28,6 @@ import "./calendarEvent.css";
 import "./calendarGoogle.css";
 import "./calendarOutlook.css";
 import { CalendarDays, ChevronRight, Menu, Plus, Search } from "lucide-react";
-import { CAL_COLORS, layerColor } from "../../lib/calendarTheme";
 import type { CalendarEvent, CalendarEventType } from "../../types/calendar.types";
 import { addDays, clampCalendarAnchor, formatDateKey } from "../../lib/calendarUtils";
 import { showSuccessToast } from "../../components/ui/CustomToast";
@@ -470,6 +471,16 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
 
   const LayoutComponent = isMachinistPortalView ? MachinistLayout : DashboardLayout;
 
+  const searchEl = (
+    <PillSearch
+      label="Search events"
+      placeholder="Search events..."
+      value={filters.search ?? ""}
+      onChange={(s) => setFilters((f) => ({ ...f, search: s }))}
+      className="w-[clamp(150px,24vw,320px)]"
+    />
+  );
+
   const toolbarEl = (
     <CalendarToolbar
                   view={view}
@@ -483,8 +494,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
                   workWeek={workWeek}
                   onNew={isMachinistPortalView ? undefined : openCreate}
                   onWorkWeek={() => { setWorkWeek(true); setView("week"); }}
-                  search={filters.search}
-                  onSearchChange={(s) => setFilters({ ...filters, search: s })}
                   dayCount={dayCount}
                   onDayCount={(n) => { setDayCount(n); setView("day"); }}
                   layers={layers}
@@ -520,7 +529,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
               <h1>Calendar</h1>
             </div>
             <div className="gc-toolbar">{toolbarEl}</div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center justify-end gap-2.5">
+              {searchEl}
               <Segmented
                 className="gc-tabs"
                 options={["Calendar", "Insights"]}
@@ -561,15 +571,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
               <Search />
               <input type="text" aria-label="Search for people" placeholder="Search for people" value={peopleSearch} onChange={(e) => setPeopleSearch(e.target.value)} />
             </label>
-            <details className="gc-cals" open>
-              <summary>My calendars</summary>
-              {(Object.keys(layers) as CalendarEventType[]).map((type) => (
-                <label key={type}>
-                  <input type="checkbox" checked={layers[type]} style={{ accentColor: layerColor(type).main }} onChange={() => setLayers({ ...layers, [type]: !layers[type] })} />
-                  {CAL_COLORS[type]?.label ?? type}
-                </label>
-              ))}
-            </details>
+            <MyCalendars layers={layers} onLayers={setLayers} />
                       </div>
 
           {/* Center Main Calendar Container */}
@@ -653,7 +655,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
               {/* Calendar Grid Container */}
               <div onDoubleClick={handleBoardDoubleClick} className="calx-board flex-1 flex flex-col min-w-0 basis-0 bg-white rounded-[24px] border border-[#EEEEEF] shadow-sm p-4">
 
-                {isMachinistPortalView && toolbarEl}
+                {isMachinistPortalView && <div className="flex flex-col items-end gap-2">{searchEl}{toolbarEl}</div>}
 
                 {/* Calendar Core Views */}
                 <div key={view} className="cal-view flex-1 mt-2 min-h-[480px]">
@@ -753,6 +755,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
                   if (!ev) { clearTimeout(panelTimer.current); setPanelOpen(true); }
                 }}
                 openSignal={openSignal}
+                onClose={() => { clearTimeout(panelTimer.current); setPanelOpen(false); }}
                 onDayChange={(d) => { setSelectedDate(d); setAnchorDate(d); }}
                 onEdit={openEdit}
                 onComplete={handleComplete}

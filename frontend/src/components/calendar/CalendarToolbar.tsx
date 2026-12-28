@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import toast from "react-hot-toast";
-import { Calendar, CalendarDays, CalendarPlus, ChevronDown, Clock, Columns2, Filter, Grid3x3, List, Printer, Search, Share2 } from "lucide-react";
+import { Calendar, CalendarDays, CalendarPlus, ChevronDown, Clock, Columns2, Filter, Grid3x3, List, Printer, Share2 } from "lucide-react";
 import type { CalendarEventType, CalendarViewMode } from "../../types/calendar.types";
 import { DayMenuItems, Dropdown, FilterMenuItems, NewMenuItems, type Layers } from "./CalendarMenus";
 
@@ -16,8 +16,6 @@ interface Props {
   workWeek: boolean;
   onNew?: (type: CalendarEventType) => void;
   onWorkWeek: () => void;
-  search: string;
-  onSearchChange: (s: string) => void;
   dayCount: number;
   onDayCount: (n: number) => void;
   layers: Layers;
@@ -117,17 +115,6 @@ export const CalendarToolbar: React.FC<Props> = (p) => {
           <Printer aria-hidden />
           <span>Print</span>
         </button>
-        <label className="ol-searchbox relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-          <input
-            type="search"
-            aria-label="Search events"
-            value={p.search}
-            onChange={(e) => p.onSearchChange(e.target.value)}
-            placeholder="Search"
-            className="h-9 w-56 pl-9 pr-3 border border-gray-300 text-sm"
-          />
-        </label>
         <select
           aria-label="Calendar view"
           value={p.view}

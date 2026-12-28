@@ -203,3 +203,14 @@
 .calx.calx.calx.calx.calx.calx.calx.calx.calx .gc-cals summary { font-size: 14px; }
 .calx.calx.calx.calx.calx.calx.calx.calx.calx .gc-cals label { font-size: 13px; padding-block: 3px; }
 .calx.calx.calx.calx.calx.calx.calx.calx.calx .gc-cals input { width: 16px; height: 16px; }
+
+/* change2-clean: single line + clean chips */
+/* toolbar strip ki bottom line hatao, sirf header wali 1 line rahe */
+.calx.calx.calx.calx.calx.calx.calx.calx.calx .calx-head header > div.ol-strip { border-bottom: 0 !important; }
+/* event ke shuru ki color patti aur tick / circle icon hatao */
+.calx.calx.calx.calx.calx.calx.calx.calx.calx :is(.cal-chip, .cal-block),
+.cal-pop.cal-pop.cal-pop .cal-chip { border-left: 0 !important; box-shadow: none !important; }
+.calx.calx.calx.calx.calx.calx.calx.calx.calx .cal-chip > :is(svg, i),
+.cal-pop.cal-pop.cal-pop .cal-chip > :is(svg, i) { display: none !important; }
+.calx.calx.calx.calx.calx.calx.calx.calx.calx .cal-chip.is-overdue,
+.cal-pop.cal-pop.cal-pop .cal-chip.is-overdue { color: #b91c1c !important; }

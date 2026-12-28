@@ -1,0 +1,6 @@
+.ampra-spin { animation: ampra-spin .7s linear infinite; transform-origin: 50% 50%; will-change: transform; }
+@keyframes ampra-spin { to { transform: rotate(360deg); } }
+/* Calendar "reduced motion" mein sab animation band karta hai; loader phir bhi ghoomna chahiye (dheere) */
+@media (prefers-reduced-motion: reduce) {
+  .ampra-spin, .calx .ampra-spin { animation: ampra-spin 1.5s linear infinite !important; }
+}

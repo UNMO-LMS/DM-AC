@@ -32,3 +32,21 @@
 .gc-drawer .evs-title { font-size: 14px; }
 .gc-drawer .evs-row { gap: 8px; padding: 2px 0; }
 .gc-drawer .evs-row dt { font-size: 11px; }
+
+/* change4-panel: contrast, hover, close */
+/* panel ka background grey, cards safed, taake farq saaf dikhe */
+.calx.calx.calx.calx.calx.calx.calx.calx.calx .gc-drawer .gc-panel { background: #e8ecf1 !important; border-left: 1px solid #94a3b8; box-shadow: -10px 0 28px rgba(15,23,42,.18); }
+.gc-drawer.gc-drawer .evs-nav { background: #fff; border-bottom: 1px solid #94a3b8; }
+.gc-drawer.gc-drawer .evs-card { background: #fff; border: 1px solid #b6c0cd; box-shadow: 0 1px 3px rgba(15,23,42,.10); }
+.gc-drawer.gc-drawer .evs-content { color: #0f172a; }
+.gc-drawer.gc-drawer .evs-title { color: #020617; }
+.gc-drawer.gc-drawer .evs-row dt { color: #334155; }
+.gc-drawer.gc-drawer .evs-content > p { color: #334155; }
+.gc-drawer.gc-drawer .evs-nav__items span { color: #334155; }
+/* list items hover */
+.gc-drawer.gc-drawer.gc-drawer .evs-item { margin-top: 4px; border: 1px solid #d5dce5 !important; border-radius: 6px !important; background: #f8fafc !important; color: #0f172a !important; transition: background-color .15s, border-color .15s, transform .15s, box-shadow .15s; }
+.gc-drawer.gc-drawer.gc-drawer .evs-item:hover { background: #fdecec !important; border-color: #A00000 !important; box-shadow: 0 3px 10px rgba(160,0,0,.18); transform: translateX(-3px); }
+.gc-drawer.gc-drawer.gc-drawer .evs-item:focus-visible { outline: 2px solid #A00000; outline-offset: 1px; }
+/* close button */
+.gc-drawer.gc-drawer.gc-drawer .evs-close:hover { background: #A00000 !important; color: #fff !important; }
+@media (prefers-reduced-motion: reduce) { .gc-drawer.gc-drawer.gc-drawer .evs-item { transition: none; } .gc-drawer.gc-drawer.gc-drawer .evs-item:hover { transform: none; } }

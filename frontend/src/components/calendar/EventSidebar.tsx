@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { Button as AntButton, Tooltip } from "antd";
-import { CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, List, MapPin, Package, User, Video, XCircle } from "lucide-react";
+import { CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, List, MapPin, Package, User, Video, X, XCircle } from "lucide-react";
 import { Badge, type BadgeProps } from "../ui/Badge";
 import { Button, type ButtonProps } from "../ui/Button";
 import type { CalendarEvent } from "../../types/calendar.types";
@@ -21,6 +21,7 @@ interface Props {
   onDelete: (id: string) => void;
   overview: React.ReactNode;
   onDayChange: (d: Date) => void;
+  onClose: () => void;
 }
 
 const LINKED: Record<string, string> = { purchase_order: "Purchase Order", sales_order: "Sales Order", quotation: "Quotation", job: "Production Job" };
@@ -137,6 +138,7 @@ export function EventSidebar(props: Props) {
               <strong>{shownDay.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</strong>
               <AntButton type="text" size="small" aria-label="Next day" icon={<ChevronRight size={16} />} onClick={() => goDay(1)} />
               <AntButton size="small" onClick={() => { onSelect(null); props.onDayChange(new Date()); }}>Today</AntButton>
+              <AntButton type="text" size="small" className="evs-close" aria-label="Close panel" title="Close" icon={<X size={16} />} onClick={props.onClose} />
             </div>
             {index >= 0 && (
               <div className="evs-nav__row evs-nav__items">
@@ -188,7 +190,7 @@ export function EventSidebar(props: Props) {
                   <h3 className="evs-title">{longDate(shownDay)}</h3>
                   <p className="mt-1 mb-2 text-gray-600">{dayEvents.length ? `${dayEvents.length} items. Click one for details.` : "Nothing scheduled for this day."}</p>
                   {dayEvents.map((ev) => (
-                    <Button key={ev.id} variant="ghost" size="sm" onClick={() => onSelect(ev)} className="w-full !justify-start gap-2">
+                    <Button key={ev.id} variant="ghost" size="sm" onClick={() => onSelect(ev)} className="evs-item w-full !justify-start gap-2">
                       <i className="evs-dot" style={{ background: layerColor(ev.type, Boolean(ev.linkedPO)).main }} />
                       <span className="truncate">{ev.title}</span>
                     </Button>
