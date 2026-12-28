@@ -101,7 +101,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
   const [draftEnd, setDraftEnd] = useState<Date | undefined>();
   const [peopleSearch, setPeopleSearch] = useState("");
   const [workWeek, setWorkWeek] = useState(false);
-  const [showInsights, setShowInsights] = useState(false);
+  const [showInsights, setShowInsights] = useState(true);
   const [sideOpen, setSideOpen] = useState(() => window.innerWidth >= 1200);
   const [totalEmployeesCount, setTotalEmployeesCount] = useState(0);
   const [availableEmployeesCount, setAvailableEmployeesCount] = useState(0);
@@ -461,18 +461,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
               <CalendarHeatmapCard events={filteredByPeople} anchor={anchorDate} loading={loading} />
             </div>
 
-            <div className="mt-4">
-              <CalendarRightPanel
-                section="feed"
-                onSelectDay={(d) => { setSelectedDate(d); setAnchorDate(d); }}
-                selectedDate={selectedDate}
-                events={filteredByPeople}
-                allEvents={allEvents}
-                onEventClick={selectEvent}
-                onViewChange={setView}
-                machinistMode={isMachinistPortalView}
-              />
-            </div>
+            
         </>
       ) : null,
     [showBelow, filteredByPeople, allEvents, anchorDate, selectedDate, layers, peopleSearch, loading, isMachinistPortalView]
@@ -582,6 +571,19 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
                 </label>
               ))}
             </details>
+            {!isMachinistPortalView && (
+              <div className="gc-team">
+                <CalendarRightPanel
+                  section="feed"
+                  onSelectDay={(d) => { setSelectedDate(d); setAnchorDate(d); }}
+                  selectedDate={selectedDate}
+                  events={filteredByPeople}
+                  allEvents={allEvents}
+                  onEventClick={selectEvent}
+                  onViewChange={setView}
+                />
+              </div>
+            )}
           </div>
 
           {/* Center Main Calendar Container */}

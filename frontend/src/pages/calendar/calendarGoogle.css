@@ -282,3 +282,12 @@ body:has(.calx-gc) .fixed.right-6.w-\[60px\].h-\[60px\] { display: none !importa
 @media (min-width: 768px) { .calx.calx-simple.calx-gc.calx-gc.calx-gc .gc-side { width: 280px; padding-inline: 12px; } }
 @media (min-width: 1200px) { .calx.calx-simple.calx-gc.calx-gc.calx-gc .gc-side { width: 360px; padding-inline: 24px; } }
 @media (max-width: 767px) { .calx.calx-simple.calx-gc.calx-gc.calx-gc .gc-side { position: static; max-height: none; border-right: 0; padding: 12px; } }
+
+/* change4: sidebar width */
+@media (min-width: 1024px) {
+  .calx.calx-simple.calx-gc.calx-gc.calx-gc.calx-gc.calx-gc .gc-side { position: static; width: 300px; max-height: none; overflow: visible; padding: 16px; }
+}
+@media (min-width: 1200px) {
+  .calx.calx-simple.calx-gc.calx-gc.calx-gc.calx-gc.calx-gc .gc-side { width: 360px; padding: 16px 24px; }
+}
+.gc-team section { background: #fff; }
