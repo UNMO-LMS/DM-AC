@@ -39,6 +39,7 @@ const RANGES: { id: RangeId; label: string; months: number | null }[] = [
 ];
 
 const AXIS_TICK = { fill: "#94A3B8", fontSize: 11 };
+const compactTick = (v: number) => new Intl.NumberFormat("en-GB", { notation: "compact", maximumFractionDigits: 1 }).format(v);
 
 const RangeChartBase: React.FC<RangeChartProps> = ({
   title,
@@ -106,10 +107,10 @@ const RangeChartBase: React.FC<RangeChartProps> = ({
         {hasChartData ? (
           <ResponsiveContainer width="100%" height="100%" debounce={150}>
             {variant === "line" ? (
-              <LineChart data={sliced} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+              <LineChart data={sliced} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#EEF2F6" />
                 <XAxis dataKey="name" axisLine={false} tickLine={false} tick={AXIS_TICK} />
-                <YAxis axisLine={false} tickLine={false} tick={AXIS_TICK} />
+                <YAxis width={48} tickFormatter={compactTick} axisLine={false} tickLine={false} tick={AXIS_TICK} />
                 <Tooltip />
                 <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />
                 {series.map((s) => (
@@ -117,10 +118,10 @@ const RangeChartBase: React.FC<RangeChartProps> = ({
                 ))}
               </LineChart>
             ) : (
-              <BarChart data={sliced} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+              <BarChart data={sliced} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#EEF2F6" />
                 <XAxis dataKey="name" axisLine={false} tickLine={false} tick={AXIS_TICK} />
-                <YAxis axisLine={false} tickLine={false} tick={AXIS_TICK} />
+                <YAxis width={48} tickFormatter={compactTick} axisLine={false} tickLine={false} tick={AXIS_TICK} />
                 <Tooltip />
                 <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />
                 {series.map((s) => (

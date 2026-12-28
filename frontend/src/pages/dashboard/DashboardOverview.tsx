@@ -9,24 +9,18 @@ import {
   Briefcase,
   Boxes,
   CheckCircle2,
-  UserPlus,
-  FilePlus2,
   ClipboardList,
-  PackagePlus,
-  CalendarPlus,
-  Truck,
   AlertTriangle,
   Clock,
   FileQuestion,
   X,
-  Calendar,
-  BarChart3,
-  Sliders,
   ArrowRight,
 } from "lucide-react";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
-import { StatCard, type StatCardData } from "../../components/dashboard/StatCards";
-import { RangeChart } from "../../components/dashboard/RangeChart";
+import { KpiCard, type KpiCardProps } from "../../components/dashboard/KpiCard";
+import { TrendChart } from "../../components/dashboard/TrendChart";
+import { GradientBg } from "../../components/dashboard/GradientBg";
+import { motion } from "motion/react";
 import { dashboardService, type DashboardOverview as OverviewData } from "../../api/dashboardService";
 import { workflowService, type WorkflowTask } from "../../api/workflowService";
 import { WorkflowTaskList } from "../../components/workflow/WorkflowTaskList";
@@ -37,9 +31,9 @@ import type { CatalogItem } from "../../types/item.types";
 import { EntityPreviewModal } from "../../components/modals/EntityPreviewModal";
 import { CustomerFeedbackOverview } from "../../components/dashboard/CustomerFeedbackOverview";
 import { api } from "../../lib/api";
-import { getTopVisitedPages } from "../../lib/pageVisitTracker";
 import { setDashboardMode } from "../../components/layout/sidebarMotion";
 import { DashboardSkeleton } from "../../components/dashboard/DashboardSkeleton";
+import { DashboardBoard, DashWidget } from "../../components/dashboard/DashboardBoard";
 
 const BRAND = "#A00000";
 const MACHINE_COLORS = ["#A00000", "#2563EB", "#F59E0B", "#94A3B8", "#7C3AED", "#059669"];
@@ -70,16 +64,13 @@ function relativeTime(value: string): string {
   return `${days}d ago`;
 }
 
-const quickActions = [
-  { label: "New Customer", to: "/customers/add", icon: UserPlus },
-  { label: "New RFQ", to: "/rfqs/add", icon: FileQuestion },
-  { label: "New Quotation", to: "/quotations/add", icon: FilePlus2 },
-  { label: "New PO", to: "/purchase-orders/add", icon: PackagePlus },
-  { label: "New Sales Order", to: "/sales-orders/add", icon: ShoppingCart },
-  { label: "New Vendor", to: "/vendors/add", icon: Truck },
-  { label: "New Event", to: "/calendar", icon: CalendarPlus },
-  { label: "New Item", to: "/items?create=1", icon: Boxes },
-  { label: "New Job", to: "/jobs", icon: Briefcase },
+const GRADIENTS = [
+  ["#3B82F6", "#60A5FA", "#93C5FD"],
+  ["#60A5FA", "#34D399", "#93C5FD"],
+  ["#F59E0B", "#A78BFA", "#FCD34D"],
+  ["#3B82F6", "#A78BFA", "#FBCFE8"],
+  ["#EC4899", "#F472B6", "#3B82F6"],
+  ["#A00000", "#EC4899", "#F59E0B"],
 ];
 
 const formatStatusLabel = (status: string) => {
@@ -115,30 +106,14 @@ export const DashboardOverview: React.FC = () => {
   const [showLowStockModal, setShowLowStockModal] = useState(false);
   const [poRange, setPoRange] = useState<"week" | "month" | "year">("month");
   const [feedbackPeriod, setFeedbackPeriod] = useState<string>("all");
+  const [updatedAt, setUpdatedAt] = useState(() => new Date());
+  const [refreshState, setRefreshState] = useState<"idle" | "busy" | "failed">("idle");
 
   // change5: Dashboard par hi sidebar ke extra CSS fast-paths on hotay hain (index.css smooth5)
   useEffect(() => {
     setDashboardMode(true);
     return () => setDashboardMode(false);
   }, []);
-
-  const topVisitedPages = useMemo(() => getTopVisitedPages(4), []);
-
-  const getShortcutIcon = (path: string) => {
-    if (path.includes("quotation")) return FileText;
-    if (path.includes("sales-order")) return ShoppingCart;
-    if (path.includes("customer")) return UserPlus;
-    if (path.includes("invoice")) return FileText;
-    if (path.includes("job")) return Briefcase;
-    if (path.includes("purchase-order")) return PackagePlus;
-    if (path.includes("vendor")) return Truck;
-    if (path.includes("inventory") || path.includes("item")) return Boxes;
-    if (path.includes("attendance") || path.includes("calendar")) return Calendar;
-    if (path.includes("quality")) return BarChart3;
-    if (path.includes("rfq")) return FileQuestion;
-    if (path.includes("integration")) return Sliders;
-    return Briefcase;
-  };
 
   // Entity preview modal states
   const [previewCustomerId, setPreviewCustomerId] = useState<number | null>(null);
@@ -253,6 +228,19 @@ export const DashboardOverview: React.FC = () => {
       });
   };
 
+  const refreshDashboard = () => {
+    setRefreshState("busy");
+    loadWorkflowTasks();
+    dashboardService
+      .overview(feedbackPeriod)
+      .then((d) => {
+        setData(d);
+        setUpdatedAt(new Date());
+        setRefreshState("idle");
+      })
+      .catch(() => setRefreshState("failed"));
+  };
+
   const handleFeedbackPeriodChange = (newPeriod: string) => {
     setFeedbackPeriod(newPeriod);
     loadDashboardData(newPeriod);
@@ -293,47 +281,28 @@ export const DashboardOverview: React.FC = () => {
     []
   );
 
-  const statCards: StatCardData[] = useMemo(() => {
+  const kpiCards: KpiCardProps[] = useMemo(() => {
     if (!data) return [];
     const k = data.kpis;
-    const mk = (
-      title: string,
-      value: string | number,
-      Icon: React.ElementType,
-      color: string,
-      bgClass: string,
-      deltaKey: string,
-      sparkKey: string,
-      href?: string
-    ): StatCardData => ({
-      title,
-      value,
-      subtitle: "Overall Trend",
-      percentage: k.deltas?.[deltaKey] || "—",
-      icon: <Icon className="w-[24px] h-[24px]" style={{ color }} strokeWidth={2} />,
-      iconBgColor: bgClass,
-      sparklineData: k.sparks?.[sparkKey]?.length ? k.sparks[sparkKey] : [{ value: 0 }, { value: 0 }],
-      sparklineColor: color,
-      gradientClass: "",
-      href,
+    const trend = (key: string) => {
+      const points = k.sparks?.[key] ?? [];
+      const months = (data.monthly ?? []).slice(-points.length);
+      return points.map((p, i) => ({ month: months[i]?.name ?? "", value: p.value }));
+    };
+    const card = (title: string, value: number, icon: React.ElementType, color: string, href: string, key: string): KpiCardProps => ({
+      title, value, icon, color, href, delta: k.deltas?.[key], trend: trend(key),
     });
     return [
-      mk("Total Customers", k.totalCustomers, Users, "#A00000", "bg-[#FDF4F6]", "customers", "customers", "/customers"),
-      mk("Total Quotations", k.totalQuotations, FileText, "#DB2777", "bg-[#FCE7F3]", "quotations", "quotations", "/quotations"),
-      mk("Sales Orders", k.totalSalesOrders, ShoppingCart, "#059669", "bg-[#ECFDF5]", "salesOrders", "salesOrders", "/sales-orders"),
-      mk("Purchase Orders", k.totalPurchaseOrders, Package, "#DC2626", "bg-[#FEF2F2]", "purchaseOrders", "purchaseOrders", "/purchase-orders"),
-      mk("Open Jobs", k.activeJobs, Briefcase, "#7C3AED", "bg-[#F3E8FF]", "jobs", "jobs", "/jobs"),
-      mk("Inventory Values", money(k.inventoryValue), Boxes, "#2563EB", "bg-[#EFF6FF]", "inventory", "inventory", "/inventory"),
+      card("Total Customers", k.totalCustomers, Users, "#A00000", "/customers", "customers"),
+      card("Total Quotations", k.totalQuotations, FileText, "#DB2777", "/quotations", "quotations"),
+      card("Sales Orders", k.totalSalesOrders, ShoppingCart, "#059669", "/sales-orders", "salesOrders"),
+      card("Purchase Orders", k.totalPurchaseOrders, Package, "#D97706", "/purchase-orders", "purchaseOrders"),
+      card("Open Jobs", k.activeJobs, Briefcase, "#7C3AED", "/jobs", "jobs"),
+      // inventory ki history backend nahi deta, is liye koi graph ya % nahi
+      { title: "Inventory Value", value: Number(k.inventoryValue) || 0, prefix: "\u00a3", icon: Boxes, color: "#2563EB", href: "/inventory", note: "Current stock value" },
     ];
   }, [data]);
 
-  const monthly = data?.monthly ?? [];
-  const salesTotals = useMemo(() => {
-    const sales = monthly.reduce((a, m) => a + (m.sales || 0), 0);
-    const purchase = monthly.reduce((a, m) => a + (m.purchase || 0), 0);
-    const thisMonth = monthly[monthly.length - 1]?.sales || 0;
-    return { sales, purchase, thisMonth, net: sales - purchase };
-  }, [monthly]);
 
   if (loading) {
     return (
@@ -370,7 +339,7 @@ export const DashboardOverview: React.FC = () => {
     { value: data.pending.rfqs, label: "Pending RFQs", sub: "Open Request", to: "/rfqs", color: "#F59E0B", icon: FileQuestion },
     { value: data.pending.pos, label: "Pending POs", sub: "Require Action", to: "/purchase-orders", color: "#2563EB", icon: ClipboardList },
     { value: data.pending.so, label: "Pending Sales Orders", sub: "Awaiting Confirmation", to: "/sales-orders", color: "#059669", icon: ShoppingCart },
-    { value: data.pending.lowStock, label: "Low Stock Alert", sub: "Below Reorder threshold", to: "/inventory", color: "#F59E0B", icon: AlertTriangle },
+    { value: lowStockItems.length || data.pending.lowStock, label: "Low Stock Alert", sub: "Below Reorder threshold", to: "/inventory", color: "#F59E0B", icon: AlertTriangle },
     { value: data.pending.overdueJobs, label: "Overdue Jobs", sub: "Past Deadline", to: "/jobs", color: "#A00000", icon: Clock },
   ];
 
@@ -384,76 +353,37 @@ export const DashboardOverview: React.FC = () => {
               <h1 className="text-2xl font-bold text-gray-900">Hello {userName || "there"}</h1>
               <span className="text-xs text-gray-400 font-medium">{today}</span>
             </div>
-            <p className="text-sm text-gray-500 mt-1">Here's what happening across your portfolio today.</p>
+            <p className="text-sm text-gray-500 mt-1">Here's what's happening across your portfolio today.</p>
           </div>
-          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#EAF5F0] text-[#10B981] text-xs font-semibold">
-            <span className="w-2 h-2 rounded-full bg-[#10B981]" />
-            All Systems Operation
-          </span>
+          <button
+            type="button"
+            onClick={refreshDashboard}
+            disabled={refreshState === "busy"}
+            className="px-3 py-1.5 rounded-full border border-gray-200 bg-white text-xs font-semibold text-gray-700 hover:border-[#A00000] disabled:opacity-60"
+          >
+            {refreshState === "busy"
+              ? "Refreshing..."
+              : refreshState === "failed"
+                ? "Refresh failed, retry"
+                : `Refresh (updated ${updatedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`}
+          </button>
         </div>
 
-        {/* Low Stock Warning Alert Banner */}
-        {lowStockItems.length > 0 && (
-          <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-start gap-3 shadow-sm animate-in fade-in slide-in-from-top-4 duration-300">
-            <span className="text-xl">⚠️</span>
-            <div className="flex-1">
-              <h4 className="text-sm font-bold text-amber-950">Low Stock Alert</h4>
-              <p className="text-xs text-amber-800 mt-0.5">
-                The following {lowStockItems.length === 1 ? "item is" : "items are"} below the minimum stock limit:{" "}
-                {lowStockItems.slice(0, 2).map((item, idx) => (
-                  <span key={item.id}>
-                    {idx > 0 ? ", " : ""}
-                    <Link to={`/items/view/${item.id}?from=inventory`} className="font-bold underline hover:text-amber-950">
-                      {item.itemName || item.itemTitle || (item.itemId && !/^IT#?\d+$/i.test(String(item.itemId).trim()) ? item.itemId : null) || "—"}
-                    </Link>
-                    {` (On Hand: ${item.inventory?.quantityOnHand ?? 0} / Min: ${item.minStockOnHand ?? item.minimum_stock_level ?? 0})`}
-                  </span>
-                ))}
-                {lowStockItems.length > 2 && (
-                  <>
-                    <span> and </span>
-                    <button
-                      type="button"
-                      onClick={() => setShowLowStockModal(true)}
-                      className="font-bold text-[#A00000] underline hover:text-red-800 ml-1 text-xs"
-                    >
-                      {lowStockItems.length - 2} more...
-                    </button>
-                  </>
-                )}
-              </p>
-            </div>
-          </div>
-        )}
-
+<DashboardBoard>
+<DashWidget id="kpis" span={12}>
         {/* Stat cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-          {statCards.map((c, i) => (
-            <StatCard key={i} {...c} index={i} />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {kpiCards.map((c) => (
+            <KpiCard key={c.title} {...c} />
           ))}
         </div>
 
-        {/* Revenue + PO Review + Machine Status */}
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          <div className="lg:col-span-2">
-            <RangeChart
-              title="Sales Revenue"
-              subtitle="Sales orders vs quoted pipeline"
-              data={monthly}
-              series={[
-                { key: "sales", name: "Sales", color: BRAND },
-                { key: "quoted", name: "Quoted", color: "#2563EB" },
-              ]}
-              footer={
-                <div className="flex flex-wrap justify-between gap-3">
-                  <MiniStat label="This Month" value={money(salesTotals.thisMonth)} href="/sales-orders" />
-                  <MiniStat label="This Year Sales" value={money(salesTotals.sales)} href="/sales-orders" />
-                  <MiniStat label="Quoted (12M)" value={money(monthly.reduce((a, m) => a + m.quoted, 0))} align="right" href="/quotations" />
-                </div>
-              }
-            />
-          </div>
-
+</DashWidget>
+        <div className="contents">
+<DashWidget id="revenue" span={6}>
+          <TrendChart data={data.monthly ?? []} />
+</DashWidget>
+<DashWidget id="po" span={3}>
           {/* PO Review */}
           <DashboardCard
             title="PO Review"
@@ -494,6 +424,8 @@ export const DashboardOverview: React.FC = () => {
             </div>
           </DashboardCard>
 
+</DashWidget>
+<DashWidget id="machines" span={3}>
           {/* Machine Status */}
           <DashboardCard
             title="Machine Status"
@@ -570,10 +502,12 @@ export const DashboardOverview: React.FC = () => {
               </div>
             </div>
           </DashboardCard>
+</DashWidget>
         </div>
 
         {/* Row 2: Recent Activities + Quick Action + Today's Task */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+        <div className="contents">
+<DashWidget id="activity" span={6}>
           <DashboardCard
             title="Recent Activities"
             isEmpty={data.activities.length === 0}
@@ -642,49 +576,8 @@ export const DashboardOverview: React.FC = () => {
             </div>
           </DashboardCard>
 
-          <DashboardCard title="Quick Action" bodyClassName="!items-stretch !justify-between flex-col h-full">
-            <div className="w-full flex-1 flex flex-col justify-between">
-              <div className="grid grid-cols-2 min-[520px]:grid-cols-3 gap-2.5 w-full">
-                {quickActions.map((qa) => {
-                  const Icon = qa.icon;
-                  return (
-                    <Link
-                      key={qa.label}
-                      to={qa.to}
-                      className="flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-xl border border-gray-100 hover:border-[#A00000]/30 hover:bg-[#FDF4F6] transition-colors text-center shadow-2xs"
-                    >
-                      <span className="h-9 w-9 rounded-full bg-[#FDF4F6] flex items-center justify-center">
-                        <Icon className="w-4 h-4 text-[#A00000]" />
-                      </span>
-                      <span className="text-[11px] font-medium text-gray-600 leading-tight">{qa.label}</span>
-                    </Link>
-                  );
-                })}
-              </div>
-
-              <div className="pt-3 border-t border-gray-100/80 mt-3">
-                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">
-                  Frequently Visited
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  {topVisitedPages.map((page) => {
-                    const Icon = getShortcutIcon(page.path);
-                    return (
-                      <Link
-                        key={page.path}
-                        to={page.path}
-                        className="flex items-center gap-2 p-2 rounded-lg bg-gray-50 hover:bg-[#FDF4F6] border border-gray-100 hover:border-[#A00000]/20 transition-colors text-xs text-gray-700 font-medium group"
-                      >
-                        <Icon className="w-3.5 h-3.5 text-[#A00000] shrink-0" />
-                        <span className="truncate group-hover:text-[#A00000] transition-colors">{page.title}</span>
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </DashboardCard>
-
+</DashWidget>
+<DashWidget id="tasks" span={6}>
           <DashboardCard
             title="Today's Tasks & Schedule"
             subtitle={
@@ -744,7 +637,7 @@ export const DashboardOverview: React.FC = () => {
                         }
                       } else if (entityType.includes("invoice") || titleLower.includes("invoice") || descLower.includes("invoice")) {
                         if (entityId) {
-                          href = `/invoices/edit/${entityId}`;
+                          href = "/invoices";
                         } else {
                           const invMatch = rawTitle.match(/INV-[\w-]+/i)?.[0];
                           href = invMatch ? `/invoices?search=${encodeURIComponent(invMatch)}` : "/invoices";
@@ -757,11 +650,11 @@ export const DashboardOverview: React.FC = () => {
                           href = jobMatch ? `/jobs/edit/${jobMatch}` : "/jobs";
                         }
                       } else if (entityType.includes("absence") || entityType.includes("leave") || titleLower.includes("sickness") || titleLower.includes("leave") || titleLower.includes("absence")) {
-                        href = "/absence-calendar";
+                        href = "/calendar";
                       } else if (titleLower.includes("customer")) {
-                        href = entityId ? `/customers/${entityId}` : "/customers";
+                        href = entityId ? `/customers/edit/${entityId}` : "/customers";
                       } else if (titleLower.includes("vendor")) {
-                        href = entityId ? `/vendors/${entityId}` : "/vendors";
+                        href = entityId ? `/vendors/edit/${entityId}` : "/vendors";
                       }
                       return (
                         <Link
@@ -784,10 +677,12 @@ export const DashboardOverview: React.FC = () => {
               )}
             </div>
           </DashboardCard>
+</DashWidget>
         </div>
 
         {/* Row 3: Items Arriving to Warehouse + Recent Sale Orders (50% / 50% split) */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="contents">
+<DashWidget id="arriving" span={6}>
           <TableCard
             title="Items Arriving to Warehouse"
             subtitle="Expected inbound shipments"
@@ -819,6 +714,8 @@ export const DashboardOverview: React.FC = () => {
             />
           </TableCard>
 
+</DashWidget>
+<DashWidget id="sales" span={6}>
           <TableCard
             title="Recent Sale Orders"
             subtitle="Latest confirmed & in-progress"
@@ -847,74 +744,56 @@ export const DashboardOverview: React.FC = () => {
               })}
             />
           </TableCard>
+</DashWidget>
         </div>
 
         {/* Customer Feedback Overview (Figma layout + filters + CSV export + submissions viewer) */}
         {data.feedbackSummary && (
+<DashWidget id="feedback" span={12}>
           <CustomerFeedbackOverview
             summary={data.feedbackSummary}
             period={feedbackPeriod}
             onPeriodChange={handleFeedbackPeriodChange}
           />
+</DashWidget>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <RangeChart
-            title="Sales vs Purchase"
-            subtitle="Full year comparison"
-            data={monthly}
-            series={[
-              { key: "sales", name: "Sales", color: BRAND },
-              { key: "purchase", name: "Purchase", color: "#2563EB" },
-            ]}
-            footer={
-              <div className="flex flex-wrap justify-between gap-3">
-                <MiniStat label="Total Sales" value={money(salesTotals.sales)} />
-                <MiniStat label="Total Purchase" value={money(salesTotals.purchase)} />
-                <MiniStat label="Net" value={money(salesTotals.net)} align="right" />
-              </div>
-            }
-          />
-
-          <RangeChart
-            title="Monthly Business Overview"
-            subtitle="Sales · Purchase · Quoted"
-            data={monthly}
-            variant="bar"
-            series={[
-              { key: "sales", name: "Sales", color: "#059669" },
-              { key: "purchase", name: "Purchase", color: "#A00000" },
-              { key: "quoted", name: "Quoted", color: "#F59E0B" },
-            ]}
-          />
-        </div>
-
+        <DashWidget id="attention" span={12}>
         {/* Pending pills */}
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
-          {pendingPills.map((p) => {
-            const Icon = p.icon;
-            return (
+        <section aria-label="Needs attention">
+          <h2 className="mb-2 text-sm font-semibold text-gray-900">Needs attention</h2>
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 overflow-hidden rounded-2xl bg-[#0a0a0b]">
+            {pendingPills.map((p, i) => (
               <Link
                 key={p.label}
                 to={p.to}
-                className="bg-white rounded-2xl border-2 border-gray-200 shadow-sm p-4 h-full flex flex-col hover:border-[#A00000]/40 hover:shadow-md transition-all no-underline text-inherit"
+                onClick={(e) => {
+                  if (p.label === "Low Stock Alert" && lowStockItems.length) {
+                    e.preventDefault();
+                    setShowLowStockModal(true);
+                  }
+                }}
+                className="relative isolate block min-w-0 overflow-hidden no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white"
               >
-                <div className="flex items-center justify-between">
-                  <span className="h-9 w-9 rounded-full flex items-center justify-center" style={{ background: `${p.color}15` }}>
-                    <Icon className="w-4 h-4" style={{ color: p.color }} />
-                  </span>
-                  <span className="w-2 h-2 rounded-full" style={{ background: p.color }} />
-                </div>
-                <p className="text-2xl font-bold text-gray-900 mt-3">{p.value}</p>
-                <p className="text-sm font-medium text-gray-700">{p.label}</p>
-                <p className="text-[11px] text-gray-400">{p.sub}</p>
-                <span className="text-xs font-semibold text-[#A00000] mt-auto pt-2 inline-block">
-                  View All →
-                </span>
+                <GradientBg colors={GRADIENTS[i % GRADIENTS.length]} />
+                <motion.span
+                  className="relative flex h-full flex-col px-1 py-3 text-white"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.5, delay: 0.1 * i }}
+                >
+                  <span className="text-sm font-normal leading-tight">{p.label}</span>
+                  <span className="mt-1 text-4xl xl:text-5xl font-medium tabular-nums">{Number(p.value) || 0}</span>
+                  <span className="mt-3 text-xs text-white/80">{p.sub}</span>
+                </motion.span>
               </Link>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+
+        </section>
+
+</DashWidget>
+</DashboardBoard>
       </div>
 
       {showLowStockModal && (
