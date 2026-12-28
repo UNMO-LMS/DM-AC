@@ -67,6 +67,13 @@ function str(v: unknown): string | null {
   return String(v);
 }
 
+function money(v: unknown): string | null {
+  if (v === undefined || v === null || v === "") return null;
+  const n = Number(v);
+  if (!Number.isFinite(n)) return str(v);
+  return n.toFixed(2);
+}
+
 const ORDER_HEADER_FIELD_LABELS: Record<string, string> = {
   currency_code: "Currency",
   priority: "Priority",
@@ -296,15 +303,13 @@ export function diffSalesOrderItemFields(
 
   const nextQty = Math.max(1, parseInt(String(incoming.quantity), 10) || 1);
   push("quantity", existing.quantity, nextQty);
-  push("price", Number(existing.price).toFixed(2), Number(incoming.price).toFixed(2));
+  push("price", money(existing.price), money(incoming.price ?? existing.price));
   if (incoming.markup_pct !== undefined || incoming.markupPct !== undefined) {
+    const rawMarkup =
+      incoming.markup_pct !== undefined ? incoming.markup_pct : incoming.markupPct;
     const nextMarkup =
-      incoming.markup_pct != null
-        ? Number(incoming.markup_pct)
-        : incoming.markupPct != null
-          ? Number(incoming.markupPct)
-          : null;
-    push("markup_pct", existing.markup_pct, nextMarkup);
+      rawMarkup != null && rawMarkup !== "" ? Number(rawMarkup) : null;
+    push("markup_pct", money(existing.markup_pct), money(nextMarkup));
   }
   const nextLead =
     incoming.lead_time !== undefined || incoming.leadTime !== undefined

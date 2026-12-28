@@ -144,7 +144,7 @@ export const AttendanceSessionModal: React.FC<AttendanceSessionModalProps> = ({
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 bg-[#A00000] text-white rounded-lg text-sm font-semibold hover:bg-[#8A0E1A] disabled:opacity-50"
+              className="px-4 py-2 bg-[#9E0000] text-white rounded-lg text-sm font-semibold hover:bg-[#820000] disabled:opacity-50"
             >
               {saving ? "Saving…" : "Save"}
             </button>

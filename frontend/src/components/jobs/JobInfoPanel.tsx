@@ -317,6 +317,24 @@ export const JobInfoPanel: React.FC<Props> = ({
           ? "Stock Allocated"
           : "Produce";
 
+  const isSubcontractedOrder = Boolean(
+    isFullySubcontractJob ||
+      isPartiallySubcontractJob ||
+      subcontracted ||
+      job.item?.is_subcontracted ||
+      job.sourceType === "subcontract_full" ||
+      lifecycle?.sourceType === "subcontract_full"
+  );
+  const vendorGoodsReceived =
+    Number(job.produced_qty || 0) > 0 ||
+    primaryPoReceived ||
+    linkedGrns.some(
+      (g: any) =>
+        String(g.po_number || "") !== "Free Issue" &&
+        !String(g.grn_number || "").startsWith("GRN-FREE")
+    );
+  const allowCompleteInStatusDropdown = !isSubcontractedOrder || vendorGoodsReceived;
+
   return (
     <ConfigProvider theme={{ token: { colorPrimary: "#a00000", colorInfo: "#1677ff" } }}>
     <div className="job-info-card bg-white rounded-lg border border-[#e8e8e8] shadow-sm p-[18px] space-y-3.5">
@@ -333,6 +351,7 @@ export const JobInfoPanel: React.FC<Props> = ({
         statusLocked={statusLocked}
         statusLabel={statusLabel}
         status={form.status}
+        allowComplete={allowCompleteInStatusDropdown}
         onStatusChange={(status) => onChange({ status })}
       />
       <JobInfoLinkedDocs

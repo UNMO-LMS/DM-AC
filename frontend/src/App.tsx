@@ -185,7 +185,7 @@ function AppRoutes() {
       routeTitle("/inventory", "Inventory") ||
       routeTitle("/chat", "Chat") ||
       routeTitle("/employees/", "Employees") ||
-      routeTitle("/team", "Teams") ||
+      routeTitle("/team", "Teams & Approvals") ||
       routeTitle("/clock-in", "Clock In") ||
       routeTitle("/integrations", "Integrations") ||
       routeTitle("/settings/tags", "Tags") ||

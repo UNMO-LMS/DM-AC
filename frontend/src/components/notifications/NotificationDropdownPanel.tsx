@@ -1,3 +1,5 @@
+import { useLayoutEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import type { NotificationItemLike } from "../../lib/notificationPresentation";
 import { NotificationRow } from "./NotificationRow";
 
@@ -8,6 +10,8 @@ type Props = {
   onSelect: (notif: NotificationItemLike) => void;
   onViewAll: () => void;
   className?: string;
+  /** When provided, portals the panel to document.body so ancestor CSS zoom does not shrink fonts. */
+  anchorRef?: React.RefObject<HTMLElement | null>;
 };
 
 /** Figma notification panel — header, scroll list, footer link. */
@@ -18,10 +22,42 @@ export function NotificationDropdownPanel({
   onSelect,
   onViewAll,
   className = "",
+  anchorRef,
 }: Props) {
-  return (
+  const [coords, setCoords] = useState<{ top: number; right: number } | null>(null);
+
+  useLayoutEffect(() => {
+    if (!anchorRef) {
+      setCoords(null);
+      return;
+    }
+    const update = () => {
+      const el = anchorRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      setCoords({
+        top: Math.round(rect.bottom + 8),
+        right: Math.max(12, Math.round(window.innerWidth - rect.right)),
+      });
+    };
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+    };
+  }, [anchorRef]);
+
+  const panel = (
     <div
-      className={`absolute right-0 mt-2 w-[min(100vw-24px,380px)] bg-white rounded-2xl border border-[rgba(226,232,240,0.8)] shadow-[0px_20px_40px_-15px_rgba(0,0,0,0.08),0px_0px_0px_1px_rgba(0,0,0,0.04)] overflow-hidden origin-top-right animate-in fade-in zoom-in-95 duration-200 z-50 ${className}`}
+      data-notif-panel="true"
+      style={
+        anchorRef && coords
+          ? { position: "fixed", top: coords.top, right: coords.right, zIndex: 9999 }
+          : undefined
+      }
+      className={`${anchorRef ? "" : "absolute right-0 mt-2 z-50 "}w-[min(100vw-24px,380px)] bg-white rounded-2xl border border-[rgba(226,232,240,0.8)] shadow-[0px_20px_40px_-15px_rgba(0,0,0,0.08),0px_0px_0px_1px_rgba(0,0,0,0.04)] overflow-hidden origin-top-right animate-in fade-in zoom-in-95 duration-200 ${className}`}
     >
       <div className="flex items-center justify-between border-b border-[#f1f5f9] px-5 py-4">
         <div className="flex items-center gap-2.5">
@@ -67,4 +103,9 @@ export function NotificationDropdownPanel({
       </div>
     </div>
   );
+
+  if (anchorRef && typeof document !== "undefined") {
+    return coords ? createPortal(panel, document.body) : null;
+  }
+  return panel;
 }

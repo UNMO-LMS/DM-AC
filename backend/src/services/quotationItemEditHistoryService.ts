@@ -264,12 +264,10 @@ export function diffQuotationItemFields(
   push("quantity", existing.quantity, nextQty);
   push("price", money(existing.price), money(incoming.price));
   if (incoming.markup_pct !== undefined || incoming.markupPct !== undefined) {
+    const rawMarkup =
+      incoming.markup_pct !== undefined ? incoming.markup_pct : incoming.markupPct;
     const nextMarkup =
-      incoming.markup_pct != null
-        ? Number(incoming.markup_pct)
-        : incoming.markupPct != null
-          ? Number(incoming.markupPct)
-          : null;
+      rawMarkup != null && rawMarkup !== "" ? Number(rawMarkup) : null;
     push("markup_pct", money(existing.markup_pct), money(nextMarkup));
   }
   const nextLead =

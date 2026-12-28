@@ -445,7 +445,7 @@ export const ItemsCatalogLayoutV2: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
-              className="flex items-center shrink-0 whitespace-nowrap px-6 py-2.5 bg-[#A00000] text-white rounded-lg text-[14px] font-semibold hover:bg-[#8A0E1A] transition-colors shadow-[inset_4px_4px_12px_5px_#FF000096]"
+              className="flex items-center justify-center shrink-0 whitespace-nowrap px-6 py-2.5 bg-[#A00000] text-white rounded-lg text-[14px] font-semibold hover:bg-[#8A0E1A] transition-colors shadow-[inset_4px_4px_12px_5px_#FF000096]"
             >
               <Plus className="w-4 h-4 mr-2" strokeWidth={2.5} />
               {isInventoryList ? "Create Inventory" : "Create Item"}

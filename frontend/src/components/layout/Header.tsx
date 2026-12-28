@@ -1136,7 +1136,7 @@ export const Header: React.FC = () => {
           <a
             data-items={mod.addPath === "/items?create=1" ? "add" : undefined}
             href={mod.addPath}
-            className="flex items-center shrink-0 whitespace-nowrap px-6 py-2.5 bg-[#A00000] text-white rounded-full text-[14px] font-semibold hover:bg-[#8A0E1A] transition-colors shadow-[inset_4px_4px_12px_5px_#FF000096]"
+            className="flex items-center justify-center shrink-0 whitespace-nowrap px-6 py-2.5 bg-[#A00000] text-white rounded-full text-[14px] font-semibold hover:bg-[#8A0E1A] transition-colors shadow-[inset_4px_4px_12px_5px_#FF000096]"
             onClick={(e) => {
               e.preventDefault();
               handleAdd();

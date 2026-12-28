@@ -359,8 +359,9 @@ export const JobNcrCreatePage: React.FC = () => {
                     <input
                       type="text"
                       value={form.raisedBy}
-                      onChange={(e) => updateField("raisedBy", e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-50 text-slate-900"
+                      readOnly
+                      tabIndex={-1}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-100 text-slate-600 cursor-not-allowed"
                     />
                   </div>
 
@@ -391,8 +392,9 @@ export const JobNcrCreatePage: React.FC = () => {
                     <input
                       type="text"
                       value={form.jobNo}
-                      onChange={(e) => updateField("jobNo", e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-50 text-slate-900"
+                      readOnly
+                      tabIndex={-1}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-100 text-slate-600 cursor-not-allowed"
                     />
                   </div>
 
@@ -401,8 +403,9 @@ export const JobNcrCreatePage: React.FC = () => {
                     <textarea
                       rows={2}
                       value={form.partDrgNo}
-                      onChange={(e) => updateField("partDrgNo", e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-50 text-slate-900"
+                      readOnly
+                      tabIndex={-1}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-100 text-slate-600 cursor-not-allowed resize-none"
                     />
                   </div>
 
@@ -411,8 +414,9 @@ export const JobNcrCreatePage: React.FC = () => {
                     <textarea
                       rows={2}
                       value={form.partDescription}
-                      onChange={(e) => updateField("partDescription", e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-50 text-slate-900"
+                      readOnly
+                      tabIndex={-1}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-100 text-slate-600 cursor-not-allowed resize-none"
                     />
                   </div>
 
@@ -421,8 +425,9 @@ export const JobNcrCreatePage: React.FC = () => {
                     <input
                       type="text"
                       value={form.customer}
-                      onChange={(e) => updateField("customer", e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-50 text-slate-900"
+                      readOnly
+                      tabIndex={-1}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-100 text-slate-600 cursor-not-allowed"
                     />
                   </div>
 
@@ -431,8 +436,9 @@ export const JobNcrCreatePage: React.FC = () => {
                     <input
                       type="text"
                       value={form.customerPo}
-                      onChange={(e) => updateField("customerPo", e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-50 text-slate-900"
+                      readOnly
+                      tabIndex={-1}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-100 text-slate-600 cursor-not-allowed"
                     />
                   </div>
 
@@ -475,8 +481,9 @@ export const JobNcrCreatePage: React.FC = () => {
                     <input
                       type="text"
                       value={form.quantityInBatch}
-                      onChange={(e) => updateField("quantityInBatch", e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-50 text-slate-900"
+                      readOnly
+                      tabIndex={-1}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-100 text-slate-600 cursor-not-allowed"
                     />
                   </div>
                 </div>

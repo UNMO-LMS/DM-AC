@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   ChevronDown,
   ChevronLeft,
@@ -9,15 +9,31 @@ import {
   Loader2,
   Palmtree,
   RefreshCw,
-  Search,
   X,
 } from "lucide-react";
+import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
-import { EmployeeAvatar } from "../../components/employees/EmployeeAvatar";
-import { api } from "../../lib/api";
-import type { EmployeeRole } from "../../types/employee.types";
+import {
+  ManagementListShell,
+  type ManagementStatusOption,
+  type ManagementTableColumn,
+} from "../../components/dashboard/ManagementListShell";
+import { ManagementKpiCards, type ManagementKpiCardItem } from "../../components/dashboard/ManagementKpiCards";
+import { NotificationBellButton } from "../../components/notifications/NotificationBellButton";
+import { PageSkeleton } from "../../components/ui/Skeleton";
+import { showConfirmModal } from "../../components/ui/ConfirmModal";
+import { showSuccessToast } from "../../components/ui/CustomToast";
+import { EmployeeAvatar } from "../../components/shared/EmployeeAvatar";
+import { EmployeeHoverCard } from "../../components/employees/EmployeeHoverCard";
 import { EmployeeStatusPill } from "../../components/employees/EmployeeStatusPill";
 import { EmployeeRolePills } from "../../components/employees/EmployeeRolePills";
+import { AttendanceManagement } from "../../components/employees/AttendanceManagement";
+import { useEmployees } from "../../hooks/useEmployees";
+import { clockService } from "../../api/clockService";
+import { api } from "../../lib/api";
+import { exportToCsv } from "../../lib/exportCsv";
+import { calculateTrendData } from "../../lib/trendUtils";
+import { formatAccessRoles } from "../../types/employee.types";
 
 export interface AttendanceRow {
   id: number;
@@ -46,6 +62,7 @@ export interface AttendanceRow {
 }
 
 type Period = "day" | "week" | "month";
+type AttendanceTab = "overview" | "sessions";
 
 interface AttendanceSessionDetail {
   id: number;
@@ -85,6 +102,14 @@ interface AttendanceDetailPayload {
   };
   sessions: AttendanceSessionDetail[];
 }
+
+const STATUS_OPTIONS: ManagementStatusOption[] = [
+  { label: "All Presence", value: "all" },
+  { label: "Clocked In", value: "clocked_in" },
+  { label: "Online", value: "online" },
+  { label: "Offline", value: "offline" },
+  { label: "On Track (100%+)", value: "on_track" },
+];
 
 function todayStr(): string {
   const d = new Date();
@@ -132,6 +157,25 @@ function formatClockDate(value: string | null | undefined) {
   return d.toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short" });
 }
 
+function exportAttendanceCsv(rows: AttendanceRow[]) {
+  exportToCsv(`attendance-${new Date().toISOString().slice(0, 10)}`, rows, [
+    { header: "Employee", value: (r) => r.fullName },
+    { header: "Email", value: (r) => r.email },
+    {
+      header: "Role",
+      value: (r) => formatAccessRoles(r.role, r.alsoMachinistApprovedAt),
+    },
+    { header: "Department", value: (r) => r.department || "" },
+    { header: "Presence", value: (r) => presenceLabel(r.presence) },
+    { header: "Scheduled (h)", value: (r) => r.contractedHours },
+    { header: "Worked (h)", value: (r) => r.workedHours },
+    { header: "Pending (h)", value: (r) => r.pendingHours },
+    { header: "Progress (%)", value: (r) => r.progressPercent },
+    { header: "Holidays Remaining", value: (r) => r.holidaysRemaining },
+    { header: "Holiday Entitlement", value: (r) => r.holidayEntitlement },
+  ]);
+}
+
 function FilterSelect({
   label,
   value,
@@ -148,7 +192,7 @@ function FilterSelect({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="appearance-none pl-3 pr-8 py-2.5 rounded-xl border border-gray-200 bg-white text-sm font-semibold text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#A00000]/20 focus:border-[#A00000]"
+        className="appearance-none h-9 pl-3 pr-8 rounded-lg border border-gray-200 bg-white text-[13px] font-medium text-gray-700 hover:border-gray-300 focus:outline-none focus:border-[#9E0000]/50 focus:ring-2 focus:ring-[#9E0000]/10 cursor-pointer"
       >
         <option value="">{label}</option>
         {options.map((o) => (
@@ -157,22 +201,30 @@ function FilterSelect({
           </option>
         ))}
       </select>
-      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
     </div>
   );
 }
 
 export const EmployeeAttendancePage: React.FC = () => {
   const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState<AttendanceTab>("overview");
   const [period, setPeriod] = useState<Period>("month");
   const [date, setDate] = useState(todayStr);
-  const [search, setSearch] = useState("");
   const [department, setDepartment] = useState("");
   const [role, setRole] = useState("");
+  const [activeFilter, setActiveFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [rows, setRows] = useState<AttendanceRow[]>([]);
-  const [range, setRange] = useState({ from: "", to: "", calendarYear: new Date().getFullYear() });
-  const [filterOpts, setFilterOpts] = useState<{ departments: string[]; roles: string[] }>({
+  const [range, setRange] = useState({
+    from: "",
+    to: "",
+    calendarYear: new Date().getFullYear(),
+  });
+  const [filterOpts, setFilterOpts] = useState<{
+    departments: string[];
+    roles: string[];
+  }>({
     departments: [],
     roles: [],
   });
@@ -182,14 +234,21 @@ export const EmployeeAttendancePage: React.FC = () => {
   const [detailError, setDetailError] = useState<string | null>(null);
   const [detail, setDetail] = useState<AttendanceDetailPayload | null>(null);
   const [absencesOpen, setAbsencesOpen] = useState(false);
-  const [selectedEmpForAbsences, setSelectedEmpForAbsences] = useState<AttendanceRow | null>(null);
+  const [selectedEmpForAbsences, setSelectedEmpForAbsences] =
+    useState<AttendanceRow | null>(null);
+
+  const {
+    employees,
+    attendance,
+    attendanceLoading,
+    loadAttendance,
+  } = useEmployees();
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const params = new URLSearchParams({ period, date });
-      if (search.trim()) params.set("search", search.trim());
       if (department) params.set("department", department);
       if (role) params.set("role", role);
       const res = await api.get(`/api/employees/attendance/overview?${params}`);
@@ -206,28 +265,30 @@ export const EmployeeAttendancePage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [period, date, search, department, role]);
+  }, [period, date, department, role]);
 
   useEffect(() => {
-    const t = window.setTimeout(() => void load(), search ? 250 : 0);
-    return () => window.clearTimeout(t);
-  }, [load, search]);
+    void load();
+  }, [load]);
 
-  const openProgressDetail = async (emp: AttendanceRow) => {
-    setDetailOpen(true);
-    setDetailLoading(true);
-    setDetailError(null);
-    setDetail(null);
-    try {
-      const params = new URLSearchParams({ period, date });
-      const res = await api.get(`/api/employees/attendance/${emp.id}/detail?${params}`);
-      setDetail(res.data as AttendanceDetailPayload);
-    } catch (err: any) {
-      setDetailError(err?.response?.data?.message || "Failed to load clock-in details");
-    } finally {
-      setDetailLoading(false);
-    }
-  };
+  const openProgressDetail = useCallback(
+    async (emp: AttendanceRow) => {
+      setDetailOpen(true);
+      setDetailLoading(true);
+      setDetailError(null);
+      setDetail(null);
+      try {
+        const params = new URLSearchParams({ period, date });
+        const res = await api.get(`/api/employees/attendance/${emp.id}/detail?${params}`);
+        setDetail(res.data as AttendanceDetailPayload);
+      } catch (err: any) {
+        setDetailError(err?.response?.data?.message || "Failed to load clock-in details");
+      } finally {
+        setDetailLoading(false);
+      }
+    },
+    [period, date]
+  );
 
   const rangeLabel = useMemo(() => {
     if (!range.from) return "";
@@ -238,282 +299,480 @@ export const EmployeeAttendancePage: React.FC = () => {
   const progressLabel =
     period === "day" ? "Day" : period === "week" ? "Week" : "Month";
 
-  return (
-    <DashboardLayout hideHeader>
-      <div className="p-4 sm:p-6 lg:p-8 space-y-5 max-w-[1400px] mx-auto">
-        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Attendance</h1>
-            <p className="text-sm text-gray-500 mt-1">
-              Worked vs contracted (38h/week ÷ 5 weekdays) · Holidays for calendar year{" "}
-              {range.calendarYear} (Jan 1 – Dec 31)
-              {rangeLabel ? <span className="text-gray-400"> · {rangeLabel}</span> : null}
-            </p>
-            <div className="mt-3 inline-flex rounded-full border border-gray-200 bg-white p-0.5 text-sm font-semibold">
-              <Link to="/employees" className="px-4 py-1.5 rounded-full text-gray-600 hover:bg-gray-50">
-                Directory
-              </Link>
-              <span className="px-4 py-1.5 rounded-full bg-[#A00000] text-white">Attendance</span>
+  const searchPredicate = useCallback((emp: AttendanceRow, term: string) => {
+    const s = term.toLowerCase();
+    return [
+      emp.fullName,
+      emp.email,
+      emp.department,
+      emp.role,
+      formatAccessRoles(emp.role, emp.alsoMachinistApprovedAt),
+    ].some((f) => f?.toLowerCase().includes(s));
+  }, []);
+
+  const statusPredicate = useCallback((emp: AttendanceRow, statusValue: string) => {
+    if (statusValue === "all") return true;
+    if (statusValue === "on_track") return emp.progressPercent >= 100;
+    return emp.presence === statusValue;
+  }, []);
+
+  const kpiCards: ManagementKpiCardItem[] = useMemo(() => {
+    const total = rows.length;
+    const clockedIn = rows.filter((r) => r.presence === "clocked_in").length;
+    const online = rows.filter((r) => r.presence === "online").length;
+    const offline = rows.filter((r) => r.presence === "offline").length;
+    const onTrack = rows.filter((r) => r.progressPercent >= 100).length;
+
+    const allTrend = calculateTrendData(employees, "createdAt");
+    const clockedInIds = new Set(rows.filter((r) => r.presence === "clocked_in").map((r) => r.id));
+    const onlineIds = new Set(rows.filter((r) => r.presence === "online").map((r) => r.id));
+    const offlineIds = new Set(rows.filter((r) => r.presence === "offline").map((r) => r.id));
+    const onTrackIds = new Set(rows.filter((r) => r.progressPercent >= 100).map((r) => r.id));
+
+    const clockedInTrend = calculateTrendData(employees, "createdAt", undefined, (e) => clockedInIds.has(e.id));
+    const onlineTrend = calculateTrendData(employees, "createdAt", undefined, (e) => onlineIds.has(e.id));
+    const offlineTrend = calculateTrendData(employees, "createdAt", undefined, (e) => offlineIds.has(e.id));
+    const onTrackTrend = calculateTrendData(employees, "createdAt", undefined, (e) => onTrackIds.has(e.id));
+
+    return [
+      {
+        id: "all",
+        label: "All Staff",
+        count: total,
+        amount: rangeLabel || `${progressLabel} view`,
+        sparklineData: allTrend.sparklineData,
+        accentColor: "#9E0000",
+        activeBackground: "linear-gradient(135deg, #A80000 0%, #8A0000 100%)",
+      },
+      {
+        id: "clocked_in",
+        label: "Clocked In",
+        count: clockedIn,
+        amount: "Active shift",
+        sparklineData: clockedInTrend.sparklineData,
+        accentColor: "#C26D1F",
+        activeBackground: "linear-gradient(135deg, #D97706 0%, #B45309 100%)",
+      },
+      {
+        id: "online",
+        label: "Online",
+        count: online,
+        amount: "Connected",
+        sparklineData: onlineTrend.sparklineData,
+        accentColor: "#15803D",
+        activeBackground: "linear-gradient(135deg, #16A34A 0%, #15803D 100%)",
+      },
+      {
+        id: "offline",
+        label: "Offline",
+        count: offline,
+        amount: "Not active",
+        sparklineData: offlineTrend.sparklineData,
+        accentColor: "#4B5563",
+        activeBackground: "linear-gradient(135deg, #6B7280 0%, #4B5563 100%)",
+      },
+      {
+        id: "on_track",
+        label: "On Track (100%+)",
+        count: onTrack,
+        amount: `${progressLabel} target met`,
+        sparklineData: onTrackTrend.sparklineData,
+        accentColor: "#2563EB",
+        activeBackground: "linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)",
+      },
+    ];
+  }, [rows, employees, rangeLabel, progressLabel]);
+
+  const columns: ManagementTableColumn<AttendanceRow>[] = useMemo(
+    () => [
+      {
+        header: "Employee",
+        className: "min-w-[250px]",
+        sortValue: (emp) => emp.fullName,
+        cell: (emp) => (
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="relative shrink-0" title={presenceLabel(emp.presence)}>
+              <EmployeeHoverCard
+                employee={{
+                  id: emp.id,
+                  name: emp.fullName,
+                  jobTitle: emp.designation,
+                  department: emp.department || undefined,
+                  status: emp.approvalStatus === "blocked" ? "inactive" : "active",
+                  avatarUrl: emp.profileImage,
+                  avatarPresetId: emp.avatarPresetId,
+                }}
+              >
+                {(display) => (
+                  <EmployeeAvatar
+                    name={display.name || emp.fullName}
+                    avatarUrl={display.avatarUrl}
+                    avatarPresetId={display.avatarPresetId}
+                    size="sm"
+                  />
+                )}
+              </EmployeeHoverCard>
+              <span
+                className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white ${presenceDot(
+                  emp.presence
+                )}`}
+              />
+            </div>
+            <div className="min-w-0 leading-tight">
+              <div className="font-semibold text-[#111827] text-[13px] truncate">
+                {emp.fullName}
+              </div>
+              <div className="text-[11px] text-gray-400 truncate mt-0.5">
+                {emp.weeklyContractedHours}h/wk
+                {emp.shiftLabel ? ` · ${emp.shiftLabel}` : ""}
+              </div>
             </div>
           </div>
-
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <div className="inline-flex rounded-full border border-gray-200 bg-white p-0.5 text-sm font-semibold">
-              {(["day", "week", "month"] as Period[]).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => setPeriod(p)}
-                  className={`px-4 py-2 rounded-full capitalize ${period === p ? "bg-[#A00000] text-white" : "text-gray-600 hover:bg-gray-50"
-                    }`}
-                >
-                  {p === "day" ? "Daily" : p === "week" ? "Weekly" : "Monthly"}
-                </button>
-              ))}
-            </div>
-
-            <div className="inline-flex items-center gap-1 rounded-xl border border-gray-200 bg-white px-1 py-1">
-              <button
-                type="button"
-                onClick={() => setDate((d) => shiftDate(d, period, -1))}
-                className="p-2 rounded-lg text-gray-600 hover:bg-gray-50"
-                title={`Previous ${period}`}
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <input
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value || todayStr())}
-                className="px-2 py-1.5 text-sm font-semibold text-gray-800 border-0 focus:outline-none focus:ring-0 bg-transparent"
+        ),
+      },
+      {
+        header: "Role",
+        className: "min-w-[165px] whitespace-nowrap",
+        sortValue: (emp) => formatAccessRoles(emp.role, emp.alsoMachinistApprovedAt),
+        cell: (emp) => (
+          <EmployeeRolePills
+            role={emp.role}
+            alsoMachinistApprovedAt={emp.alsoMachinistApprovedAt}
+          />
+        ),
+      },
+      {
+        header: "Department",
+        className: "w-[160px] whitespace-nowrap",
+        sortValue: (emp) => emp.department || "",
+        cell: (emp) =>
+          emp.department ? (
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full border border-violet-200 bg-violet-50 text-violet-700 text-[11.5px] font-semibold">
+              {emp.department}
+            </span>
+          ) : (
+            <span className="text-[13px] text-gray-300">—</span>
+          ),
+      },
+      {
+        header: `${progressLabel} Progress`,
+        className: "min-w-[220px]",
+        sortValue: (emp) => emp.progressPercent,
+        cell: (emp) => (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              void openProgressDetail(emp);
+            }}
+            className="w-full text-left rounded-lg p-1.5 -m-1.5 hover:bg-red-50/60 transition-colors group cursor-pointer"
+            title={`View ${progressLabel.toLowerCase()} clock-ins and hours`}
+          >
+            <div className="h-1.5 rounded-full bg-gray-100 overflow-hidden mb-1.5">
+              <div
+                className={`h-full rounded-full ${
+                  emp.progressPercent >= 100
+                    ? "bg-emerald-500"
+                    : emp.progressPercent >= 60
+                      ? "bg-[#9E0000]"
+                      : "bg-amber-400"
+                }`}
+                style={{ width: `${Math.min(100, emp.progressPercent)}%` }}
               />
-              <button
-                type="button"
-                onClick={() => setDate((d) => shiftDate(d, period, 1))}
-                className="p-2 rounded-lg text-gray-600 hover:bg-gray-50"
-                title={`Next ${period}`}
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setDate(todayStr())}
-                className="px-2.5 py-1.5 text-xs font-bold uppercase tracking-wide text-[#A00000] hover:bg-red-50 rounded-lg"
-              >
-                Today
-              </button>
             </div>
+            <p className="text-[11.5px] text-gray-500 group-hover:text-gray-700">
+              <span className="font-semibold text-gray-800">{emp.workedHours}h</span> /{" "}
+              {emp.contractedHours}h
+              {emp.pendingHours > 0 ? (
+                <span className="text-gray-400"> · {emp.pendingHours}h left</span>
+              ) : null}
+            </p>
+          </button>
+        ),
+      },
+      {
+        header: `Holidays (${range.calendarYear})`,
+        className: "min-w-[165px] whitespace-nowrap",
+        sortValue: (emp) => emp.holidaysRemaining,
+        cell: (emp) => (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setSelectedEmpForAbsences(emp);
+              setAbsencesOpen(true);
+            }}
+            className="text-left rounded-lg p-1.5 -m-1.5 hover:bg-emerald-50/70 transition-colors group cursor-pointer"
+            title="View absence dates"
+          >
+            <div className="inline-flex items-center gap-2 text-[13px]">
+              <Palmtree className="w-4 h-4 text-emerald-600 shrink-0" />
+              <div className="leading-tight">
+                <p className="font-semibold text-gray-900">
+                  {emp.holidaysRemaining}
+                  <span className="text-gray-400 font-normal"> / {emp.holidayEntitlement}</span>
+                </p>
+                <p className="text-[11px] text-gray-400 mt-0.5">
+                  {emp.holidaysTaken} taken in {emp.holidayYear || range.calendarYear}
+                </p>
+              </div>
+            </div>
+          </button>
+        ),
+      },
+      {
+        header: "Status",
+        className: "w-[120px] whitespace-nowrap",
+        sortValue: (emp) => emp.approvalStatus || "",
+        cell: (emp) => <EmployeeStatusPill status={emp.approvalStatus as any} />,
+      },
+      {
+        header: "Action",
+        className: "w-[72px] whitespace-nowrap",
+        headerClassName: "text-center",
+        cell: (emp) => (
+          <div className="flex items-center justify-center">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                navigate(`/employees/${emp.id}`);
+              }}
+              className="p-1.5 rounded-md text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors cursor-pointer"
+              title="View employee profile"
+              aria-label="View employee profile"
+            >
+              <Eye className="w-4 h-4" />
+            </button>
+          </div>
+        ),
+      },
+    ],
+    [progressLabel, range.calendarYear, openProgressDetail, navigate]
+  );
+
+  const tabToggle = (
+    <div className="inline-flex items-center rounded-lg bg-gray-100 p-0.5 border border-gray-200/80">
+      <button
+        type="button"
+        onClick={() => setActiveTab("overview")}
+        className={`h-8 px-3 rounded-md text-[12.5px] font-semibold transition-all cursor-pointer ${
+          activeTab === "overview"
+            ? "bg-white text-[#9E0000] shadow-xs"
+            : "text-gray-600 hover:text-gray-900"
+        }`}
+      >
+        Overview
+      </button>
+      <button
+        type="button"
+        onClick={() => setActiveTab("sessions")}
+        className={`h-8 px-3 rounded-md text-[12.5px] font-semibold transition-all cursor-pointer ${
+          activeTab === "sessions"
+            ? "bg-white text-[#9E0000] shadow-xs"
+            : "text-gray-600 hover:text-gray-900"
+        }`}
+      >
+        Sessions &amp; Checks
+      </button>
+    </div>
+  );
+
+  const overviewTopSection = (
+    <div className="flex flex-col gap-3">
+      <ManagementKpiCards
+        cards={kpiCards}
+        activeId={activeFilter}
+        onSelect={setActiveFilter}
+      />
+
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center rounded-lg bg-gray-100 p-0.5 border border-gray-200/80">
+            {(["day", "week", "month"] as Period[]).map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => setPeriod(p)}
+                className={`h-8 px-2.5 rounded-md text-[12px] font-semibold transition-all cursor-pointer ${
+                  period === p
+                    ? "bg-white text-gray-900 shadow-xs"
+                    : "text-gray-600 hover:text-gray-900"
+                }`}
+              >
+                {p === "day" ? "Daily" : p === "week" ? "Weekly" : "Monthly"}
+              </button>
+            ))}
+          </div>
+
+          <div className="inline-flex items-center gap-0.5 h-9 rounded-lg border border-gray-200 bg-white px-1 max-w-full overflow-x-auto">
+            <button
+              type="button"
+              onClick={() => setDate((d) => shiftDate(d, period, -1))}
+              className="p-1.5 rounded-md text-gray-500 hover:text-gray-900 hover:bg-gray-100 cursor-pointer"
+              title={`Previous ${period}`}
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+            </button>
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value || todayStr())}
+              className="px-1.5 py-1 text-[12.5px] font-semibold text-gray-800 border-0 focus:outline-none focus:ring-0 bg-transparent"
+            />
+            <button
+              type="button"
+              onClick={() => setDate((d) => shiftDate(d, period, 1))}
+              className="p-1.5 rounded-md text-gray-500 hover:text-gray-900 hover:bg-gray-100 cursor-pointer"
+              title={`Next ${period}`}
+            >
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setDate(todayStr())}
+              className="px-2 py-1 text-[11px] font-bold uppercase tracking-wide text-[#9E0000] hover:bg-red-50 rounded-md cursor-pointer"
+            >
+              Today
+            </button>
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="px-5 py-4 border-b border-gray-100 flex flex-col lg:flex-row lg:items-center gap-3">
-            <div className="relative flex-1 min-w-[200px]">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search employees..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-[#A00000]/20 focus:border-[#A00000]"
-              />
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <FilterSelect
-                label="Department"
-                value={department}
-                options={filterOpts.departments}
-                onChange={setDepartment}
-              />
-              <FilterSelect label="Role" value={role} options={filterOpts.roles} onChange={setRole} />
-              <button
-                type="button"
-                onClick={() => void load()}
-                className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-50"
-              >
-                <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
-                Refresh
-              </button>
-            </div>
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <FilterSelect
+            label="Department"
+            value={department}
+            options={filterOpts.departments}
+            onChange={setDepartment}
+          />
+          <FilterSelect label="Role" value={role} options={filterOpts.roles} onChange={setRole} />
 
-          <div className="px-5 py-3 bg-gray-50/80 border-b border-gray-100 flex flex-wrap items-center gap-4 text-xs text-gray-500">
-            <span className="font-semibold text-gray-700">Presence</span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" /> Online
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-gray-300" /> Offline
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-amber-400" /> Clocked in
-            </span>
-            <span className="text-gray-400 hidden md:inline">
-              Click {progressLabel.toLowerCase()} progress to see clock-ins and hour totals
-            </span>
-          </div>
-
-          {error ? (
-            <div className="px-6 py-12 text-center text-sm text-red-600">{error}</div>
-          ) : loading && rows.length === 0 ? (
-            <div className="flex justify-center py-16">
-              <Loader2 className="w-8 h-8 animate-spin text-[#A00000]" />
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="min-w-full">
-                <thead>
-                  <tr className="bg-white text-left text-xs font-semibold text-gray-500 uppercase tracking-wide border-b border-gray-100">
-                    <th className="px-5 py-3">Employee</th>
-                    <th className="px-5 py-3">Role</th>
-                    <th className="px-5 py-3">Department</th>
-                    <th className="px-5 py-3 min-w-[220px]">{progressLabel} progress</th>
-                    <th className="px-5 py-3 min-w-[170px] whitespace-nowrap">Holidays ({range.calendarYear})</th>
-                    <th className="px-5 py-3">Status</th>
-                    <th className="px-5 py-3 w-28">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {rows.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="px-5 py-12 text-center text-gray-500">
-                        No employees found.
-                      </td>
-                    </tr>
-                  ) : (
-                    rows.map((emp) => (
-                      <tr key={emp.id} className="hover:bg-gray-50/70">
-                        <td className="px-5 py-4">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="relative shrink-0" title={presenceLabel(emp.presence)}>
-                              <EmployeeAvatar
-                                employee={{
-                                  id: emp.id,
-                                  fullName: emp.fullName,
-                                  email: emp.email,
-                                  role: emp.role as EmployeeRole,
-                                  profileImage: emp.profileImage,
-                                  avatarPresetId: emp.avatarPresetId,
-                                }}
-                              />
-                              <span
-                                className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white ${presenceDot(
-                                  emp.presence
-                                )}`}
-                              />
-                            </div>
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-2">
-                                <p className="text-sm font-bold text-gray-900 truncate">{emp.fullName}</p>
-                                <button
-                                  type="button"
-                                  onClick={() => navigate(`/employees/${emp.id}`)}
-                                  className="p-1 rounded-lg text-gray-400 hover:text-[#A00000] hover:bg-red-50"
-                                  title="View profile"
-                                >
-                                  <Eye className="w-4 h-4" />
-                                </button>
-                              </div>
-                              <p className="text-xs text-gray-500 truncate">{emp.email}</p>
-                              <p className="text-[11px] text-gray-400 mt-0.5">
-                                {emp.weeklyContractedHours}h / week
-                                {emp.dailyContractedHours != null
-                                  ? ` · ${emp.dailyContractedHours}h / weekday`
-                                  : ""}
-                                {emp.shiftLabel ? ` · ${emp.shiftLabel}` : ""}
-                              </p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-5 py-4">
-                          <EmployeeRolePills
-                            role={emp.role}
-                            alsoMachinistApprovedAt={emp.alsoMachinistApprovedAt}
-                          />
-                        </td>
-                        <td className="px-5 py-4">
-                          {emp.department ? (
-                            <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold bg-violet-50 text-violet-700">
-                              {emp.department}
-                            </span>
-                          ) : (
-                            <span className="text-sm text-gray-400">—</span>
-                          )}
-                        </td>
-                        <td className="px-5 py-4">
-                          <button
-                            type="button"
-                            onClick={() => void openProgressDetail(emp)}
-                            className="w-full text-left rounded-xl p-2 -m-2 hover:bg-red-50/70 transition-colors group"
-                            title={`View ${progressLabel.toLowerCase()} clock-ins and hours`}
-                          >
-                            <div className="h-2 rounded-full bg-gray-100 overflow-hidden mb-1.5">
-                              <div
-                                className={`h-full rounded-full ${emp.progressPercent >= 100
-                                  ? "bg-emerald-500"
-                                  : emp.progressPercent >= 60
-                                    ? "bg-[#A00000]"
-                                    : "bg-amber-400"
-                                  }`}
-                                style={{ width: `${emp.progressPercent}%` }}
-                              />
-                            </div>
-                            <p className="text-[11px] text-gray-500 group-hover:text-gray-700">
-                              <span className="font-semibold text-gray-800">{emp.contractedHours}h</span> scheduled
-                              {" · "}
-                              <span className="font-semibold text-gray-800">{emp.pendingHours}h</span> pending
-                              {" · "}
-                              <span className="font-semibold text-gray-800">{emp.workedHours}h</span> completed
-                            </p>
-                            <p className="text-[10px] font-semibold text-[#A00000] mt-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                              View clock-ins →
-                            </p>
-                          </button>
-                        </td>
-                        <td className="px-5 py-4 min-w-[170px] whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedEmpForAbsences(emp);
-                              setAbsencesOpen(true);
-                            }}
-                            className="text-left rounded-xl p-2 -m-2 hover:bg-emerald-50 transition-colors group w-full"
-                            title="View absence dates"
-                          >
-                            <div className="inline-flex items-center gap-2 text-sm">
-                              <Palmtree className="w-4 h-4 text-emerald-600" />
-                              <div>
-                                <p className="font-semibold text-gray-900 group-hover:text-emerald-900">
-                                  {emp.holidaysRemaining}
-                                  <span className="text-gray-400 font-normal"> / {emp.holidayEntitlement}</span>
-                                </p>
-                                <p className="text-[11px] text-gray-500 group-hover:text-emerald-700">
-                                  {emp.holidaysTaken} taken in {emp.holidayYear || range.calendarYear}
-                                </p>
-                              </div>
-                            </div>
-                          </button>
-                        </td>
-                        <td className="px-5 py-4">
-                          <EmployeeStatusPill status={emp.approvalStatus as any} />
-                        </td>
-                        <td className="px-5 py-4">
-                          <button
-                            type="button"
-                            onClick={() => navigate(`/employees/${emp.id}`)}
-                            className="text-sm font-semibold text-[#A00000] hover:underline"
-                          >
-                            View record
-                          </button>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-gray-200 bg-white text-[13px] font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
+            title="Refresh attendance"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 text-gray-500 ${loading ? "animate-spin" : ""}`} />
+          </button>
         </div>
       </div>
+    </div>
+  );
+
+  if (activeTab === "overview" && loading && rows.length === 0) {
+    return (
+      <DashboardLayout hideHeader>
+        <PageSkeleton />
+      </DashboardLayout>
+    );
+  }
+
+  return (
+    <DashboardLayout hideHeader>
+      {activeTab === "sessions" ? (
+        <div className="w-full min-w-0 max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-7 py-5 flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-[22px] sm:text-[24px] font-bold text-[#111827] tracking-tight leading-tight">
+              Attendance Management
+            </h1>
+            <div className="flex items-center gap-2.5">
+              {tabToggle}
+              <NotificationBellButton />
+            </div>
+          </div>
+
+          <AttendanceManagement
+            employees={employees}
+            records={attendance}
+            loading={attendanceLoading}
+            onLoad={loadAttendance}
+            onCreate={async (payload) => {
+              try {
+                await clockService.createSession({
+                  userId: payload.userId,
+                  date: payload.date,
+                  clockInAt: payload.clockInAt,
+                  clockOutAt: payload.clockOutAt || null,
+                });
+                showSuccessToast("Session added");
+              } catch (err: any) {
+                toast.error(err?.response?.data?.message || "Failed to add session");
+                throw err;
+              }
+            }}
+            onUpdate={async (id, payload) => {
+              try {
+                await clockService.updateSession(id, {
+                  date: payload.date,
+                  clockInAt: payload.clockInAt,
+                  clockOutAt: payload.clockOutAt || null,
+                });
+                showSuccessToast("Session updated");
+              } catch (err: any) {
+                toast.error(err?.response?.data?.message || "Failed to update session");
+                throw err;
+              }
+            }}
+            onDelete={async (id) => {
+              showConfirmModal({
+                title: "Delete this session?",
+                message: "This cannot be undone.",
+                confirmText: "Delete",
+                cancelText: "Cancel",
+                type: "danger",
+                onConfirm: async () => {
+                  try {
+                    await clockService.deleteSession(id);
+                    showSuccessToast("Session deleted");
+                    loadAttendance();
+                  } catch (err: any) {
+                    toast.error(
+                      err?.response?.data?.message || "Failed to delete session"
+                    );
+                  }
+                },
+              });
+            }}
+          />
+        </div>
+      ) : error ? (
+        <div className="flex flex-col items-center justify-center h-full min-h-[60vh] p-12 text-center max-w-lg mx-auto">
+          <p className="text-lg font-semibold text-gray-900 mb-2">
+            Could not load attendance
+          </p>
+          <p className="text-sm text-gray-500 mb-6">{error}</p>
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="px-4 py-2 bg-[#9E0000] text-white rounded-lg text-sm font-semibold hover:bg-[#820000] cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      ) : (
+        <ManagementListShell
+          title="Attendance Management"
+          headerExtra={tabToggle}
+          onExport={(filteredRows) => exportAttendanceCsv(filteredRows)}
+          disableCsvDatePrompt
+          customTopSection={overviewTopSection}
+          searchPlaceholder="Search employees..."
+          searchPredicate={searchPredicate}
+          statusOptions={STATUS_OPTIONS}
+          activeStatus={activeFilter}
+          onStatusChange={setActiveFilter}
+          statusPredicate={statusPredicate}
+          data={rows}
+          columns={columns}
+          getRowKey={(emp) => emp.id}
+          getRowLink={(emp) => `/employees/${emp.id}`}
+          pageSize={12}
+          ledgerStyle
+          emptyTitle="No attendance records found"
+          emptyDescription="Try adjusting your search term, date range, or filters."
+        />
+      )}
 
       {detailOpen && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
@@ -526,7 +785,7 @@ export const EmployeeAttendancePage: React.FC = () => {
           <div className="relative w-full max-w-3xl max-h-[85vh] overflow-hidden rounded-2xl bg-white shadow-2xl border border-gray-200 flex flex-col">
             <div className="px-5 py-4 border-b border-gray-100 flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <div className="flex items-center gap-2 text-[#A00000]">
+                <div className="flex items-center gap-2 text-[#9E0000]">
                   <Clock className="w-4 h-4" />
                   <p className="text-xs font-bold uppercase tracking-wide">{progressLabel} hours breakdown</p>
                 </div>
@@ -544,7 +803,7 @@ export const EmployeeAttendancePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setDetailOpen(false)}
-                className="p-2 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100"
+                className="p-2 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -553,7 +812,7 @@ export const EmployeeAttendancePage: React.FC = () => {
             <div className="overflow-y-auto p-5 space-y-4">
               {detailLoading ? (
                 <div className="flex justify-center py-16">
-                  <Loader2 className="w-8 h-8 animate-spin text-[#A00000]" />
+                  <Loader2 className="w-8 h-8 animate-spin text-[#9E0000]" />
                 </div>
               ) : detailError ? (
                 <div className="py-10 text-center text-sm text-red-600">{detailError}</div>
@@ -629,6 +888,7 @@ export const EmployeeAttendancePage: React.FC = () => {
           </div>
         </div>
       )}
+
       {absencesOpen && selectedEmpForAbsences && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
           <button
@@ -648,20 +908,22 @@ export const EmployeeAttendancePage: React.FC = () => {
                   {selectedEmpForAbsences.fullName}
                 </h2>
                 <p className="text-sm text-gray-500">
-                  {selectedEmpForAbsences.holidaysTaken} days taken in {selectedEmpForAbsences.holidayYear || range.calendarYear}
+                  {selectedEmpForAbsences.holidaysTaken} days taken in{" "}
+                  {selectedEmpForAbsences.holidayYear || range.calendarYear}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setAbsencesOpen(false)}
-                className="p-2 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100"
+                className="p-2 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="overflow-y-auto p-5 space-y-4">
-              {!selectedEmpForAbsences.absencesTaken || selectedEmpForAbsences.absencesTaken.length === 0 ? (
+              {!selectedEmpForAbsences.absencesTaken ||
+              selectedEmpForAbsences.absencesTaken.length === 0 ? (
                 <div className="py-10 text-center text-sm text-gray-500">
                   No absence dates found for this year.
                 </div>
@@ -678,8 +940,12 @@ export const EmployeeAttendancePage: React.FC = () => {
                     <tbody className="divide-y divide-gray-100">
                       {selectedEmpForAbsences.absencesTaken.map((absence, idx) => (
                         <tr key={idx}>
-                          <td className="px-4 py-3 font-semibold text-gray-800">{formatClockDate(absence.startDate)}</td>
-                          <td className="px-4 py-3 text-gray-700">{formatClockDate(absence.endDate)}</td>
+                          <td className="px-4 py-3 font-semibold text-gray-800">
+                            {formatClockDate(absence.startDate)}
+                          </td>
+                          <td className="px-4 py-3 text-gray-700">
+                            {formatClockDate(absence.endDate)}
+                          </td>
                           <td className="px-4 py-3 text-gray-700 capitalize">{absence.type}</td>
                         </tr>
                       ))}

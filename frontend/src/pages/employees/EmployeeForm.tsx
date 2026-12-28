@@ -306,54 +306,109 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-200">
+      <div className="bg-white rounded-2xl border border-gray-200/80 shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-200">
 
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <div>
-            <h3 className="text-xl font-bold text-gray-900">
+            <h3 className="text-[18px] font-bold text-[#111827] tracking-tight">
               {isEdit ? "Edit Employee Profile" : "Register New Employee"}
             </h3>
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-[12.5px] text-gray-500 mt-0.5">
               Configure profile information, designations and access privileges
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors p-1"
+            aria-label="Close modal"
+            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
           >
-            <X className="w-6 h-6" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Content Form */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-6">
+        <form onSubmit={handleSubmit} autoComplete="off" className="flex-1 overflow-y-auto p-6 space-y-5">
           {loading ? (
             <div className="flex items-center justify-center py-12">
-              <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#A00000]" />
+              <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#9E0000]" />
             </div>
           ) : (
             <FormSection
               icon={<UserCircle className="w-5 h-5 text-gray-600" />}
               title="Employee Details"
-              subtitle={isEdit ? "Configure details and backend system permissions" : "Create a new employee credentials"}
+              subtitle={isEdit ? "Configure details and system permissions" : "Create employee credentials and assign system access"}
             >
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-3xl">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {!isEdit && (
                   <>
-                    <TextField label="Full Name *" value={fullName} onChange={setFullName} required />
-                    <TextField label="Email *" value={email} onChange={setEmail} type="email" required />
-                    <TextField label="Password *" value={password} onChange={setPassword} type="password" required />
-                    {(role === "admin" || role === "machinist") && (
-                      <TextField
-                        label="Create PIN (4 digits) *"
-                        value={pin}
-                        onChange={(val) => setPin(val.replace(/\D/g, "").slice(0, 4))}
-                        type="password"
+                    <div>
+                      <label className="block text-[12.5px] font-semibold text-gray-700 mb-1.5">
+                        Full Name <span className="text-[#9E0000]">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        name="employee_full_name"
+                        autoComplete="off"
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        placeholder="e.g. John Smith"
                         required
-                        hint="Admins and machinists need a 4-digit PIN for login or secondary access."
-                        maxLength={4}
+                        className="w-full h-10 px-3 rounded-lg border border-gray-200 bg-white text-[13px] text-gray-800 placeholder:text-gray-400 focus:outline-none focus:border-[#9E0000]/50 focus:ring-2 focus:ring-[#9E0000]/10 transition-all"
                       />
+                    </div>
+                    <div>
+                      <label className="block text-[12.5px] font-semibold text-gray-700 mb-1.5">
+                        Email <span className="text-[#9E0000]">*</span>
+                      </label>
+                      <input
+                        type="email"
+                        name="employee_email_address"
+                        autoComplete="off"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="name@company.co.uk"
+                        required
+                        className="w-full h-10 px-3 rounded-lg border border-gray-200 bg-white text-[13px] text-gray-800 placeholder:text-gray-400 focus:outline-none focus:border-[#9E0000]/50 focus:ring-2 focus:ring-[#9E0000]/10 transition-all"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[12.5px] font-semibold text-gray-700 mb-1.5">
+                        Password <span className="text-[#9E0000]">*</span>
+                      </label>
+                      <input
+                        type="password"
+                        name="employee_new_password"
+                        autoComplete="new-password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Enter temporary password"
+                        required
+                        className="w-full h-10 px-3 rounded-lg border border-gray-200 bg-white text-[13px] text-gray-800 placeholder:text-gray-400 focus:outline-none focus:border-[#9E0000]/50 focus:ring-2 focus:ring-[#9E0000]/10 transition-all"
+                      />
+                    </div>
+                    {(role === "admin" || role === "machinist") && (
+                      <div>
+                        <label className="block text-[12.5px] font-semibold text-gray-700 mb-1.5">
+                          Create PIN (4 digits) <span className="text-[#9E0000]">*</span>
+                        </label>
+                        <input
+                          type="password"
+                          name="employee_pin_code"
+                          autoComplete="new-password"
+                          inputMode="numeric"
+                          maxLength={4}
+                          value={pin}
+                          onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                          placeholder="••••"
+                          required
+                          className="w-full h-10 px-3 rounded-lg border border-gray-200 bg-white text-[13px] text-gray-800 placeholder:text-gray-400 focus:outline-none focus:border-[#9E0000]/50 focus:ring-2 focus:ring-[#9E0000]/10 transition-all"
+                        />
+                        <p className="mt-1 text-[11px] text-gray-500">
+                          Admins and machinists need a 4-digit PIN for login or secondary access.
+                        </p>
+                      </div>
                     )}
                     {role === "machinist" && !isEdit ? (
                       <div className="md:col-span-2 relative">
@@ -459,7 +514,9 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({
                       </div>
                     ) : null}
                     <div>
-                      <label className="block text-sm font-semibold text-gray-700">Job Title *</label>
+                      <label className="block text-[12.5px] font-semibold text-gray-700 mb-1.5">
+                        Job Title <span className="text-[#9E0000]">*</span>
+                      </label>
                       <select
                         value={designation}
                         onChange={(e) => {
@@ -468,7 +525,7 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({
                           const mapped = systemRoleForJobTitle(title);
                           if (mapped) setRole(mapped);
                         }}
-                        className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                        className="w-full h-10 rounded-lg border border-gray-200 bg-white px-3 text-[13px] text-gray-800 focus:outline-none focus:border-[#9E0000]/50 focus:ring-2 focus:ring-[#9E0000]/10 transition-all"
                         required
                       >
                         <option value="">Select job title…</option>
@@ -482,8 +539,11 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({
                           </optgroup>
                         ))}
                       </select>
-                      <p className="mt-1 text-[11px] text-gray-500">
-                        System access: {formatSystemAccessRole(role)}
+                      <p className="mt-1.5 text-[11px] text-gray-500">
+                        System access:{" "}
+                        <span className="font-semibold text-gray-700">
+                          {formatSystemAccessRole(role)}
+                        </span>
                       </p>
                     </div>
                   </>
@@ -738,30 +798,31 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({
         </form>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 bg-gray-50 rounded-b-lg">
+        <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100 bg-gray-50/70 rounded-b-2xl">
           <div>
             {isEdit && id && currentUserRole === "director" && (
               <button
                 type="button"
                 onClick={() => setResetModalOpen(true)}
-                className="px-4 py-2 rounded-full border border-gray-300 text-gray-700 text-sm font-semibold bg-white hover:bg-gray-50 transition-colors"
+                className="h-9 px-3.5 rounded-lg border border-gray-200 text-gray-700 text-[13px] font-semibold bg-white hover:bg-gray-50 transition-colors cursor-pointer"
               >
                 Change Password
               </button>
             )}
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2.5 rounded-full border border-gray-300 text-gray-700 text-sm font-semibold bg-white hover:bg-gray-50 transition-colors"
+              className="h-9 px-4 rounded-lg border border-gray-200 text-gray-700 text-[13px] font-semibold bg-white hover:bg-gray-50 transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
+              type="button"
               onClick={handleSubmit}
               disabled={saving}
-              className="px-5 py-2.5 rounded-full bg-[#A00000] text-white text-sm font-semibold hover:bg-[#8A0E1A] transition-colors disabled:opacity-50"
+              className="h-9 px-4 rounded-lg bg-[#9E0000] text-white text-[13px] font-semibold hover:bg-[#820000] transition-colors shadow-[0_1px_2px_rgba(16,24,40,0.08)] disabled:opacity-50 cursor-pointer"
             >
               {saving ? "Saving…" : isEdit ? "Save Employee" : "Add Employee"}
             </button>

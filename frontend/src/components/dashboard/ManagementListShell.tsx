@@ -429,7 +429,7 @@ export function ManagementListShell<T>({
                         if (onRowClick) onRowClick(row);
                         else if (link) navigate(link);
                       }}
-                      className={`bg-white transition-colors ${
+                      className={`group bg-white transition-colors ${
                         clickable ? "hover:bg-[#FAFAFA] cursor-pointer" : ""
                       }`}
                     >

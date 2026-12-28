@@ -1,22 +1,35 @@
-import React, { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import {
+  AlertTriangle,
+  Ban,
+  Check,
+  Eye,
+  MoreHorizontal,
+  Trash2,
+  X,
+} from "lucide-react";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import {
-  ManagementKpiCards,
-  type ManagementKpiCardItem,
-} from "../../components/dashboard/ManagementKpiCards";
-import { NotificationBellButton } from "../../components/notifications/NotificationBellButton";
+  ManagementListShell,
+  type ManagementStatusOption,
+  type ManagementTableColumn,
+} from "../../components/dashboard/ManagementListShell";
+import type { ManagementKpiCardItem } from "../../components/dashboard/ManagementKpiCards";
+import { PageSkeleton } from "../../components/ui/Skeleton";
 import { calculateTrendData } from "../../lib/trendUtils";
+import { exportToCsv } from "../../lib/exportCsv";
 import { useEmployees } from "../../hooks/useEmployees";
 import { useCurrentUser } from "../../hooks/useCurrentUser";
 import { employeeService } from "../../api/employeeService";
-import { clockService } from "../../api/clockService";
 import { showConfirmModal } from "../../components/ui/ConfirmModal";
 import { showSuccessToast } from "../../components/ui/CustomToast";
-import { AttendanceManagement } from "../../components/employees/AttendanceManagement";
-import { EmployeeDirectoryTable } from "../../components/employees/EmployeeDirectoryTable";
-import { EmployeeDirectorySidebar } from "../../components/employees/EmployeeDirectorySidebar";
+import { EmployeeAvatar } from "../../components/shared/EmployeeAvatar";
+import { AssignedMachinesList } from "../../components/shared/AssignedMachinesList";
+import { EmployeeHoverCard } from "../../components/employees/EmployeeHoverCard";
+import { EmployeeStatusPill } from "../../components/employees/EmployeeStatusPill";
+import { EmployeeRolePills } from "../../components/employees/EmployeeRolePills";
 import {
   EmployeeRoleHistoryModal,
   type EmployeeRoleHistoryRow,
@@ -26,13 +39,68 @@ import {
   EmployeePendingDeletionsModal,
   type PendingDeletionUser,
 } from "../../components/employees/EmployeePendingDeletionsModal";
+import {
+  employeeStatusLabel,
+  formatAccessRoles,
+  type Employee,
+} from "../../types/employee.types";
+
+const STATUS_OPTIONS: ManagementStatusOption[] = [
+  { label: "All Status", value: "all" },
+  { label: "Active", value: "approved" },
+  { label: "Pending", value: "pending" },
+  { label: "Blocked / Rejected", value: "blocked" },
+  { label: "Rejected", value: "rejected" },
+];
+
+function formatRelativeTime(iso?: string | null) {
+  if (!iso) return "Never logged in";
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return "Never logged in";
+  const diff = Math.max(0, Date.now() - t);
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 30) return `${days}d ago`;
+  return new Date(iso).toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function exportEmployeesCsv(rows: Employee[]) {
+  exportToCsv(`employees-${new Date().toISOString().slice(0, 10)}`, rows, [
+    { header: "Full Name", value: (e) => e.fullName },
+    { header: "Email", value: (e) => e.email },
+    { header: "Designation", value: (e) => e.designation || "" },
+    {
+      header: "Role",
+      value: (e) => formatAccessRoles(e.role, e.alsoMachinistApprovedAt),
+    },
+    { header: "Status", value: (e) => employeeStatusLabel(e.approvalStatus) },
+    {
+      header: "Assigned Machines",
+      value: (e) =>
+        (e.assignedMachines ?? []).map((m) => m.name).join(", "),
+    },
+    { header: "Last Active", value: (e) => e.lastActivityAt || "" },
+  ]);
+}
 
 export const EmployeeList: React.FC = () => {
+  const navigate = useNavigate();
   const { user } = useCurrentUser();
   const canManageAccounts = user?.role === "director" || user?.role === "admin";
   const [searchParams, setSearchParams] = useSearchParams();
   const [addOpen, setAddOpen] = useState(false);
-  const [activeKpi, setActiveKpi] = useState("all");
+  const [activeFilter, setActiveFilter] = useState("all");
+  const [openDropdownId, setOpenDropdownId] = useState<number | null>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
   const [historyOpen, setHistoryOpen] = useState(false);
   const [roleHistoryRows, setRoleHistoryRows] = useState<EmployeeRoleHistoryRow[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -40,6 +108,16 @@ export const EmployeeList: React.FC = () => {
   const [pendingDeletionsOpen, setPendingDeletionsOpen] = useState(false);
   const [pendingDeletions, setPendingDeletions] = useState<PendingDeletionUser[]>([]);
   const [pendingDeletionsLoading, setPendingDeletionsLoading] = useState(false);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setOpenDropdownId(null);
+      }
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, []);
 
   // Header "Add Employee" dispatches this event (avoids broken /employees/add route).
   useEffect(() => {
@@ -62,119 +140,132 @@ export const EmployeeList: React.FC = () => {
     error,
     employees,
     attendance,
-    attendanceLoading,
     stats,
     refetchEmployees,
     setEmployeeApprovalStatus,
-    loadAttendance,
   } = useEmployees();
 
-  const handleDelete = (id: number) => {
-    const emp = employees.find((e) => e.id === id);
-    if (!emp) return;
-    showConfirmModal({
-      title: "Delete Employee?",
-      message: `Are you sure you want to permanently delete ${emp.fullName}? This will remove all their records and cannot be undone.`,
-      confirmText: "Delete",
-      cancelText: "Cancel",
-      type: "danger",
-      onConfirm: async () => {
-        try {
-          await employeeService.deleteEmployee(id);
-          showSuccessToast("Employee deleted successfully");
-          refetchEmployees({ quiet: true });
-        } catch (err: any) {
-          toast.error(err?.response?.data?.message || "Failed to delete employee");
-        }
-      },
-    });
-  };
+  const handleDelete = useCallback(
+    (id: number) => {
+      const emp = employees.find((e) => e.id === id);
+      if (!emp) return;
+      showConfirmModal({
+        title: "Delete Employee?",
+        message: `Are you sure you want to permanently delete ${emp.fullName}? This will remove all their records and cannot be undone.`,
+        confirmText: "Delete",
+        cancelText: "Cancel",
+        type: "danger",
+        onConfirm: async () => {
+          try {
+            await employeeService.deleteEmployee(id);
+            showSuccessToast("Employee deleted successfully");
+            refetchEmployees({ quiet: true });
+          } catch (err: any) {
+            toast.error(err?.response?.data?.message || "Failed to delete employee");
+          }
+        },
+      });
+    },
+    [employees, refetchEmployees]
+  );
 
-  const handleBlock = (id: number) => {
-    showConfirmModal({
-      title: "Block this employee?",
-      message: "They will no longer be able to sign in.",
-      confirmText: "Block",
-      cancelText: "Cancel",
-      type: "danger",
-      onConfirm: async () => {
-        try {
-          await employeeService.block(id);
-          setEmployeeApprovalStatus(id, "blocked");
-          showSuccessToast("Employee blocked");
-          refetchEmployees({ quiet: true });
-        } catch (err: any) {
-          toast.error(err?.response?.data?.message || "Failed to block employee");
-        }
-      },
-    });
-  };
+  const handleBlock = useCallback(
+    (id: number) => {
+      showConfirmModal({
+        title: "Block this employee?",
+        message: "They will no longer be able to sign in.",
+        confirmText: "Block",
+        cancelText: "Cancel",
+        type: "danger",
+        onConfirm: async () => {
+          try {
+            await employeeService.block(id);
+            setEmployeeApprovalStatus(id, "blocked");
+            showSuccessToast("Employee blocked");
+            refetchEmployees({ quiet: true });
+          } catch (err: any) {
+            toast.error(err?.response?.data?.message || "Failed to block employee");
+          }
+        },
+      });
+    },
+    [refetchEmployees, setEmployeeApprovalStatus]
+  );
 
-  const handleUnblock = (id: number) => {
-    showConfirmModal({
-      title: "Unblock this employee?",
-      message: "They will regain access to the system.",
-      confirmText: "Unblock",
-      cancelText: "Cancel",
-      type: "info",
-      onConfirm: async () => {
-        try {
-          await employeeService.unblock(id);
-          setEmployeeApprovalStatus(id, "approved");
-          showSuccessToast("Employee unblocked");
-          refetchEmployees({ quiet: true });
-        } catch (err: any) {
-          toast.error(err?.response?.data?.message || "Failed to unblock employee");
-        }
-      },
-    });
-  };
+  const handleUnblock = useCallback(
+    (id: number) => {
+      showConfirmModal({
+        title: "Unblock this employee?",
+        message: "They will regain access to the system.",
+        confirmText: "Unblock",
+        cancelText: "Cancel",
+        type: "info",
+        onConfirm: async () => {
+          try {
+            await employeeService.unblock(id);
+            setEmployeeApprovalStatus(id, "approved");
+            showSuccessToast("Employee unblocked");
+            refetchEmployees({ quiet: true });
+          } catch (err: any) {
+            toast.error(err?.response?.data?.message || "Failed to unblock employee");
+          }
+        },
+      });
+    },
+    [refetchEmployees, setEmployeeApprovalStatus]
+  );
 
-  const handleApprove = (id: number) => {
-    const emp = employees.find((e) => e.id === id);
-    showConfirmModal({
-      title: "Approve this account?",
-      message: emp
-        ? `${emp.fullName} will be able to sign in and use the system.`
-        : "This account will become active.",
-      confirmText: "Approve",
-      cancelText: "Cancel",
-      type: "info",
-      onConfirm: async () => {
-        try {
-          await employeeService.approve(id);
-          setEmployeeApprovalStatus(id, "approved");
-          showSuccessToast("Account approved");
-          refetchEmployees({ quiet: true });
-        } catch (err: any) {
-          toast.error(err?.response?.data?.message || "Failed to approve account");
-        }
-      },
-    });
-  };
+  const handleApprove = useCallback(
+    (id: number) => {
+      const emp = employees.find((e) => e.id === id);
+      showConfirmModal({
+        title: "Approve this account?",
+        message: emp
+          ? `${emp.fullName} will be able to sign in and use the system.`
+          : "This account will become active.",
+        confirmText: "Approve",
+        cancelText: "Cancel",
+        type: "info",
+        onConfirm: async () => {
+          try {
+            await employeeService.approve(id);
+            setEmployeeApprovalStatus(id, "approved");
+            showSuccessToast("Account approved");
+            refetchEmployees({ quiet: true });
+          } catch (err: any) {
+            toast.error(err?.response?.data?.message || "Failed to approve account");
+          }
+        },
+      });
+    },
+    [employees, refetchEmployees, setEmployeeApprovalStatus]
+  );
 
-  const handleReject = (id: number) => {
-    const emp = employees.find((e) => e.id === id);
-    showConfirmModal({
-      title: "Reject this account?",
-      message: emp
-        ? `${emp.fullName} will not be able to sign in.`
-        : "This pending account will be rejected.",
-      confirmText: "Reject",
-      cancelText: "Cancel",
-      type: "danger",
-      onConfirm: async () => {
-        try {
-          await employeeService.reject(id);
-          setEmployeeApprovalStatus(id, "rejected");
-          showSuccessToast("Account rejected");
-          refetchEmployees({ quiet: true });
-        } catch (err: any) {
-          toast.error(err?.response?.data?.message || "Failed to reject account");
-        }
-      },
-    });
-  };
+  const handleReject = useCallback(
+    (id: number) => {
+      const emp = employees.find((e) => e.id === id);
+      showConfirmModal({
+        title: "Reject this account?",
+        message: emp
+          ? `${emp.fullName} will not be able to sign in.`
+          : "This pending account will be rejected.",
+        confirmText: "Reject",
+        cancelText: "Cancel",
+        type: "danger",
+        onConfirm: async () => {
+          try {
+            await employeeService.reject(id);
+            setEmployeeApprovalStatus(id, "rejected");
+            showSuccessToast("Account rejected");
+            refetchEmployees({ quiet: true });
+          } catch (err: any) {
+            toast.error(err?.response?.data?.message || "Failed to reject account");
+          }
+        },
+      });
+    },
+    [employees, refetchEmployees, setEmployeeApprovalStatus]
+  );
 
   const handleOpenRoleHistory = async () => {
     try {
@@ -249,12 +340,38 @@ export const EmployeeList: React.FC = () => {
     });
   };
 
+  const searchPredicate = useCallback((emp: Employee, term: string) => {
+    const s = term.toLowerCase();
+    return [
+      emp.fullName,
+      emp.email,
+      emp.designation,
+      emp.role,
+      formatAccessRoles(emp.role, emp.alsoMachinistApprovedAt),
+    ].some((f) => f?.toLowerCase().includes(s));
+  }, []);
+
+  const statusPredicate = useCallback((emp: Employee, statusValue: string) => {
+    if (statusValue === "all") return true;
+    if (statusValue === "blocked") {
+      return ["blocked", "rejected"].includes(emp.approvalStatus || "");
+    }
+    return emp.approvalStatus === statusValue;
+  }, []);
+
+  const missingClockOutCount = useMemo(
+    () => attendance.filter((r) => !r.clockOutAt).length,
+    [attendance]
+  );
+
+  const sortedEmployees = useMemo(() => {
+    return [...employees].sort((a, b) => a.fullName.localeCompare(b.fullName));
+  }, [employees]);
+
   if (loading) {
     return (
       <DashboardLayout hideHeader>
-        <div className="flex items-center justify-center h-full min-h-[60vh] p-12">
-          <div className="animate-spin rounded-full h-11 w-11 border-b-2 border-[#9E0000]" />
-        </div>
+        <PageSkeleton />
       </DashboardLayout>
     );
   }
@@ -357,185 +474,294 @@ export const EmployeeList: React.FC = () => {
     },
   ];
 
-  const displayedEmployees =
-    activeKpi === "approved"
-      ? employees.filter((e) => e.approvalStatus === "approved")
-      : activeKpi === "pending"
-        ? employees.filter((e) => e.approvalStatus === "pending")
-        : activeKpi === "blocked"
-          ? employees.filter((e) =>
-              ["blocked", "rejected"].includes(e.approvalStatus || "")
-            )
-          : employees;
+  const columns: ManagementTableColumn<Employee>[] = [
+    {
+      header: "Employee",
+      className: "min-w-[230px]",
+      sortValue: (emp) => emp.fullName,
+      cell: (emp) => (
+        <div className="min-w-0 max-w-[260px]">
+          <EmployeeHoverCard
+            employee={{
+              id: emp.id,
+              name: emp.fullName,
+              jobTitle: emp.designation,
+              department: undefined,
+              status: emp.approvalStatus === "blocked" ? "inactive" : "active",
+              avatarUrl: (emp as any).avatarUrl ?? emp.profileImage,
+              avatarPresetId: (emp as any).avatarPresetId,
+            }}
+          >
+            {(display) => (
+              <div className="flex items-center gap-2.5 min-w-0">
+                <EmployeeAvatar
+                  name={display.name || emp.fullName}
+                  avatarUrl={display.avatarUrl}
+                  avatarPresetId={display.avatarPresetId}
+                  size="sm"
+                />
+                <div className="min-w-0 leading-tight">
+                  <div
+                    className="font-semibold text-[#111827] text-[13px] truncate"
+                    title={display.name || emp.fullName}
+                  >
+                    {display.name || emp.fullName}
+                  </div>
+                  <div
+                    className="text-[11px] text-gray-400 truncate mt-0.5"
+                    title={emp.designation || "—"}
+                  >
+                    {emp.designation || "—"}
+                  </div>
+                </div>
+              </div>
+            )}
+          </EmployeeHoverCard>
+        </div>
+      ),
+    },
+    {
+      header: "Email",
+      className: "min-w-[190px]",
+      sortValue: (emp) => emp.email,
+      cell: (emp) => (
+        <div className="text-[13px] text-gray-600 truncate max-w-[220px]" title={emp.email}>
+          {emp.email}
+        </div>
+      ),
+    },
+    {
+      header: "Role",
+      className: "min-w-[165px] whitespace-nowrap",
+      sortValue: (emp) => formatAccessRoles(emp.role, emp.alsoMachinistApprovedAt),
+      cell: (emp) => (
+        <EmployeeRolePills
+          role={emp.role}
+          alsoMachinistApprovedAt={emp.alsoMachinistApprovedAt}
+        />
+      ),
+    },
+    {
+      header: "Machines",
+      className: "min-w-[180px] max-w-[260px]",
+      cell: (emp) =>
+        (emp.assignedMachines?.length ?? 0) > 0 ? (
+          <AssignedMachinesList machines={emp.assignedMachines!} compact />
+        ) : emp.role === "machinist" || emp.alsoMachinistApprovedAt ? (
+          <span className="text-[13px] text-gray-400">None</span>
+        ) : (
+          <span className="text-[13px] text-gray-300">—</span>
+        ),
+    },
+    {
+      header: "Status",
+      className: "w-[125px] whitespace-nowrap",
+      sortValue: (emp) => emp.approvalStatus || "",
+      cell: (emp) => <EmployeeStatusPill status={emp.approvalStatus} />,
+    },
+    {
+      header: "Last Active",
+      className: "w-[130px] whitespace-nowrap",
+      sortValue: (emp) =>
+        emp.lastActivityAt ? new Date(emp.lastActivityAt).getTime() : 0,
+      cell: (emp) => (
+        <span className="text-[13px] text-gray-600 whitespace-nowrap">
+          {formatRelativeTime(emp.lastActivityAt)}
+        </span>
+      ),
+    },
+    {
+      header: "Action",
+      className: "w-[96px] whitespace-nowrap",
+      headerClassName: "text-center",
+      cell: (emp) => {
+        const isEmpDirector = emp.role === "director";
+        const canManageThisEmp =
+          canManageAccounts && (!isEmpDirector || user?.role === "director");
+        const isMenuOpen = openDropdownId === emp.id;
+
+        return (
+          <div
+            ref={isMenuOpen ? dropdownRef : undefined}
+            className="flex items-center justify-center gap-1 relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              title="View / Edit"
+              aria-label="View or edit employee"
+              onClick={() => navigate(`/employees/${emp.id}`)}
+              className="p-1.5 rounded-md text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors cursor-pointer"
+            >
+              <Eye className="w-4 h-4" />
+            </button>
+
+            {canManageThisEmp ? (
+              <div className="relative">
+                <button
+                  type="button"
+                  title="More actions"
+                  aria-label="More employee actions"
+                  onClick={() => setOpenDropdownId(isMenuOpen ? null : emp.id)}
+                  className={`p-1.5 rounded-md text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-all cursor-pointer ${
+                    isMenuOpen
+                      ? "opacity-100 bg-gray-100 text-gray-900"
+                      : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                  }`}
+                >
+                  <MoreHorizontal className="w-4 h-4" />
+                </button>
+                {isMenuOpen && (
+                  <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg z-50 p-1 min-w-[136px] flex flex-col items-stretch">
+                    {emp.approvalStatus === "pending" && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenDropdownId(null);
+                            handleApprove(emp.id);
+                          }}
+                          className="flex items-center gap-2 px-3 py-2 text-[13px] text-emerald-700 hover:bg-emerald-50 rounded-lg text-left cursor-pointer"
+                        >
+                          <Check className="w-3.5 h-3.5" /> Approve
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenDropdownId(null);
+                            handleReject(emp.id);
+                          }}
+                          className="flex items-center gap-2 px-3 py-2 text-[13px] text-red-600 hover:bg-red-50 rounded-lg text-left cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" /> Reject
+                        </button>
+                      </>
+                    )}
+                    {emp.approvalStatus !== "pending" && (
+                      <>
+                        {emp.approvalStatus === "blocked" ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenDropdownId(null);
+                              handleUnblock(emp.id);
+                            }}
+                            className="flex items-center gap-2 px-3 py-2 text-[13px] text-emerald-700 hover:bg-emerald-50 rounded-lg text-left cursor-pointer"
+                          >
+                            <Ban className="w-3.5 h-3.5" /> Unblock
+                          </button>
+                        ) : emp.approvalStatus === "approved" ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenDropdownId(null);
+                              handleBlock(emp.id);
+                            }}
+                            className="flex items-center gap-2 px-3 py-2 text-[13px] text-[#9E0000] hover:bg-red-50 rounded-lg text-left cursor-pointer"
+                          >
+                            <Ban className="w-3.5 h-3.5" /> Block
+                          </button>
+                        ) : emp.approvalStatus === "rejected" ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenDropdownId(null);
+                              handleApprove(emp.id);
+                            }}
+                            className="flex items-center gap-2 px-3 py-2 text-[13px] text-emerald-700 hover:bg-emerald-50 rounded-lg text-left cursor-pointer"
+                          >
+                            <Check className="w-3.5 h-3.5" /> Approve
+                          </button>
+                        ) : null}
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpenDropdownId(null);
+                        handleDelete(emp.id);
+                      }}
+                      className="flex items-center gap-2 px-3 py-2 text-[13px] text-red-600 hover:bg-red-50 rounded-lg text-left cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" /> Delete
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <span className="w-7 h-7 shrink-0" aria-hidden />
+            )}
+          </div>
+        );
+      },
+    },
+  ];
+
+  const headerControls = (
+    <div className="flex flex-wrap items-center gap-2">
+      {missingClockOutCount > 0 && (
+        <Link
+          to="/employees/attendance"
+          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-amber-300 bg-amber-50 text-[12px] font-semibold text-amber-900 hover:bg-amber-100/80 transition-colors"
+          title="View open clock-in sessions in Attendance"
+        >
+          <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+          {missingClockOutCount} open clock-in{missingClockOutCount === 1 ? "" : "s"}
+        </Link>
+      )}
+
+      {user?.role === "director" && (
+        <button
+          type="button"
+          onClick={handleOpenPendingDeletions}
+          className="h-9 px-3.5 rounded-lg border border-red-200 bg-white text-[#9E0000] text-[13px] font-semibold hover:bg-red-50 transition-colors cursor-pointer"
+        >
+          Pending Deletions
+        </button>
+      )}
+
+      {canManageAccounts && (
+        <button
+          type="button"
+          onClick={handleOpenRoleHistory}
+          className="h-9 px-3.5 rounded-lg border border-gray-200 bg-white text-gray-700 text-[13px] font-semibold hover:bg-gray-50 transition-colors cursor-pointer"
+        >
+          Role History
+        </button>
+      )}
+    </div>
+  );
 
   return (
     <DashboardLayout hideHeader>
-      <div className="p-4 sm:p-6 lg:p-8 w-full max-w-[1600px] mx-auto space-y-5">
-        {/* Header Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h1 className="text-[22px] sm:text-[24px] font-bold text-[#111827] tracking-tight leading-tight">
-              Employee Management
-            </h1>
-            <p className="text-[13px] text-gray-500 mt-0.5">
-              HR overview — roles, attendance and staff management
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto max-w-full">
-            <div className="inline-flex flex-wrap items-center rounded-lg bg-gray-100 p-0.5 border border-gray-200/80 max-w-full">
-              <span className="h-8 px-3 rounded-md bg-white text-[#9E0000] shadow-xs text-[12.5px] font-semibold inline-flex items-center">
-                Directory
-              </span>
-              <Link
-                to="/team"
-                className="h-8 px-3 rounded-md text-[12.5px] font-semibold text-gray-600 hover:text-gray-900 inline-flex items-center"
-              >
-                Teams
-              </Link>
-              <Link
-                to="/employees/attendance"
-                className="h-8 px-3 rounded-md text-[12.5px] font-semibold text-gray-600 hover:text-gray-900 inline-flex items-center"
-              >
-                Attendance
-              </Link>
-              <Link
-                to="/employees/hierarchy"
-                className="h-8 px-3 rounded-md text-[12.5px] font-semibold text-gray-600 hover:text-gray-900 inline-flex items-center"
-              >
-                Hierarchy
-              </Link>
-            </div>
-
-            {user?.role === "director" && (
-              <button
-                type="button"
-                onClick={handleOpenPendingDeletions}
-                className="h-9 px-3.5 rounded-lg border border-red-200 bg-white text-[#9E0000] text-[13px] font-semibold hover:bg-red-50 transition-colors cursor-pointer"
-              >
-                Pending Deletions
-              </button>
-            )}
-            {canManageAccounts && (
-              <button
-                type="button"
-                onClick={handleOpenRoleHistory}
-                className="h-9 px-3.5 rounded-lg border border-gray-200 bg-white text-gray-700 text-[13px] font-semibold hover:bg-gray-50 transition-colors cursor-pointer"
-              >
-                Role History
-              </button>
-            )}
-            <NotificationBellButton />
-            {canManageAccounts && (
-              <button
-                type="button"
-                onClick={() => setAddOpen(true)}
-                className="inline-flex items-center justify-center h-9 px-4 rounded-lg bg-[#9E0000] hover:bg-[#820000] text-white text-[13px] font-semibold transition-colors shadow-[0_1px_2px_rgba(16,24,40,0.08)] cursor-pointer"
-              >
-                New Employee
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* 5 KPI Sparkline Cards */}
-        <ManagementKpiCards
-          cards={kpiCards}
-          activeId={activeKpi}
-          onSelect={(id) => {
-            if (id === "hours") return;
-            setActiveKpi(id);
-          }}
-        />
-
-        <div className="flex flex-col xl:flex-row gap-6 items-start">
-          <div className="flex-1 min-w-0 space-y-5 pb-6">
-            <EmployeeDirectorySidebar
-              employees={employees}
-              attendance={attendance}
-              className="block xl:hidden"
-              canManageAccounts={canManageAccounts}
-              onApprove={handleApprove}
-              onReject={handleReject}
-            />
-
-            <AttendanceManagement
-              employees={employees}
-              records={attendance}
-              loading={attendanceLoading}
-              onLoad={loadAttendance}
-              onCreate={async (payload) => {
-                try {
-                  await clockService.createSession({
-                    userId: payload.userId,
-                    date: payload.date,
-                    clockInAt: payload.clockInAt,
-                    clockOutAt: payload.clockOutAt || null,
-                  });
-                  showSuccessToast("Session added");
-                } catch (err: any) {
-                  toast.error(err?.response?.data?.message || "Failed to add session");
-                  throw err;
-                }
-              }}
-              onUpdate={async (id, payload) => {
-                try {
-                  await clockService.updateSession(id, {
-                    date: payload.date,
-                    clockInAt: payload.clockInAt,
-                    clockOutAt: payload.clockOutAt || null,
-                  });
-                  showSuccessToast("Session updated");
-                } catch (err: any) {
-                  toast.error(err?.response?.data?.message || "Failed to update session");
-                  throw err;
-                }
-              }}
-              onDelete={async (id) => {
-                showConfirmModal({
-                  title: "Delete this session?",
-                  message: "This cannot be undone.",
-                  confirmText: "Delete",
-                  cancelText: "Cancel",
-                  type: "danger",
-                  onConfirm: async () => {
-                    try {
-                      await clockService.deleteSession(id);
-                      showSuccessToast("Session deleted");
-                      loadAttendance();
-                    } catch (err: any) {
-                      toast.error(
-                        err?.response?.data?.message || "Failed to delete session"
-                      );
-                    }
-                  },
-                });
-              }}
-            />
-
-            <EmployeeDirectoryTable
-              employees={displayedEmployees}
-              onBlock={handleBlock}
-              onUnblock={handleUnblock}
-              onApprove={handleApprove}
-              onReject={handleReject}
-              onDelete={handleDelete}
-              canManageAccounts={canManageAccounts}
-              viewerRole={user?.role}
-            />
-          </div>
-
-          <div className="w-full xl:w-[300px] shrink-0 hidden xl:block xl:sticky xl:top-6">
-            <EmployeeDirectorySidebar
-              employees={employees}
-              attendance={attendance}
-              canManageAccounts={canManageAccounts}
-              onApprove={handleApprove}
-              onReject={handleReject}
-            />
-          </div>
-        </div>
-      </div>
+      <ManagementListShell
+        title="Employee Management"
+        headerExtra={headerControls}
+        primaryActionLabel={canManageAccounts ? "New Employee" : undefined}
+        onPrimaryAction={canManageAccounts ? () => setAddOpen(true) : undefined}
+        getExportDate={(e) => e.createdAt}
+        onExport={(rows) => exportEmployeesCsv(rows)}
+        kpiCards={kpiCards}
+        activeKpiId={activeFilter}
+        onKpiSelect={(id) => {
+          if (id === "hours") return;
+          setActiveFilter(id);
+        }}
+        searchPlaceholder="Search Employee..."
+        searchPredicate={searchPredicate}
+        statusOptions={STATUS_OPTIONS}
+        activeStatus={activeFilter}
+        onStatusChange={setActiveFilter}
+        statusPredicate={statusPredicate}
+        data={sortedEmployees}
+        columns={columns}
+        getRowKey={(emp) => emp.id}
+        getRowLink={(emp) => `/employees/${emp.id}`}
+        pageSize={12}
+        ledgerStyle
+        emptyTitle="No employees found"
+        emptyDescription="Try adjusting your search term or selecting a different status."
+      />
 
       <EmployeeRoleHistoryModal
         open={historyOpen}

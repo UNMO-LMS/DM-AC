@@ -29,7 +29,7 @@ export function CircularKpiCard({
   }, [offset]);
 
   return (
-    <div className="flex flex-col items-center justify-between py-5 px-2 bg-white rounded-[12px] shadow-[0px_2px_8px_rgba(0,0,0,0.04)] border border-gray-100 h-full">
+    <div className="flex flex-col items-center justify-between py-5 px-2 bg-white rounded-[12px] shadow-[0_1px_2px_rgba(16,24,40,0.04)] border border-gray-200/90 h-full">
       <div className="text-[13px] font-semibold text-gray-800 text-center mb-3 min-h-[38px] flex items-center justify-center">{label}</div>
       <div className="relative flex items-center justify-center">
         <svg width="130" height="130" className="transform -rotate-90">

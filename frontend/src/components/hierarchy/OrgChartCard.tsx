@@ -60,10 +60,10 @@ export const OrgChartCard: React.FC<Props> = ({
         e.stopPropagation();
         onDropOnEmployee(employee.id);
       }}
-      className={`${compact ? "w-[168px] p-2" : "w-[220px] p-3"} bg-white rounded-[12px] border border-gray-200 shadow-sm select-none transition-all ${
+      className={`${compact ? "w-[168px] p-2.5" : "w-[220px] p-3"} bg-white rounded-[12px] border border-gray-200/90 shadow-[0_1px_2px_rgba(16,24,40,0.04)] select-none transition-all ${
         isDragging ? "opacity-40" : ""
-      } ${isDropTarget ? "ring-2 ring-[#A00000] border-[#A00000]" : ""} ${
-        employee.isDirectorTier ? "border-dashed border-gray-300 bg-gray-50" : "cursor-grab active:cursor-grabbing"
+      } ${isDropTarget ? "ring-2 ring-[#9E0000] border-[#9E0000]" : ""} ${
+        employee.isDirectorTier ? "border-dashed border-gray-300 bg-gray-50/70" : "cursor-grab active:cursor-grabbing"
       }`}
     >
       <div className={`flex items-center gap-2 ${compact ? "mb-1.5" : "mb-2"}`}>
@@ -113,7 +113,7 @@ export const OrgChartCard: React.FC<Props> = ({
       {!employee.isDirectorTier && employee.reportsToUserId && onPromoteToTop ? (
         <button
           type="button"
-          className="mt-1 w-full text-[9px] font-semibold text-[#A00000] hover:underline text-left"
+          className="mt-1 w-full text-[9.5px] font-semibold text-[#9E0000] hover:underline text-left cursor-pointer"
           onClick={(e) => {
             e.stopPropagation();
             onPromoteToTop(employee.id);

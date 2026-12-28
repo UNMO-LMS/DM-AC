@@ -49,6 +49,7 @@ interface Props {
   statusLocked: boolean;
   statusLabel: string;
   status: string;
+  allowComplete?: boolean;
   onStatusChange: (status: string) => void;
 }
 
@@ -65,8 +66,16 @@ export const JobInfoHeader: React.FC<Props> = ({
   statusLocked,
   statusLabel,
   status,
+  allowComplete = true,
   onStatusChange,
 }) => {
+  const statusOptions = React.useMemo(
+    () =>
+      allowComplete || status === "Completed"
+        ? STATUS_OPTIONS
+        : STATUS_OPTIONS.filter((opt) => opt.value !== "Completed"),
+    [allowComplete, status]
+  );
   const openImage = () => {
     if (!activeImageUrl) return;
     window.open(activeImageUrl, "_blank", "noopener,noreferrer");
@@ -156,7 +165,7 @@ export const JobInfoHeader: React.FC<Props> = ({
                 ariaLabel="Job status"
                 value={status}
                 valueLabel={status}
-                options={STATUS_OPTIONS}
+                options={statusOptions}
                 onChange={(v) => onStatusChange(v)}
                 itemHeight={32}
                 shimmerOnOpenMs={300}

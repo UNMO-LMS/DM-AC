@@ -254,8 +254,7 @@ const menuData: MenuItem[] = [
     hasDropdown: true,
     submenu: [
       { title: 'Directory', url: '/employees', isReactRoute: true, icon: Users },
-      { title: 'Approvals', url: '/team?tab=approvals', isReactRoute: true, icon: FileText },
-      { title: 'Teams', url: '/team', isReactRoute: true, icon: UsersRound },
+      { title: 'Teams & Approvals', url: '/team', isReactRoute: true, icon: UsersRound },
       { title: 'Attendance', url: '/employees/attendance', isReactRoute: true, icon: ClipboardList },
       { title: 'Hierarchy', url: '/employees/hierarchy', isReactRoute: true, icon: Network },
     ],
@@ -371,7 +370,7 @@ const MenuItemNode = React.memo(function MenuItemNode({ item, isSidebarHovered, 
   const chatCtx = useChatOptional();
   const chatUnreadCount = chatCtx?.totalUnreadCount || 0;
   const isChatTarget = item.title === 'Chat' || item.url === '/chat';
-  const isApprovalTarget = item.title === 'Approvals' || item.url === '/team?tab=approvals' || item.submenu?.some((sub) => sub.title === 'Approvals' || sub.url === '/team?tab=approvals' || sub.subsubmenu?.some((subsub) => subsub.url === '/team?tab=approvals'));
+  const isApprovalTarget = item.title === 'Approvals' || item.title === 'Teams & Approvals' || item.url === '/team?tab=approvals' || item.url === '/team' || item.submenu?.some((sub) => sub.title === 'Approvals' || sub.title === 'Teams & Approvals' || sub.url === '/team?tab=approvals' || sub.url === '/team' || sub.subsubmenu?.some((subsub) => subsub.url === '/team?tab=approvals'));
   const showCollapsedDot = (!isSidebarHovered && isApprovalTarget && pendingCount > 0) || (!isSidebarHovered && isChatTarget && chatUnreadCount > 0);
 
   const content = (
@@ -455,7 +454,7 @@ const MenuItemNode = React.memo(function MenuItemNode({ item, isSidebarHovered, 
           >
             {item.submenu.map((sub, idx) => {
               const SubIcon = sub.icon;
-              const isPendingSubmenu = sub.title === 'Approvals' || sub.url === '/team?tab=approvals';
+              const isPendingSubmenu = sub.title === 'Approvals' || sub.title === 'Teams & Approvals' || sub.url === '/team?tab=approvals' || sub.url === '/team';
               const clickExpand = Boolean(sub.subsubmenu && isClickExpandSubmenu(sub.title));
               const isClickOpen = clickExpand && !!clickExpandedSubs[sub.title];
 
@@ -653,7 +652,7 @@ function MobileSidebarDrawer({
             const Icon = item.icon;
             const hasSub = item.submenu && item.submenu.length > 0;
             const isExpanded = !!expandedMenus[item.title];
-            const isApprovalTarget = item.title === 'Approvals' || item.url === '/team?tab=approvals' || item.submenu?.some((sub) => sub.title === 'Approvals' || sub.url === '/team?tab=approvals' || sub.subsubmenu?.some((subsub) => subsub.url === '/team?tab=approvals'));
+            const isApprovalTarget = item.title === 'Approvals' || item.title === 'Teams & Approvals' || item.url === '/team?tab=approvals' || item.url === '/team' || item.submenu?.some((sub) => sub.title === 'Approvals' || sub.title === 'Teams & Approvals' || sub.url === '/team?tab=approvals' || sub.url === '/team' || sub.subsubmenu?.some((subsub) => subsub.url === '/team?tab=approvals'));
             const isChatTarget = item.title === 'Chat' || item.url === '/chat';
             const showPendingBadge = isApprovalTarget && pendingCount > 0;
             const showChatBadge = isChatTarget && chatUnreadCount > 0;
@@ -770,7 +769,7 @@ function MobileSidebarDrawer({
                             );
                           }
 
-                          const isPendingSubmenu = sub.title === 'Approvals' || sub.url === '/team?tab=approvals';
+                          const isPendingSubmenu = sub.title === 'Approvals' || sub.title === 'Teams & Approvals' || sub.url === '/team?tab=approvals' || sub.url === '/team';
                           const linkContent = (
                             <div className="flex items-center gap-2.5 px-3 py-2 text-[14px] text-gray-200 hover:text-white hover:bg-white/10 rounded-lg transition-colors">
                               {SubIcon && <SubIcon className="w-4 h-4 text-[#A00000]" />}
@@ -1168,7 +1167,7 @@ const SidebarBase: React.FC<SidebarProps> = () => {
                   </div>
                 );
               }
-              const isPendingTarget = item.title === 'Approvals' || item.url === '/team?tab=approvals' || item.submenu?.some((sub) => sub.title === 'Approvals' || sub.url === '/team?tab=approvals' || sub.subsubmenu?.some((subsub) => subsub.url === '/team?tab=approvals'));
+              const isPendingTarget = item.title === 'Approvals' || item.title === 'Teams & Approvals' || item.url === '/team?tab=approvals' || item.url === '/team' || item.submenu?.some((sub) => sub.title === 'Approvals' || sub.title === 'Teams & Approvals' || sub.url === '/team?tab=approvals' || sub.url === '/team' || sub.subsubmenu?.some((subsub) => subsub.url === '/team?tab=approvals'));
               return (
                 <MenuItemNode key={idx} item={item} isSidebarHovered={false} pendingCount={isPendingTarget ? pendingApprovalCount : 0} isActive={isMenuItemActive(item, activePath)} />
               );

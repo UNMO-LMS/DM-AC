@@ -119,6 +119,7 @@ export const ContractReviewPreview: React.FC = () => {
   }
 
   const { contract: c, reviews } = data;
+  const isApproved = String(c.status || "").trim().toLowerCase() === "approved";
   const commercial = reviews.commercial || {};
   const production = reviews.production || {};
   const quality = reviews.quality || {};
@@ -190,9 +191,11 @@ export const ContractReviewPreview: React.FC = () => {
                   </span>
                 ) : null}
               </button>
-              <ShinyButton type="button" onClick={() => navigate(`/contracts/edit/${c.id}`)}>
-                Edit Review
-              </ShinyButton>
+              {!isApproved && (
+                <ShinyButton type="button" onClick={() => navigate(`/contracts/edit/${c.id}`)}>
+                  Edit Review
+                </ShinyButton>
+              )}
             </div>
           </div>
 

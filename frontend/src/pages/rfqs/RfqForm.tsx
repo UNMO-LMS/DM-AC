@@ -1194,7 +1194,7 @@ export const RfqForm: React.FC = () => {
                               type="button"
                               variant="primary"
                               onClick={() => openRightPanel("add-items")}
-                              className="q-action-btn-primary px-3 py-1 text-white bg-[#a00000] rounded hover:bg-[#8a0000] transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+                              className="q-action-btn-primary px-3 py-1 text-white bg-[#a00000] rounded hover:bg-[#8a0000] transition-colors shadow-2xs cursor-pointer flex items-center justify-center gap-1.5"
                             >
                               <Plus className="q-btn-plus w-3 h-3 shrink-0" />
                               <span>Add Item</span>

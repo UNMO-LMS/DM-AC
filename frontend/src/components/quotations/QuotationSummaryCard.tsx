@@ -382,7 +382,7 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                   setAddItemMenuOpen(!addItemMenuOpen);
                   setAdjustmentMenuOpen(false);
                 }}
-                className={`q-action-btn-primary px-3 py-1 text-white bg-[#a00000] rounded hover:bg-[#8a0000] transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5 ${addItemMenuOpen ? "ring-2 ring-white/30" : ""}`}
+                className={`q-action-btn-primary px-3 py-1 text-white bg-[#a00000] rounded hover:bg-[#8a0000] transition-colors shadow-2xs cursor-pointer flex items-center justify-center gap-1.5 ${addItemMenuOpen ? "ring-2 ring-white/30" : ""}`}
               >
                 <Plus className="q-btn-plus w-3 h-3 shrink-0" />
                 <span>Add Item</span>

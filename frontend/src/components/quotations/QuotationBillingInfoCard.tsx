@@ -131,30 +131,7 @@ export const QuotationBillingInfoCard: React.FC<Props> = ({
                 onChange={(v) => onPaymentTermsChange?.(v)}
               />
 
-              <QuotationTextField
-                id="q-billing-address"
-                label="Billing Address"
-                required={showRequired}
-                multiline
-                value={billingAddress}
-                disabled={readOnly}
-                error={err("billingAddress")}
-                onChange={(v) => onBillingAddressChange?.(v)}
-              />
-
-              {showRfq ? (
-                <QuotationTextField
-                  id="q-billing-rfq"
-                  label="RFQ"
-                  required={showRequired}
-                  value={rfq}
-                  disabled={readOnly}
-                  error={err("customerPo")}
-                  onChange={(v) => onRfqChange?.(v)}
-                />
-              ) : null}
-
-              <div className="sm:col-span-2 w-full" data-change1="shipping-full">
+              <div>
                 <QuotationFieldSelect
                   label="Shipping Method"
                   required={showRequired}
@@ -169,6 +146,31 @@ export const QuotationBillingInfoCard: React.FC<Props> = ({
                 {!design && err("shippingMethod") ? (
                   <span className="q-field-helper">{err("shippingMethod")}</span>
                 ) : null}
+              </div>
+
+              {showRfq ? (
+                <QuotationTextField
+                  id="q-billing-rfq"
+                  label="RFQ"
+                  required={showRequired}
+                  value={rfq}
+                  disabled={readOnly}
+                  error={err("customerPo")}
+                  onChange={(v) => onRfqChange?.(v)}
+                />
+              ) : null}
+
+              <div className="sm:col-span-2 w-full">
+                <QuotationTextField
+                  id="q-billing-address"
+                  label="Billing Address"
+                  required={showRequired}
+                  multiline
+                  value={billingAddress}
+                  disabled={readOnly}
+                  error={err("billingAddress")}
+                  onChange={(v) => onBillingAddressChange?.(v)}
+                />
               </div>
             </div>
           </div>

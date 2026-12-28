@@ -65,7 +65,11 @@ export function HeaderNotificationBell() {
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
+      const target = event.target as Node | null;
+      if (target instanceof Element && target.closest('[data-notif-panel="true"]')) {
+        return;
+      }
+      if (notifRef.current && !notifRef.current.contains(target)) {
         setIsNotifOpen(false);
       }
     };
@@ -114,6 +118,7 @@ export function HeaderNotificationBell() {
 
       {isNotifOpen && (
         <NotificationDropdownPanel
+          anchorRef={notifRef}
           notifications={notifications}
           unreadCount={unreadCount}
           onMarkAllRead={() => void handleMarkAllRead()}

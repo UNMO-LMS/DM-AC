@@ -192,6 +192,15 @@ export const jobNcrController = {
         });
       }
 
+      // Auto-fetched fields are immutable once an NCR is raised
+      delete fields.raisedBy;
+      delete fields.jobNo;
+      delete fields.partDrgNo;
+      delete fields.partDescription;
+      delete fields.customer;
+      delete fields.customerPo;
+      delete fields.quantityInBatch;
+
       applyJobNcrFields(existing, fields);
       const saved = await repo.save(existing);
       return res.json({ ok: true, ncr: serializeJobNcr(saved) });

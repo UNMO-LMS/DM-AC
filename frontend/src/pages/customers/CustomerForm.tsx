@@ -28,6 +28,7 @@ import { TutorialChoicePopup } from "../../components/tutorial/TutorialChoicePop
 import { useFieldTour } from "../../components/tutorial/useFieldTour";
 import { buildEntityFormTutorial } from "../../lib/tutorials/entityForm.tutorial";
 import { api } from "../../lib/api";
+import { customerService } from "../../api/customerService";
 import {
   formatCustomerAddress,
   hydrateCustomerAddresses,
@@ -91,6 +92,38 @@ export const CustomerForm: React.FC = () => {
   const [uploadingPic, setUploadingPic] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const existingCustomersRef = useRef<{ id: number; name: string }[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    customerService
+      .getAllCustomers()
+      .then((res) => {
+        if (cancelled) return;
+        const list = Array.isArray(res?.customers) ? res.customers : [];
+        existingCustomersRef.current = list
+          .map((c) => ({
+            id: Number(c.id),
+            name: String(c.customerName || "").trim().toLowerCase(),
+          }))
+          .filter((c) => c.name !== "");
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const isDuplicateCustomerName = useCallback(
+    (name: string) => {
+      const normalized = name.trim().toLowerCase();
+      if (!normalized) return false;
+      return existingCustomersRef.current.some(
+        (c) => c.name === normalized && (!isEdit || String(c.id) !== String(id))
+      );
+    },
+    [id, isEdit]
+  );
 
   // Core Customer fields
   const [customerCode, setCustomerCode] = useState<string>("");
@@ -318,6 +351,8 @@ export const CustomerForm: React.FC = () => {
 
     if (req(customerName)) {
       next.name = "Customer Name is required";
+    } else if (isDuplicateCustomerName(customerName)) {
+      next.name = "A customer with this name already exists.";
     }
 
     const primaryPhone = resolvePrimaryPhone(phoneNumbers);
@@ -617,7 +652,14 @@ export const CustomerForm: React.FC = () => {
                       onCustomerNameChange={(val) => {
                         setCustomerName(val);
                         setIsDirty(true);
-                        clearError("name");
+                        if (isDuplicateCustomerName(val)) {
+                          setErrors((prev) => ({
+                            ...prev,
+                            name: "A customer with this name already exists.",
+                          }));
+                        } else {
+                          clearError("name");
+                        }
                       }}
                       onCustomerTierChange={(val) => {
                         setCustomerTier(val);

@@ -54,10 +54,11 @@ export const NotificationBellButton: React.FC<{ className?: string }> = ({
   useEffect(() => {
     if (!isOpen) return;
     const onDocClick = (e: MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
-      ) {
+      const target = e.target as Node | null;
+      if (target instanceof Element && target.closest('[data-notif-panel="true"]')) {
+        return;
+      }
+      if (containerRef.current && !containerRef.current.contains(target)) {
         setIsOpen(false);
       }
     };
@@ -107,6 +108,7 @@ export const NotificationBellButton: React.FC<{ className?: string }> = ({
 
       {isOpen && (
         <NotificationDropdownPanel
+          anchorRef={containerRef}
           notifications={notifications}
           unreadCount={unreadCount}
           onMarkAllRead={() => void handleMarkAllRead()}

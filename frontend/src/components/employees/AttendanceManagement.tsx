@@ -209,46 +209,41 @@ export const AttendanceManagement: React.FC<AttendanceManagementProps> = ({
 
   return (
     <>
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="px-6 py-5 border-b border-gray-100">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-            <div>
-              <h2 className="text-lg font-bold text-gray-900">Attendance Management</h2>
-              <p className="text-sm text-gray-500 mt-0.5">
-                One row per employee per day (first in · last out · total). Expand for session breakdown.
-              </p>
-              <div className="flex gap-2 p-1 bg-gray-100 rounded-lg w-fit mt-4">
-                <button
-                  type="button"
-                  onClick={() => setViewMode("attendance")}
-                  className={`px-4 py-1.5 rounded-md text-sm font-semibold transition-all ${viewMode === "attendance" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-700"}`}
-                >
-                  Attendance
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode("machine_checks")}
-                  className={`px-4 py-1.5 rounded-md text-sm font-semibold transition-all ${viewMode === "machine_checks" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-700"}`}
-                >
-                  Machine Checks
-                </button>
-              </div>
+      <div className="bg-white rounded-[12px] border border-gray-200/90 shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-gray-100 flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex items-center gap-0.5 p-0.5 bg-gray-100 rounded-lg border border-gray-200/80">
+              <button
+                type="button"
+                onClick={() => setViewMode("attendance")}
+                className={`h-8 px-3 rounded-md text-[12.5px] font-semibold transition-all cursor-pointer ${viewMode === "attendance" ? "bg-white text-[#9E0000] shadow-xs" : "text-gray-600 hover:text-gray-900"}`}
+              >
+                Attendance
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("machine_checks")}
+                className={`h-8 px-3 rounded-md text-[12.5px] font-semibold transition-all cursor-pointer ${viewMode === "machine_checks" ? "bg-white text-[#9E0000] shadow-xs" : "text-gray-600 hover:text-gray-900"}`}
+              >
+                Machine Checks
+              </button>
             </div>
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-              <label className="inline-flex items-center gap-2 px-3 py-2 rounded-full border border-gray-200 bg-gray-50 text-sm font-semibold text-gray-700 cursor-pointer select-none">
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <label className="inline-flex items-center gap-2 h-9 px-3 rounded-lg border border-gray-200 bg-white text-[12.5px] font-medium text-gray-700 hover:bg-gray-50 cursor-pointer select-none whitespace-nowrap">
                 <input
                   type="checkbox"
                   checked={autoRefresh}
                   onChange={(e) => setAutoRefresh(e.target.checked)}
-                  className="rounded border-gray-300 text-[#A00000] focus:ring-[#A00000]"
+                  className="rounded border-gray-300 text-[#9E0000] focus:ring-[#9E0000]"
                 />
                 <RefreshCw
-                  className={`w-3.5 h-3.5 ${autoRefresh ? "text-[#A00000]" : "text-gray-400"}`}
+                  className={`w-3.5 h-3.5 shrink-0 ${autoRefresh ? "text-[#9E0000]" : "text-gray-400"}`}
                 />
-                Auto-refresh (30s)
+                <span>Auto-refresh (30s)</span>
               </label>
-              <div className="relative w-full lg:w-72">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <div className="relative w-full sm:w-64">
+                <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={search}
@@ -256,8 +251,8 @@ export const AttendanceManagement: React.FC<AttendanceManagementProps> = ({
                     setSearch(e.target.value);
                     setPage(1);
                   }}
-                  placeholder="Search Employee ..."
-                  className="w-full pl-10 pr-4 py-2.5 rounded-full border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-[#A00000]/20 focus:border-[#A00000]"
+                  placeholder="Search Employee..."
+                  className="w-full h-9 pl-9 pr-3 rounded-lg border border-gray-200 bg-white text-[13px] text-gray-800 placeholder:text-gray-400 focus:outline-none focus:border-[#9E0000]/50 focus:ring-2 focus:ring-[#9E0000]/10 transition-all"
                 />
               </div>
             </div>
@@ -274,40 +269,36 @@ export const AttendanceManagement: React.FC<AttendanceManagementProps> = ({
             </p>
           )}
 
-          <div className="flex flex-wrap items-end gap-3 mt-5">
-            <div>
-              <label className="block text-xs font-semibold text-gray-500 mb-1">From Date</label>
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <input
                 type="date"
+                aria-label="From Date"
                 value={fromDate}
                 onChange={(e) => {
                   const next = e.target.value;
                   setFromDate(next);
-                  // Keep range valid while typing — never auto-fetch until Load Sessions
                   if (toDate && next && next > toDate) setToDate(next);
                 }}
-                className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                className="h-9 rounded-lg border border-gray-200 bg-white px-3 text-[13px] text-gray-800 focus:outline-none focus:border-[#9E0000]/50 focus:ring-2 focus:ring-[#9E0000]/10"
               />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-gray-500 mb-1">To Date</label>
+              <span className="text-xs text-gray-400">to</span>
               <input
                 type="date"
+                aria-label="To Date"
                 value={toDate}
                 onChange={(e) => {
                   const next = e.target.value;
                   setToDate(next);
                   if (fromDate && next && next < fromDate) setFromDate(next);
                 }}
-                className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                className="h-9 rounded-lg border border-gray-200 bg-white px-3 text-[13px] text-gray-800 focus:outline-none focus:border-[#9E0000]/50 focus:ring-2 focus:ring-[#9E0000]/10"
               />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-gray-500 mb-1">Employee Filter</label>
               <select
+                aria-label="Employee Filter"
                 value={employeeFilter}
                 onChange={(e) => setEmployeeFilter(e.target.value)}
-                className="rounded-lg border border-gray-300 px-3 py-2 text-sm min-w-[160px]"
+                className="h-9 rounded-lg border border-gray-200 bg-white px-3 text-[13px] text-gray-800 w-full sm:w-auto sm:min-w-[160px] focus:outline-none focus:border-[#9E0000]/50 focus:ring-2 focus:ring-[#9E0000]/10"
               >
                 <option value="">All employees</option>
                 {employees.map((e) => (
@@ -316,21 +307,23 @@ export const AttendanceManagement: React.FC<AttendanceManagementProps> = ({
                   </option>
                 ))}
               </select>
+              <button
+                type="button"
+                onClick={handleLoad}
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-gray-200 bg-white text-[13px] font-medium text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 text-gray-500 ${loading ? "animate-spin" : ""}`} />
+                Refresh
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={handleLoad}
-              className="px-5 py-2.5 bg-gray-900 text-white rounded-full text-sm font-semibold hover:bg-gray-800"
-            >
-              Load Sessions
-            </button>
+
             <button
               type="button"
               onClick={() => {
                 setEditingSession(null);
                 setModalMode("add");
               }}
-              className="flex items-center gap-2 px-5 py-2.5 bg-[#A00000] text-white rounded-full text-sm font-semibold hover:bg-[#8A0E1A]"
+              className="inline-flex items-center gap-1.5 h-9 px-4 bg-[#9E0000] text-white rounded-lg text-[13px] font-semibold hover:bg-[#820000] transition-colors shadow-[0_1px_2px_rgba(16,24,40,0.08)] cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               Add Session
@@ -339,25 +332,24 @@ export const AttendanceManagement: React.FC<AttendanceManagementProps> = ({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-full">
+          <table className="w-full border-collapse text-left">
             <thead>
-              <tr className="bg-gray-50 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                <th className="px-6 py-3 w-10" />
-                <th className="px-6 py-3">Employee</th>
-                <th className="px-6 py-3">Date</th>
+              <tr className="border-b border-[#CBD5E1] bg-slate-50 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                <th className="px-4 py-3 w-10 border-r border-slate-200" />
+                <th className="px-4 py-3 border-r border-slate-200">Employee</th>
+                <th className="px-4 py-3 border-r border-slate-200">Date</th>
                 {viewMode === "machine_checks" ? (
                   <>
-                    <th className="px-6 py-3">First Check</th>
-                    <th className="px-6 py-3">Last Check</th>
-                    <th className="px-6 py-3"></th>
-                    <th className="px-6 py-3">Total Checks</th>
+                    <th className="px-4 py-3 border-r border-slate-200">First Check</th>
+                    <th className="px-4 py-3 border-r border-slate-200">Last Check</th>
+                    <th className="px-4 py-3">Total Checks</th>
                   </>
                 ) : (
                   <>
-                    <th className="px-6 py-3">First Clock In</th>
-                    <th className="px-6 py-3">Last Clock Out</th>
-                    <th className="px-6 py-3">Total</th>
-                    <th className="px-6 py-3">Sessions</th>
+                    <th className="px-4 py-3 border-r border-slate-200">First Clock In</th>
+                    <th className="px-4 py-3 border-r border-slate-200">Last Clock Out</th>
+                    <th className="px-4 py-3 border-r border-slate-200">Total</th>
+                    <th className="px-4 py-3">Sessions</th>
                   </>
                 )}
               </tr>
@@ -365,13 +357,13 @@ export const AttendanceManagement: React.FC<AttendanceManagementProps> = ({
             <tbody className="divide-y divide-gray-100">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-12 text-center text-gray-500">
+                  <td colSpan={viewMode === "machine_checks" ? 6 : 7} className="px-6 py-12 text-center text-gray-500">
                     Loading sessions…
                   </td>
                 </tr>
               ) : pageRows.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-12 text-center text-gray-500">
+                  <td colSpan={viewMode === "machine_checks" ? 6 : 7} className="px-6 py-12 text-center text-gray-500">
                     No sessions found. Adjust filters or add a session.
                   </td>
                 </tr>
@@ -408,7 +400,15 @@ export const AttendanceManagement: React.FC<AttendanceManagementProps> = ({
                             {emp ? (
                               <EmployeeAvatar employee={emp} size="sm" />
                             ) : (
-                              <div className="w-8 h-8 rounded-full bg-gray-200" />
+                              <EmployeeAvatar
+                                employee={{
+                                  id: row.userId,
+                                  fullName: row.fullName || "Employee",
+                                  email: "",
+                                  role: (row.role as any) || "machinist",
+                                }}
+                                size="sm"
+                              />
                             )}
                             <div>
                               <p className="text-sm font-semibold text-gray-900">{row.fullName || "—"}</p>
@@ -425,16 +425,13 @@ export const AttendanceManagement: React.FC<AttendanceManagementProps> = ({
                             <td className="px-6 py-4 text-sm">
                               {renderTimeCell(row.lastClockOutAt || row.firstClockInAt)}
                             </td>
-                            <td className="px-6 py-4 text-sm font-bold text-gray-900">
-                              
-                            </td>
                             <td className="px-6 py-4">
                               <div className="flex items-center gap-2">
                                 {hasMultiple ? (
                                   <button
                                     type="button"
                                     onClick={() => toggleExpand(row.key)}
-                                    className="text-xs font-semibold text-[#A00000] hover:underline"
+                                    className="text-xs font-semibold text-[#9E0000] hover:underline"
                                   >
                                     {row.sessionCount} checks
                                   </button>
@@ -447,7 +444,7 @@ export const AttendanceManagement: React.FC<AttendanceManagementProps> = ({
                                           type="button"
                                           title="Delete session"
                                           onClick={() => onDelete(singleSession.id)}
-                                          className="p-1.5 rounded-lg hover:bg-red-50 text-[#A00000]"
+                                          className="p-1.5 rounded-lg hover:bg-red-50 text-[#9E0000]"
                                         >
                                           <Trash2 className="w-4 h-4" />
                                         </button>
@@ -478,7 +475,7 @@ export const AttendanceManagement: React.FC<AttendanceManagementProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => toggleExpand(row.key)}
-                                    className="text-xs font-semibold text-[#A00000] hover:underline"
+                                    className="text-xs font-semibold text-[#9E0000] hover:underline"
                                   >
                                     {row.sessionCount} sessions
                                   </button>
@@ -502,7 +499,7 @@ export const AttendanceManagement: React.FC<AttendanceManagementProps> = ({
                                           type="button"
                                           title="Delete session"
                                           onClick={() => onDelete(singleSession.id)}
-                                          className="p-1.5 rounded-lg hover:bg-red-50 text-[#A00000]"
+                                          className="p-1.5 rounded-lg hover:bg-red-50 text-[#9E0000]"
                                         >
                                           <Trash2 className="w-4 h-4" />
                                         </button>
@@ -536,13 +533,13 @@ export const AttendanceManagement: React.FC<AttendanceManagementProps> = ({
                               </div>
                             </td>
                             {viewMode === "machine_checks" ? (
-                              <td className="px-6 py-3" colSpan={3}>
+                              <td className="px-6 py-3" colSpan={2}>
                                 <div className="flex items-center justify-end gap-1">
                                   <button
                                     type="button"
                                     title="Delete check"
                                     onClick={() => onDelete(session.id)}
-                                    className="p-1.5 rounded-lg hover:bg-red-50 text-[#A00000]"
+                                    className="p-1.5 rounded-lg hover:bg-red-50 text-[#9E0000]"
                                   >
                                     <Trash2 className="w-4 h-4" />
                                   </button>
@@ -580,7 +577,7 @@ export const AttendanceManagement: React.FC<AttendanceManagementProps> = ({
                                       type="button"
                                       title="Delete session"
                                       onClick={() => onDelete(session.id)}
-                                      className="p-1.5 rounded-lg hover:bg-red-50 text-[#A00000]"
+                                      className="p-1.5 rounded-lg hover:bg-red-50 text-[#9E0000]"
                                     >
                                       <Trash2 className="w-4 h-4" />
                                     </button>
@@ -645,9 +642,9 @@ export const AttendanceManagement: React.FC<AttendanceManagementProps> = ({
                     title={item.isEllipsis ? `Jump to page ${item.targetPage}` : `Page ${item.label}`}
                     className={`h-7 min-w-[28px] px-1.5 rounded-md text-xs font-semibold transition-colors ${
                       item.label === page
-                        ? "bg-[#A00000] text-white font-bold"
+                        ? "bg-[#9E0000] text-white font-bold"
                         : item.isEllipsis
-                        ? "text-gray-500 hover:bg-gray-100 hover:text-[#A00000] font-bold"
+                        ? "text-gray-500 hover:bg-gray-100 hover:text-[#9E0000] font-bold"
                         : "text-gray-600 hover:bg-gray-100"
                     }`}
                   >

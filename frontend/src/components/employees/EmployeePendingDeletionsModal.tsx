@@ -48,7 +48,7 @@ export const EmployeePendingDeletionsModal: React.FC<EmployeePendingDeletionsMod
             <div className="w-full max-w-3xl max-h-[80vh] overflow-hidden rounded-2xl bg-white shadow-2xl border border-gray-200">
                 <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-5 py-4">
                     <div className="flex items-center gap-2">
-                        <div className="h-9 w-9 rounded-full bg-[#FDF4F6] flex items-center justify-center text-[#A00000]">
+                        <div className="h-9 w-9 rounded-full bg-[#FDF4F6] flex items-center justify-center text-[#9E0000]">
                             <Trash2 className="w-4 h-4" />
                         </div>
                         <div>
@@ -96,7 +96,7 @@ export const EmployeePendingDeletionsModal: React.FC<EmployeePendingDeletionsMod
                                         <button
                                             type="button"
                                             onClick={() => onApprove(entry.id)}
-                                            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#A00000] border border-[#A00000] rounded-lg hover:bg-[#8A0E1A]"
+                                            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#9E0000] border border-[#9E0000] rounded-lg hover:bg-[#820000]"
                                         >
                                             <CheckCircle className="w-3.5 h-3.5" /> Approve Deletion
                                         </button>

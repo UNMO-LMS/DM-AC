@@ -656,10 +656,10 @@
 /* ===== change38: Billing Address (multi-line) ka label baqi fields jaisa: left 14px, upar 8px, value par overlap nahi =====
    change14 ka area-label rule design.css ke 3-id rule se override ho raha tha (top/left 14px + padding = double offset). */
 #quotation-form#quotation-form#quotation-form .q-f.q-f--area .q-f__label.q-f__label {
-  top: 1px;
-  left: 1px;
+  top: 2px;
+  left: 2px;
   right: 14px;
-  padding: 7px 13px 2px;
+  padding: 6px 12px 2px;
   line-height: 13px;
   font-size: var(--c28-label);
 }
@@ -1279,7 +1279,7 @@ html #quotation-form#quotation-form#quotation-form .q-summary-empty-bar {
 }
 
 #quotation-form#quotation-form#quotation-form .q-f.q-f--area .q-f__label.q-f__label {
-  border-radius: calc(var(--q-field-r, 8px) - 1px) calc(var(--q-field-r, 8px) - 1px) 0 0;
+  border-radius: calc(var(--q-field-r, 8px) - 2px) calc(var(--q-field-r, 8px) - 2px) 0 0;
 }
 
 /* ==== change7: inspector header = selected summary row red ==== */
@@ -1682,10 +1682,22 @@ html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-ord
   line-height: 20px;
 }
 
-/* ===== change11: dropdown icons center (cross + chevron) ===== */
+/* ===== change11: dropdown & input field icons center (cross + chevron + search) ===== */
 #quotation-form#quotation-form#quotation-form .q-f .q-as-trigger {
   position: relative;
   padding-right: 40px !important;
+}
+
+#quotation-form#quotation-form#quotation-form .q-f .q-as-trigger:has(.q-as-prefix svg) {
+  padding-left: 36px !important;
+}
+
+#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-f .q-as-trigger .q-as-prefix:has(svg) {
+  position: absolute !important;
+  top: 50% !important;
+  left: 14px !important;
+  margin: 0 !important;
+  transform: translateY(-50%);
 }
 
 #quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-f .q-as-trigger .q-as-suffix {
@@ -1698,4 +1710,36 @@ html body :is(#quotation-form, #sales-order-form, #stock-job-form, #purchase-ord
 
 #quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form#quotation-form .q-f .q-as-trigger .q-as-clear {
   margin: 0 !important;
+}
+
+#quotation-form#quotation-form#quotation-form .q-f .ant-input-affix-wrapper {
+  position: relative;
+}
+
+#quotation-form#quotation-form#quotation-form .q-f .ant-input-affix-wrapper:has(.ant-input-suffix svg) {
+  padding-right: 40px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-f .ant-input-affix-wrapper .ant-input-suffix:has(svg) {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  transform: translateY(-50%);
+}
+
+#quotation-form#quotation-form#quotation-form .q-f .ant-input-affix-wrapper:has(.ant-input-prefix svg) {
+  padding-left: 36px;
+}
+
+#quotation-form#quotation-form#quotation-form .q-f .ant-input-affix-wrapper .ant-input-prefix:has(svg) {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  transform: translateY(-50%);
 }

@@ -48,7 +48,7 @@ export const EmployeeRoleHistoryModal: React.FC<EmployeeRoleHistoryModalProps> =
             <div className="w-full max-w-3xl max-h-[80vh] overflow-hidden rounded-2xl bg-white shadow-2xl border border-gray-200">
                 <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-5 py-4">
                     <div className="flex items-center gap-2">
-                        <div className="h-9 w-9 rounded-full bg-[#FDF4F6] flex items-center justify-center text-[#A00000]">
+                        <div className="h-9 w-9 rounded-full bg-[#FDF4F6] flex items-center justify-center text-[#9E0000]">
                             <History className="w-4 h-4" />
                         </div>
                         <div>

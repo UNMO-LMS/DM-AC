@@ -4,7 +4,6 @@ import {
   ArrowRight,
   ClipboardList,
   Package,
-  Edit2,
   Truck,
   PackagePlus,
   CheckCircle2,
@@ -676,18 +675,6 @@ export const JobBomTab: React.FC<Props> = ({
                           PO
                         </Button>
                       ) : null}
-                      <Button htmlType="button" type="text" size="small"
-                        onClick={() => {
-                          if (onOpenGrnDetails) {
-                            onOpenGrnDetails(comp.componentItemId);
-                          } else {
-                            setAllocationComp(comp);
-                          }
-                        }}
-                        title="View GRN details and allocate batches"
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </Button>
                       <Link
                         to={catalogItemDetailPath(comp.componentItemId, {
                           itemCategory: comp.itemCategory,

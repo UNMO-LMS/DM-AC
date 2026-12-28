@@ -61,22 +61,25 @@ export function AssignedMachinesList({
         className="relative inline-block"
       >
         <div
-          onClick={() => setIsOpen(!isOpen)}
-          className="flex flex-wrap gap-1 items-center cursor-pointer select-none"
+          onClick={(e) => {
+            e.stopPropagation();
+            setIsOpen(!isOpen);
+          }}
+          className="flex flex-wrap gap-1.5 items-center cursor-pointer select-none"
         >
           {visible.map((m) => (
             <span
               key={m.id}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 text-xs font-medium whitespace-nowrap border border-gray-200/50 hover:bg-gray-200 transition-colors duration-150"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-50 text-gray-700 text-[11.5px] font-medium whitespace-nowrap border border-gray-200/80 hover:bg-gray-100 transition-colors duration-150"
               title={[m.machineType, m.code].filter(Boolean).join(" · ") || undefined}
             >
               <Cpu className="w-3 h-3 text-gray-400 shrink-0" />
-              <span className="max-w-[90px] truncate">{m.name}</span>
+              <span className="max-w-[96px] truncate">{m.name}</span>
             </span>
           ))}
           {overflow > 0 && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#A00000]/10 text-[#A00000] text-xs font-bold whitespace-nowrap hover:bg-[#A00000]/20 transition-colors duration-150">
-              View All ({overflow})
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#9E0000] text-[11.5px] font-semibold whitespace-nowrap hover:bg-[#FEE2E2] transition-colors duration-150">
+              +{overflow} more
             </span>
           )}
         </div>

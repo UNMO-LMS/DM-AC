@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import {
+  ArrowLeft,
   Clock3,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import {
   Bar,
@@ -29,6 +32,9 @@ import { EmployeeDevicesPanel } from "./EmployeeDevicesPanel";
 import { EmployeeClockRecordsPanel } from "./EmployeeClockRecordsPanel";
 import { EmployeeWorkflowTagsPanel } from "./EmployeeWorkflowTagsPanel";
 import { EmployeeForm } from "../../pages/employees/EmployeeForm";
+import { PageSkeleton } from "../ui/Skeleton";
+import { EmployeeRolePills } from "./EmployeeRolePills";
+import { EmployeeStatusPill } from "./EmployeeStatusPill";
 import { employeeService } from "../../api/employeeService";
 import { employeeDetailService } from "../../api/employeeDetailService";
 import { profileService } from "../../api/profileService";
@@ -216,10 +222,8 @@ export function EmployeeDetailView({
 
   if (loading) {
     return (
-      <DashboardLayout>
-        <div className="flex items-center justify-center h-full p-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#A00000]" />
-        </div>
+      <DashboardLayout hideHeader>
+        <PageSkeleton />
       </DashboardLayout>
     );
   }
@@ -254,8 +258,74 @@ export function EmployeeDetailView({
     !detail.liveStatus?.attendanceToday?.toLowerCase().includes("not clocked");
 
   return (
-    <DashboardLayout>
-      <div className="p-4 sm:p-6 md:p-8 max-w-[1600px] mx-auto w-full space-y-6">
+    <DashboardLayout hideHeader>
+      <div className="p-4 sm:p-6 md:p-8 max-w-[1600px] mx-auto w-full space-y-5">
+        {/* Top Header Bar */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            {!isSelf && (
+              <button
+                type="button"
+                onClick={() => navigate("/employees")}
+                className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-gray-200 bg-white text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors shrink-0 cursor-pointer"
+                title="Back to Employee Directory"
+                aria-label="Back to Employee Directory"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+            )}
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-[20px] sm:text-[22px] font-bold text-[#111827] tracking-tight truncate">
+                  {detail.name}
+                </h1>
+                <EmployeeStatusPill
+                  status={detail.status === "active" ? "approved" : "blocked"}
+                />
+                <EmployeeRolePills
+                  role={detail.role}
+                  alsoMachinistApprovedAt={detail.alsoMachinistApproved ? "approved" : null}
+                />
+              </div>
+              <p className="text-[12.5px] text-gray-500 mt-0.5 truncate">
+                {detail.jobTitle || detail.department || "Employee Profile"}
+                {detail.employeeCode ? ` · ${detail.employeeCode}` : ""}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {canDeleteTarget && (
+              <button
+                type="button"
+                onClick={handleDeleteEmployee}
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-red-200 bg-white text-red-600 text-[13px] font-semibold hover:bg-red-50 transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Delete
+              </button>
+            )}
+            {showEditButton && (
+              <button
+                type="button"
+                onClick={() => {
+                  const canAdminEdit = isTargetDirector
+                    ? isViewerDirector
+                    : isPrivileged(viewerRole);
+                  if (canAdminEdit) {
+                    setEditOpen(true);
+                  } else {
+                    setSelfEditOpen(true);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#9E0000] hover:bg-[#820000] text-white text-[13px] font-semibold transition-colors shadow-[0_1px_2px_rgba(16,24,40,0.08)] cursor-pointer"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                Edit Profile
+              </button>
+            )}
+          </div>
+        </div>
         {/* Pending Change Request Banner for Managers / Directors */}
         {detail.pendingProfileChangeRequest && (isDirectManager || isPrivileged(viewerRole)) && (
           <ProfileChangeRequestCard
@@ -301,9 +371,9 @@ export function EmployeeDetailView({
         )}
 
         
-        <div className="flex flex-col lg:flex-row gap-6">
+        <div className="flex flex-col xl:flex-row gap-6">
           {/* Left Column */}
-          <div className="w-full lg:w-[320px] xl:w-[360px] flex-shrink-0 flex flex-col gap-6">
+          <div className="w-full xl:w-[320px] 2xl:w-[350px] flex-shrink-0 flex flex-col gap-6">
             <ProfileUserCard 
               detail={detail}
               isActive={isActive}
@@ -349,12 +419,12 @@ export function EmployeeDetailView({
                 return `${hrs}h ${mins}m`;
               };
 return (
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 min-[420px]:grid-cols-2 xl:grid-cols-4 gap-4">
                   <CircularKpiCard 
                     label="Total Working Hours" 
                     value={kpis ? formatDisplayHours(kpis.totalWorkingHoursThisMonth) : "—"} 
                     subtitle="This month" 
-                    color="#A00000" 
+                    color="#9E0000" 
                     percent={clampPct((Number(kpis?.totalWorkingHoursThisMonth) || 0) / 1.6)} 
                   />
                   <CircularKpiCard 
@@ -389,24 +459,36 @@ return (
             })()}
 
             {/* Productivity Chart */}
-            <div className="bg-white rounded-[12px] p-5 shadow-[0px_2px_8px_rgba(0,0,0,0.04)] border border-gray-100">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="font-semibold text-[16px] text-gray-900">Productivity Chart</h3>
+            <div className="bg-white rounded-[12px] p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] border border-gray-200/90">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className="font-semibold text-[16px] text-gray-900">Productivity Chart</h3>
+                  <p className="text-[12px] text-gray-400 mt-0.5">Monthly performance vs 86% target</p>
+                </div>
               </div>
               <div className="h-[240px]">
                 {(analytics?.productivityByMonth?.length ?? 0) > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={analytics!.productivityByMonth} margin={{ top: 10, right: 0, left: -20, bottom: 0 }}>
-                      <CartesianGrid vertical={false} stroke="#E5E7EB" />
+                    <BarChart data={analytics!.productivityByMonth} margin={{ top: 10, right: 8, left: -20, bottom: 0 }}>
+                      <CartesianGrid vertical={false} stroke="#F3F4F6" />
                       <XAxis dataKey="month" tick={{ fontSize: 12, fill: "#6B7280" }} axisLine={false} tickLine={false} />
                       <YAxis tick={{ fontSize: 12, fill: "#6B7280" }} axisLine={false} tickLine={false} />
-                      <Tooltip cursor={{ fill: 'transparent' }} />
-                      <Bar dataKey="value" fill="#A00000" radius={[0, 0, 0, 0]} barSize={24} />
-                      <ReferenceLine y={86} stroke="#10B981" strokeDasharray="3 3" />
+                      <Tooltip
+                        cursor={{ fill: "#F9FAFB" }}
+                        formatter={(value: any) => [`${value ?? 0}%`, "Productivity"] as [string, string]}
+                        contentStyle={{ borderRadius: 8, border: "1px solid #e5e7eb", fontSize: 12 }}
+                      />
+                      <Bar dataKey="value" fill="#9E0000" radius={[6, 6, 0, 0]} barSize={26} />
+                      <ReferenceLine
+                        y={86}
+                        stroke="#10B981"
+                        strokeDasharray="3 3"
+                        label={{ value: "86% target", position: "insideTopRight", fill: "#059669", fontSize: 11 }}
+                      />
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="h-full rounded-[6px] border border-dashed border-gray-200 flex items-center justify-center text-sm text-gray-400">
+                  <div className="h-full rounded-lg border border-dashed border-gray-200 flex items-center justify-center text-sm text-gray-400">
                     No productivity data yet
                   </div>
                 )}
@@ -428,7 +510,7 @@ return (
           </div>
 
           {/* Right Column */}
-          <div className="w-full lg:w-[320px] xl:w-[360px] flex-shrink-0 flex flex-col gap-6">
+          <div className="w-full xl:w-[320px] 2xl:w-[350px] flex-shrink-0 flex flex-col gap-6">
             <ProfileSideCalendar employeeId={effectiveEmployeeId} />
             <EmployeeWorkflowTagsPanel tags={workflowTags} />
             <ProfileTaskPanel employeeId={Number(effectiveEmployeeId)} canUpdate={isSelf} />
