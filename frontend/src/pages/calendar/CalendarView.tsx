@@ -747,7 +747,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
                 day={selectedDate}
                 events={filteredByPeople}
                 readOnly={isMachinistPortalView}
-                onSelect={selectEvent}
+                onSelect={(ev) => {
+                  selectEvent(ev);
+                  // keepPanelOpen: going back to the day list must not close the panel
+                  if (!ev) { clearTimeout(panelTimer.current); setPanelOpen(true); }
+                }}
                 openSignal={openSignal}
                 onDayChange={(d) => { setSelectedDate(d); setAnchorDate(d); }}
                 onEdit={openEdit}

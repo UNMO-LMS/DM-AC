@@ -178,3 +178,28 @@
 @media (prefers-reduced-motion: reduce) {
   .cal-dd, .cal-dd button, .calx *, .cal-shimmer, .hm-skel { animation: none !important; transition: none !important; }
 }
+
+/* change9: compact calendar */
+/* month grid */
+.calx.calx.calx.calx.calx.calx.calx.calx.calx .cal-day { min-height: 92px; padding: 3px; }
+.calx.calx.calx.calx.calx.calx.calx.calx.calx .cal-month__week div { padding: 5px; font-size: 11px; }
+.calx.calx.calx.calx.calx.calx.calx.calx.calx .cal-day__num { font-size: 12px; }
+.calx.calx.calx.calx.calx.calx.calx.calx.calx .cal-chip { min-height: 18px; font-size: 11px; line-height: 16px; }
+.calx.calx.calx.calx.calx.calx.calx.calx.calx .cal-more { font-size: 10px; }
+/* left mini calendar */
+@media (min-width: 1024px) {
+  .calx.calx.calx.calx.calx.calx.calx.calx.calx .gc-side:not(.is-closed) { width: 270px; padding: 10px 12px; }
+}
+.calx.calx .mcal__head { min-height: 32px; }
+.calx.calx .mcal__title strong { font-size: 16px; }
+.calx.calx .mcal__title span { font-size: 13px; }
+.calx.calx .mcal__weekday { height: 26px; font-size: 12px; }
+.calx.calx .mcal__day { height: 31px; font-size: 13px; }
+.calx.calx .mcal__day > span { width: 26px; height: 26px; }
+.calx.calx .mcal__next-title { margin: 8px 0 4px; font-size: 15px; }
+.calx.calx .mcal__divider { padding: 6px 0; }
+.calx.calx .mcal__action { padding: 7px 10px; font-size: 13px; }
+.calx.calx .mcal__action svg { width: 17px; height: 17px; }
+.calx.calx.calx.calx.calx.calx.calx.calx.calx .gc-cals summary { font-size: 14px; }
+.calx.calx.calx.calx.calx.calx.calx.calx.calx .gc-cals label { font-size: 13px; padding-block: 3px; }
+.calx.calx.calx.calx.calx.calx.calx.calx.calx .gc-cals input { width: 16px; height: 16px; }
