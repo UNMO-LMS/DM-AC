@@ -1,9 +1,8 @@
 import React, { useState } from "react";
 import toast from "react-hot-toast";
-import { Calendar, CalendarDays, CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, Clock, Columns2, Filter, Grid3x3, List, Printer, Search, Share2 } from "lucide-react";
+import { Calendar, CalendarDays, CalendarPlus, ChevronDown, Clock, Columns2, Filter, Grid3x3, List, Printer, Search, Share2 } from "lucide-react";
 import type { CalendarEventType, CalendarViewMode } from "../../types/calendar.types";
 import { DayMenuItems, Dropdown, FilterMenuItems, NewMenuItems, type Layers } from "./CalendarMenus";
-import { addDays, formatPeriodLabel, startOfWeek } from "../../lib/calendarUtils";
 
 interface Props {
   view: CalendarViewMode;
@@ -38,8 +37,6 @@ const VIEWS: [CalendarViewMode, string][] = [
 
 const VIEW_ICONS = { day: Clock, week: Grid3x3, month: Calendar, year: CalendarDays, agenda: List };
 
-const ICON = "w-9 h-9 grid place-items-center rounded-full text-gray-700 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed";
-
 const share = async () => {
   try {
     await navigator.clipboard.writeText(window.location.href);
@@ -54,42 +51,9 @@ export const CalendarToolbar: React.FC<Props> = (p) => {
   const toggle = (name: "new" | "day" | "filter") => (open: boolean) => setMenu((m) => (open ? name : m === name ? null : m));
   const filtered = p.hidden.length > 0 || Object.values(p.layers).some((v) => !v);
 
-  const month = p.anchor.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-  const weekStart = startOfWeek(p.anchor);
-  const long = (d: Date) => d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
-  const title =
-    p.view === "week" ? `${long(weekStart)} - ${long(addDays(weekStart, p.workWeek ? 4 : 6))}`
-    : p.view === "day" && p.dayCount > 1 ? `${long(p.anchor)} - ${long(addDays(p.anchor, p.dayCount - 1))}`
-    : p.view === "year" ? String(p.anchor.getFullYear())
-    : p.view === "day" ? formatPeriodLabel(p.view, p.anchor).primary
-    : month;
-
   return (
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-center gap-2 flex-wrap">
-        <button type="button" onClick={p.onToday} className="h-9 px-4 rounded-full border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-100">
-          <Calendar className="w-4 h-4" />
-          Today
-        </button>
-        <button type="button" aria-label="Previous" onClick={p.onPrev} disabled={p.canGoPrev === false} className={ICON}>
-          <ChevronLeft className="w-5 h-5" />
-        </button>
-        <button type="button" aria-label="Next" onClick={p.onNext} disabled={p.canGoNext === false} className={ICON}>
-          <ChevronRight className="w-5 h-5" />
-        </button>
-        {p.renderTitle(title)}
-        <label className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-          <input
-            type="search"
-            aria-label="Search events"
-            value={p.search}
-            onChange={(e) => p.onSearchChange(e.target.value)}
-            placeholder="Search"
-            className="h-9 w-44 pl-9 pr-3 rounded-full border border-gray-300 text-sm"
-          />
-        </label>
-      </div>
+      <span hidden />
 
       <div className="ol-strip flex items-center flex-wrap">
         {p.onNew && (
@@ -153,6 +117,17 @@ export const CalendarToolbar: React.FC<Props> = (p) => {
           <Printer aria-hidden />
           <span>Print</span>
         </button>
+        <label className="ol-searchbox relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <input
+            type="search"
+            aria-label="Search events"
+            value={p.search}
+            onChange={(e) => p.onSearchChange(e.target.value)}
+            placeholder="Search"
+            className="h-9 w-56 pl-9 pr-3 border border-gray-300 text-sm"
+          />
+        </label>
         <select
           aria-label="Calendar view"
           value={p.view}

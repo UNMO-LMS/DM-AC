@@ -122,3 +122,7 @@
   body:has(.calx-outlook) :is(nav, aside, .calx-head, .gc-side, .gc-drawer) { display: none !important; }
   body:has(.calx-outlook) .custom-red-scrollbar { height: auto !important; min-height: 0 !important; overflow: visible !important; }
 }
+
+/* change3: search in top bar */
+.calx.calx-outlook.calx-outlook.calx-gc.calx-gc.calx-gc .calx-head header label.ol-searchbox { order: 99; margin-left: auto; }
+.calx.calx-outlook.calx-outlook.calx-gc.calx-gc.calx-gc.calx-gc .gc-drawer { top: 118px !important; }

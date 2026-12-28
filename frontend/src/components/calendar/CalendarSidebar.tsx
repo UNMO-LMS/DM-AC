@@ -254,6 +254,8 @@ export const CalendarSidebar: React.FC<Props> = ({
     return (
       <GlassCalendar
         onCreate={onCreate}
+        layers={layers}
+        onLayersChange={onLayersChange}
         anchor={anchor}
         selected={selected}
         events={allEvents}
