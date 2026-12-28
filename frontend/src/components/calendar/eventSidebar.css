@@ -50,3 +50,13 @@
 /* close button */
 .gc-drawer.gc-drawer.gc-drawer .evs-close:hover { background: #A00000 !important; color: #fff !important; }
 @media (prefers-reduced-motion: reduce) { .gc-drawer.gc-drawer.gc-drawer .evs-item { transition: none; } .gc-drawer.gc-drawer.gc-drawer .evs-item:hover { transform: none; } }
+
+/* change6-panel: date header */
+.gc-drawer.gc-drawer .evs-nav { padding: 10px 10px 8px; }
+.evs-nav__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.evs-nav__date { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: #020617; white-space: nowrap; user-select: none; }
+.evs-nav__date svg { color: #A00000; flex-shrink: 0; }
+.evs-nav__days { gap: 6px; }
+.gc-drawer.gc-drawer .evs-nav__days .evs-today { flex: 1; font-weight: 600; }
+.gc-drawer.gc-drawer .evs-nav__days button:hover { border-color: #A00000 !important; color: #A00000 !important; background: #fdecec !important; }
+.gc-drawer.gc-drawer .evs-nav__items { margin-top: 8px; padding-top: 6px; border-top: 1px solid #e2e8f0; }

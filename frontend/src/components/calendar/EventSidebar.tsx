@@ -133,12 +133,17 @@ export function EventSidebar(props: Props) {
 
         <div className="evs-body">
           <nav className="evs-nav" aria-label="Panel navigation">
-            <div className="evs-nav__row">
-              <AntButton type="text" size="small" aria-label="Previous day" icon={<ChevronLeft size={16} />} onClick={() => goDay(-1)} />
-              <strong>{shownDay.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</strong>
-              <AntButton type="text" size="small" aria-label="Next day" icon={<ChevronRight size={16} />} onClick={() => goDay(1)} />
-              <AntButton size="small" onClick={() => { onSelect(null); props.onDayChange(new Date()); }}>Today</AntButton>
+            <div className="evs-nav__head">
+              <span className="evs-nav__date">
+                <CalendarDays size={16} aria-hidden />
+                {shownDay.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}
+              </span>
               <AntButton type="text" size="small" className="evs-close" aria-label="Close panel" title="Close" icon={<X size={16} />} onClick={props.onClose} />
+            </div>
+            <div className="evs-nav__row evs-nav__days">
+              <AntButton size="small" aria-label="Previous day" icon={<ChevronLeft size={16} />} onClick={() => goDay(-1)} />
+              <AntButton size="small" className="evs-today" onClick={() => { onSelect(null); props.onDayChange(new Date()); }}>Today</AntButton>
+              <AntButton size="small" aria-label="Next day" icon={<ChevronRight size={16} />} onClick={() => goDay(1)} />
             </div>
             {index >= 0 && (
               <div className="evs-nav__row evs-nav__items">

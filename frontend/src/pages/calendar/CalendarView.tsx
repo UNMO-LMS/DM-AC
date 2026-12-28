@@ -175,6 +175,22 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
     panelTimer.current = setTimeout(() => setPanelOpen(Boolean(ev)), 220);
   }, []);
 
+  // Panel ke bahar click = panel band. Events, mini calendar, popups aur modal ko chhor kar.
+  const closedOutside = useRef(false);
+  useEffect(() => {
+    const onPointerDown = (e: PointerEvent) => {
+      closedOutside.current = false;
+      const target = e.target;
+      if (!panelOpen || e.button !== 0 || !(target instanceof Element) || target === document.documentElement) return;
+      if (target.closest('.gc-drawer, .cal-chip, .cal-block, [data-event-block], .cal-agenda__item, .cal-more, .cal-pop, .mcal, [role="dialog"], [role="alertdialog"], .evm-backdrop, .ant-modal-root, .ant-tooltip, .ant-popover')) return;
+      closedOutside.current = true;
+      clearTimeout(panelTimer.current);
+      setPanelOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () => document.removeEventListener("pointerdown", onPointerDown, true);
+  }, [panelOpen]);
+
   useEffect(() => {
     pinned.current = false;
     setHoverEvent(null);
@@ -681,7 +697,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
                       onSelectDay={(d) => {
                         setSelectedDate(d);
                         clearTimeout(panelTimer.current);
-                        panelTimer.current = setTimeout(() => setPanelOpen(true), 220);
+                        // jis click ne panel band kiya, woh dobara na khole
+                        if (!closedOutside.current) panelTimer.current = setTimeout(() => setPanelOpen(true), 220);
+                        closedOutside.current = false;
                         setAnchorDate(d);
                       }}
                       onEventClick={selectEvent}
