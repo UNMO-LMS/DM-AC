@@ -8,7 +8,6 @@ import { employeeService } from "../../api/employeeService";
 import type { Employee } from "../../types/employee.types";
 import { formatAvatarUrl } from "../../lib/calendarUtils";
 import { PRESET_AVATAR_MAP } from "../../lib/avatarPresets";
-import { EmployeeAvatar } from "../shared/EmployeeAvatar";
 
 interface Props {
   anchor: Date;
@@ -50,12 +49,6 @@ export const CalendarSidebar: React.FC<Props> = ({
   const navigate = useNavigate();
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [empLoading, setEmpLoading] = useState(true);
-  const [detailModal, setDetailModal] = useState<{
-    status: "available" | "meeting" | "busy" | "leave";
-    title: string;
-    list: Employee[];
-  } | null>(null);
-
   // Fetch real employees for teammate list and availability (admin calendar only)
   useEffect(() => {
     if (machinistMode || section !== "team") return;
@@ -222,33 +215,7 @@ export const CalendarSidebar: React.FC<Props> = ({
     return null;
   };
 
-  // Helper to render Avatar stacks
-  const renderAvatarStack = (list: Employee[]) => {
-    return (
-      <div className="flex -space-x-1.5 overflow-hidden">
-        {list.slice(0, 3).map((emp, i) => (
-          <div
-            key={emp.id}
-            className="inline-block h-5 w-5 rounded-full ring-2 ring-white overflow-hidden shrink-0"
-            style={{ zIndex: 10 - i }}
-          >
-            <EmployeeAvatar
-              name={emp.fullName || "?"}
-              avatarUrl={resolveAvatarUrl(emp) ?? undefined}
-              avatarPresetId={emp.avatarPresetId}
-              size="xs"
-            />
-          </div>
-        ))}
-        {list.length > 3 && (
-          <span className="flex items-center justify-center h-5 w-5 rounded-full bg-gray-50 border border-gray-200 text-[8px] font-bold text-gray-500 ring-2 ring-white">
-            +{list.length - 3}
-          </span>
-        )}
-      </div>
-    );
-  };
-
+  // availability-v2: popup aur avatar stack ab AvailabilitySlots mein
   // Helper to calculate category counts
   const getCategoryCount = (type: CalendarEventType) => {
     return allEvents.filter(e => e.type === type).length;
@@ -281,11 +248,8 @@ export const CalendarSidebar: React.FC<Props> = ({
       people={filteredEmployees}
       peopleSearch={peopleSearch}
       onPeopleSearch={onPeopleSearch}
-      detailModal={detailModal}
-      setDetailModal={setDetailModal}
       getDetail={getUserActiveEventDetail}
       resolveAvatarUrl={resolveAvatarUrl}
-      renderAvatarStack={renderAvatarStack}
       onOpenEmployee={(id) => navigate(`/employees/${id}`)}
     />
   );
