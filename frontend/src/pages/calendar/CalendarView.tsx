@@ -1,5 +1,5 @@
 import { Segmented } from "antd";
-import React, { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
@@ -18,6 +18,7 @@ import { EventCreateModal } from "../../components/calendar/EventCreateModal";
 import { EventSidebar } from "../../components/calendar/EventSidebar";
 import { QuickCreatePopover } from "../../components/calendar/QuickCreatePopover";
 import { CalendarRightPanel } from "../../components/calendar/CalendarRightPanel";
+import { InsightsTabs } from "../../components/calendar/InsightsTabs";
 import "./calendarPage.css";
 import "./calendarSimple.css";
 import { DateJumper } from "../../components/calendar/DateJumper";
@@ -461,47 +462,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
     }).length;
   }, [allEvents, weekDays]);
 
-  // Team, heatmap aur feed pehli paint ke baad bante hain, aur event click par dobara render nahi hote.
-  const [showBelow, setShowBelow] = useState(false);
-  useEffect(() => {
-    const timer = window.setTimeout(() => startTransition(() => setShowBelow(true)), 60);
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  const belowFold = React.useMemo(
-    () =>
-      showBelow ? (
-        <>
-            <div className="mt-4">
-              <CalendarSidebar section="team"
-              anchor={anchorDate}
-              selected={selectedDate}
-              events={filteredByPeople}
-              allEvents={allEvents}
-              layers={layers}
-              onLayersChange={setLayers}
-              onSelectDay={(d) => {
-                setSelectedDate(d);
-                setAnchorDate(d);
-              }}
-              onMonthChange={(d) => setAnchorDate(clampCalendarAnchor(d))}
-              onCreate={openCreate}
-              peopleSearch={peopleSearch}
-              onPeopleSearch={setPeopleSearch}
-              machinistMode={isMachinistPortalView}
-            />
-            </div>
-
-            <div className="mt-4">
-              <CalendarHeatmapCard events={filteredByPeople} anchor={anchorDate} loading={loading} />
-            </div>
-
-            
-        </>
-      ) : null,
-    [showBelow, filteredByPeople, allEvents, anchorDate, selectedDate, layers, peopleSearch, loading, isMachinistPortalView]
-  );
-
   const LayoutComponent = isMachinistPortalView ? MachinistLayout : DashboardLayout;
 
   const searchEl = (
@@ -811,18 +771,51 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
               </div>            </div>
             {!isMachinistPortalView && showInsights && (
               <div className="gc-team">
-                <CalendarRightPanel
-                  section="feed"
-                  onSelectDay={(d) => { setSelectedDate(d); setAnchorDate(d); setShowInsights(false); }}
-                  selectedDate={selectedDate}
-                  events={filteredByPeople}
-                  allEvents={allEvents}
-                  onEventClick={(ev) => { setShowInsights(false); selectEvent(ev); }}
-                  onViewChange={(v) => { setShowInsights(false); setView(v); }}
+                <InsightsTabs
+                  renderPanel={(group, tab) => {
+                    if (group === "activity" || group === "deadlines") {
+                      return (
+                        <CalendarRightPanel
+                          section={group}
+                          loading={loading}
+                          onSelectDay={(d) => { setSelectedDate(d); setAnchorDate(d); setShowInsights(false); }}
+                          selectedDate={selectedDate}
+                          events={filteredByPeople}
+                          allEvents={allEvents}
+                          onEventClick={(ev) => { setShowInsights(false); selectEvent(ev); }}
+                          onViewChange={(v) => { setShowInsights(false); setView(v); }}
+                        />
+                      );
+                    }
+                    if (group === "heatmap") {
+                      return <CalendarHeatmapCard events={filteredByPeople} anchor={anchorDate} loading={loading} />;
+                    }
+                    return (
+                      <CalendarSidebar section="team"
+                        only={tab === "availability" || tab === "people" ? tab : "categories"}
+                        eventsLoading={loading}
+                        anchor={anchorDate}
+                        selected={selectedDate}
+                        events={filteredByPeople}
+                        allEvents={allEvents}
+                        layers={layers}
+                        onLayersChange={setLayers}
+                        onSelectDay={(d) => { setSelectedDate(d); setAnchorDate(d); }}
+                        onMonthChange={(d) => setAnchorDate(clampCalendarAnchor(d))}
+                        onCreate={openCreate}
+                        peopleSearch={peopleSearch}
+                        onPeopleSearch={setPeopleSearch}
+                      />
+                    );
+                  }}
                 />
               </div>
             )}
-            {(showInsights || isMachinistPortalView) && belowFold}
+            {isMachinistPortalView && (
+              <div className="mt-4">
+                <CalendarHeatmapCard events={filteredByPeople} anchor={anchorDate} loading={loading} />
+              </div>
+            )}
 
           </div>
         </div>

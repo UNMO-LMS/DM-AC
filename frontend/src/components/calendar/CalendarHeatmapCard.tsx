@@ -3,6 +3,7 @@ import { ActivityHeatmap } from "./ActivityHeatmap";
 import { formatDateKey } from "../../lib/calendarUtils";
 import type { CalendarEvent } from "../../types/calendar.types";
 import "./activityHeatmap.css";
+import { HeatmapSkeleton } from "./InsightsSkeletons";
 
 export function CalendarHeatmapCard({ events, anchor, loading }: { events: CalendarEvent[]; anchor: Date; loading: boolean }) {
   const year = anchor.getFullYear();
@@ -20,11 +21,13 @@ export function CalendarHeatmapCard({ events, anchor, loading }: { events: Calen
 
   return (
     <section className="hm-card">
-      <h3>Activity in {year}</h3>
       {loading ? (
-        <div className="hm-skel" role="status" aria-label="Loading activity" />
+        <HeatmapSkeleton />
       ) : (
-        <ActivityHeatmap data={data} days={days} endDate={`${year}-12-31`} unit="events" />
+        <>
+          <h3>Activity in {year}</h3>
+          <ActivityHeatmap data={data} days={days} endDate={`${year}-12-31`} unit="events" />
+        </>
       )}
     </section>
   );

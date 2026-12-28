@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Plus } from "lucide-react";
-import { TeamPanels } from "./TeamPanels";
+import { TeamPanels, type TeamSection } from "./TeamPanels";
 import type { CalendarEvent, CalendarEventType } from "../../types/calendar.types";
 import { GlassCalendar } from "./GlassCalendar";
 import { employeeService } from "../../api/employeeService";
@@ -24,6 +24,8 @@ interface Props {
   onPeopleSearch: (s: string) => void;
   machinistMode?: boolean;
   section: "picker" | "team";
+  only?: TeamSection;
+  eventsLoading?: boolean;
 }
 
 const LAYER_TYPES: CalendarEventType[] = ["event", "task", "appointment", "absence", "reminder"];
@@ -42,6 +44,8 @@ export const CalendarSidebar: React.FC<Props> = ({
   onPeopleSearch,
   machinistMode = false,
   section,
+  only,
+  eventsLoading = false,
 }) => {
   const navigate = useNavigate();
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -267,7 +271,8 @@ export const CalendarSidebar: React.FC<Props> = ({
 
   return (
     <TeamPanels
-      loading={empLoading}
+      only={only}
+      loading={empLoading || eventsLoading}
       types={LAYER_TYPES}
       layers={layers}
       onLayersChange={onLayersChange}

@@ -6,11 +6,15 @@ import type { CalendarEventType } from "../../types/calendar.types";
 import type { Employee } from "../../types/employee.types";
 import { EmployeeAvatar } from "../shared/EmployeeAvatar";
 import "./teamPanels.css";
+import { SectionSkeleton } from "./InsightsSkeletons";
 
 type Status = "available" | "meeting" | "busy" | "leave";
 type Detail = { status: Status; title: string; list: Employee[] };
 
+export type TeamSection = "categories" | "availability" | "people";
+
 interface Props {
+  only?: TeamSection;
   loading: boolean;
   types: CalendarEventType[];
   layers: Record<CalendarEventType, boolean>;
@@ -53,6 +57,13 @@ function CountUp({ value }: { value: number }) {
 }
 
 function Panel({ title, note, icon, loading, children }: { title: string; note: string; icon: React.ReactNode; loading: boolean; children: React.ReactNode }) {
+  if (loading) {
+    return (
+      <section className="tp-card">
+        <SectionSkeleton label={title} avatar={title === "People"} />
+      </section>
+    );
+  }
   return (
     <section className="tp-card">
       <header className="tp-head">
@@ -66,13 +77,7 @@ function Panel({ title, note, icon, loading, children }: { title: string; note: 
           </AnimatePresence>
         </div>
       </header>
-      {loading ? (
-        <div className="space-y-3" role="status" aria-label={`Loading ${title}`}>
-          {Array.from({ length: 5 }, (_, i) => <div key={i} className="cal-shimmer h-8" />)}
-        </div>
-      ) : (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }}>{children}</motion.div>
-      )}
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }}>{children}</motion.div>
     </section>
   );
 }
@@ -86,6 +91,7 @@ export function TeamPanels(p: Props) {
 
   return (
     <aside className="tp-grid">
+      {(!p.only || p.only === "categories") && (
       <Panel title="Categories" note={`${shownTypes} of ${p.types.length} shown`} icon={<Layers />} loading={p.loading}>
         <div className="space-y-1">
           {p.types.map((t, i) => {
@@ -109,6 +115,9 @@ export function TeamPanels(p: Props) {
         </div>
       </Panel>
 
+      )}
+
+      {(!p.only || p.only === "availability") && (
       <Panel title="Team Availability" note={`${p.groups.available.length} of ${teamTotal} free now`} icon={<Activity />} loading={p.loading}>
         <div className="grid grid-cols-2 gap-2">
           {STATUSES.map(([status, label, title, color], i) => (
@@ -130,6 +139,9 @@ export function TeamPanels(p: Props) {
         </div>
       </Panel>
 
+      )}
+
+      {(!p.only || p.only === "people") && (
       <Panel title="People" note={p.people.length === 1 ? "1 teammate" : `${p.people.length} teammates`} icon={<Users />} loading={p.loading}>
         <label className="tp-search">
           <Search />
@@ -156,6 +168,7 @@ export function TeamPanels(p: Props) {
           </AnimatePresence>
         </div>
       </Panel>
+      )}
 
       <AnimatePresence>
         {d && (

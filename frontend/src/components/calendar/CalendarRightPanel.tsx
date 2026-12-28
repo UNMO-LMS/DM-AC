@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from "react";
-import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { ChevronDown } from "lucide-react";
+import { MotionConfig, motion } from "motion/react";
 import { Badge } from "../ui/Badge";
-import { X, Search, Calendar, Activity, CheckSquare } from "lucide-react";
-import { EmployeeAvatar } from "../shared/EmployeeAvatar";
+import { X, Search, Calendar, CheckSquare } from "lucide-react";
+import { ActivityModal, ActivitySkeleton, ActivityTimeline, toRows, type ActivityItem } from "./ActivityTimeline";
 import { api } from "../../lib/api";
 import type { CalendarEvent } from "../../types/calendar.types";
 import { isSameDay } from "../../lib/calendarUtils";
 import { resolveNotificationHref } from "../../lib/notificationHref";
 import { ScheduleTimeline } from "./ScheduleTimeline";
+import { SectionSkeleton } from "./InsightsSkeletons";
 
 interface Props {
   selectedDate: Date;
@@ -18,19 +18,8 @@ interface Props {
   onViewChange: (view: "month" | "week" | "day" | "agenda") => void;
   onSelectDay: (d: Date) => void;
   machinistMode?: boolean;
-  section: "timeline" | "feed";
-}
-
-interface ActivityItem {
-  id: string | number;
-  userName: string;
-  action: string;
-  timeAgo: string;
-  profileImage?: string;
-  avatarUrl?: string | null;
-  avatarPresetId?: string | null;
-  rawNotif?: any;
-  href?: string | null;
+  section: "timeline" | "activity" | "deadlines";
+  loading?: boolean;
 }
 
 function normalizeEmployeeName(name: string): string {
@@ -105,14 +94,13 @@ export const CalendarRightPanel: React.FC<Props> = ({
   onSelectDay,
   machinistMode = false,
   section,
+  loading = false,
 }: Props) => {
-  const [activities, setActivities] = useState<ActivityItem[]>([]);
   const [allActivities, setAllActivities] = useState<ActivityItem[]>([]);
   const [showAllActivitiesModal, setShowAllActivitiesModal] = useState(false);
   const [showAllTasksModal, setShowAllTasksModal] = useState(false);
-  const [activitySearch, setActivitySearch] = useState("");
   const [taskSearch, setTaskSearch] = useState("");
-  const [showDeadlines, setShowDeadlines] = useState(false);
+  const [feedLoading, setFeedLoading] = useState(true);
 
   const handleActivityClick = (act: ActivityItem) => {
     const matchedEvent = allEvents.find((e) => String(e.id) === String(act.id));
@@ -134,7 +122,7 @@ export const CalendarRightPanel: React.FC<Props> = ({
 
   // Fetch real activities from notifications (admin calendar only)
   useEffect(() => {
-    if (machinistMode || section !== "feed") return;
+    if (machinistMode || section !== "activity") return;
     const fetchActivities = async () => {
       try {
         const [notifRes, empRes] = await Promise.all([
@@ -254,7 +242,6 @@ export const CalendarRightPanel: React.FC<Props> = ({
         });
 
         setAllActivities(mapped);
-        setActivities(mapped.slice(0, 5));
 
         // Fallback to recent events if notifications are empty
         if (mapped.length === 0) {
@@ -273,10 +260,11 @@ export const CalendarRightPanel: React.FC<Props> = ({
                 : null,
           }));
           setAllActivities(fallbackList);
-          setActivities(fallbackList.slice(0, 5));
         }
       } catch (err) {
         console.error("Activity feed fetch error:", err);
+      } finally {
+        setFeedLoading(false);
       }
     };
     fetchActivities();
@@ -291,11 +279,7 @@ export const CalendarRightPanel: React.FC<Props> = ({
     .filter((e) => e.type === "task")
     .sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime());
 
-  const filteredActivities = allActivities.filter(a =>
-    !activitySearch ||
-    a.userName.toLowerCase().includes(activitySearch.toLowerCase()) ||
-    a.action.toLowerCase().includes(activitySearch.toLowerCase())
-  );
+  const recentRows = toRows(allActivities).slice(0, 6);
 
   const filteredTasksList = allTasksList.filter(t =>
     !taskSearch ||
@@ -315,55 +299,47 @@ export const CalendarRightPanel: React.FC<Props> = ({
         />
       )}
 
-      {section === "feed" && !machinistMode && (
+      {section === "activity" && !machinistMode && (
         <MotionConfig reducedMotion="user" transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}>
-          <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} aria-label="Team Activity" className="rounded-xl border border-gray-200 bg-white p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-base font-semibold text-gray-900">Team Activity</h3>
-              <button type="button" onClick={() => setShowAllActivitiesModal(true)} className="text-sm font-medium text-primary hover:underline">View All</button>
+          <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} aria-label="Team Activity">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="flex items-center gap-2 text-base font-semibold text-gray-900">
+                  Team Activity
+                  {!feedLoading && <Badge>{allActivities.length} updates</Badge>}
+                </h3>
+                <p className="mt-0.5 text-sm text-gray-500">What your team has been working on lately.</p>
+              </div>
+              <button type="button" onClick={() => setShowAllActivitiesModal(true)} className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-semibold text-primary transition-colors hover:bg-gray-50">View All</button>
             </div>
-            {activities.length === 0 ? (
-              <p className="py-3 text-sm text-gray-600">No recent activities</p>
+            {feedLoading ? (
+              <ActivitySkeleton />
+            ) : recentRows.length === 0 ? (
+              <p className="py-8 text-center text-sm text-gray-500">No recent activities</p>
             ) : (
-              <ol className="ml-4 border-l border-gray-200">
-                {activities.map((act) => (
-                  <li key={act.id}>
-                    <button type="button" onClick={() => handleActivityClick(act)} className="relative flex w-full items-start gap-3 rounded-lg py-2 pr-2 text-left transition-colors hover:bg-gray-50">
-                      <EmployeeAvatar
-                        name={act.userName || "User"}
-                        avatarUrl={act.profileImage || act.avatarUrl || undefined}
-                        avatarPresetId={act.avatarPresetId != null ? String(act.avatarPresetId) : null}
-                        size="sm"
-                        className="!w-8 !h-8 -ml-4 shrink-0 overflow-hidden rounded-full ring-4 ring-white"
-                      />
-                      <span className="min-w-0 flex-1 text-sm text-gray-800">
-                        <span className="font-semibold text-gray-900">{act.userName} </span>
-                        {act.action}
-                      </span>
-                      <span className="shrink-0 text-xs text-gray-600">{act.timeAgo}</span>
-                    </button>
-                  </li>
-                ))}
-              </ol>
+              <ActivityTimeline rows={recentRows} onSelect={handleActivityClick} />
             )}
           </motion.section>
+        </MotionConfig>
+      )}
 
-          <section aria-label="Upcoming Deadlines" className="border-y border-gray-200">
-            <div className="flex items-center gap-3">
-              <button type="button" aria-expanded={showDeadlines} onClick={() => setShowDeadlines((v) => !v)} className="flex flex-1 items-center gap-2 py-3 text-left text-base font-semibold text-gray-900">
-                <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${showDeadlines ? "rotate-180" : ""}`} />
-                Upcoming Deadlines
-                <Badge>{upcomingDeadlines.length}</Badge>
-              </button>
-              <button type="button" onClick={() => setShowAllTasksModal(true)} className="text-sm font-medium text-primary hover:underline">All Tasks</button>
-            </div>
-            <AnimatePresence initial={false}>
-              {showDeadlines && (
-                <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                  {upcomingDeadlines.length === 0 ? (
-                    <p className="pb-3 text-sm text-gray-600">No upcoming deadlines</p>
-                  ) : (
-                    <ul className="divide-y divide-gray-100 pb-2">
+      {section === "deadlines" && !machinistMode && (
+        <section aria-label="Upcoming Deadlines">
+          {loading ? (
+            <SectionSkeleton label="upcoming deadlines" rows={4} />
+          ) : (
+            <>
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="flex items-center gap-2 text-base font-semibold text-gray-900">
+                  Upcoming Deadlines
+                  <Badge>{upcomingDeadlines.length}</Badge>
+                </h3>
+                <button type="button" onClick={() => setShowAllTasksModal(true)} className="text-sm font-medium text-primary hover:underline">All Tasks</button>
+              </div>
+              {upcomingDeadlines.length === 0 ? (
+                <p className="py-3 text-sm text-gray-600">No upcoming deadlines</p>
+              ) : (
+                    <ul className="divide-y divide-gray-100">
                       {upcomingDeadlines.map((dl) => {
                         const due = new Date(dl.startAt);
                         const today = isSameDay(due, new Date());
@@ -379,89 +355,14 @@ export const CalendarRightPanel: React.FC<Props> = ({
                         );
                       })}
                     </ul>
-                  )}
-                </motion.div>
               )}
-            </AnimatePresence>
-          </section>
-        </MotionConfig>
+            </>
+          )}
+        </section>
       )}
 
       {showAllActivitiesModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-[fadeIn_150ms_ease]">
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-xl max-h-[85vh] flex flex-col overflow-hidden border border-gray-100">
-            <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-red-50 text-[#A00000] flex items-center justify-center">
-                  <Activity className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-gray-900 text-base">Team Activity Feed</h3>
-                  <p className="text-xs text-gray-500">{allActivities.length} total activities</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAllActivitiesModal(false)}
-                className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-xl transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-4 border-b border-gray-100">
-              <div className="relative">
-                <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  placeholder="Search team activities..."
-                  value={activitySearch}
-                  onChange={(e) => setActivitySearch(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-gray-200 outline-none focus:border-[#A00000]"
-                />
-              </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-6 space-y-4">
-              {filteredActivities.length === 0 ? (
-                <p className="text-sm text-gray-400 text-center py-8">No activities found</p>
-              ) : (
-                filteredActivities.map((act) => (
-                  <div
-                    key={act.id}
-                    onClick={() => handleActivityClick(act)}
-                    className="flex gap-3 items-start p-3 rounded-2xl border border-gray-100 hover:border-gray-200 transition-all cursor-pointer hover:bg-red-50/20"
-                  >
-                    <EmployeeAvatar
-                      name={act.userName || "User"}
-                      avatarUrl={act.profileImage || act.avatarUrl || undefined}
-                      avatarPresetId={act.avatarPresetId != null ? String(act.avatarPresetId) : null}
-                      size="sm"
-                      className="!w-9 !h-9 rounded-full shrink-0 border border-gray-200 overflow-hidden"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs text-gray-800 leading-relaxed">
-                        <span className="font-bold text-gray-900">{act.userName} </span>
-                        {act.action}
-                      </p>
-                      <span className="text-[10px] text-gray-400 mt-1 block">{act.timeAgo}</span>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-
-            <div className="px-6 py-3 border-t border-gray-100 bg-gray-50/50 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setShowAllActivitiesModal(false)}
-                className="px-4 py-2 bg-gray-900 hover:bg-gray-800 text-white rounded-xl text-xs font-semibold transition-colors"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
+        <ActivityModal items={allActivities} onClose={() => setShowAllActivitiesModal(false)} onSelect={handleActivityClick} />
       )}
 
       {showAllTasksModal && (
