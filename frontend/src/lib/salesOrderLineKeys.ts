@@ -27,6 +27,29 @@ function lineIndexByKey(canvasLines: QuotationLineItem[], selectedKey: string): 
   return canvasLines.findIndex((i) => String(i.key) === String(selectedKey));
 }
 
+/** True when a canvas row is the same persisted SO line (not a replacement row at the same index). */
+export function canvasLineLikelyMatchesSoRow(
+  line: QuotationLineItem,
+  soRow: SalesOrderItemDto
+): boolean {
+  if (isPersistedSalesOrderLineKey(line.key) && Number(line.key) === Number(soRow.id)) {
+    return true;
+  }
+  const title = (line.item_title || "").trim();
+  const soTitle = (soRow.itemTitle || "").trim();
+  if (!title || title !== soTitle) return false;
+
+  const lineItemId = Number(line.itemId ?? 0);
+  const soItemId = Number(soRow.itemId ?? 0);
+  if (lineItemId > 0 || soItemId > 0) {
+    if (lineItemId !== soItemId) return false;
+  }
+
+  const qtyMatch = Number(line.quantity || 0) === Number(soRow.quantity || 0);
+  const priceMatch = Math.abs(Number(line.price) - Number(soRow.price || 0)) < 0.02;
+  return qtyMatch && priceMatch;
+}
+
 /** Same order as SO API items ↔ canvas rows (required for duplicate catalog lines). */
 export function salesOrderLineIdAtCanvasIndex(
   _canvasLines: QuotationLineItem[],
@@ -53,7 +76,10 @@ export function resolveSalesOrderLineId(
 
   if (!duplicateKeys) {
     const byIndex = idx >= 0 ? salesOrderLineIdAtCanvasIndex(canvasLines, soLines, idx) : null;
-    if (byIndex != null) return byIndex;
+    if (byIndex != null && idx >= 0) {
+      const soRow = soLines[idx];
+      if (soRow && canvasLineLikelyMatchesSoRow(canvasLines[idx], soRow)) return byIndex;
+    }
   }
 
   // Stale duplicate keys: never return a shared key id — caller must use canvas index.
@@ -125,8 +151,14 @@ export function resolveCanvasLineIdForSave(
     if (earlierOwnsKey) return undefined;
   }
 
+  const soRow = soLines[index];
   const byIndex = salesOrderLineIdAtCanvasIndex(canvasLines, soLines, index);
-  if (byIndex != null && !consumedIds.has(byIndex)) {
+  if (
+    byIndex != null &&
+    !consumedIds.has(byIndex) &&
+    soRow &&
+    canvasLineLikelyMatchesSoRow(line, soRow)
+  ) {
     consumedIds.add(byIndex);
     return byIndex;
   }
@@ -158,9 +190,12 @@ export function reconcileCanvasLineKeysWithSoItems(
 
   const reconciled = canvasLines.map((line, idx) => {
     if (idx < soLines.length && soLines[idx]?.id) {
-      const id = soLines[idx].id!;
-      usedSoIds.add(id);
-      return { ...line, key: String(id) };
+      const soRow = soLines[idx]!;
+      const id = soRow.id!;
+      if (canvasLineLikelyMatchesSoRow(line, soRow)) {
+        usedSoIds.add(id);
+        return { ...line, key: String(id) };
+      }
     }
 
     // Extra canvas rows (not yet on server) must not steal an existing SO line id.

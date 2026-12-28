@@ -17,6 +17,7 @@ import { ItemRowMenuV2 } from "./ItemRowMenuV2";
 import {
   InventoryV2QuantityCell,
   catalogItemOnHandTotal,
+  inventoryV2OnHandValue,
   inventoryV2TypePill,
 } from "../../lib/inventoryV2ListUi";
 
@@ -24,11 +25,13 @@ const nameFont = "font-[Poppins,Inter,sans-serif] font-medium text-[13px] text-b
 
 type BuildOpts = {
   catalogMode: "items" | "items-v2" | "inventory" | "inventory-v2";
+  piecesView?: "all" | "warehouse" | "free_issue";
   onItemDeleted: (itemId: number) => void;
 };
 
 export function buildItemsV2CatalogColumns({
   catalogMode,
+  piecesView,
   onItemDeleted,
 }: BuildOpts): ColumnDef<CatalogItem>[] {
   return [
@@ -38,36 +41,46 @@ export function buildItemsV2CatalogColumns({
       className: "w-[220px] max-w-[260px] text-left",
       truncateCell: false,
       cell: (item) => {
-        const preview =
-          catalogMode === "inventory-v2" || catalogMode === "inventory"
-            ? null
-            : getCatalogItemPreview(item);
+        const isInventoryMode = catalogMode === "inventory-v2" || catalogMode === "inventory";
+        const preview = isInventoryMode ? null : getCatalogItemPreview(item);
         const resolvedImg =
           preview?.variant === "image" ? getItemImageSrc(preview.path) || preview.path : null;
+        const resolvedPdf =
+          preview?.variant === "pdf" ? getItemImageSrc(preview.path) || preview.path : undefined;
         return (
-          <div className="flex items-center gap-2.5 min-w-0 text-left">
-            <div
-              className="fp-thumb w-[58px] h-9 rounded bg-white border border-[#E7E8E9] flex items-center justify-center text-gray-400 shrink-0 overflow-hidden"
-              aria-hidden
-            >
-              {resolvedImg ? (
-                <img src={resolvedImg} alt="" className="w-full h-full object-contain" />
-              ) : preview?.variant === "pdf" ? (
-                <PdfThumbnail
-                  url={preview.path}
-                  width={58}
-                  height={36}
-                  fit="cover"
-                  className="w-full h-full"
-                />
-              ) : item.cadThumbnailUrl ? (
-                <img src={item.cadThumbnailUrl} alt="" className="w-full h-full object-cover" />
-              ) : (
-                <span className="text-[10px] font-bold text-gray-500">
-                  {itemDisplayName(item).slice(0, 2).toUpperCase()}
-                </span>
-              )}
-            </div>
+          <div className={`flex items-center gap-2.5 min-w-0 text-left ${isInventoryMode ? "!justify-start" : ""}`}>
+            {isInventoryMode ? (
+              <div
+                className="inv-initials-badge w-8 h-8 rounded-lg bg-slate-100 border border-slate-200/80 flex items-center !justify-center text-[11px] font-bold text-slate-600 shrink-0 select-none text-center"
+                aria-hidden
+              >
+                <span className="leading-none">{itemDisplayName(item).slice(0, 2).toUpperCase() || "—"}</span>
+              </div>
+            ) : (
+              <div
+                className="fp-thumb w-[58px] h-9 rounded bg-white border border-[#E7E8E9] flex items-center justify-center text-gray-400 shrink-0 overflow-hidden"
+                data-pdf-url={resolvedPdf}
+                aria-hidden
+              >
+                {resolvedImg ? (
+                  <img src={resolvedImg} alt="" className="w-full h-full object-contain" />
+                ) : preview?.variant === "pdf" ? (
+                  <PdfThumbnail
+                    url={preview.path}
+                    width={58}
+                    height={36}
+                    fit="cover"
+                    className="w-full h-full"
+                  />
+                ) : item.cadThumbnailUrl ? (
+                  <img src={item.cadThumbnailUrl} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-[10px] font-bold text-gray-500">
+                    {itemDisplayName(item).slice(0, 2).toUpperCase()}
+                  </span>
+                )}
+              </div>
+            )}
             <div className="min-w-0 flex-1">
               <div className={`${nameFont} flex items-center gap-1 min-w-0`}>
                 <span className="truncate">{itemDisplayName(item)}</span>
@@ -86,7 +99,7 @@ export function buildItemsV2CatalogColumns({
               {item.itemSubtitle?.trim() ? (
                 <div className="text-[11px] text-[#727272] truncate mt-0.5">{item.itemSubtitle.trim()}</div>
               ) : null}
-              {(item.cadModelCount ?? 0) > 0 ? (
+              {!isInventoryMode && (item.cadModelCount ?? 0) > 0 ? (
                 <div className="text-[10px] text-[#A00000] font-semibold mt-0.5">3D ({item.cadModelCount})</div>
               ) : null}
             </div>
@@ -122,11 +135,14 @@ export function buildItemsV2CatalogColumns({
     },
     {
       header: "Inventory",
-      sortValue: (item) => catalogItemOnHandTotal(item),
+      sortValue: (item) =>
+        piecesView ? inventoryV2OnHandValue(item, piecesView) : catalogItemOnHandTotal(item),
       className: "w-[130px] text-center",
       cell: (item) => {
         const reserved = Number(item.inventory?.quantityReserved ?? 0);
-        const onHand = catalogItemOnHandTotal(item);
+        const onHand = piecesView
+          ? inventoryV2OnHandValue(item, piecesView)
+          : catalogItemOnHandTotal(item);
         const available = Number(
           item.inventory?.quantityAvailable ?? Math.max(0, onHand - reserved)
         );

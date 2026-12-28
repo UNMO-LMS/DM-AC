@@ -21,6 +21,7 @@ import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { JobChatsTab } from "../../components/jobs/detail/JobChatsTab";
 import { jobService } from "../../api/jobService";
 import { JobKpiCards } from "../../components/jobs/JobKpiCards";
+import { JobNcrsPanel } from "../../components/jobs/JobNcrsPanel";
 import { JobInfoPanel, jobToFormState, type JobFormState } from "../../components/jobs/JobInfoPanel";
 import { JobTimelineTab } from "../../components/jobs/detail/JobTimelineTab";
 import { JobBomTab } from "../../components/jobs/detail/JobBomTab";
@@ -444,12 +445,13 @@ export const JobDetail: React.FC = () => {
     hasSubcontractLink;
 
   const isStockReservedJob = Boolean(
-    lifecycle?.sourceType === "reserved" ||
-      job?.sourceType === "reserved" ||
-      String(job?.item?.fulfillment_mode || (job as any)?.fulfillment_mode || "").toUpperCase() === "STOCK_RESERVED" ||
-      String(job?.job_notes || "").includes("allocated from warehouse stock") ||
-      String(job?.job_notes || "").includes("reserved from warehouse") ||
-      String(job?.job_notes || "").includes("Fulfilled using Warehouse Stock")
+    !isPartiallySubcontracted &&
+      !hasSubcontractLink &&
+      (lifecycle?.sourceType === "reserved" || job?.sourceType === "reserved") &&
+      (String(job?.item?.fulfillment_mode || (job as any)?.fulfillment_mode || "").toUpperCase() ===
+        "STOCK_RESERVED" ||
+        String(job?.job_notes || "").includes("Job completed — reserved from warehouse") ||
+        String(job?.job_notes || "").includes("Fulfilled using Warehouse Stock"))
   );
 
   const isFullySubcontracted =
@@ -1745,6 +1747,15 @@ export const JobDetail: React.FC = () => {
               >
                 <AntButton htmlType="button">More Actions</AntButton>
               </Dropdown>
+              {job?.id && (
+                <AntButton
+                  htmlType="button"
+                  icon={<AlertTriangle className="w-4 h-4 text-[#C00000]" />}
+                  onClick={() => navigate(`/jobs/edit/${job.id}/ncr/new`)}
+                >
+                  Create an NCR
+                </AntButton>
+              )}
               {!jobComplete && (
                 <AntButton
                   htmlType="button"
@@ -1764,6 +1775,7 @@ export const JobDetail: React.FC = () => {
           {/* change58 */}
           <JobTimelineTab job={job} variant="strip" />
           <JobKpiCards job={job} />
+          <JobNcrsPanel jobId={job.id} />
         </div>
 
         {isStockReservedJob && (

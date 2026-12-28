@@ -1,8 +1,8 @@
 import React from "react";
-import { ItemsCatalogLayout } from "../../components/items/ItemsCatalogLayout";
+import { ItemsCatalogLayoutV2 } from "../../components/items/ItemsCatalogLayoutV2";
 
 export const InventoryList: React.FC = () => (
-  <ItemsCatalogLayout
+  <ItemsCatalogLayoutV2
     mode="inventory"
     summaryHighlight="buy"
   />

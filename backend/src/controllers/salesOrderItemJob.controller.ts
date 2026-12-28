@@ -124,8 +124,9 @@ const formatJobResponse = (
   const item = job.item;
   const totalOrder = Number(item?.quantity ?? job.ordered_qty ?? 0);
   const orderedQtyRaw = Number(job.ordered_qty ?? 0);
-  const displayOrderedQty = orderedQtyRaw > 0 ? orderedQtyRaw : totalOrder;
   const reserveQty = Number(item?.reserve_qty || 0);
+  const jobScopeQty =
+    orderedQtyRaw > 0 ? orderedQtyRaw : Math.max(0, totalOrder - reserveQty);
   const lineSubcontracted = item
     ? isLineSubcontracted({
       is_subcontracted: !!item.is_subcontracted,
@@ -142,11 +143,23 @@ const formatJobResponse = (
       isFullySubcontracted: !!job.is_fully_subcontracted || lineSubcontracted,
       isLineSubcontracted: lineSubcontracted,
     });
-  const reservedQtyForJob =
-    sourceType === "reserved"
-      ? totalOrder || reserveQty
+  const warehouseReservedQty =
+    reserveQty > 0 && totalOrder > jobScopeQty
+      ? Math.min(reserveQty, totalOrder - jobScopeQty)
       : sourceType === "reserved_partial"
         ? reserveQty
+        : 0;
+  const hasLineQtySplit = warehouseReservedQty > 0 && totalOrder > jobScopeQty;
+  const displayOrderedQty = hasLineQtySplit
+    ? totalOrder
+    : orderedQtyRaw > 0
+      ? orderedQtyRaw
+      : totalOrder;
+  const reservedQtyForJob =
+    warehouseReservedQty > 0
+      ? warehouseReservedQty
+      : sourceType === "reserved"
+        ? totalOrder || reserveQty
         : 0;
   const subcontracted = sourceType === "subcontract_full" || !!job.is_fully_subcontracted;
   const incomplete = !String(job.status || "").toLowerCase().includes("complet");
@@ -161,6 +174,8 @@ const formatJobResponse = (
     ordered_qty: job.ordered_qty,
     display_ordered_qty: displayOrderedQty,
     total_order: totalOrder, // Full client order from SO item
+    warehouse_reserved_qty: warehouseReservedQty,
+    job_scope_qty: jobScopeQty,
     produced_qty: job.produced_qty,
     shipped_qty: job.shipped_qty,
     job_notes: job.job_notes,
@@ -1125,7 +1140,7 @@ export const salesOrderItemJobController = {
                 where: { grnItemId: grnItem.id },
               });
               if (existing) continue;
-              const qty = Number(grnItem.receivedQty || grnItem.acceptedQty || 0);
+              const qty = Number(grnItem.acceptedQty ?? 0);
               if (qty <= 0) continue;
               const alloc = allocationRepo.create({
                 jobId: job.id,

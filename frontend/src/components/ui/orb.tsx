@@ -89,19 +89,16 @@ function Orb({ variant = "pulse", size = 20, label, pill, color, theme: tp, styl
   let cells = null;
   if (variant === "pulse" || variant === "sweep") {
     // 3x3 lattice: radial wavefront (pulse) or left-to-right band (sweep)
-    cells = ORB_LATTICE.map(({ x, y }) => {
-      const delay = variant === "pulse" ? Math.hypot(x - 1, y - 1) * 1462 : x * 1238;
-      return (
-        <span
-          key={`${x}${y}`}
-          style={{
-            position: "absolute", left: x * 8 + 1.5, top: y * 8 + 1.5, width: 5, height: 5, borderRadius: 0,
-            background: "currentColor", opacity: 0.5, transform: "scale(1)",
-            animation: `halaska-orb-shimmer 9s ${motion.easeInOut} ${Math.round((x + y) * 630)}ms infinite`,
-          }}
-        />
-      );
-    });
+    cells = ORB_LATTICE.map(({ x, y }) => (
+      <span
+        key={`${x}${y}`}
+        style={{
+          position: "absolute", left: x * 8 + 1.5, top: y * 8 + 1.5, width: 5, height: 5, borderRadius: 0,
+          background: "currentColor", opacity: 0.5, transform: "scale(1)",
+          animation: `halaska-orb-shimmer 9s ${motion.easeInOut} ${Math.round((x + y) * 630)}ms infinite`,
+        }}
+      />
+    ));
   } else if (variant === "orbit") {
     // Ring of 8: negative delays turn one swell into a comet chase
     cells = ORB_RING.map((i) => {

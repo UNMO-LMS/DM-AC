@@ -552,7 +552,7 @@ export const createSalesOrder = async (req: Request, res: Response) => {
       total_amount,
       include_tax,
       attachments,
-      items,
+      items: itemsRaw,
       quotation_id,
       use_material_formula_pricing,
       shipping_cost,
@@ -587,7 +587,8 @@ export const createSalesOrder = async (req: Request, res: Response) => {
     const discountNum = discount !== undefined && discount !== null ? Number(discount) : 0;
     const totalNum = total_amount !== undefined && total_amount !== null ? Number(total_amount) : 0;
 
-    const lineCountCreate = Array.isArray(items) ? items.length : 1;
+    const items = Array.isArray(itemsRaw) ? itemsRaw : [];
+    const lineCountCreate = items.length;
     const shipModeCreate = shipping_cost_mode === "overall" ? "overall" : "per_shipment";
     const certModeCreate = certifications_charge_mode === "per_item" ? "per_item" : "overall";
     const totalShippingCreate = shipModeCreate === "overall" ? shippingCostNum : shippingCostNum * lineCountCreate;
@@ -596,8 +597,8 @@ export const createSalesOrder = async (req: Request, res: Response) => {
       return res.status(400).json({ ok: false, message: "Math validation failed: subtotal + tax + shipping + certifications - discount does not equal total_amount" });
     }
 
-    if (!items || !Array.isArray(items) || items.length === 0) {
-      return res.status(400).json({ ok: false, message: "At least one item is required to save a sales order." });
+    if (itemsRaw != null && !Array.isArray(itemsRaw)) {
+      return res.status(400).json({ ok: false, message: "Sales order items must be an array." });
     }
 
     for (const item of items) {
@@ -1950,8 +1951,8 @@ export const updateSalesOrder = async (req: Request, res: Response) => {
       return res.status(400).json({ ok: false, message: "Math validation failed: subtotal + tax + shipping + certifications - discount does not equal total_amount" });
     }
 
-    if (Array.isArray(updateData.items) && updateData.items.length === 0) {
-      return res.status(400).json({ ok: false, message: "At least one item is required in a sales order." });
+    if (updateData.items != null && !Array.isArray(updateData.items)) {
+      return res.status(400).json({ ok: false, message: "Sales order items must be an array." });
     }
 
     const txResult = await AppDataSource.manager.transaction(async (manager) => {
@@ -2600,7 +2601,17 @@ export const updateSalesOrder = async (req: Request, res: Response) => {
             where: { item: { id: In(itemIds) } as any },
           });
           if (blockingJobs > 0) {
-            throw new Error(`Cannot remove item: ${blockingJobs} associated job(s) still exist. Please delete them first.`);
+            const lockedLines = itemsToRemove.filter((ex) => lockedItemIds.has(Number(ex.id)));
+            const sampleTitle =
+              lockedLines[0]?.itemTitle?.trim() || itemsToRemove[0]?.itemTitle?.trim() || "Item";
+            throw Object.assign(
+              new Error(
+                blockingJobs === 1
+                  ? `"${sampleTitle}" cannot be removed because a job has already been created for this line.`
+                  : `${blockingJobs} line(s) cannot be removed because jobs exist on those lines.`
+              ),
+              { status: 422, code: "SO_ITEM_JOB_LOCKED" }
+            );
           }
           // Release reserved stock for removed line items
           for (const remItem of itemsToRemove) {
@@ -3258,9 +3269,9 @@ export const reserveStock = async (req: Request, res: Response) => {
           // Partial reserve: stamp produce/subcontract qty for remainder; keep subcontract if line still is.
           const keepSubcontract =
             !!existingJob.is_fully_subcontracted || !!soi.is_subcontracted;
-          existingJob.sourceType = keepSubcontract ? "subcontract_full" : "reserved_partial";
+          existingJob.sourceType = "reserved_partial";
           existingJob.ordered_qty = remaining;
-          existingJob.is_fully_subcontracted = keepSubcontract;
+          existingJob.is_fully_subcontracted = false;
           existingJob.inventory_reserved_at = existingJob.inventory_reserved_at || new Date();
           const partialNote = buildReservedPartialJobNote({
             reservedQty: k,

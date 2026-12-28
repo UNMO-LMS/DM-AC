@@ -309,10 +309,10 @@ export const PurchasePlanning: React.FC = () => {
               })}
             </div>
 
-            <div className="flex gap-6 min-h-0 items-start">
+            <div className="flex flex-col lg:flex-row gap-6 min-h-0 items-stretch lg:items-start">
               <div
                 data-tutorial="pp-table"
-                className="flex-1 min-w-0 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden"
+                className="w-full lg:flex-1 min-w-0 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden"
               >
                 {filteredLines.length === 0 ? (
                   <p className="p-8 text-center text-gray-500 text-sm">No items match this filter.</p>

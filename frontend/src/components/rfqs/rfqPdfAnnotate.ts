@@ -55,12 +55,24 @@ export async function renderAnnotationOverlay(
   return new Uint8Array(await blob.arrayBuffer());
 }
 
-export async function applyMarksToPdf(source: ArrayBuffer, overlayPng: Uint8Array): Promise<Uint8Array> {
+export async function applyMarksToPdf(
+  source: ArrayBuffer,
+  overlays: Uint8Array | Map<number, Uint8Array>
+): Promise<Uint8Array> {
   const pdf = await PDFDocument.load(source.slice(0), { ignoreEncryption: true });
-  const page = pdf.getPages()[0];
-  if (!page) throw new Error("The PDF has no pages.");
-  const image = await pdf.embedPng(overlayPng);
-  stampPageOverlay(page, image);
+  const pages = pdf.getPages();
+  if (!pages.length) throw new Error("The PDF has no pages.");
+  if (overlays instanceof Uint8Array) {
+    const image = await pdf.embedPng(overlays);
+    stampPageOverlay(pages[0], image);
+  } else {
+    for (const [pageNum, overlayPng] of overlays.entries()) {
+      const target = pages[pageNum - 1];
+      if (!target) continue;
+      const image = await pdf.embedPng(overlayPng);
+      stampPageOverlay(target, image);
+    }
+  }
   return pdf.save();
 }
 

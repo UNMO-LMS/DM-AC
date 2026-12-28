@@ -62,7 +62,7 @@ export const MachinistLayout: React.FC<Props> = ({
   const [machineCheckBusy, setMachineCheckBusy] = useState(false);
 
   useEffect(() => {
-    if (countsPending) return;
+    if (countsPending || hideTopBar) return;
     const hasCounts = counts && (counts.ready > 0 || counts.running > 0 || counts.pending > 0 || counts.complete > 0);
     if (hasCounts) {
       setLiveCounts(counts);
@@ -76,7 +76,7 @@ export const MachinistLayout: React.FC<Props> = ({
         })
         .catch(() => {});
     }
-  }, [counts?.ready, counts?.running, counts?.pending, counts?.complete, countsPending]);
+  }, [counts?.ready, counts?.running, counts?.pending, counts?.complete, countsPending, hideTopBar]);
 
   const role = (profile?.role || "").toLowerCase();
   const canSwitchToAdmin = role === "admin" || role === "director";

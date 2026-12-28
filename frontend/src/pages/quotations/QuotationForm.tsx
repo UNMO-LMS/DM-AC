@@ -1988,10 +1988,6 @@ const QuotationFormScreen: React.FC = () => {
     }
 
     const latestItems = itemsRef.current;
-    if (!latestItems || latestItems.length === 0) {
-      toast.error("Please add at least one item before saving the quotation.");
-      return;
-    }
 
     const restrictedAtLoad =
       isEdit &&
@@ -2282,6 +2278,13 @@ const QuotationFormScreen: React.FC = () => {
           setStatus("Partially Won");
           currentStatus = "Partially Won";
         }
+      }
+    }
+
+    if (currentStatus.toLowerCase() === "won" || currentStatus.toLowerCase() === "partially won") {
+      if (!currentItems.length) {
+        toast.error("Add at least one item before marking this quotation as Won.");
+        return;
       }
     }
 

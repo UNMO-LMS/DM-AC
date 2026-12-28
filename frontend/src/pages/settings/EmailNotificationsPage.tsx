@@ -874,7 +874,7 @@ export const EmailNotificationsPage: React.FC = () => {
                   value={sandboxEmailDraft}
                   onChange={(e) => setSandboxEmailDraft(e.target.value)}
                   placeholder="sandbox@company.com"
-                  className="h-9 w-60 rounded-lg border border-gray-200 px-3 text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#A00000]/20 focus:border-[#A00000]"
+                  className="h-9 w-full sm:w-60 rounded-lg border border-gray-200 px-3 text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#A00000]/20 focus:border-[#A00000]"
                 />
                 <Toggle
                   checked={policy.sandboxRedirectEnabled}
@@ -975,7 +975,7 @@ export const EmailNotificationsPage: React.FC = () => {
 
             {category === "audit_log" ? (
               <div className="space-y-4">
-                <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-3">
                   <div>
                     <h3 className="text-xs font-bold text-gray-800">Policy Change Audit History</h3>
                     <p className="text-[11px] text-gray-500">
@@ -1092,7 +1092,7 @@ export const EmailNotificationsPage: React.FC = () => {
                   <select
                     value={logStatusFilter}
                     onChange={(e) => setLogStatusFilter(e.target.value)}
-                    className="h-9 rounded-lg border border-gray-200 bg-white px-2.5 text-xs text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#A00000]/20"
+                    className="h-9 max-w-full rounded-lg border border-gray-200 bg-white px-2.5 text-xs text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#A00000]/20"
                   >
                     <option value="">All Statuses</option>
                     <option value="sent">Sent</option>

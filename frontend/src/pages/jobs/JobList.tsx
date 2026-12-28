@@ -507,7 +507,7 @@ export const JobList: React.FC = () => {
       )}
 
       {typeFilter === "production" && (
-        <div className="hidden lg:inline-flex items-center gap-0.5 rounded-lg bg-gray-100 p-0.5 border border-gray-200/80">
+        <div className="inline-flex flex-wrap items-center gap-0.5 rounded-lg bg-gray-100 p-0.5 border border-gray-200/80 max-w-full">
           {(
             [
               { key: "all" as const, label: "All types" },

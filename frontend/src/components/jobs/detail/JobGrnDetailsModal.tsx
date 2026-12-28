@@ -17,7 +17,16 @@ import { openJobPurchaseOrderDraft } from "../../../lib/jobPurchaseOrderDraft";
 import { JobAllocationModal } from "../JobAllocationModal";
 import { machinistPortalService } from "../../../api/machinistPortalService";
 import { ReceiveFreeIssueModal } from "./ReceiveFreeIssueModal";
-import { getJobLifecycleRules, formatLinkedPurchaseOrderStatus } from "../../../lib/jobLifecycleRules";
+import {
+  getJobLifecycleRules,
+  formatLinkedPurchaseOrderStatus,
+  isSubcontractLinkedPo,
+  isVendorSourcedSubcontractJob,
+} from "../../../lib/jobLifecycleRules";
+import {
+  completedJobComponentSatisfied,
+  jobComponentAllocationHistory,
+} from "../../../lib/jobMaterialAllocationHistory";
 import { JobAllocateWizardModal } from "./JobAllocateWizardModal";
 import stockAllocationIcon from "../../../assets/jobs/Stock Allocation Details/stockallocationbox.svg";
 import supplySummaryIcon from "../../../assets/inventory/summary.svg";
@@ -344,7 +353,7 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
   const allocations = job.allocations || [];
   const components = job.component_breakdown || [];
   const lifecycle = useMemo(() => getJobLifecycleRules(job), [job]);
-  const isJobCompleted = String(job.status || "").trim().toLowerCase() === "completed";
+  const isJobCompleted = String(job.status || "").trim().toLowerCase().includes("complet");
   const isStockReservedJob =
     job.sourceType === "reserved" || lifecycle.sourceType === "reserved";
   const isClosedForMaterialActions = isJobCompleted || isStockReservedJob;
@@ -355,6 +364,8 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
     !!job.is_fully_subcontracted ||
     job.sourceType === "subcontract_full" ||
     lifecycle.sourceType === "subcontract_full";
+  const isVendorSourcedSubcontract =
+    !!lifecycle.isPureVendorSubcontract || isVendorSourcedSubcontractJob(job);
   const isFreeIssueJob = Boolean(
     job.sourceType === "free_issue" ||
       !!job.item?.free_issue ||
@@ -363,12 +374,15 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
       !!lifecycle.freeIssueMaterialReceived
   );
   const isSubcontractGrnMode =
-    !!lifecycle.isPureVendorSubcontract || (isFullySubcontracted && !isFreeIssueJob);
-  /** Free-issue + full subcontract: only customer FI lines are received/assigned here; rest is vendor. */
+    !!lifecycle.isPureVendorSubcontract || (isVendorSourcedSubcontract && !isFreeIssueJob);
+  /** Free-issue + subcontract: only customer FI lines are received/assigned here; rest is vendor. */
   const isSubcontractFreeIssueHybrid =
     isFreeIssueJob &&
-    (isFullySubcontracted || lifecycle.sourceType === "subcontract_full");
-  const linkedPos = job.job_linked_purchase_orders || job.linked_purchase_orders || [];
+    (isFullySubcontracted || isVendorSourcedSubcontract || lifecycle.sourceType === "subcontract_full");
+  const allLinkedPos = job.job_linked_purchase_orders || job.linked_purchase_orders || [];
+  const subcontractLinkedPos = allLinkedPos.filter((po) => isSubcontractLinkedPo(po));
+  const linkedPos =
+    isSubcontractGrnMode && subcontractLinkedPos.length > 0 ? subcontractLinkedPos : allLinkedPos;
   const linkedGrns = useMemo(() => {
     const raw = job.job_linked_grns?.length
       ? job.job_linked_grns
@@ -688,9 +702,13 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
       );
       // Open halt for this line is never "Completed" — even if usable still shows BOM qty.
       if (haltQty > 0) return false;
+      if (isClosedForMaterialActions) {
+        const hist = jobComponentAllocationHistory(allocations, c.componentItemId);
+        return completedJobComponentSatisfied(req, hist.used);
+      }
       return componentLineSatisfied(req, effectiveUsableOnJob(usable, destroyed, haltQty));
     });
-  }, [components, allocations, activeBreakages, isSubcontractFreeIssueHybrid]);
+  }, [components, allocations, activeBreakages, isSubcontractFreeIssueHybrid, isClosedForMaterialActions]);
 
   const openPo = (comp: JobComponentBreakdown, isBlank: boolean) => {
     if (isClosedForMaterialActions) return;
@@ -872,7 +890,7 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
     job.sourceType === "reserved" ||
     String(job.item?.fulfillment_mode || (job as any).fulfillment_mode || "").toUpperCase() === "STOCK_RESERVED" ||
     String(job.job_notes || "").includes("allocated from warehouse stock") ||
-    String(job.job_notes || "").includes("reserved from warehouse") ||
+    String(job.job_notes || "").includes("Job completed — reserved from warehouse") ||
     String(job.job_notes || "").includes("Fulfilled using Warehouse Stock");
 
   if (isStockReserved) {
@@ -949,12 +967,12 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
                 <span>JOB # {job.job_number || job.id}</span>
                 <span>Total QTY: {totalJobQty}</span>
                 <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-800 border border-purple-200">
-                  Fully Subcontracted
+                  {isFullySubcontracted ? "Fully Subcontracted" : "Subcontracted"}
                 </span>
               </p>
               <p className="text-xs text-gray-500 mt-2 max-w-xl">
-                Warehouse allocate is not used on fully subcontracted jobs. Track required vs received
-                quantities below.
+                Warehouse allocate is not used for vendor-sourced subcontract quantities. Track the
+                linked purchase order and received quantities below.
               </p>
             </div>
             <button
@@ -1041,16 +1059,23 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
                               </span>
                             </td>
                             <td className="py-3.5 px-5 text-center">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  window.open(`/purchase-orders/edit/${po.id}`, "_blank", "noopener,noreferrer")
-                                }
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-50 text-purple-900 border border-purple-200 hover:bg-purple-100"
-                              >
-                                <ExternalLink className="w-3.5 h-3.5" />
-                                Open PO
-                              </button>
+                              <div className="inline-flex flex-col items-center gap-1.5">
+                                {isJobCompleted && (complete || fullyReceived) ? (
+                                  <span className="inline-flex items-center px-3 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                    Completed
+                                  </span>
+                                ) : null}
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    window.open(`/purchase-orders/edit/${po.id}`, "_blank", "noopener,noreferrer")
+                                  }
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-50 text-purple-900 border border-purple-200 hover:bg-purple-100"
+                                >
+                                  <ExternalLink className="w-3.5 h-3.5" />
+                                  {po.po_number || `PO #${po.id}`}
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         );
@@ -1244,7 +1269,7 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
                     ? "This job is reserved directly from finished-goods stock. Required BOM component quantities are shown below for reference; material assignment and purchase order creation are not required."
                     : completedViaSkipOps
                       ? "Remaining operations were skipped and finished goods were posted to inventory. Material assignment and purchase order creation are no longer required."
-                      : "This job is marked complete. Material assignment and purchase order creation are closed."}
+                      : "This job is marked complete. The table below shows how many BOM units were used, returned to the warehouse, and broken."}
                 </p>
               </div>
             </div>
@@ -1320,17 +1345,27 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
                     <th className={jobAllocThLeft}>Component</th>
                     <th className={jobAllocThLeft}>Inventory category</th>
                     <th className={jobAllocThCenter}>Required</th>
-                    <th className={jobAllocThCenter}>On Job</th>
-                    <th className={jobAllocThCenter}>
-                      {isFreeIssueJob ? "Customer pool" : "In Stock"}
-                    </th>
+                    {isClosedForMaterialActions ? (
+                      <>
+                        <th className={jobAllocThCenter}>Used</th>
+                        <th className={jobAllocThCenter}>Returned</th>
+                        <th className={jobAllocThCenter}>Broken</th>
+                      </>
+                    ) : (
+                      <>
+                        <th className={jobAllocThCenter}>On Job</th>
+                        <th className={jobAllocThCenter}>
+                          {isFreeIssueJob ? "Customer pool" : "In Stock"}
+                        </th>
+                      </>
+                    )}
                     <th className={jobAllocThCenter}>Action</th>
                   </tr>
                 </thead>
                 <tbody>
                   {components.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-8 text-center text-gray-400 text-xs">
+                      <td colSpan={isClosedForMaterialActions ? 7 : 6} className="py-8 text-center text-gray-400 text-xs">
                         No BOM components found for this job.
                       </td>
                     </tr>
@@ -1339,6 +1374,7 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
                       const req = Number(c.requiredQuantity || 0);
                       const usable = allocatedQtyForItem(allocations, c.componentItemId);
                       const destroyed = destroyedQtyForItem(allocations, c.componentItemId);
+                      const history = jobComponentAllocationHistory(allocations, c.componentItemId);
                       const haltQty = pendingHaltQtyForComponent(
                         activeBreakages,
                         c.componentItemId,
@@ -1354,7 +1390,9 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
                         c.availabilitySource === "customer_free_issue_grn";
                       /** On free-issue + subcontract jobs, non-FI BOM is covered by the subcontractor. */
                       const vendorCoversLine = isSubcontractFreeIssueHybrid && !isCustomerFreeIssueLine;
-                      const lineCovered = componentLineSatisfied(req, usable);
+                      const lineCovered = isClosedForMaterialActions
+                        ? completedJobComponentSatisfied(req, history.used)
+                        : componentLineSatisfied(req, usable);
                       // Never show green Completed while this line has an open tool-breakage halt.
                       const isComplete = !vendorCoversLine && lineCovered && haltQty === 0;
                       const awaitingHaltResolve = !vendorCoversLine && haltQty > 0 && lineCovered;
@@ -1427,15 +1465,27 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
                             )}
                           </td>
                           <td className={jobAllocNumCell}>{req}</td>
+                          {isClosedForMaterialActions ? (
+                            <>
+                              <td className={`${jobAllocNumCell} font-semibold`}>
+                                <span className={isComplete ? "font-bold text-[#1F9852]" : "font-semibold text-gray-700"}>
+                                  {history.used}
+                                </span>
+                              </td>
+                              <td className={jobAllocNumCell}>{history.returned}</td>
+                              <td className={jobAllocNumCell}>
+                                <span className={history.broken > 0 ? "font-semibold text-red-600" : undefined}>
+                                  {history.broken}
+                                </span>
+                              </td>
+                            </>
+                          ) : (
+                            <>
                           <td className={`${jobAllocNumCell} font-semibold`}>
                             {vendorCoversLine ? (
                               <span className="text-xs font-semibold text-purple-800">Vendor</span>
                             ) : isComplete ? (
                               <span className="font-bold text-[#1F9852]">{usable}</span>
-                            ) : isClosedForMaterialActions ? (
-                              <span className="font-semibold text-gray-600">
-                                {isStockReservedJob ? req : usable}
-                              </span>
                             ) : awaitingHaltResolve ? (
                               <span
                                 className="font-bold text-amber-800 inline-flex items-center justify-center gap-1.5"
@@ -1490,6 +1540,8 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
                               inStock
                             )}
                           </td>
+                            </>
+                          )}
                           <td className="py-3 px-3 sm:px-4 text-center align-middle">
                             <div className="flex flex-wrap items-center justify-center gap-2">
                               {vendorCoversLine ? (
@@ -1507,9 +1559,9 @@ export const JobGrnDetailsModal: React.FC<Props> = ({
                               ) : isClosedForMaterialActions ? (
                                 <span
                                   className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200"
-                                  title={`Job was closed/completed with ${usable} of ${req} required on job`}
+                                  title={`Job was closed/completed with ${history.used} of ${req} required used`}
                                 >
-                                  Incomplete ({usable}/{req})
+                                  Incomplete ({history.used}/{req})
                                 </span>
                               ) : awaitingHaltResolve ? (
                                 <span

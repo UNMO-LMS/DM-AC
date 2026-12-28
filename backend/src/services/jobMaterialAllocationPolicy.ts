@@ -195,7 +195,11 @@ export async function ensureVendorSubcontractFinishedGoodsReceived(
 
   const priorProduced = Number(job.produced_qty || 0);
   const ordered = Number(job.ordered_qty || job.item?.quantity || 0);
-  const poQty = Number(receivedPo.receivedQuantityTotal || 0);
+  const {
+    getCumulativeAcceptedTotalForPo,
+  } = require("./grnReceivingMetrics.service") as typeof import("./grnReceivingMetrics.service");
+  const poQty = await getCumulativeAcceptedTotalForPo(Number(receivedPo.id));
+  if (poQty <= 0) return false;
   const combined = (priorProduced > 0 && ordered > 0 && priorProduced < ordered)
     ? Math.min(ordered, priorProduced + poQty)
     : Math.max(1, poQty, priorProduced, ordered);

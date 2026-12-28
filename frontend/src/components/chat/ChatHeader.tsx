@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { MoreVertical, UserPlus, X, Search } from "lucide-react";
+import { MoreVertical, Pencil, Trash2, UserPlus, X, Search } from "lucide-react";
+import { Menu } from "@base-ui/react/menu";
+import { Dialog } from "@base-ui/react/dialog";
 import { useChat } from "../../contexts/ChatContext";
 import { formatLastSeen, isUserOnline } from "../../lib/chatUtils";
 import { ChatAvatar } from "./ChatAvatar";
@@ -17,8 +19,10 @@ interface Props {
 export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating }) => {
   const navigate = useNavigate();
   const { activeConversation, participants, updateRoomName, refreshConversations, leaveRoom } = useChat();
-  const [menuOpen, setMenuOpen] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [renameValue, setRenameValue] = useState("");
+  const [renaming, setRenaming] = useState(false);
   const [addMembersOpen, setAddMembersOpen] = useState(false);
   const [memberQuery, setMemberQuery] = useState("");
   const [memberResults, setMemberResults] = useState<ChatUser[]>([]);
@@ -69,12 +73,26 @@ export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating }
     }
   };
 
-  const handleRenameGroup = async () => {
-    setMenuOpen(false);
+  const openRenameDialog = () => {
     const oldName = activeConversation?.name || activeConversation?.displayName || "";
-    const newName = prompt("Edit group name:", oldName);
-    if (newName !== null && newName.trim() && newName.trim() !== oldName) {
-      await updateRoomName(activeConversation!.id, newName.trim());
+    setRenameValue(oldName);
+    setRenameOpen(true);
+  };
+
+  const handleRenameSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = renameValue.trim();
+    const oldName = activeConversation?.name || activeConversation?.displayName || "";
+    if (!activeConversation || !trimmed || trimmed === oldName) {
+      setRenameOpen(false);
+      return;
+    }
+    setRenaming(true);
+    try {
+      await updateRoomName(activeConversation.id, trimmed);
+      setRenameOpen(false);
+    } finally {
+      setRenaming(false);
     }
   };
 
@@ -103,7 +121,7 @@ export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating }
 
   return (
     <>
-    <div className="flex items-center justify-between gap-3 px-4 py-3 bg-white border-b border-[#EEEEEF] shrink-0 relative">
+    <div className="flex items-center justify-between gap-3 px-5 py-3.5 bg-white border-b border-slate-200/80 shrink-0 relative">
       {onBack && (
         <button type="button" onClick={onBack} className="text-sm font-bold text-[#A00000] shrink-0 mr-1 px-2.5 py-1 bg-red-50 hover:bg-red-100 rounded-lg border border-red-100 transition-colors">
           Back
@@ -171,58 +189,97 @@ export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating }
         {isGroup && (
           <button
             type="button"
-            onClick={() => { setAddMembersOpen(true); setMenuOpen(false); }}
-            className="w-10 h-10 rounded-full flex items-center justify-center text-[#6B7280] hover:bg-[#F7F7F8]"
+            onClick={() => setAddMembersOpen(true)}
+            className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors"
             title="Add members"
           >
-            <UserPlus className="w-5 h-5" />
+            <UserPlus className="w-4 h-4" />
           </button>
         )}
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setMenuOpen((v) => !v)}
-            className="w-10 h-10 rounded-full flex items-center justify-center text-[#6B7280] hover:bg-[#F7F7F8]"
+        <Menu.Root>
+          <Menu.Trigger
+            aria-label="Conversation options"
+            className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors cursor-pointer outline-none"
           >
-            <MoreVertical className="w-5 h-5" />
-          </button>
-          {menuOpen && (
-            <div className="absolute right-0 top-full mt-1 w-44 bg-white rounded-xl shadow-[0_4px_16px_rgba(0,0,0,0.12)] border border-[#EEEEEF] py-1 z-50 text-sm">
-              {isGroup && (
-                <button
-                  type="button"
-                  onClick={handleRenameGroup}
-                  className="w-full px-3 py-2 text-left hover:bg-[#F7F7F8] text-[#1A1A1A] font-medium"
+            <MoreVertical className="w-4 h-4" />
+          </Menu.Trigger>
+          <Menu.Portal>
+            <Menu.Positioner align="end" sideOffset={6} className="z-[80]">
+              <Menu.Popup className="w-44 bg-white rounded-xl shadow-lg border border-slate-200/80 py-1 text-xs outline-none">
+                {isGroup && (
+                  <Menu.Item
+                    onClick={openRenameDialog}
+                    className="w-full px-3 py-2 text-left data-[highlighted]:bg-slate-100 text-slate-700 font-medium flex items-center gap-2 cursor-pointer outline-none"
+                  >
+                    <Pencil className="w-3.5 h-3.5 text-slate-500" />
+                    Rename Group
+                  </Menu.Item>
+                )}
+                <Menu.Item
+                  onClick={async () => {
+                    if (window.confirm(isGroup ? "Are you sure you want to leave this group?" : "Are you sure you want to delete this chat?")) {
+                      await leaveRoom(activeConversation.id);
+                    }
+                  }}
+                  className="w-full px-3 py-2 text-left data-[highlighted]:bg-red-50 text-[#A00000] font-medium flex items-center gap-2 cursor-pointer outline-none"
                 >
-                  Rename Group
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={async () => {
-                  setMenuOpen(false);
-                  if (window.confirm(isGroup ? "Are you sure you want to leave this group?" : "Are you sure you want to delete this chat?")) {
-                    await leaveRoom(activeConversation.id);
-                  }
-                }}
-                className="w-full px-3 py-2 text-left hover:bg-[#FCEAEA] text-[#A00000] font-medium"
-              >
-                {isGroup ? "Leave Group" : "Delete Chat"}
-              </button>
-            </div>
-          )}
-        </div>
+                  <Trash2 className="w-3.5 h-3.5" />
+                  {isGroup ? "Leave Group" : "Delete Chat"}
+                </Menu.Item>
+              </Menu.Popup>
+            </Menu.Positioner>
+          </Menu.Portal>
+        </Menu.Root>
         {onCloseFloating && (
           <button
             type="button"
             onClick={onCloseFloating}
-            className="w-10 h-10 rounded-full flex items-center justify-center text-[#6B7280] hover:bg-[#F7F7F8]"
+            className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         )}
       </div>
     </div>
+
+    <Dialog.Root open={renameOpen} onOpenChange={setRenameOpen}>
+      <Dialog.Portal>
+        <Dialog.Backdrop className="fixed inset-0 z-[200] bg-black/40 backdrop-blur-[1px]" />
+        <Dialog.Popup className="fixed left-1/2 top-1/2 z-[201] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white p-5 shadow-xl border border-slate-200/80 outline-none">
+          <Dialog.Title className="text-base font-semibold text-slate-900">
+            Rename Group
+          </Dialog.Title>
+          <Dialog.Description className="text-xs text-slate-500 mt-1">
+            Update the display name for this group conversation.
+          </Dialog.Description>
+          <form onSubmit={handleRenameSubmit} className="mt-4 space-y-4">
+            <input
+              value={renameValue}
+              onChange={(e) => setRenameValue(e.target.value)}
+              placeholder="Group name..."
+              autoFocus
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 outline-none focus:bg-white focus:border-[#A00000]/40 focus:ring-2 focus:ring-[#A00000]/10"
+            />
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setRenameOpen(false)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={!renameValue.trim() || renaming}
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#A00000] text-white hover:bg-[#8A0000] disabled:bg-slate-200 disabled:text-slate-400 transition-colors"
+              >
+                {renaming ? "Saving..." : "Save"}
+              </button>
+            </div>
+          </form>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
 
     {/* Add Members Modal */}
     {addMembersOpen && (() => {

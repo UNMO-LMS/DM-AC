@@ -54,7 +54,7 @@ export const HierarchyPage: React.FC = () => {
               Directors cannot be dragged — change Job Title / System Access on their profile to leave the
               Directors band.
             </p>
-            <div className="mt-3 inline-flex rounded-full border border-gray-200 bg-white p-0.5 text-sm font-semibold">
+            <div className="mt-3 inline-flex flex-wrap rounded-2xl sm:rounded-full border border-gray-200 bg-white p-0.5 text-sm font-semibold max-w-full">
               <Link to="/employees" className="px-4 py-1.5 rounded-full text-gray-600 hover:bg-gray-50">
                 Directory
               </Link>

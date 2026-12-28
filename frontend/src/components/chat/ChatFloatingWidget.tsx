@@ -132,10 +132,10 @@ export const ChatFloatingWidget: React.FC = () => {
   return (
     <div
       ref={panelRef}
-      className="fixed right-6 z-[60] w-[380px] h-[600px] max-h-[calc(100vh-3rem)]
+      className="fixed right-4 sm:right-6 z-[60] w-[calc(100vw-2rem)] sm:w-[380px] h-[min(600px,calc(100vh-5rem))] max-h-[calc(100vh-3rem)]
         bg-white rounded-[20px] shadow-[0_12px_40px_rgba(0,0,0,0.16)] border border-[#E9EDEF] flex flex-col overflow-hidden
         animate-in slide-in-from-bottom-6 fade-in duration-300"
-      style={{ top: Math.min(top, window.innerHeight - 620), bottom: "auto" }}
+      style={{ top: Math.max(16, Math.min(top, window.innerHeight - 620)), bottom: "auto" }}
     >
       <ChatShell
         mode="floating"

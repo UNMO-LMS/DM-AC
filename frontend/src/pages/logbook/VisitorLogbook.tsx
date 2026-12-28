@@ -143,8 +143,8 @@ export const VisitorLogbook: React.FC = () => {
             ) : (
               <div className="divide-y divide-gray-100 max-h-[460px] overflow-y-auto">
                 {records.map((record) => (
-                  <div key={record.id} className="p-4 flex items-center justify-between hover:bg-gray-50 transition-colors">
-                    <div>
+                  <div key={record.id} className="p-4 flex items-center justify-between gap-3 hover:bg-gray-50 transition-colors">
+                    <div className="min-w-0 flex-1">
                       <h4 className="font-bold text-sm text-gray-900">{record.visitor_name}</h4>
                       <p className="text-xs text-gray-500 mt-0.5">Meeting: {record.meeting_with}</p>
                       <p className="text-xs text-gray-400 mt-1 italic">"{record.reason_for_visit}"</p>

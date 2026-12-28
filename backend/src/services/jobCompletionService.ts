@@ -93,7 +93,10 @@ export async function computeFinishedGoodsCountForProductionJob(
         Boolean(parent.is_fully_subcontracted);
       void _parentSubFlags;
       if (isSub) {
-        subcontractReceived += Math.max(0, Number(po.receivedQuantityTotal || 0));
+        const {
+          getCumulativeAcceptedTotalForPo,
+        } = require("./grnReceivingMetrics.service") as typeof import("./grnReceivingMetrics.service");
+        subcontractReceived += Math.max(0, await getCumulativeAcceptedTotalForPo(Number(po.id)));
       }
     }
   } catch {

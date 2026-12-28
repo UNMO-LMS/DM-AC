@@ -8,6 +8,7 @@ import {
   countUnitsCompletedFullRoutingSequence,
   orderedProduceQuantity,
 } from "./routingSequenceCompletion";
+import { getCumulativeAcceptedTotalForPo } from "./grnReceivingMetrics.service";
 
 function isPoFullyReceived(po: PurchaseOrder): boolean {
   const status = String(po.status || "").toLowerCase();
@@ -15,11 +16,9 @@ function isPoFullyReceived(po: PurchaseOrder): boolean {
   return (status === "received" || recv === "received") && !recv.includes("partial");
 }
 
-function vendorReceiptQtyForPo(po: PurchaseOrder): number {
-  const fromTotal = Number(po.receivedQuantityTotal || 0);
-  if (fromTotal > 0) return fromTotal;
-  const items = po.items || [];
-  return items.reduce((sum, it) => sum + Number(it.orderQuantity || 0), 0);
+async function vendorAcceptedQtyForPo(po: PurchaseOrder): Promise<number> {
+  const accepted = await getCumulativeAcceptedTotalForPo(Number(po.id));
+  return Math.max(0, accepted);
 }
 
 export function isSubcontractPo(
@@ -50,9 +49,14 @@ export async function healSubcontractJobProducedAfterVendorReceipt(
   routingOpJobs?: SalesOrderItemJob[]
 ): Promise<boolean> {
   if (productionJob.job_type !== "Production") return false;
+  const lineQty = Number(productionJob.item?.quantity || productionJob.ordered_qty || 0);
+  const warehouseReserved = Number(productionJob.item?.reserve_qty || 0);
+  const hybridPartialStock =
+    String(productionJob.item?.fulfillment_mode || "").toUpperCase() === "PARTIAL_STOCK" ||
+    (lineQty > 0 && warehouseReserved > 0 && warehouseReserved < lineQty);
   const fullySub =
     !!productionJob.is_fully_subcontracted || productionJob.sourceType === "subcontract_full";
-  if (!fullySub) return false;
+  if (!fullySub && !hybridPartialStock) return false;
 
   const jobPos = linkedPos.filter(
     (p) => Number(p.salesOrderItemJobId) === Number(productionJob.id)
@@ -69,10 +73,10 @@ export async function healSubcontractJobProducedAfterVendorReceipt(
     : priorProduced;
 
   if (!po) {
-    const partialSubReceived = subcontractPos.reduce(
-      (sum, p) => sum + Math.max(0, Number(p.receivedQuantityTotal || 0)),
-      0
-    );
+    let partialSubReceived = 0;
+    for (const p of subcontractPos) {
+      partialSubReceived += await vendorAcceptedQtyForPo(p);
+    }
     const expectedProduced =
       ordered > 0 ? Math.min(ordered, inHouse + partialSubReceived) : inHouse + partialSubReceived;
 
@@ -88,16 +92,26 @@ export async function healSubcontractJobProducedAfterVendorReceipt(
     } else if (partialSubReceived > 0 && expectedProduced > priorProduced) {
       productionJob.produced_qty = expectedProduced;
       changed = true;
+    } else if (
+      partialSubReceived === 0 &&
+      subcontractPos.some((p) => poHasReceiptActivity(p)) &&
+      priorProduced > 0 &&
+      !hasRoutingOps
+    ) {
+      productionJob.produced_qty = 0;
+      changed = true;
     }
 
     const statusLower = String(productionJob.status || "").toLowerCase();
     if (
-      statusLower.includes("complet") &&
+      (statusLower.includes("complet") ||
+        statusLower.includes("waiting for reserve")) &&
       !statusLower.includes("partial") &&
       ordered > 0 &&
-      Number(productionJob.produced_qty || 0) < ordered
+      (Number(productionJob.produced_qty || 0) < ordered || partialSubReceived === 0)
     ) {
-      productionJob.status = partialSubReceived > 0 ? "In Progress" : "Subcontracted";
+      productionJob.status =
+        partialSubReceived > 0 ? "In Progress" : subcontractPos.length > 0 ? "In Progress" : "Subcontracted";
       if (productionJob.job_notes) {
         productionJob.job_notes = productionJob.job_notes
           .split("\n\n")
@@ -117,7 +131,7 @@ export async function healSubcontractJobProducedAfterVendorReceipt(
     return true;
   }
 
-  const receivedQty = vendorReceiptQtyForPo(po);
+  const receivedQty = await vendorAcceptedQtyForPo(po);
   if (receivedQty <= 0) return false;
 
   const baseInHouse = hasRoutingOps ? inHouse : priorProduced < ordered ? priorProduced : 0;

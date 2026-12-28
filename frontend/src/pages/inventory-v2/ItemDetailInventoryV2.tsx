@@ -1,7 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ChevronRight, Loader2, Printer } from "lucide-react";
+import { ChevronRight, Printer } from "lucide-react";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
+import { TabFade } from "../../components/ui/tab-fade";
+import { ItemDetailSkeleton } from "../../components/items/detail/ItemTabSkeleton";
+import { BomV2PickerProvider } from "../../features/bom/BomV2PickerContext";
 import { itemService } from "../../api/itemService";
 import { itemDisplayCode } from "../../lib/itemFilters";
 import { isInventoryV2RawMaterialGroupParent } from "../../lib/inventoryV2GradeCatalog";
@@ -16,9 +19,9 @@ import {
 import { ItemDetailCadTab } from "../../components/items/detail/ItemDetailCadTab";
 import { ItemDetailVendorsTab } from "../../components/items/detail/ItemDetailVendorsTab";
 import { ItemDetailInventoryTab } from "../../components/items/detail/ItemDetailInventoryTab";
+import { ItemDetailProductionLotsTab } from "../../components/items/detail/ItemDetailProductionLotsTab";
 import { ItemDetailQuotationsTab } from "../../components/items/detail/ItemDetailQuotationsTab";
 import { ItemDetailDetailsTab } from "../../components/items/detail/ItemDetailDetailsTab";
-import { ItemDetailMetrics } from "../../components/items/detail/ItemDetailMetrics";
 import { ItemDetailStepper } from "../../components/items/detail/ItemDetailStepper";
 import {
   getAvailableQty,
@@ -36,12 +39,24 @@ import {
   buildV2GroupCheckParams,
   rawFieldsFromGroupParentItem,
 } from "../../components/items/createItemModalV2.logic";
-import { RAW_MATERIAL_CATEGORY, TOOLING_CATEGORY, TOOLING_SUBTYPES } from "../../types/item.types";
+import {
+  ASSEMBLIES_COMPONENT_CATEGORY,
+  RAW_MATERIAL_CATEGORY,
+  TOOLING_CATEGORY,
+  TOOLING_SUBTYPES,
+} from "../../types/item.types";
 import { toolingGroupCheckParamsFromCatalogItem } from "../../components/items/createItemModalV2.logic";
 
-const ALL_TABS: { id: ItemDetailTab; label: string; makeOnly?: boolean; buyOnly?: boolean }[] = [
+const ALL_TABS: {
+  id: ItemDetailTab;
+  label: string;
+  makeOnly?: boolean;
+  buyOnly?: boolean;
+  assemblyOrMake?: boolean;
+}[] = [
   { id: "details", label: "Details" },
   { id: "inventory", label: "Inventory" },
+  { id: "production", label: "Production lots", assemblyOrMake: true },
   { id: "bom", label: "BOM", makeOnly: true },
   { id: "routing", label: "Routing", makeOnly: true },
   { id: "sales", label: "Sales" },
@@ -52,13 +67,11 @@ const ALL_TABS: { id: ItemDetailTab; label: string; makeOnly?: boolean; buyOnly?
   { id: "cadmodel", label: "3D Model" },
 ];
 
-export const ItemDetailInventoryV2: React.FC = () => {
+const ItemDetailInventoryV2Page: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const [item, setItem] = useState<CatalogItem | null>(null);
-  const [inventory, setInventory] = useState<any>(null);
-  const [supply, setSupply] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showPrintLabelModal, setShowPrintLabelModal] = useState(false);
@@ -77,11 +90,7 @@ export const ItemDetailInventoryV2: React.FC = () => {
       setError(null);
       let redirecting = false;
       try {
-        const [data, invData, supplyData] = await Promise.all([
-          itemService.getById(id),
-          itemService.getInventory(id).catch(() => null),
-          itemService.getExpectedSupply(id).catch(() => null),
-        ]);
+        const data = await itemService.getById(id);
         if (cancelled) return;
 
         const parentId = data.parentItemId ?? data.parent_item_id;
@@ -136,8 +145,6 @@ export const ItemDetailInventoryV2: React.FC = () => {
         }
 
         setItem(data);
-        setInventory(invData);
-        setSupply(supplyData);
       } catch (err: any) {
         if (!cancelled) setError(err?.response?.data?.message || "Failed to load item");
       } finally {
@@ -150,13 +157,16 @@ export const ItemDetailInventoryV2: React.FC = () => {
   }, [id, refreshTrigger, navigate, tabQuery]);
 
   const visibleTabs = useMemo(() => {
-    if (!item) return ALL_TABS.filter((t) => !t.makeOnly && !t.buyOnly);
+    if (!item) return ALL_TABS.filter((t) => !t.makeOnly && !t.buyOnly && !t.assemblyOrMake);
+    const isAssembly =
+      String(item.inventory_category || "").trim() === ASSEMBLIES_COMPONENT_CATEGORY;
     return ALL_TABS.filter((t) => {
       if (t.id === "sizes") return false;
       // Assemblies are inventory here; BOM lives on Items 2 for the same row.
       if (t.id === "bom" && isAssembliesComponent(item)) return false;
       if (t.makeOnly && !isMakeItem(item)) return false;
       if (t.buyOnly && !isBuyItem(item)) return false;
+      if (t.assemblyOrMake && !isMakeItem(item) && !isAssembly) return false;
       return true;
     });
   }, [item]);
@@ -220,9 +230,7 @@ export const ItemDetailInventoryV2: React.FC = () => {
   if (loading) {
     return (
       <DashboardLayout hideHeader>
-        <div className="flex items-center justify-center h-full p-12">
-          <Loader2 className="w-10 h-10 text-[#BF0B1B] animate-spin" />
-        </div>
+        <ItemDetailSkeleton tab={tabParam} />
       </DashboardLayout>
     );
   }
@@ -274,6 +282,11 @@ export const ItemDetailInventoryV2: React.FC = () => {
               </Link>
               <ChevronRight className="w-4 h-4 text-gray-400" />
               <span className="font-semibold text-[#1F192F]">{breadcrumbId}</span>
+              {item?.revision && (
+                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-gray-200 text-gray-800">
+                  Rev {item.revision}
+                </span>
+              )}
               {lastUpdated && (
                 <span className="text-gray-400 ml-2 hidden sm:inline">Last Updated: {lastUpdated}</span>
               )}
@@ -308,17 +321,6 @@ export const ItemDetailInventoryV2: React.FC = () => {
               variant="inventory-v2"
             />
           </div>
-
-          {activeTab === "details" && (
-            <ItemDetailMetrics
-              onHand={supply?.onHand ?? item.inventory?.quantityOnHand ?? 0}
-              available={supply?.available ?? item.inventory?.quantityAvailable ?? 0}
-              inventoryLevel={inventory?.inventory?.reorderLevel ?? item.minimum_stock_level ?? item.minStockOnHand ?? 0}
-              demands={supply?.demand ?? 0}
-              unitCost={Number(item.perUnitPrice ?? item.default_unit_price ?? 0)}
-              age={ageInDays}
-            />
-          )}
         </div>
 
         {/* Tab content */}
@@ -339,11 +341,17 @@ export const ItemDetailInventoryV2: React.FC = () => {
           )}
           <div
             className={
-              activeTab === "details"
+              activeTab === "bom"
                 ? "min-h-[300px]"
-                : "bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6 min-h-[300px] sm:min-h-[500px]"
+                : activeTab === "details" ||
+                    activeTab === "production" ||
+                    activeTab === "cadmodel" ||
+                    activeTab === "certifications"
+                  ? "min-h-[300px]"
+                  : "bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6 min-h-[300px] sm:min-h-[500px]"
             }
           >
+            <TabFade key={activeTab}>
             {activeTab === "details" && (
               <ItemDetailDetailsTab
                 item={item}
@@ -353,13 +361,22 @@ export const ItemDetailInventoryV2: React.FC = () => {
                 onV2GroupDeleted={() => navigate("/inventory-v2")}
               />
             )}
-            {activeTab === "bom" && <ItemDetailBomTab item={item} rawMaterialPickerV2 />}
+            {activeTab === "bom" && (
+              <ItemDetailBomTab
+                item={item}
+                rawMaterialPickerV2
+                onItemUpdated={() => setRefreshTrigger((t) => t + 1)}
+                onGoToDetails={() => setTab("details")}
+              />
+            )}
             {activeTab === "routing" && (
               <ItemDetailRoutingTab
                 item={item}
                 onUnsavedLocalDraftsChange={(has) => {
                   routingUnsavedDraftsRef.current = has;
                 }}
+                onItemUpdated={() => setRefreshTrigger((t) => t + 1)}
+                onGoToDetails={() => setTab("details")}
               />
             )}
             {activeTab === "sales" && <ItemDetailSalesTab item={item} />}
@@ -373,14 +390,13 @@ export const ItemDetailInventoryV2: React.FC = () => {
               />
             )}
             {activeTab === "quotations" && <ItemDetailQuotationsTab item={item} />}
-            {activeTab === "production" && (
-              <PlaceholderTab text="Production information will be displayed here." />
-            )}
+            {activeTab === "production" && <ItemDetailProductionLotsTab item={item} />}
             {activeTab === "custom" && (
               <PlaceholderTab text="Custom information will be displayed here." />
             )}
             {activeTab === "certifications" && <ItemDetailCertificationsTab item={item} />}
             {activeTab === "cadmodel" && <ItemDetailCadTab item={item} />}
+            </TabFade>
           </div>
         </div>
       </div>
@@ -401,5 +417,11 @@ export const ItemDetailInventoryV2: React.FC = () => {
 
 const PlaceholderTab = ({ text }: { text: string }) => (
   <div className="bg-white rounded-xl border border-gray-200 p-12 text-center text-gray-500">{text}</div>
+);
+
+export const ItemDetailInventoryV2: React.FC = () => (
+  <BomV2PickerProvider>
+    <ItemDetailInventoryV2Page />
+  </BomV2PickerProvider>
 );
 

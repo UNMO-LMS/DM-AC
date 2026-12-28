@@ -27,6 +27,11 @@ import {
 import { resolveNextMachinistOperation } from "../services/resolveNextMachinistOperation";
 import { summarizeTimeApprovalForApi } from "../services/operationTimeApprovalService";
 import {
+  foRuleLaborRuntimePlan,
+  foPlanAssumesApproved,
+  foRunPieceRuleApiFields,
+} from "../services/operationTimePlan";
+import {
   computeQueueAccessForAssignment,
   resolveQueueAccessForAssignment,
   resolveRoutingLockedAssignmentIds,
@@ -493,20 +498,24 @@ export const machinistPortalController = {
       const queueMap = new Map<number, Map<number, number>>();
       const machineQueueById = new Map<number, JobScheduleAssignment[]>();
       const machineRoutingLockedIds = new Map<number, Set<number>>();
-      const queueMachineIds = new Set<number>([
-        ...machineIds,
-        ...allAssignments.map((a) => a.machine?.id).filter((id): id is number => !!id),
-      ]);
-      for (const mid of queueMachineIds) {
-        const queue = await TaskQueueService.buildMachineQueue(mid);
-        machineQueueById.set(mid, queue);
-        const pm = new Map<number, number>();
-        queue.forEach((a) => {
-          if (a.queuePosition) pm.set(a.id, a.queuePosition);
-        });
-        queueMap.set(mid, pm);
-        machineRoutingLockedIds.set(mid, await resolveRoutingLockedAssignmentIds(queue));
-      }
+      const queueMachineIds = Array.from(
+        new Set<number>([
+          ...machineIds,
+          ...allAssignments.map((a) => a.machine?.id).filter((id): id is number => !!id),
+        ])
+      );
+      await Promise.all(
+        queueMachineIds.map(async (mid) => {
+          const queue = await TaskQueueService.buildMachineQueue(mid);
+          machineQueueById.set(mid, queue);
+          const pm = new Map<number, number>();
+          queue.forEach((a) => {
+            if (a.queuePosition) pm.set(a.id, a.queuePosition);
+          });
+          queueMap.set(mid, pm);
+          machineRoutingLockedIds.set(mid, await resolveRoutingLockedAssignmentIds(queue));
+        })
+      );
 
       // Pre-fetch tags for all items
       let catalogItemIds = Array.from(
@@ -783,6 +792,7 @@ export const machinistPortalController = {
         }
       }
 
+      const availabilityPromiseCache = new Map<number, Promise<any>>();
       const payload = await Promise.all(
         assignments.map(async (assignment) => {
           const setupTimeMinutes = assignment.setupTimeMinutes || 0;
@@ -814,7 +824,6 @@ export const machinistPortalController = {
             }
             if (assignment.schedulingStatus === "running") {
               const operationElapsed = now.getTime() - setupEndTime.getTime();
-              const { foRuleLaborRuntimePlan } = await import("../services/operationTimePlan");
               const foPlan = foRuleLaborRuntimePlan({
                 estimatedRuntimeMinutes: assignment.estimatedRuntimeMinutes,
                 assignedQuantity: assignment.assignedQuantity,
@@ -919,14 +928,22 @@ export const machinistPortalController = {
             combinedReason = setupPendingReasonForAssignee(setupResponsibleUser?.fullName);
           }
 
-          let resourcesBlockRow: string | null = null;
-          try {
-            resourcesBlockRow = await getResourcesAllocationBlockForAssignment(
-              AppDataSource.manager,
-              assignment
+          const isFinished =
+            isSubcontracted ||
+            ["completed", "complete", "done", "cancelled", "archived"].includes(
+              String(assignment.schedulingStatus || "").toLowerCase()
             );
-          } catch {
-            resourcesBlockRow = null;
+
+          let resourcesBlockRow: string | null = null;
+          if (!isFinished) {
+            try {
+              resourcesBlockRow = await getResourcesAllocationBlockForAssignment(
+                AppDataSource.manager,
+                assignment
+              );
+            } catch {
+              resourcesBlockRow = null;
+            }
           }
           if (resourcesBlockRow) {
             combinedLocked = true;
@@ -950,35 +967,40 @@ export const machinistPortalController = {
             }>;
           } | null = null;
           try {
-            if (assignment.job?.id) {
-              if (!availabilityCache.has(assignment.job.id)) {
-                const avail = await JobComponentAvailabilityService.checkComponentAvailability(assignment.job.id);
-                const componentItemIds = avail.components.map((c) => c.componentItemId);
-                const tagsMap = new Map<number, string[]>();
-                if (componentItemIds.length > 0) {
-                  const allTags = await AppDataSource.getRepository(ItemTag).find({
-                    where: { itemId: In(componentItemIds) },
-                  });
-                  for (const t of allTags) {
-                    const arr = tagsMap.get(t.itemId) || [];
-                    if (t.tagName) arr.push(t.tagName);
-                    tagsMap.set(t.itemId, arr);
+            const jobId = assignment.job?.id;
+            if (jobId && !isFinished) {
+              let p = availabilityPromiseCache.get(jobId);
+              if (!p) {
+                p = (async () => {
+                  const avail = await JobComponentAvailabilityService.checkComponentAvailability(jobId);
+                  const componentItemIds = avail.components.map((c) => c.componentItemId);
+                  const tagsMap = new Map<number, string[]>();
+                  if (componentItemIds.length > 0) {
+                    const allTags = await AppDataSource.getRepository(ItemTag).find({
+                      where: { itemId: In(componentItemIds) },
+                    });
+                    for (const t of allTags) {
+                      const arr = tagsMap.get(t.itemId) || [];
+                      if (t.tagName) arr.push(t.tagName);
+                      tagsMap.set(t.itemId, arr);
+                    }
                   }
-                }
-                availabilityCache.set(assignment.job.id, {
-                  allComponentsAvailable: avail.allComponentsAvailable,
-                  components: avail.components.map((c) => ({
-                    componentItemId: c.componentItemId,
-                    componentItemName: c.componentItemName,
-                    requiredQuantity: c.requiredQuantity,
-                    availableQuantity: c.availableQuantity,
-                    shortage: c.shortage,
-                    isAvailable: c.isAvailable,
-                    itemCategory: getItemCategoryFromTags(tagsMap.get(c.componentItemId) || []),
-                  })),
-                });
+                  return {
+                    allComponentsAvailable: avail.allComponentsAvailable,
+                    components: avail.components.map((c) => ({
+                      componentItemId: c.componentItemId,
+                      componentItemName: c.componentItemName,
+                      requiredQuantity: c.requiredQuantity,
+                      availableQuantity: c.availableQuantity,
+                      shortage: c.shortage,
+                      isAvailable: c.isAvailable,
+                      itemCategory: getItemCategoryFromTags(tagsMap.get(c.componentItemId) || []),
+                    })),
+                  };
+                })();
+                availabilityPromiseCache.set(jobId, p);
               }
-              componentAvailability = availabilityCache.get(assignment.job.id) ?? null;
+              componentAvailability = (await p) ?? null;
             }
           } catch {
             /* ignore */
@@ -1033,9 +1055,7 @@ export const machinistPortalController = {
               const n = r?.runtimePerUnitMinutes != null ? Number(r.runtimePerUnitMinutes) : NaN;
               return Number.isFinite(n) && n > 0 ? n : null;
             })(),
-            fo_plan_assumes_approved: (
-              await import("../services/operationTimePlan")
-            ).foPlanAssumesApproved({
+            fo_plan_assumes_approved: foPlanAssumesApproved({
               firstOffRequired: assignment.firstOffRequired,
               firstOffStatus: assignment.firstOffStatus,
               firstOffDurationMinutes: assignment.firstOffDurationMinutes,
@@ -1044,7 +1064,7 @@ export const machinistPortalController = {
               machine: assignment.machine,
               job: assignment.job,
             }),
-            ...(await import("../services/operationTimePlan")).foRunPieceRuleApiFields(assignment),
+            ...foRunPieceRuleApiFields(assignment),
             queue_position: queueMap.get(assignment.machine?.id || 0)?.get(assignment.id) ?? null,
             setup_start_time: setupStartTime,
             setup_end_time: setupEndTime,
@@ -1217,18 +1237,24 @@ export const machinistPortalController = {
 
       // Attach workflow tag for each machine so UI can show the machinist's team
       const machineTagCache = new Map<number, { name: string; tagType: string } | null>();
-      const enrich = async (row: (typeof finalPayload)[number]) => {
-        const mid = row.machine_id;
-        if (!mid) return { ...row, workflow_team_name: null, workflow_team_type: null, responsible_user_id: null, operator_name: null, operator_avatar_url: null, operator_avatar_preset_id: null, active_operator_name: null };
-        if (!machineTagCache.has(mid)) {
+      const uniqueMachineIds = Array.from(
+        new Set(finalPayload.map((r) => r.machine_id).filter((id): id is number => Boolean(id)))
+      );
+      await Promise.all(
+        uniqueMachineIds.map(async (mid) => {
           const tags = await getTagsForResource(mid);
           machineTagCache.set(
             mid,
             tags[0] ? { name: tags[0].name, tagType: tags[0].tagType || "other" } : null
           );
-        }
+        })
+      );
+      const assignmentById = new Map(allAssignments.map((a) => [a.id, a]));
+      const enrich = (row: (typeof finalPayload)[number]) => {
+        const mid = row.machine_id;
+        if (!mid) return { ...row, workflow_team_name: null, workflow_team_type: null, responsible_user_id: null, operator_name: null, operator_avatar_url: null, operator_avatar_preset_id: null, active_operator_name: null };
         const tag = machineTagCache.get(mid);
-        const raw = allAssignments.find((a) => a.id === row.id);
+        const raw = assignmentById.get(row.id);
         let previousMachineName: string | null = null;
         let transferMessage: string | null = null;
         let handoffFrom: string | null = null;
@@ -1287,7 +1313,7 @@ export const machinistPortalController = {
           pending_tool_resolution_request: getPendingToolResolutionRequestFromNotes(raw?.notes),
         };
       };
-      finalPayload = await Promise.all(finalPayload.map(enrich));
+      finalPayload = finalPayload.map(enrich);
 
       return res.json({
         ok: true,

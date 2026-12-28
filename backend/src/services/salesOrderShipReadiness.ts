@@ -1,4 +1,5 @@
 import {
+  finishedUnitsReadyForSalesOrderDispatch,
   isFinishedGoodsLeftInGeneralPool,
   isFinishedGoodsReservedForSalesOrder,
   jobNeedsReserveForSalesOrder,
@@ -16,6 +17,13 @@ export type ShipReadinessJob = {
   produced_qty?: number | null;
   shipped_qty?: number | null;
   ordered_qty?: number | null;
+  total_order?: number | null;
+  warehouse_reserved_qty?: number | null;
+  item?: {
+    quantity?: number | null;
+    reserve_qty?: number | null;
+    fulfillment_mode?: string | null;
+  } | null;
   inventory_reserved_at?: Date | string | null;
   job_notes?: string | null;
 };
@@ -47,11 +55,11 @@ function isCompleted(job: ShipReadinessJob): boolean {
 
 /** Finished units on the job not yet despatched (partial production ship). */
 export function jobHasShippableProduction(job: ShipReadinessJob): boolean {
-  const produced = Number(job.produced_qty || 0);
+  const produced = finishedUnitsReadyForSalesOrderDispatch(job);
   const shipped = Number(job.shipped_qty || 0);
   if (produced > shipped) return true;
   if (isCompleted(job) && produced <= 0) {
-    const ordered = Number(job.ordered_qty || 0);
+    const ordered = Number(job.ordered_qty || job.total_order || 0);
     return ordered > shipped;
   }
   return false;

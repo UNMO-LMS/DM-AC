@@ -18,6 +18,8 @@ router.get("/all", purchaseOrderController.getAllPurchaseOrders);
 router.get("/report.pdf", getPurchaseOrderReportPdf);
 router.get("/summary", purchaseOrderController.getPurchaseOrderSummary);
 router.get("/rfqs", purchaseOrderController.getAllRfqs);
+router.get("/rfqs/:id/edit-history", purchaseOrderController.getRfqEditHistory);
+router.post("/rfqs/:id/edit-history/mark-restored", purchaseOrderController.markRfqEditHistoryRestored);
 router.get("/rfqs/:id", purchaseOrderController.getSingleRfq);
 router.post("/rfqs/save", purchaseOrderController.saveRfq);
 router.patch("/rfqs/:id/status", purchaseOrderController.updateRfqStatus);

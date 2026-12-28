@@ -377,7 +377,7 @@ export const SupportPage: React.FC = () => {
                   {history.map((ticket) => (
                     <div key={ticket.id} className="p-4 rounded-xl border border-gray-200 hover:border-gray-300 bg-white transition-all shadow-sm">
                       <div className="flex items-start justify-between gap-4 mb-2">
-                        <h3 className="font-bold text-gray-900 text-sm truncate">{ticket.title || `Ticket #${ticket.id}`}</h3>
+                        <h3 className="font-bold text-gray-900 text-sm truncate min-w-0 flex-1">{ticket.title || `Ticket #${ticket.id}`}</h3>
                         <span className={`px-2 py-0.5 text-[10px] font-bold uppercase rounded flex-shrink-0 ${
                           ticket.status === 'open' ? 'bg-amber-100 text-amber-800' :
                           ticket.status === 'resolved' ? 'bg-emerald-100 text-emerald-800' :

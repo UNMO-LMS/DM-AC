@@ -84,6 +84,21 @@ export async function getCumulativeRejectedByPoItem(
   return buildCumulativeByPoItem(poId, "rejected", excludeGrnId);
 }
 
+export function sumCumulativeAcceptedByPoItem(map: Map<number, number>): number {
+  let total = 0;
+  for (const qty of map.values()) total += qty;
+  return total;
+}
+
+/** Accepted units only — rejected GRN lines do not count toward job / inventory receipt. */
+export async function getCumulativeAcceptedTotalForPo(
+  poId: number,
+  excludeGrnId?: number
+): Promise<number> {
+  const map = await getCumulativeAcceptedByPoItem(poId, excludeGrnId);
+  return sumCumulativeAcceptedByPoItem(map);
+}
+
 /** True when any PO line still needs accepted qty to meet order quantity. */
 export async function poHasOpenAcceptance(poId: number): Promise<boolean> {
   const poItemRepo = AppDataSource.getRepository(PurchaseOrderItem);

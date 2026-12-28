@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { fetchAuthenticatedBlobUrl } from "../../lib/fetchAuthenticatedBlob";
 
 const W = 300;
 const H = 240;
@@ -11,15 +12,42 @@ export function ThumbHoverPreview() {
 
   useEffect(() => {
     let current: Element | null = null;
+    let currentSrc = "";
+    let currentPdfUrl = "";
+    let hideTimer: number | null = null;
+    const cancelHide = () => {
+      if (hideTimer != null) {
+        window.clearTimeout(hideTimer);
+        hideTimer = null;
+      }
+    };
     const hide = () => {
+      cancelHide();
       current = null;
+      currentSrc = "";
+      currentPdfUrl = "";
       setPreview(null);
+    };
+    const scheduleHide = () => {
+      cancelHide();
+      hideTimer = window.setTimeout(hide, 150);
     };
     const onOver = (e: PointerEvent) => {
       if (e.pointerType !== "mouse" || !(e.target instanceof Element)) return;
+      if (e.target.closest(".thumb-preview")) {
+        cancelHide();
+        return;
+      }
       const thumb = e.target.closest(".items-fp .fp-list .fp-thumb");
-      if (thumb === current) return;
-      if (!thumb) return hide();
+      if (thumb === current) {
+        if (thumb) cancelHide();
+        return;
+      }
+      if (!thumb) {
+        if (current) scheduleHide();
+        return;
+      }
+      cancelHide();
       current = thumb;
       let src = thumb.querySelector("img")?.src || "";
       const canvas = thumb.querySelector("canvas");
@@ -30,21 +58,44 @@ export function ThumbHoverPreview() {
           src = "";
         }
       }
+      currentSrc = src;
+      currentPdfUrl = thumb.getAttribute("data-pdf-url") || "";
       if (!src) return setPreview(null);
       const r = thumb.getBoundingClientRect();
       const left = r.right + 12 + W <= window.innerWidth ? r.right + 12 : Math.max(8, r.left - W - 12);
       const top = Math.min(Math.max(8, r.top + r.height / 2 - H / 2), Math.max(8, window.innerHeight - H - 8));
       setPreview({ src, left, top });
     };
-    // Click: full image new tab mein (side panel nahi khulta)
+    // Click: PDF ho to PDF file khole, warna full image new tab mein (side panel nahi khulta)
     const openFull = (e: MouseEvent) => {
       if (!(e.target instanceof Element)) return;
-      const img = e.target.closest(".items-fp .fp-list .fp-thumb")?.querySelector("img");
-      if (!img?.src) return;
+      const thumbEl = e.target.closest(".items-fp .fp-list .fp-thumb");
+      const inPreview = Boolean(e.target.closest(".thumb-preview"));
+      if (!thumbEl && !inPreview) return;
+
+      const pdfUrl = thumbEl?.getAttribute("data-pdf-url") || (inPreview ? currentPdfUrl : "");
+      if (pdfUrl) {
+        e.preventDefault();
+        e.stopPropagation();
+        hide();
+        fetchAuthenticatedBlobUrl(pdfUrl)
+          .then(({ objectUrl }) => {
+            window.open(objectUrl, "_blank", "noopener,noreferrer");
+          })
+          .catch(() => {
+            window.open(pdfUrl, "_blank", "noopener,noreferrer");
+          });
+        return;
+      }
+
+      const thumbImg = thumbEl?.querySelector("img");
+      const previewImg = e.target.closest(".thumb-preview")?.querySelector("img");
+      let url = thumbImg?.src || previewImg?.src || "";
+      if (!url && inPreview) url = currentSrc;
+      if (!url) return;
       e.preventDefault();
       e.stopPropagation();
       hide();
-      let url = img.src;
       if (url.startsWith("data:")) {
         // Browser data: URL ko new tab mein nahi kholta, is liye blob banate hain
         const [head, body] = url.split(",");
@@ -54,21 +105,31 @@ export function ThumbHoverPreview() {
       }
       window.open(url, "_blank", "noopener,noreferrer");
     };
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.target instanceof Element && e.target.closest(".thumb-preview")) return;
+      hide();
+    };
     document.addEventListener("click", openFull, true);
     document.addEventListener("pointerover", onOver);
-    document.addEventListener("pointerdown", hide);
+    document.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("scroll", hide, true);
     return () => {
+      cancelHide();
       document.removeEventListener("click", openFull, true);
       document.removeEventListener("pointerover", onOver);
-      document.removeEventListener("pointerdown", hide);
+      document.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("scroll", hide, true);
     };
   }, []);
 
   if (!preview) return null;
   return createPortal(
-    <div key={preview.src} className="thumb-preview" style={{ left: preview.left, top: preview.top, width: W, height: H }} aria-hidden>
+    <div
+      key={preview.src}
+      className="thumb-preview"
+      style={{ left: preview.left, top: preview.top, width: W, height: H, pointerEvents: "auto", cursor: "zoom-in" }}
+      aria-hidden
+    >
       <img src={preview.src} alt="" />
     </div>,
     document.body

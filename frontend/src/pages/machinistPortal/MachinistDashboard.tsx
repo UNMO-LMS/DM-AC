@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
-  Loader2,
   Boxes,
   PlayCircle,
   Clock,
@@ -26,7 +25,11 @@ import {
   ClipboardList,
   RefreshCw,
   Zap,
+  ClipboardCheck,
 } from "lucide-react";
+import toast from "react-hot-toast";
+import { clockService } from "../../api/clockService";
+import { useMyProfile } from "../../hooks/useMyProfile";
 import { MachinistLayout } from "../../components/machinist/MachinistLayout";
 import { MachinistAddMachineModal } from "../../components/machinist/MachinistAddMachineModal";
 import { AttachmentPreview } from "../../components/shared/AttachmentPreview";
@@ -39,7 +42,7 @@ import "./machinistDashboard.css";
 import { FadeTicker, QueueMix, RowsMenu, TableShimmer } from "./DashboardBits";
 import { BoxedPager } from "../../components/ui/pagination";
 import { animate, useReducedMotion } from "framer-motion";
-import { ProductionTrendCard } from "./ProductionTrendCard";
+import { NotificationBellButton } from "../../components/notifications/NotificationBellButton";
 import type { MachinistAssignment } from "../../types/machinist.types";
 import {
   formatMachinistRuntimeDisplay,
@@ -327,6 +330,8 @@ const PAGE_SIZE = 7;
 
 export const MachinistDashboard: React.FC = () => {
   const navigate = useNavigate();
+  const { profile } = useMyProfile();
+  const [machineCheckBusy, setMachineCheckBusy] = useState(false);
   const [searchParams] = useSearchParams();
   const urlStatus = searchParams.get("status") as Bucket | null;
   const urlMachineId = Number(searchParams.get("machineId") || 0) || null;
@@ -392,7 +397,7 @@ export const MachinistDashboard: React.FC = () => {
 
   const { loading, error, assignments, machines, statusCounts, refetch } = useMachinistPortal(
     "all",
-    search,
+    "",
     machineIdParam,
     runnableOnlyParam
   );
@@ -432,14 +437,6 @@ export const MachinistDashboard: React.FC = () => {
   const activeMachines = machines.length;
   const idleMachines = Math.max(0, machines.length - runningMachineIds.size);
   const efficiency = total > 0 ? Math.round((statusCounts.complete / total) * 100) : 0;
-
-  const completedDates = useMemo(
-    () =>
-      assignments
-        .filter((a) => bucketOf(a) === "complete")
-        .map((a) => (a as { actual_end_time?: string | null }).actual_end_time),
-    [assignments]
-  );
 
   const filtered = useMemo(() => {
     let list = assignments;
@@ -620,7 +617,7 @@ export const MachinistDashboard: React.FC = () => {
   if (!authChecked) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC]">
-        <Loader2 className="w-8 h-8 text-[#A00000] animate-spin" />
+        <div className="animate-spin rounded-full h-11 w-11 border-b-2 border-[#9E0000]" />
       </div>
     );
   }
@@ -629,103 +626,180 @@ export const MachinistDashboard: React.FC = () => {
 
   return (
     <MachinistLayout
-      title="Executive Dashboard"
+      title="Production Jobs"
       subtitle={subtitle}
       counts={statusCounts}
       countsPending={loading}
-      search={search}
-      onSearchChange={setSearch}
-      actions={
-        scopedMachineId ? undefined : (
-          <button
-            type="button"
-            onClick={() => setAddMachineOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#A00000] text-white text-sm font-semibold hover:bg-[#800000]"
-          >
-            <Plus className="w-4 h-4" />
-            {canDirectAssignMachine ? "Add Machine" : "Request Machine"}
-          </button>
-        )
-      }
+      hideTopBar
     >
-      <div className="mp-dash p-5 space-y-5">
-        <div className="mp-machinebar bg-white rounded-2xl border-2 border-gray-200 shadow-sm p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-            <div>
-              <h2 className="text-base font-semibold text-gray-900">
-                {scopedMachineId ? "Machine View" : "My Machines"}
-              </h2>
-              <p className="text-xs text-gray-500 mt-0.5">
-                {scopedMachineId
-                  ? "Jobs and timers for the workcenter you signed into"
-                  : "Jobs are scoped to these machines only"}
-              </p>
+      <div className="mp-dash px-4 sm:px-6 lg:px-7 pt-5 pb-20 space-y-4">
+        {/* Quotation-dashboard-style Top Header Row */}
+        {loading ? (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-1.5">
+                <span className="mp-kpi-skel__bar h-7 w-52" />
+                <span className="mp-kpi-skel__bar h-3.5 w-64" />
+              </div>
+              <div className="flex items-center gap-2.5">
+                <span className="mp-kpi-skel__bar h-9 w-40 rounded-lg" />
+                <span className="mp-kpi-skel__bar h-9 w-9 rounded-full" />
+                <span className="mp-kpi-skel__bar h-9 w-32 rounded-lg" />
+                <span className="mp-kpi-skel__bar h-9 w-32 rounded-lg" />
+              </div>
             </div>
+
+            <div className="mp-kpis">
+              {Array.from({ length: 8 }, (_, idx) => (
+                <div key={idx} className="mp-kpi-skel" aria-hidden="true">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="mp-kpi-skel__bar h-3 w-24" />
+                    <span className="mp-kpi-skel__bar h-7 w-7 rounded-full" />
+                  </div>
+                  <span className="mp-kpi-skel__bar h-7 w-16 my-2" />
+                  <span className="mp-kpi-skel__bar h-2.5 w-28" />
+                </div>
+              ))}
+            </div>
+
+            <div className="mp-table bg-white rounded-2xl border-2 border-gray-200 shadow-sm p-5 space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="space-y-1.5">
+                  <span className="mp-kpi-skel__bar h-5 w-40" />
+                  <span className="mp-kpi-skel__bar h-3 w-28" />
+                </div>
+                <span className="mp-kpi-skel__bar h-9 w-24 rounded-lg" />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span className="mp-kpi-skel__bar h-9 w-64 rounded-xl" />
+                <div className="flex items-center gap-2">
+                  {Array.from({ length: 6 }, (_, idx) => (
+                    <span key={idx} className="mp-kpi-skel__bar h-8 w-20 rounded-lg" />
+                  ))}
+                </div>
+              </div>
+              <TableShimmer />
+            </div>
+          </>
+        ) : (
+          <>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-[22px] sm:text-[24px] font-bold text-[#111827] tracking-tight leading-tight">
+              Machinist Dashboard
+            </h1>
+            <p className="text-[12.5px] text-gray-500 mt-0.5 leading-snug">{subtitle}</p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
             {scopedMachineId ? (
-              <div className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-semibold text-gray-900">
-                <Cpu className="w-4 h-4 text-[#A00000] shrink-0" />
-                <span className="truncate max-w-[16rem]">
+              <div className="inline-flex items-center gap-2 h-9 rounded-lg border border-gray-200 bg-white px-3 text-[13px] font-medium text-gray-700 shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
+                <Cpu className="w-3.5 h-3.5 text-[#A00000] shrink-0" />
+                <span className="truncate max-w-[14rem]">
                   {machines.find((m) => m.id === scopedMachineId)?.name ||
                     `Machine #${scopedMachineId}`}
                 </span>
               </div>
             ) : (
               machines.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    value={typeof dropdownMode === "number" ? String(dropdownMode) : dropdownMode}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      if (val === "next_runnable") setDropdownMode("next_runnable");
-                      else if (val === "all_queue") setDropdownMode("all_queue");
-                      else setDropdownMode(Number(val));
-                    }}
-                    className="h-9 w-full max-w-full sm:max-w-xs rounded-lg border border-gray-200 px-3 text-sm focus:outline-none focus:border-[#A00000] truncate font-medium bg-white"
-                  >
-                    <option value="all_queue">All machines — full queue ({assignments.length} jobs)</option>
-                    <option value="next_runnable">All machines — next runnable job each</option>
-                    {machines.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name} — machine queue
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <select
+                  value={typeof dropdownMode === "number" ? String(dropdownMode) : dropdownMode}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === "next_runnable") setDropdownMode("next_runnable");
+                    else if (val === "all_queue") setDropdownMode("all_queue");
+                    else setDropdownMode(Number(val));
+                  }}
+                  className="h-9 max-w-[240px] rounded-lg border border-gray-200 bg-white px-3 text-[13px] font-medium text-gray-700 focus:outline-none focus:border-[#A00000] truncate shadow-[0_1px_2px_rgba(16,24,40,0.03)]"
+                >
+                  <option value="all_queue">All machines ({assignments.length} jobs)</option>
+                  <option value="next_runnable">All machines — next runnable</option>
+                  {machines.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}
+                    </option>
+                  ))}
+                </select>
               )
             )}
+            <NotificationBellButton />
+            <button
+              type="button"
+              disabled={!profile?.id || machineCheckBusy}
+              onClick={() => {
+                if (!profile?.id) return;
+                setMachineCheckBusy(true);
+                void clockService
+                  .machineCheck(profile.id, null, null)
+                  .then((result) => {
+                    const when = result.clockInAt
+                      ? new Date(result.clockInAt).toLocaleTimeString("en-GB", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })
+                      : "";
+                    toast.success(when ? `Machine check recorded at ${when}` : "Machine check recorded");
+                  })
+                  .catch((err: any) => {
+                    toast.error(err?.response?.data?.message || "Machine check failed");
+                  })
+                  .finally(() => setMachineCheckBusy(false));
+              }}
+              className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg bg-white border border-gray-200 text-[13px] font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-300 transition-colors shadow-[0_1px_2px_rgba(16,24,40,0.03)] disabled:opacity-50 cursor-pointer"
+              title="Record a machine check timestamp. This does not clock you in or out."
+            >
+              <ClipboardCheck className="w-3.5 h-3.5 text-gray-500" />
+              <span>{machineCheckBusy ? "Saving…" : "Machine Check"}</span>
+            </button>
+            {!scopedMachineId && (
+              <button
+                type="button"
+                onClick={() => setAddMachineOpen(true)}
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#A00000] text-white text-[13px] font-semibold hover:bg-[#800000] transition-colors cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>{canDirectAssignMachine ? "Add Machine" : "Request Machine"}</span>
+              </button>
+            )}
           </div>
-          {!scopedMachineId && machines.length === 0 && (
-            <p className="text-sm text-gray-500">
-              {canDirectAssignMachine
-                ? "No machines assigned yet — use Add Machine to assign shop-floor machines to yourself."
-                : "No machines assigned yet — use Request Machine to ask your line manager."}
-            </p>
-          )}
         </div>
 
         {/* Stat cards - Clickable filters */}
         <div className="mp-kpis">
-          <div role="button" tabIndex={0} onClick={() => setTableFilter("all")} onKeyDown={(e) => e.key === "Enter" && setTableFilter("all")} className={`mp-kpi${tableFilter === "all" ? " is-active" : ""}`}>
-            <StatCard icon={Boxes} color="#2563EB" bg="#EFF6FF" value={total} label="Total Jobs" sub="In this queue" />
-          </div>
-          <div role="button" tabIndex={0} onClick={() => setTableFilter("running")} onKeyDown={(e) => e.key === "Enter" && setTableFilter("running")} className={`mp-kpi${tableFilter === "running" ? " is-active" : ""}`}>
-            <StatCard icon={PlayCircle} color="#059669" bg="#ECFDF5" value={statusCounts.running} share={total ? Math.round((statusCounts.running / total) * 100) : 0} label="Running Jobs" sub={`Across ${activeMachines} Machines`} />
-          </div>
-          <div role="button" tabIndex={0} onClick={() => setTableFilter("pending")} onKeyDown={(e) => e.key === "Enter" && setTableFilter("pending")} className={`mp-kpi${tableFilter === "pending" ? " is-active" : ""}`}>
-            <StatCard icon={Clock} color="#F59E0B" bg="#FFFBEB" value={statusCounts.pending} share={total ? Math.round((statusCounts.pending / total) * 100) : 0} label="Pending Jobs" sub="Not started yet" />
-          </div>
-          <div role="button" tabIndex={0} onClick={() => setTableFilter("complete")} onKeyDown={(e) => e.key === "Enter" && setTableFilter("complete")} className={`mp-kpi${tableFilter === "complete" ? " is-active" : ""}`}>
-            <StatCard icon={CheckCircle2} color="#059669" bg="#ECFDF5" value={statusCounts.complete} share={total ? Math.round((statusCounts.complete / total) * 100) : 0} label="Completed Jobs" sub="Total Completed" />
-          </div>
-          <div role="button" tabIndex={0} onClick={() => setTableFilter("late")} onKeyDown={(e) => e.key === "Enter" && setTableFilter("late")} className={`mp-kpi${tableFilter === "late" ? " is-active" : ""}`}>
-            <StatCard icon={AlertTriangle} color="#DC2626" bg="#FEF2F2" value={lateJobs} share={total ? Math.round((lateJobs / total) * 100) : 0} label="Late Jobs" sub="Past Due Date" />
-          </div>
-          <StatCard icon={Cpu} color="#7C3AED" bg="#F3E8FF" value={activeMachines} label="Machines" sub="In your list" />
-          <StatCard icon={PauseCircle} color="#64748B" bg="#F1F5F9" value={idleMachines} label="Idle Machines" sub="No running job" />
-          <StatCard icon={Gauge} color="#DB2777" bg="#FCE7F3" value={`${efficiency}%`} label="Prod. Efficiency" sub="Completed of total" />
+          {loading ? (
+            Array.from({ length: 8 }, (_, idx) => (
+              <div key={idx} className="mp-kpi-skel" aria-hidden="true">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="mp-kpi-skel__bar h-3 w-24" />
+                  <span className="mp-kpi-skel__bar h-7 w-7 rounded-full" />
+                </div>
+                <span className="mp-kpi-skel__bar h-7 w-16 my-2" />
+                <span className="mp-kpi-skel__bar h-2.5 w-28" />
+              </div>
+            ))
+          ) : (
+            <>
+              <div role="button" tabIndex={0} onClick={() => setTableFilter("all")} onKeyDown={(e) => e.key === "Enter" && setTableFilter("all")} className={`mp-kpi${tableFilter === "all" ? " is-active" : ""}`}>
+                <StatCard icon={Boxes} color="#2563EB" bg="#EFF6FF" value={total} label="Total Jobs" sub="In this queue" />
+              </div>
+              <div role="button" tabIndex={0} onClick={() => setTableFilter("running")} onKeyDown={(e) => e.key === "Enter" && setTableFilter("running")} className={`mp-kpi${tableFilter === "running" ? " is-active" : ""}`}>
+                <StatCard icon={PlayCircle} color="#059669" bg="#ECFDF5" value={statusCounts.running} share={total ? Math.round((statusCounts.running / total) * 100) : 0} label="Running Jobs" sub={`Across ${activeMachines} Machines`} />
+              </div>
+              <div role="button" tabIndex={0} onClick={() => setTableFilter("pending")} onKeyDown={(e) => e.key === "Enter" && setTableFilter("pending")} className={`mp-kpi${tableFilter === "pending" ? " is-active" : ""}`}>
+                <StatCard icon={Clock} color="#F59E0B" bg="#FFFBEB" value={statusCounts.pending} share={total ? Math.round((statusCounts.pending / total) * 100) : 0} label="Pending Jobs" sub="Not started yet" />
+              </div>
+              <div role="button" tabIndex={0} onClick={() => setTableFilter("complete")} onKeyDown={(e) => e.key === "Enter" && setTableFilter("complete")} className={`mp-kpi${tableFilter === "complete" ? " is-active" : ""}`}>
+                <StatCard icon={CheckCircle2} color="#059669" bg="#ECFDF5" value={statusCounts.complete} share={total ? Math.round((statusCounts.complete / total) * 100) : 0} label="Completed Jobs" sub="Total Completed" />
+              </div>
+              <div role="button" tabIndex={0} onClick={() => setTableFilter("late")} onKeyDown={(e) => e.key === "Enter" && setTableFilter("late")} className={`mp-kpi${tableFilter === "late" ? " is-active" : ""}`}>
+                <StatCard icon={AlertTriangle} color="#DC2626" bg="#FEF2F2" value={lateJobs} share={total ? Math.round((lateJobs / total) * 100) : 0} label="Late Jobs" sub="Past Due Date" />
+              </div>
+              <StatCard icon={Cpu} color="#7C3AED" bg="#F3E8FF" value={activeMachines} label="Machines" sub="In your list" />
+              <StatCard icon={PauseCircle} color="#64748B" bg="#F1F5F9" value={idleMachines} label="Idle Machines" sub="No running job" />
+              <StatCard icon={Gauge} color="#DB2777" bg="#FCE7F3" value={`${efficiency}%`} label="Prod. Efficiency" sub="Completed of total" />
+            </>
+          )}
         </div>
-
-        <ProductionTrendCard dates={completedDates} onOpen={() => setTableFilter("complete")} />
 
         {/* Production Jobs table with Filter Tabs */}
         <div className="mp-table bg-white rounded-2xl border-2 border-gray-200 shadow-sm">
@@ -1263,13 +1337,29 @@ export const MachinistDashboard: React.FC = () => {
                   page={page}
                   total={pageCount}
                   onPage={setPage}
-                  items={Array.from({ length: pageCount }, (_, i) => i + 1)
-                    .filter((n) => n === 1 || n === pageCount || Math.abs(n - page) <= 1)
-                    .map((n) => ({ label: n, targetPage: n }))}
+                  items={(() => {
+                    const nums = Array.from({ length: pageCount }, (_, i) => i + 1).filter(
+                      (n) => n === 1 || n === pageCount || Math.abs(n - page) <= 1
+                    );
+                    const out: { label: number | string; targetPage?: number; isEllipsis?: boolean }[] = [];
+                    nums.forEach((n, idx) => {
+                      if (idx > 0 && n - nums[idx - 1] > 1) {
+                        out.push({
+                          label: "...",
+                          isEllipsis: true,
+                          targetPage: Math.floor((nums[idx - 1] + n) / 2),
+                        });
+                      }
+                      out.push({ label: n, targetPage: n });
+                    });
+                    return out;
+                  })()}
                 />
               </div>
             </div>
           )}        </div>
+          </>
+        )}
       </div>
 
       <MachinistAddMachineModal

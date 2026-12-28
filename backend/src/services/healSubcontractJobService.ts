@@ -132,8 +132,22 @@ export async function healSubcontractJobIfNeeded(
   const needsHeal =
     !job.is_fully_subcontracted || job.sourceType !== "subcontract_full";
 
+  const lineQty = Number(item.quantity || 0);
+  const reserveQty = Number(item.reserve_qty || 0);
+  const isPartialLine = reserveQty > 0 && lineQty > 0 && reserveQty < lineQty;
+  if (
+    lineQty > 0 &&
+    !isPartialLine &&
+    !isOperationJob(job) &&
+    Number(job.ordered_qty || 0) !== lineQty
+  ) {
+    job.ordered_qty = lineQty;
+    changed = true;
+  }
+
   if (!needsHeal) {
     if (persist) {
+      if (changed) await jobRepo.save(job);
       const cancelledOps = await cancelStrayOperationJobsForLine(jobRepo, item.id, job.id);
       if (cancelledOps > 0) changed = true;
     }
@@ -148,12 +162,6 @@ export async function healSubcontractJobIfNeeded(
 
   if (job.sourceType !== "subcontract_full") {
     job.sourceType = "subcontract_full";
-    changed = true;
-  }
-
-  const lineQty = Number(item.quantity || 0);
-  if (lineQty > 0 && Number(job.ordered_qty || 0) <= 0 && !isOperationJob(job)) {
-    job.ordered_qty = lineQty;
     changed = true;
   }
 
@@ -261,13 +269,23 @@ export function resolveEffectiveJobSourceType(job: SalesOrderItemJob): ReturnTyp
   const mode = String((item as any)?.fulfillment_mode || (job as any).fulfillmentMode || "").toUpperCase();
   const reserveQty = Number(item?.reserve_qty || (job as any).reserve_qty || 0);
   const qty = Number(item?.quantity || job.ordered_qty || 0);
+  const notes = String(job.job_notes || "");
+  const isPartialLineStock =
+    mode === "PARTIAL_STOCK" || (reserveQty > 0 && qty > 0 && reserveQty < qty);
+  if (
+    isPartialLineStock ||
+    /^\d+ units reserved from warehouse\./m.test(notes) ||
+    notes.includes(" units to be subcontracted")
+  ) {
+    return "reserved_partial";
+  }
+
   const isStockReserved =
     job.sourceType === "reserved" ||
     mode === "STOCK_RESERVED" ||
     (reserveQty > 0 && qty > 0 && reserveQty >= qty) ||
-    String(job.job_notes || "").includes("allocated from warehouse stock") ||
-    String(job.job_notes || "").includes("reserved from warehouse") ||
-    String(job.job_notes || "").includes("Fulfilled using Warehouse Stock");
+    notes.includes("Job completed — reserved from warehouse") ||
+    notes.includes("Fulfilled using Warehouse Stock");
 
   if (isStockReserved) {
     return "reserved";

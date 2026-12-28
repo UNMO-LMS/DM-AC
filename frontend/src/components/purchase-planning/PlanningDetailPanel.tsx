@@ -36,7 +36,7 @@ export function PlanningDetailPanel({
   return (
     <div
       data-tutorial="pp-detail"
-      className="w-full sm:w-[420px] max-w-full shrink-0 bg-white rounded-[24px] border border-gray-200 min-h-[calc(100vh-220px)] max-h-[calc(100vh-220px)] flex flex-col shadow-lg"
+      className="w-full lg:w-[420px] max-w-full shrink-0 bg-white rounded-[24px] border border-gray-200 lg:min-h-[calc(100vh-220px)] lg:max-h-[calc(100vh-220px)] flex flex-col shadow-lg"
     >
       <div className="flex items-start justify-between gap-3 p-5 border-b border-gray-100">
         <div className="min-w-0 flex-1">

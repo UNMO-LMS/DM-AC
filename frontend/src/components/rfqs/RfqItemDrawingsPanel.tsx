@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, FilePlus, Package, Paperclip, Pencil, Plus, Search, X } from "lucide-react";
+import { InspectorCloseButton } from "../quotations/InspectorCloseButton";
+import { QuotationTextField } from "../quotations/design/QuotationTextField";
 import toast from "react-hot-toast";
 import { api } from "../../lib/api";
 import { dropDuplicateFiles } from "../../lib/attachmentGuard";
@@ -26,6 +28,10 @@ interface Props {
   onChangeItem: (itemId: number, patch: Partial<RfqItem>) => void;
   onAddCatalogItem: (item: CatalogItem) => void;
   onUseLegacyFile: (itemId: number, file: RfqShareFile) => void;
+  /** When true (embedded in 2-column RfqForm right rail), hides duplicate header, item list, and notes. */
+  inspectorOnly?: boolean;
+  selectedItemId?: number | null;
+  onClose?: () => void;
 }
 
 const fieldClass =
@@ -44,6 +50,9 @@ export const RfqItemDrawingsPanel: React.FC<Props> = ({
   onChangeItem,
   onAddCatalogItem,
   onUseLegacyFile,
+  inspectorOnly = false,
+  selectedItemId = null,
+  onClose,
 }) => {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [addOpen, setAddOpen] = useState(false);
@@ -57,6 +66,12 @@ export const RfqItemDrawingsPanel: React.FC<Props> = ({
   useEffect(() => {
     setSelectedIndex((index) => Math.min(index, Math.max(0, items.length - 1)));
   }, [items.length]);
+
+  useEffect(() => {
+    if (selectedItemId == null) return;
+    const idx = items.findIndex((it) => it.itemId === selectedItemId);
+    if (idx >= 0) setSelectedIndex(idx);
+  }, [selectedItemId, items]);
 
   const selected = items[selectedIndex] ?? null;
   const files = rfqItemFiles(selected);
@@ -170,28 +185,31 @@ export const RfqItemDrawingsPanel: React.FC<Props> = ({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white px-5 py-4 shadow-sm">
-        <div className="min-w-0">
-          <h2 className="text-xl font-bold text-gray-900">RFQ Details</h2>
-          <p className="mt-0.5 text-sm text-gray-500">Review and manage RFQ items, drawings and specifications.</p>
+      {!inspectorOnly && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white px-5 py-4 shadow-sm">
+          <div className="min-w-0">
+            <h2 className="text-xl font-bold text-gray-900">RFQ Details</h2>
+            <p className="mt-0.5 text-sm text-gray-500">Review and manage RFQ items, drawings and specifications.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 text-xs font-semibold text-gray-500">
+              Due
+              <input
+                type="date"
+                value={dueDate}
+                onChange={(e) => onDueDateChange(e.target.value)}
+                className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-800"
+              />
+            </label>
+            <span className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-800">
+              {rfqNumber || "RFQ"}
+            </span>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-xs font-semibold text-gray-500">
-            Due
-            <input
-              type="date"
-              value={dueDate}
-              onChange={(e) => onDueDateChange(e.target.value)}
-              className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-800"
-            />
-          </label>
-          <span className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-800">
-            {rfqNumber || "RFQ"}
-          </span>
-        </div>
-      </div>
+      )}
 
-      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[320px_minmax(0,1fr)] xl:items-stretch">
+      <div className={inspectorOnly ? "grid grid-cols-1" : "grid grid-cols-1 items-start gap-4 xl:grid-cols-[320px_minmax(0,1fr)] xl:items-stretch"}>
+        {!inspectorOnly && (
         <div className="relative xl:min-h-0">
         <section className="flex max-h-[70vh] min-h-[420px] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white p-4 shadow-sm xl:absolute xl:inset-0 xl:max-h-none xl:min-h-0">
           <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
@@ -255,41 +273,156 @@ export const RfqItemDrawingsPanel: React.FC<Props> = ({
           </div>
         </section>
         </div>
+        )}
 
-        <section className="flex flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <section className={inspectorOnly ? "q-item-inspector" : "flex flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-sm"}>
           {!selected ? (
-            <div className="flex flex-1 items-center justify-center text-sm text-gray-500">Select an item to add its drawing.</div>
+            <div className="flex flex-1 items-center justify-center p-8 text-sm text-gray-500">Select an item to add its drawing.</div>
           ) : (
             <>
-              <div className="mb-4 flex items-start justify-between gap-3">
-                <div>
-                  <h3 className="text-lg font-bold text-gray-900">Item {selectedIndex + 1}</h3>
-                  <p className="text-sm text-gray-500">{selected.itemName}</p>
+              {inspectorOnly ? (
+                <div className="q-item-inspector__header">
+                  <div className="q-item-inspector__header-main">
+                    <div className="q-item-inspector__title-row">
+                      <h3 className="q-item-inspector__title" title={selected.itemName}>
+                        {selected.itemName}
+                      </h3>
+                      <div className="q-item-inspector__header-badges">
+                        <span className="q-item-inspector__badge q-item-inspector__badge--catalog">
+                          {selected.category || "Item"}
+                        </span>
+                      </div>
+                    </div>
+                    <p className="q-item-inspector__subtitle">
+                      Qty {selected.qty} · {selected.unit || "Pieces"}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedIndex((index) => Math.max(0, index - 1))}
+                      disabled={selectedIndex === 0}
+                      className="p-1 rounded hover:bg-white/20 text-white disabled:opacity-40 cursor-pointer"
+                      aria-label="Previous item"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </button>
+                    <span className="text-[11px] font-semibold text-white/90 min-w-[36px] text-center">
+                      {selectedIndex + 1} / {items.length}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedIndex((index) => Math.min(items.length - 1, index + 1))}
+                      disabled={selectedIndex >= items.length - 1}
+                      className="p-1 rounded hover:bg-white/20 text-white disabled:opacity-40 cursor-pointer"
+                      aria-label="Next item"
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                  </div>
+                  {onClose && <InspectorCloseButton onClick={onClose} />}
                 </div>
-                <div className="flex items-center gap-2 text-sm text-gray-500">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedIndex((index) => Math.max(0, index - 1))}
-                    disabled={selectedIndex === 0}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-gray-50 disabled:opacity-40"
-                    aria-label="Previous item"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-                  <span className="min-w-[52px] text-center text-xs font-medium">
-                    {selectedIndex + 1} of {items.length}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedIndex((index) => Math.min(items.length - 1, index + 1))}
-                    disabled={selectedIndex >= items.length - 1}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-gray-50 disabled:opacity-40"
-                    aria-label="Next item"
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
+              ) : (
+                <div className="mb-4 flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-lg font-bold text-gray-900">Item {selectedIndex + 1}</h3>
+                    <p className="text-sm text-gray-500">{selected.itemName}</p>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm text-gray-500">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedIndex((index) => Math.max(0, index - 1))}
+                      disabled={selectedIndex === 0}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-gray-50 disabled:opacity-40"
+                      aria-label="Previous item"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </button>
+                    <span className="min-w-[52px] text-center text-xs font-medium">
+                      {selectedIndex + 1} of {items.length}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedIndex((index) => Math.min(items.length - 1, index + 1))}
+                      disabled={selectedIndex >= items.length - 1}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-gray-50 disabled:opacity-40"
+                      aria-label="Next item"
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                    {onClose && (
+                      <button
+                        type="button"
+                        onClick={onClose}
+                        className="ml-1 flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-500 hover:bg-gray-100 hover:text-gray-900 transition-colors cursor-pointer"
+                        aria-label="Close inspector"
+                        title="Close"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
+              )}
+
+              <div className={inspectorOnly ? "q-item-inspector__body" : ""}>
+              {inspectorOnly && (
+                <section className="q-insp-section">
+                  <h4 className="q-insp-section__title">Item Details</h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-[9px]">
+                    <QuotationTextField
+                      id="rfq-insp-name"
+                      label="Item Name"
+                      required
+                      value={selected.itemName}
+                      locked
+                    />
+                    <QuotationTextField
+                      id="rfq-insp-category"
+                      label="Category"
+                      value={selected.category || "General"}
+                      locked
+                    />
+                    <QuotationTextField
+                      id="rfq-insp-target-price"
+                      label="Target Price (£)"
+                      value={selected.targetPrice != null ? `£${Number(selected.targetPrice).toFixed(2)}` : "Optional"}
+                      locked
+                    />
+                    <QuotationTextField
+                      id="rfq-insp-qty"
+                      label="Qty"
+                      value={String(selected.qty)}
+                      locked
+                    />
+                    <QuotationTextField
+                      id="rfq-insp-lead-time"
+                      label="Lead Time"
+                      value={selected.leadTime || "—"}
+                      locked
+                    />
+                    <QuotationTextField
+                      id="rfq-insp-stock"
+                      label="In Stock"
+                      value={`${selected.inStock ?? 0} ${selected.unit || "Pieces"}`}
+                      locked
+                    />
+                    <QuotationTextField
+                      id="rfq-insp-material"
+                      label="Material"
+                      value={selected.material}
+                      onChange={(val) => onChangeItem(selected.itemId, { material: val })}
+                    />
+                    <QuotationTextField
+                      id="rfq-insp-specs"
+                      label="Specifications"
+                      value={selected.specifications}
+                      onChange={(val) => onChangeItem(selected.itemId, { specifications: val })}
+                    />
+                  </div>
+                </section>
+              )}
+              <div className={inspectorOnly ? "p-4 sm:p-5" : ""}>
 
               <div
                 onDragEnter={onDragEnter}
@@ -402,6 +535,7 @@ export const RfqItemDrawingsPanel: React.FC<Props> = ({
                 </div>
               )}
 
+              {!inspectorOnly && (
               <div className="mt-6 border-t border-gray-100 pt-4">
                 <h4 className="text-sm font-bold text-gray-900">Description</h4>
                 <textarea
@@ -451,21 +585,26 @@ export const RfqItemDrawingsPanel: React.FC<Props> = ({
                   </label>
                 </div>
               </div>
+              )}
+              </div>
+              </div>
             </>
           )}
         </section>
       </div>
 
-      <label className="block text-sm font-semibold text-gray-900">
-        Internal Notes
-        <textarea
-          value={internalNotes}
-          onChange={(e) => onInternalNotesChange(e.target.value)}
-          rows={3}
-          placeholder="Internal tracking notes..."
-          className="mt-2 w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-normal text-gray-800 outline-none focus:border-[#E11D48]/40 focus:ring-2 focus:ring-[#E11D48]/15"
-        />
-      </label>
+      {!inspectorOnly && (
+        <label className="block text-sm font-semibold text-gray-900">
+          Internal Notes
+          <textarea
+            value={internalNotes}
+            onChange={(e) => onInternalNotesChange(e.target.value)}
+            rows={3}
+            placeholder="Internal tracking notes..."
+            className="mt-2 w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-normal text-gray-800 outline-none focus:border-[#E11D48]/40 focus:ring-2 focus:ring-[#E11D48]/15"
+          />
+        </label>
+      )}
 
       {addOpen &&
         createPortal(

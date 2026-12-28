@@ -12,6 +12,63 @@ function vendorFinishedGoodsReadyFromNotes(notes: string | null | undefined): bo
   );
 }
 
+export type AssociatedJobFulfillmentStats = {
+  lineQty: number;
+  warehouseReserved: number;
+  jobScopeQty: number;
+  showAllocationSplit: boolean;
+  producedForLine: number;
+  shippedForLine: number;
+  allocationHint: string | null;
+};
+
+/** How to show Ordered / Produced on the SO Associated Jobs table. */
+export function associatedJobFulfillmentStats(job: SalesOrderJob): AssociatedJobFulfillmentStats {
+  const totalOrder = Number(job.total_order ?? 0);
+  const displayOrdered = Number(job.display_ordered_qty ?? job.ordered_qty ?? 0);
+  const jobScope = Number(job.job_scope_qty ?? job.produceQty ?? job.ordered_qty ?? 0);
+  const whApi = Number(
+    job.warehouse_reserved_qty ?? job.reservedQtyForJob ?? 0
+  );
+
+  let warehouseReserved = whApi;
+  if (warehouseReserved <= 0 && totalOrder > 0 && jobScope > 0 && totalOrder > jobScope) {
+    warehouseReserved = totalOrder - jobScope;
+  }
+  if (warehouseReserved > 0 && totalOrder > jobScope) {
+    warehouseReserved = Math.min(warehouseReserved, Math.max(0, totalOrder - jobScope));
+  }
+
+  const lineQty =
+    totalOrder > 0
+      ? totalOrder
+      : warehouseReserved > 0 && jobScope > 0
+        ? warehouseReserved + jobScope
+        : displayOrdered;
+
+  const showAllocationSplit =
+    lineQty > 0 && jobScope > 0 && warehouseReserved > 0 && lineQty > jobScope;
+  const producedJob = Number(job.produced_qty ?? 0);
+  const producedForLine = showAllocationSplit
+    ? Math.min(lineQty, warehouseReserved + producedJob)
+    : producedJob;
+  const shippedForLine = Number(job.shipped_qty ?? 0);
+
+  const allocationHint = showAllocationSplit
+    ? `${warehouseReserved} WH · ${jobScope} job`
+    : null;
+
+  return {
+    lineQty: showAllocationSplit ? lineQty : displayOrdered || lineQty,
+    warehouseReserved,
+    jobScopeQty: jobScope,
+    showAllocationSplit,
+    producedForLine,
+    shippedForLine,
+    allocationHint,
+  };
+}
+
 function effectiveProducedForSoLine(
   parent: SalesOrderJob | null,
   line?: { quantity?: number | null; reserve_qty?: number | null } | null

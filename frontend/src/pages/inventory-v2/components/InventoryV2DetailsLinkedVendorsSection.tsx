@@ -77,8 +77,8 @@ export const InventoryV2DetailsLinkedVendorsSection: React.FC<Props> = ({
   return (
     <InventoryV2SectionCard
       iconSrc={linkedVendorsIcon}
+      plainHeader
       title="Linked Vendors"
-      subtitle="Vendors whose 3-letter tags match this item name or code"
       headerRight={
         !loading ? (
           <span className="text-xs font-bold text-gray-500 bg-gray-50 border border-gray-100 rounded-full px-2.5 py-1">

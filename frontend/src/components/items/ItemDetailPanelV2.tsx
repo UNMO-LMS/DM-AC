@@ -90,6 +90,7 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
   onClose,
 }) => {
   const inventoryLike = mode === "inventory" || mode === "inventory-v2";
+  const isModernPanel = mode === "items-v2" || inventoryLike;
   const [tab, setTab] = useState<TabId>(inventoryLike ? "inventory" : "supply");
   const [supplySubTab, setSupplySubTab] = useState<SupplySubTab>("source");
   const [showGraph, setShowGraph] = useState(true);
@@ -234,7 +235,7 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
   if (!catalogItemsMode || mode === "items-v2") {
     tabs.push({ id: "details", label: "Details" });
   }
-  tabs.push({ id: "inventory", label: "Inventory" }, { id: "supply", label: mode === "items-v2" ? "Expected Supply" : "Supply" });
+  tabs.push({ id: "inventory", label: "Inventory" }, { id: "supply", label: isModernPanel ? "Expected Supply" : "Supply" });
   if (!catalogItemsMode) {
     tabs.push({ id: "vendors", label: "Vendors" });
   }
@@ -272,7 +273,7 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
   return (
     <div
       ref={panelRef}
-      data-panel={mode === "items-v2" ? "fp-panel" : undefined}
+      data-panel={isModernPanel ? "fp-panel" : undefined}
       className={
         catalogSplitEmbedded
           ? "w-full min-w-[280px] max-w-[420px] sm:w-[min(420px,38vw)] lg:w-[420px] shrink-0 bg-white flex flex-col overflow-hidden min-h-0 self-stretch border-l border-[#E8E8E8]"
@@ -302,7 +303,7 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
               <div className="min-w-0 flex-1 flex flex-col justify-center">
                 <h2 className="text-[18px] font-bold leading-tight text-black truncate">{panelTitle}</h2>
                 {mode === "inventory-v2" && <InventoryV2DetailHeaderMeta item={item} />}
-                {mode === "items-v2" && (
+                {(mode === "items-v2" || mode === "inventory") && (
                   <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                     {item.revision ? (
                       <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-gray-100 text-gray-700 border border-gray-200">
@@ -366,7 +367,7 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
       >
         {tab === "details" && (
           <div className="space-y-4">
-            {mode === "items-v2" && catalogV2Chrome ? (
+            {isModernPanel && catalogV2Chrome ? (
               <ItemSummaryCard
                 name={panelTitle}
                 description={item.itemSubtitle || item.description || ""}
@@ -375,7 +376,7 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
                 media={
                   itemPreview?.variant === "pdf" ? (
                     <PdfThumbnail url={itemPreview.path} width={96} height={96} fit="cover" className="w-full h-full" />
-                  ) : itemPreview?.variant === "image" || item.cadThumbnailUrl ? (
+                  ) : itemPreview?.variant === "image" || (!inventoryLike && item.cadThumbnailUrl) ? (
                     <img
                       src={
                         itemPreview?.variant === "image"
@@ -548,7 +549,7 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
           <div className="space-y-2.5">
             {(() => {
               const inv = inventory ?? getFallbackInventory(item);
-              if (mode === "items-v2") {
+              if (isModernPanel) {
                 const rows: [string, React.ReactNode][] = [
                   ["On Hand", inv.quantityOnHand ?? 0],
                   ["Available", inv.quantityAvailable ?? 0],
@@ -603,12 +604,12 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
                       <YAxis tick={{ fontSize: 11, fill: "#6B7280" }} allowDecimals={false} domain={[0, (dataMax: number) => Math.max(4, dataMax + 2)]} />
                       <Tooltip />
                       <Area
-                        type={mode === "items-v2" ? "stepAfter" : "monotone"}
+                        type={isModernPanel ? "stepAfter" : "monotone"}
                         dataKey="quantity"
-                        stroke={mode === "items-v2" ? "#76C8F4" : "#BF0B1B"}
+                        stroke={isModernPanel ? "#76C8F4" : "#BF0B1B"}
                         strokeWidth={2}
                         fill="#76C8F4"
-                        fillOpacity={mode === "items-v2" ? 0.85 : 0}
+                        fillOpacity={isModernPanel ? 0.85 : 0}
                       />
                     </AreaChart>
                   </ResponsiveContainer>
@@ -691,7 +692,7 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
                       {catalogV2Chrome ? (
                         <CatalogV2SupplyTableHead
                           sort={supplySort}
-                          onSort={mode === "items-v2" ? toggleSupplySort : undefined}
+                          onSort={isModernPanel ? toggleSupplySort : undefined}
                           columns={[
                             { key: "source", label: "Source" },
                             { key: "change", label: "Qty Change" },
@@ -737,7 +738,7 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
                                   catalogV2Chrome ? inv2DetailPoppins : "px-4 py-3 text-[#1F192F]"
                                 }`}
                               >
-                                <span className="fp-src">{String(src.source || "N/A").split(" / ").concat(mode === "items-v2" && !String(src.source || "").includes(" / ") && item.itemId ? [String(item.itemId)] : []).map((part, i) => <span key={i}>{part}</span>)}</span>
+                                <span className="fp-src">{String(src.source || "N/A").split(" / ").concat(isModernPanel && !String(src.source || "").includes(" / ") && item.itemId ? [String(item.itemId)] : []).map((part, i) => <span key={i}>{part}</span>)}</span>
                               </td>
                               <td className={catalogV2Chrome ? "px-3 py-2.5" : "px-4 py-3 whitespace-nowrap"}>
                                 <span
@@ -757,7 +758,7 @@ export const ItemDetailPanelV2: React.FC<Props> = ({
                                 }
                               >
                                 {src.date
-                                  ? new Date(src.date).toLocaleDateString(mode === "items-v2" ? "en-US" : "en-GB", {
+                                  ? new Date(src.date).toLocaleDateString(isModernPanel ? "en-US" : "en-GB", {
                                       day: "2-digit",
                                       month: "2-digit",
                                       year: "2-digit",

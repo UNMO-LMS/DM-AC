@@ -1109,13 +1109,21 @@ export const jobController = {
           !!job.freeIssueExpectedDate ||
           job.subcontractMaterialProvided === true;
 
+        const reserveQtyLine = Number(job.item?.reserve_qty || 0);
+        const lineQty = Number(job.item?.quantity || job.ordered_qty || 0);
+        const modeUpper = String(job.item?.fulfillment_mode || "").toUpperCase();
+        const notesText = String(job.job_notes || "");
+        const partialLineStock =
+          modeUpper === "PARTIAL_STOCK" ||
+          (lineQty > 0 && reserveQtyLine > 0 && reserveQtyLine < lineQty) ||
+          /^\d+ units reserved from warehouse\./m.test(notesText);
         const isStockReservedJob =
-          sourceType === "reserved" ||
-          job.sourceType === "reserved" ||
-          String(job.item?.fulfillment_mode || "").toUpperCase() === "STOCK_RESERVED" ||
-          String(job.job_notes || "").includes("allocated from warehouse stock") ||
-          String(job.job_notes || "").includes("reserved from warehouse") ||
-          String(job.job_notes || "").includes("Fulfilled using Warehouse Stock");
+          !partialLineStock &&
+          (sourceType === "reserved" ||
+            job.sourceType === "reserved" ||
+            modeUpper === "STOCK_RESERVED" ||
+            notesText.includes("Job completed — reserved from warehouse") ||
+            notesText.includes("Fulfilled using Warehouse Stock"));
 
         if (isStockReservedJob) {
           componentAvailability = {
@@ -2035,7 +2043,12 @@ export const jobController = {
           itemId: a.itemId,
           grnItemId: a.grnItemId,
           quantityAllocated: Number(a.quantityAllocated || 0),
-          originalQuantityAllocated: Number(a.originalQuantityAllocated || a.quantityAllocated || 0),
+          originalQuantityAllocated: Math.max(
+            Number(a.originalQuantityAllocated || 0),
+            Number(a.quantityAllocated || 0) +
+              Number(a.quantityReused || 0) +
+              Number(a.quantityDestroyed || 0)
+          ),
           quantityReused: Number(a.quantityReused || 0),
           quantityDestroyed: Number(a.quantityDestroyed || 0),
           inventoryName: catalogDisplayLabel(a.itemId, a.item?.itemName) || null,
@@ -2323,7 +2336,15 @@ export const jobController = {
             const grnRepo = AppDataSource.getRepository(GoodsReceipt);
             const grns = await grnRepo.find({
               where: { poId: In(poIds) },
-              select: ["id", "poId", "grnNumber", "receivedDate", "createdAt", "totalReceivedQty"],
+              select: [
+                "id",
+                "poId",
+                "grnNumber",
+                "receivedDate",
+                "createdAt",
+                "totalReceivedQty",
+                "totalAcceptedQty",
+              ],
               order: { id: "ASC" },
             });
             for (const g of grns) {
@@ -2339,7 +2360,10 @@ export const jobController = {
                 id: g.id,
                 grn_number: g.grnNumber || `GRN-${g.id}`,
                 received_date: dateStr,
-                quantity: Number(g.totalReceivedQty) || null,
+                quantity:
+                  g.totalAcceptedQty != null
+                    ? Number(g.totalAcceptedQty)
+                    : Number(g.totalReceivedQty) || null,
               });
               grnsByPoId.set(g.poId, grnList);
             }

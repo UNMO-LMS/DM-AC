@@ -380,7 +380,7 @@ export const DashboardOverview: React.FC = () => {
         {/* Greeting */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h1 className="text-2xl font-bold text-gray-900">Hello {userName || "there"}</h1>
               <span className="text-xs text-gray-400 font-medium">{today}</span>
             </div>
@@ -445,7 +445,7 @@ export const DashboardOverview: React.FC = () => {
                 { key: "quoted", name: "Quoted", color: "#2563EB" },
               ]}
               footer={
-                <div className="flex justify-between">
+                <div className="flex flex-wrap justify-between gap-3">
                   <MiniStat label="This Month" value={money(salesTotals.thisMonth)} href="/sales-orders" />
                   <MiniStat label="This Year Sales" value={money(salesTotals.sales)} href="/sales-orders" />
                   <MiniStat label="Quoted (12M)" value={money(monthly.reduce((a, m) => a + m.quoted, 0))} align="right" href="/quotations" />
@@ -552,7 +552,7 @@ export const DashboardOverview: React.FC = () => {
                 })}
               </div>
 
-              <div className="pt-3 border-t border-gray-100/80 mt-auto flex items-center justify-between px-1">
+              <div className="pt-3 border-t border-gray-100/80 mt-auto flex flex-wrap items-center justify-between gap-2 px-1">
                 <div>
                   <p className="text-sm font-bold text-gray-900 leading-tight">{machineTotal}</p>
                   <p className="text-[11px] text-gray-400 font-medium">Total</p>
@@ -868,7 +868,7 @@ export const DashboardOverview: React.FC = () => {
               { key: "purchase", name: "Purchase", color: "#2563EB" },
             ]}
             footer={
-              <div className="flex justify-between">
+              <div className="flex flex-wrap justify-between gap-3">
                 <MiniStat label="Total Sales" value={money(salesTotals.sales)} />
                 <MiniStat label="Total Purchase" value={money(salesTotals.purchase)} />
                 <MiniStat label="Net" value={money(salesTotals.net)} align="right" />
