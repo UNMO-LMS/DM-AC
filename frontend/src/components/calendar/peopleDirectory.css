@@ -15,7 +15,7 @@
 .pd-board { overflow: hidden; border: 1px solid #e4e4e7; border-radius: 1rem; }
 .pd-row { display: flex; align-items: stretch; border-bottom: 1px solid #f4f4f5; }
 .pd-row:last-child { border-bottom: 0; }
-.pd-row h4 { display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; width: 6rem; margin: 0; padding: .5rem; overflow-wrap: anywhere; text-align: center; text-transform: capitalize; font-size: .85rem; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.pd-row h4 { display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; width: 9rem; margin: 0; padding: .5rem .75rem; line-height: 1.3; overflow-wrap: break-word; text-wrap: balance; text-align: center; text-transform: capitalize; font-size: .85rem; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.2); }
 .pd-row h4 span { font-size: .7rem; font-weight: 600; opacity: .85; }
 .pd-tiles { display: flex; flex: 1; flex-wrap: wrap; align-items: flex-end; gap: .75rem; min-width: 0; padding: .9rem; }
 .pd-tile { display: flex; flex-direction: column; align-items: center; gap: .3rem; width: 4.5rem; outline: none; transform-origin: bottom center; }
