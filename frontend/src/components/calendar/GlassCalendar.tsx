@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, ConfigProvider, Dropdown, Popover } from "antd";
+import { Button, ConfigProvider, Popover } from "antd";
 import { ArrowDown, ArrowUp, CalendarPlus, ChevronDown, ChevronUp, PenLine } from "lucide-react";
 import {
   addDays,
@@ -12,7 +12,7 @@ import {
   startOfMonth,
   startOfWeek,
 } from "../../lib/calendarUtils";
-import { CAL_COLORS } from "../../lib/calendarTheme";
+import { AddCalendarModal } from "./AddCalendarModal";
 import type { CalendarEvent, CalendarEventType } from "../../types/calendar.types";
 import "./miniCalendar.css";
 
@@ -69,6 +69,7 @@ function MonthGrid({ month, selected, onSelectDay }: { month: Date; selected: Da
 export function GlassCalendar({ anchor, selected, onSelectDay, onMonthChange, onCreate, layers, onLayersChange }: Props) {
   const [showNext, setShowNext] = useState(true);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
   const [pickerYear, setPickerYear] = useState(anchor.getFullYear());
 
   const month = startOfMonth(anchor);
@@ -155,27 +156,13 @@ export function GlassCalendar({ anchor, selected, onSelectDay, onMonthChange, on
         </button>
 
         {layers && onLayersChange && (
-          <Dropdown
-            trigger={["click"]}
-            menu={{
-              multiple: true,
-              selectable: true,
-              selectedKeys: (Object.keys(layers) as CalendarEventType[]).filter((t) => layers[t]),
-              items: (Object.keys(layers) as CalendarEventType[]).map((t) => ({
-                key: t,
-                label: `${layers[t] ? "\u2713 " : ""}${CAL_COLORS[t]?.label ?? t}`,
-              })),
-              onClick: ({ key }) => {
-                const t = key as CalendarEventType;
-                onLayersChange({ ...layers, [t]: !layers[t] });
-              },
-            }}
-          >
-            <button type="button" className="mcal__action">
+          <>
+            <button type="button" className="mcal__action" aria-haspopup="dialog" onClick={() => setAddOpen(true)}>
               <CalendarPlus aria-hidden />
               Add calendar
             </button>
-          </Dropdown>
+            <AddCalendarModal open={addOpen} onClose={() => setAddOpen(false)} />
+          </>
         )}
 
         {onCreate && (
