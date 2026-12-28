@@ -1,5 +1,5 @@
 import { Segmented } from "antd";
-import React, { startTransition, useCallback, useEffect, useRef, useState } from "react";
+import React, { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
@@ -105,6 +105,23 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
   const [workWeek, setWorkWeek] = useState(false);
   const [showInsights, setShowInsights] = useState(false);
   const [sideOpen, setSideOpen] = useState(() => window.innerWidth >= 1200);
+  // Sidebar toggle: layout ek dafa badalta hai, phir board sirf transform se slide hota hai
+  const mainRef = useRef<HTMLDivElement>(null);
+  const mainFrom = useRef<number | null>(null);
+  const toggleSide = () => {
+    mainFrom.current = mainRef.current?.getBoundingClientRect().left ?? null;
+    setSideOpen((o) => !o);
+  };
+  useLayoutEffect(() => {
+    const el = mainRef.current;
+    const from = mainFrom.current;
+    mainFrom.current = null;
+    if (!el || from === null || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const dx = from - el.getBoundingClientRect().left;
+    if (!dx) return;
+    const slide = el.animate([{ transform: `translateX(${dx}px)` }, { transform: "none" }], { duration: 280, easing: "cubic-bezier(.2, 0, 0, 1)" });
+    return () => slide.cancel();
+  }, [sideOpen]);
   const [totalEmployeesCount, setTotalEmployeesCount] = useState(0);
   const [availableEmployeesCount, setAvailableEmployeesCount] = useState(0);
 
@@ -538,7 +555,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
         {!isMachinistPortalView && (
           <div className="calx-head sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 -mx-4 -mt-4 px-4 py-3 sm:-mx-6 sm:-mt-6 sm:px-6 bg-white border-b border-gray-200">
             <div className="gc-brand">
-              <button type="button" className="gc-icon" aria-label="Toggle sidebar" aria-expanded={sideOpen} onClick={() => setSideOpen((o) => !o)}>
+              <button type="button" className="gc-icon" aria-label="Toggle sidebar" aria-expanded={sideOpen} onClick={toggleSide}>
                 <Menu />
               </button>
               <span className="gc-logo"><CalendarDays /></span>
@@ -558,7 +575,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
             </div>
           </div>
         )}
-        <div className="flex flex-col lg:flex-row gap-6 flex-1 min-w-0">
+        <div className="gc-body flex flex-col lg:flex-row gap-6 flex-1 min-w-0">
 
           {/* Calendar Sidebar */}
           <div className={`calx-side gc-side w-full lg:w-[320px] shrink-0 ${!isMachinistPortalView && !sideOpen ? "is-closed" : ""}`}>
@@ -591,7 +608,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
                       </div>
 
           {/* Center Main Calendar Container */}
-          <div className="flex-1 flex flex-col min-w-0 min-h-0">
+          <div ref={mainRef} className="flex-1 flex flex-col min-w-0 min-h-0">
 
             {/* Top Summary Cards */}
             {!isMachinistPortalView && showInsights && (
