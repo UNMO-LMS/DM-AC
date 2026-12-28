@@ -8,7 +8,7 @@ import type { CalendarEvent } from "../../types/calendar.types";
 import { isSameDay } from "../../lib/calendarUtils";
 import { resolveNotificationHref } from "../../lib/notificationHref";
 import { ScheduleTimeline } from "./ScheduleTimeline";
-import { SectionSkeleton } from "./InsightsSkeletons";
+import { DeadlineCards, DeadlineSkeleton } from "./DeadlineCards";
 
 interface Props {
   selectedDate: Date;
@@ -326,7 +326,7 @@ export const CalendarRightPanel: React.FC<Props> = ({
       {section === "deadlines" && !machinistMode && (
         <section aria-label="Upcoming Deadlines">
           {loading ? (
-            <SectionSkeleton label="upcoming deadlines" rows={4} />
+            <DeadlineSkeleton />
           ) : (
             <>
               <div className="mb-3 flex items-center justify-between">
@@ -339,22 +339,7 @@ export const CalendarRightPanel: React.FC<Props> = ({
               {upcomingDeadlines.length === 0 ? (
                 <p className="py-3 text-sm text-gray-600">No upcoming deadlines</p>
               ) : (
-                    <ul className="divide-y divide-gray-100">
-                      {upcomingDeadlines.map((dl) => {
-                        const due = new Date(dl.startAt);
-                        const today = isSameDay(due, new Date());
-                        const late = !today && due < new Date();
-                        return (
-                          <li key={dl.id}>
-                            <button type="button" onClick={() => onEventClick(dl)} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-sm transition-colors hover:bg-gray-100">
-                              <span className="w-24 shrink-0 text-gray-600">{due.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</span>
-                              <span className="min-w-0 flex-1 truncate font-medium text-gray-900">{dl.title}</span>
-                              <Badge variant={late ? "error" : today ? "warning" : "info"}>{late ? "Overdue" : today ? "Due today" : "Upcoming"}</Badge>
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
+                <DeadlineCards events={upcomingDeadlines} onOpen={onEventClick} />
               )}
             </>
           )}
