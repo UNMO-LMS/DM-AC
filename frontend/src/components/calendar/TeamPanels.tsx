@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import { animate, AnimatePresence, motion } from "framer-motion";
-import { Activity, Eye, EyeOff, Layers, Search, Users, X } from "lucide-react";
-import { CAL_COLORS, layerColor } from "../../lib/calendarTheme";
+import { Activity, Layers, Search, Users, X } from "lucide-react";
 import type { CalendarEventType } from "../../types/calendar.types";
 import type { Employee } from "../../types/employee.types";
 import { EmployeeAvatar } from "../shared/EmployeeAvatar";
 import "./teamPanels.css";
+import { CategoryCards, CategorySkeleton } from "./CategoryCards";
 import { SectionSkeleton } from "./InsightsSkeletons";
 
 type Status = "available" | "meeting" | "busy" | "leave";
@@ -56,11 +56,11 @@ function CountUp({ value }: { value: number }) {
   return <>{Math.round(shown)}</>;
 }
 
-function Panel({ title, note, icon, loading, children }: { title: string; note: string; icon: React.ReactNode; loading: boolean; children: React.ReactNode }) {
+function Panel({ title, note, icon, loading, skeleton, children }: { title: string; note: string; icon: React.ReactNode; loading: boolean; skeleton?: React.ReactNode; children: React.ReactNode }) {
   if (loading) {
     return (
       <section className="tp-card">
-        <SectionSkeleton label={title} avatar={title === "People"} />
+        {skeleton ?? <SectionSkeleton label={title} avatar={title === "People"} />}
       </section>
     );
   }
@@ -84,7 +84,6 @@ function Panel({ title, note, icon, loading, children }: { title: string; note: 
 
 export function TeamPanels(p: Props) {
   const counts = p.types.map((t) => p.getCategoryCount(t));
-  const total = counts.reduce((a, b) => a + b, 0);
   const shownTypes = p.types.filter((t) => p.layers[t]).length;
   const teamTotal = STATUSES.reduce((n, [s]) => n + p.groups[s].length, 0);
   const d = p.detailModal;
@@ -92,27 +91,14 @@ export function TeamPanels(p: Props) {
   return (
     <aside className="tp-grid">
       {(!p.only || p.only === "categories") && (
-      <Panel title="Categories" note={`${shownTypes} of ${p.types.length} shown`} icon={<Layers />} loading={p.loading}>
-        <div className="space-y-1">
-          {p.types.map((t, i) => {
-            const on = p.layers[t];
-            return (
-              <button key={t} type="button" aria-pressed={on} className={`tp-cat${on ? "" : " is-off"}`} onClick={() => p.onLayersChange({ ...p.layers, [t]: !on })}>
-                <i style={{ background: on ? layerColor(t).main : "#d4d4d8" }} />
-                <span className="tp-label">{CAL_COLORS[t].label}</span>
-                <b><CountUp value={counts[i]} /></b>
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.span key={String(on)} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.6, opacity: 0 }} transition={{ duration: 0.12 }}>
-                    {on ? <Eye /> : <EyeOff />}
-                  </motion.span>
-                </AnimatePresence>
-                <span className="tp-bar">
-                  <motion.span style={{ background: layerColor(t).main }} initial={{ width: 0 }} animate={{ width: `${on && total ? (counts[i] / total) * 100 : 0}%` }} transition={{ duration: 0.6 }} />
-                </span>
-              </button>
-            );
-          })}
-        </div>
+      <Panel title="Categories" note={`${shownTypes} of ${p.types.length} shown`} icon={<Layers />} loading={p.loading} skeleton={<CategorySkeleton />}>
+        <CategoryCards
+          types={p.types}
+          layers={p.layers}
+          counts={counts}
+          onToggle={(type) => p.onLayersChange({ ...p.layers, [type]: !p.layers[type] })}
+          renderCount={(value) => <CountUp value={value} />}
+        />
       </Panel>
 
       )}
