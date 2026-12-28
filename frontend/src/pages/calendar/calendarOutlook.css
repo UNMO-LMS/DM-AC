@@ -1,11 +1,11 @@
 /* Outlook style. calendarGoogle.css ke upar override */
-.calx.calx-simple.calx-gc.calx-gc.calx-outlook { --blue: #0f6cbd; --blue-h: #115ea3; --primary: 207 85% 40%; --line: #e1dfdd; --line2: #edebe9; --hover: #f3f2f1; font-family: "Segoe UI", system-ui, sans-serif; }
+.calx.calx-simple.calx-gc.calx-gc.calx-outlook { --blue: #A00000; --blue-h: #8B0000; --primary: 207 85% 40%; --line: #e1dfdd; --line2: #edebe9; --hover: #f3f2f1; font-family: "Segoe UI", system-ui, sans-serif; }
 .calx.calx-outlook.calx-outlook.calx-gc.calx-gc .calx-head { min-height: 60px; padding-inline: 20px; }
 .calx.calx-outlook.calx-outlook.calx-gc.calx-gc .gc-brand h1 { font-size: 20px; font-weight: 600; }
 .calx.calx-outlook.calx-outlook.calx-gc.calx-gc .calx-head header button, .calx.calx-outlook.calx-outlook.calx-gc.calx-gc .calx-head header input, .calx.calx-outlook.calx-outlook.calx-gc.calx-gc .calx-head > div:last-child > button, .calx.calx-outlook.calx-outlook.calx-gc.calx-gc .gc-create { border-radius: 4px; }
 .calx.calx-outlook.calx-outlook.calx-gc.calx-gc .calx-head > div:last-child > button { height: 36px; padding-inline: 16px; }
 .calx.calx-outlook.calx-outlook.calx-gc.calx-gc .calx-head > div:last-child > button.ol-insights { background: #fff; color: #242424; border: 1px solid var(--line); font-size: 13px; font-weight: 600; }
-.calx.calx-outlook.calx-outlook.calx-gc.calx-gc .calx-head > div:last-child > button.ol-insights[aria-pressed="true"] { background: #ebf3fc; color: var(--blue); border-color: var(--blue); }
+.calx.calx-outlook.calx-outlook.calx-gc.calx-gc .calx-head > div:last-child > button.ol-insights[aria-pressed="true"] { background: #fdf2f2; color: var(--blue); border-color: var(--blue); }
 .calx.calx-outlook.calx-outlook.calx-gc.calx-gc .gc-create { height: 40px; padding: 0 16px; gap: 8px; font-size: 14px; background: var(--blue); color: #fff; }
 .calx.calx-outlook.calx-outlook.calx-gc.calx-gc .gc-create svg { width: 18px; height: 18px; color: #fff; }
 @media (min-width: 768px) {
@@ -18,7 +18,7 @@
 .calx.calx-outlook.calx-outlook.calx-gc.calx-gc .cal-day { min-height: 124px; padding: 6px; }
 .calx.calx-outlook.calx-outlook.calx-gc.calx-gc .cal-day.is-today { box-shadow: inset 0 3px 0 var(--blue); }
 .calx.calx-outlook.calx-outlook.calx-gc.calx-gc .cal-day__num { align-self: flex-start; margin-inline: 0; font-size: 14px; }
-.calx.calx-outlook.calx-outlook.calx-gc.calx-gc .cal-chip, .calx.calx-outlook.calx-outlook.calx-gc.calx-gc .cal-block { border-radius: 3px; border-left: 4px solid var(--tone, #0f6cbd) !important; }
+.calx.calx-outlook.calx-outlook.calx-gc.calx-gc .cal-chip, .calx.calx-outlook.calx-outlook.calx-gc.calx-gc .cal-block { border-radius: 3px; border-left: 4px solid var(--tone, #A00000) !important; }
 .calx.calx-outlook.calx-outlook.calx-gc.calx-gc .cal-chip { min-height: 22px; font-size: 13px; }
 /* Week / day / work week grid */
 .calx.calx-outlook .grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
@@ -73,9 +73,9 @@
 .calx.calx-outlook .gcal__next p { margin: 10px 0 6px; padding-left: 4px; }
 .calx.calx-outlook .gcal__grid { column-gap: 0; row-gap: 2px; }
 .calx.calx-outlook .gcal__grid > div { display: grid; place-items: center; min-height: 30px; }
-.calx.calx-outlook .gcal__grid > div:has(> .in-week) { background: #cfe4fa; border-block: 1px solid #0f6cbd; }
-.calx.calx-outlook .gcal__grid > div:nth-child(7n+1):has(> .in-week) { border-left: 1px solid #0f6cbd; }
-.calx.calx-outlook .gcal__grid > div:nth-child(7n):has(> .in-week) { border-right: 1px solid #0f6cbd; }
+.calx.calx-outlook .gcal__grid > div:has(> .in-week) { background: #fdecec; border-block: 1px solid #A00000; }
+.calx.calx-outlook .gcal__grid > div:nth-child(7n+1):has(> .in-week) { border-left: 1px solid #A00000; }
+.calx.calx-outlook .gcal__grid > div:nth-child(7n):has(> .in-week) { border-right: 1px solid #A00000; }
 .calx.calx-outlook.calx-outlook.calx-gc.calx-gc .gcal__day { width: 28px; height: 28px; min-height: 0; padding: 0; border-radius: 50%; color: #242424; font-size: 13px; }
 .calx.calx-outlook.calx-outlook.calx-gc.calx-gc .gcal__day.is-outside { color: #757575; }
 .calx.calx-outlook.calx-outlook.calx-gc.calx-gc .gcal__day.is-selected { background: transparent; color: #242424; font-weight: 700; box-shadow: none; }
@@ -95,14 +95,14 @@
 .calx.calx-outlook .ol-strip button:hover:not(:disabled) { background: #f1f3f4 !important; }
 .calx.calx-outlook .ol-strip button[aria-pressed="true"] { background: #f1f3f4 !important; border-color: #80868b !important; color: #202124; }
 .calx.calx-outlook .ol-strip button:disabled { color: #bdc1c6; cursor: default; }
-.calx.calx-outlook .ol-strip button:focus-visible { outline: 2px solid #0f6cbd; outline-offset: 1px; }
+.calx.calx-outlook .ol-strip button:focus-visible { outline: 2px solid #A00000; outline-offset: 1px; }
 .calx.calx-outlook .ol-strip .cal-views { gap: 4px; padding: 0; border: 0; background: transparent; }
 .calx.calx-outlook .ol-strip .ol-chev { width: 13px !important; height: 13px !important; }
-.calx.calx-outlook .ol-strip .ol-share svg { color: #0f6cbd; }
+.calx.calx-outlook .ol-strip .ol-share svg { color: #A00000; }
 .calx.calx-outlook .ol-divider { width: 1px; height: 28px; margin: 0 5px; background: #e0e0e0; }
 .calx.calx-outlook .ol-split { position: relative; display: inline-flex; gap: 0 !important; margin-right: 8px; }
-.calx.calx-outlook .ol-split > button { margin: 0 !important; background: #0f6cbd !important; color: #fff !important; font-weight: 600; }
-.calx.calx-outlook .ol-strip .ol-split > button:hover:not(:disabled) { background: #115ea3 !important; }
+.calx.calx-outlook .ol-split > button { margin: 0 !important; background: #A00000 !important; color: #fff !important; font-weight: 600; }
+.calx.calx-outlook .ol-strip .ol-split > button:hover:not(:disabled) { background: #8B0000 !important; }
 .calx.calx-outlook .ol-split > button.ol-new { gap: 10px; padding: 0 16px !important; border-radius: 6px 0 0 6px !important; }
 .calx.calx-outlook .ol-split > button.ol-caret { padding: 0 10px !important; border-radius: 0 6px 6px 0 !important; border-left-color: rgba(255,255,255,.35) !important; }
 .calx.calx-outlook .ol-split > .ol-caret svg { width: 14px !important; height: 14px !important; }
@@ -126,3 +126,55 @@
 /* change3: search in top bar */
 .calx.calx-outlook.calx-outlook.calx-gc.calx-gc.calx-gc .calx-head header label.ol-searchbox { order: 99; margin-left: auto; }
 .calx.calx-outlook.calx-outlook.calx-gc.calx-gc.calx-gc.calx-gc .gc-drawer { top: 118px !important; }
+
+/* change6: insights view */
+.calx.calx-outlook.calx-outlook.calx-gc.calx-gc.is-insights .gc-side,
+.calx.calx-outlook.calx-outlook.calx-gc.calx-gc.is-insights .gc-gridrow,
+.calx.calx-outlook.calx-outlook.calx-gc.calx-gc.is-insights .calx-head .gc-toolbar,
+.calx.calx-outlook.calx-outlook.calx-gc.calx-gc.is-insights .calx-head .gc-icon { display: none !important; }
+.calx.calx-outlook .gc-tabs.ant-segmented { font-weight: 600; }
+.calx.calx-outlook .gc-tabs .ant-segmented-item-selected { color: #A00000; }
+
+/* change7: theme and motion */
+/* 2. Typography: same as Create Quotation (Inter, slate text, red primary) */
+.calx.calx-outlook.calx-outlook.calx-gc.calx-gc { --blue: #A00000; --blue-h: #8B0000; --primary: 0 100% 31.4%; }
+.calx.calx-outlook.calx-outlook.calx-gc.calx-gc, .calx.calx-outlook :is(button, input, select, h1, h2, h3, p, span, summary, label),
+.evm, .evm :is(button, input, select, textarea, h2), .mcal, .mcal button, .mcal-picker, .cal-dd, .cal-dd button { font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+.calx.calx-outlook .gc-brand h1 { color: #0f172a; font-weight: 700; letter-spacing: -.01em; }
+.calx.calx-outlook .cal-month__week div { color: #64748b; font-size: 12px; font-weight: 500; }
+.calx.calx-outlook .cal-day__num, .calx.calx-outlook .gc-cals summary { color: #0f172a; font-weight: 600; }
+
+/* 3. Remove the calendar icon before the title */
+.calx.calx-outlook .gc-logo { display: none !important; }
+
+/* 4. Dropdowns and popups */
+.cal-dd { transform-origin: top; animation: c7-drop .22s cubic-bezier(.22,1,.36,1); }
+.cal-dd button { animation: c7-fade .24s ease backwards; }
+.cal-dd button:nth-child(2) { animation-delay: .03s; }
+.cal-dd button:nth-child(3) { animation-delay: .06s; }
+.cal-dd button:nth-child(4) { animation-delay: .09s; }
+.cal-dd button:nth-child(n+5) { animation-delay: .12s; }
+.calx .gc-cals[open] label { animation: c7-fade .25s ease backwards; }
+
+/* 5. Skeleton shimmer and text fade-in */
+.cal-shimmer, .hm-skel { background: linear-gradient(100deg, #eef2f7 30%, #fff 50%, #eef2f7 70%) 0 0 / 300% 100% !important; animation: cal-shine 1.3s linear infinite !important; }
+.calx.calx-outlook .gc-brand h1, .calx.calx-outlook .cal-view, .calx.calx-outlook .gc-team, .calx.calx-outlook .calx-stats > div { animation: c7-fade .35s ease backwards; }
+.calx.calx-outlook .calx-stats > div:nth-child(2) { animation-delay: .06s; }
+.calx.calx-outlook .calx-stats > div:nth-child(3) { animation-delay: .12s; }
+.calx.calx-outlook .calx-stats > div:nth-child(4) { animation-delay: .18s; }
+
+/* 6. Sidebar toggle: menu icon turns into X, sidebar slides open and closed */
+.calx.calx-outlook .gc-icon svg > * { transform-box: view-box; transform-origin: 12px 12px; transition: transform .3s ease, opacity .2s ease; }
+.calx.calx-outlook .gc-icon[aria-expanded="true"] svg > :nth-child(1) { transform: rotate(45deg) translateY(6px); }
+.calx.calx-outlook .gc-icon[aria-expanded="true"] svg > :nth-child(2) { opacity: 0; }
+.calx.calx-outlook .gc-icon[aria-expanded="true"] svg > :nth-child(3) { transform: rotate(-45deg) translateY(-6px); }
+@media (min-width: 1024px) {
+  .calx.calx-simple.calx-outlook.calx-gc.calx-gc.calx-gc.calx-gc.calx-gc .gc-side { overflow: clip; animation: none; transition: width .3s ease, padding .3s ease, margin .3s ease, opacity .25s ease, visibility .3s; }
+  .calx.calx-simple.calx-outlook.calx-gc.calx-gc.calx-gc.calx-gc.calx-gc.calx-gc .gc-side.is-closed { display: flex; width: 0; min-width: 0; padding-inline: 0; margin-right: -24px; border: 0; opacity: 0; visibility: hidden; }
+}
+
+@keyframes c7-fade { from { opacity: 0; transform: translateY(4px); } }
+@keyframes c7-drop { from { opacity: 0; transform: translateY(-6px) scaleY(.92); } }
+@media (prefers-reduced-motion: reduce) {
+  .cal-dd, .cal-dd button, .calx *, .cal-shimmer, .hm-skel { animation: none !important; transition: none !important; }
+}

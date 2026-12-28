@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { CalendarDays, CheckCircle2, ChevronDown, ExternalLink, MapPin, Package, User, Video, X, XCircle } from "lucide-react";
+import { Button as AntButton, Tooltip } from "antd";
+import { CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, List, MapPin, Package, User, Video, XCircle } from "lucide-react";
 import { Badge, type BadgeProps } from "../ui/Badge";
 import { Button, type ButtonProps } from "../ui/Button";
 import type { CalendarEvent } from "../../types/calendar.types";
 import { layerColor } from "../../lib/calendarTheme";
-import { eventOccursOnDay, formatTimeRange } from "../../lib/calendarUtils";
+import { addDays, eventOccursOnDay, formatTimeRange } from "../../lib/calendarUtils";
 import "./eventSidebar.css";
 
 interface Props {
@@ -19,6 +20,7 @@ interface Props {
   onComplete: (ev: CalendarEvent) => void;
   onDelete: (id: string) => void;
   overview: React.ReactNode;
+  onDayChange: (d: Date) => void;
 }
 
 const LINKED: Record<string, string> = { purchase_order: "Purchase Order", sales_order: "Sales Order", quotation: "Quotation", job: "Production Job" };
@@ -108,7 +110,15 @@ export function EventSidebar(props: Props) {
   useEffect(() => {
     if (openSignal) setOpen(true);
   }, [openSignal]);
-  const dayEvents = events.filter((e) => eventOccursOnDay(e, day));
+  // The hovered or clicked item can be on another day than the selected one.
+  const shownDay = event && !eventOccursOnDay(event, day) ? new Date(event.startAt) : day;
+  const dayEvents = events.filter((e) => eventOccursOnDay(e, shownDay));
+  const index = event ? dayEvents.findIndex((e) => e.id === event.id) : -1;
+  const goDay = (step: number) => {
+    onSelect(null);
+    props.onDayChange(addDays(shownDay, step));
+  };
+  const goItem = (step: number) => onSelect(dayEvents[(index + step + dayEvents.length) % dayEvents.length]);
   const status = event && event.type !== "reminder" ? event.statusOverride || event.status : null;
   const tags = event ? [status, event.type !== "reminder" ? event.priority : null].filter(Boolean) as string[] : [];
 
@@ -121,6 +131,24 @@ export function EventSidebar(props: Props) {
         </button>
 
         <div className="evs-body">
+          <nav className="evs-nav" aria-label="Panel navigation">
+            <div className="evs-nav__row">
+              <AntButton type="text" size="small" aria-label="Previous day" icon={<ChevronLeft size={16} />} onClick={() => goDay(-1)} />
+              <strong>{shownDay.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</strong>
+              <AntButton type="text" size="small" aria-label="Next day" icon={<ChevronRight size={16} />} onClick={() => goDay(1)} />
+              <AntButton size="small" onClick={() => { onSelect(null); props.onDayChange(new Date()); }}>Today</AntButton>
+            </div>
+            {index >= 0 && (
+              <div className="evs-nav__row evs-nav__items">
+                <Tooltip title="All items of this day">
+                  <AntButton type="text" size="small" icon={<List size={15} />} onClick={() => { props.onDayChange(shownDay); onSelect(null); }}>List</AntButton>
+                </Tooltip>
+                <span>{index + 1} of {dayEvents.length}</span>
+                <AntButton type="text" size="small" aria-label="Previous item" disabled={dayEvents.length < 2} icon={<ChevronLeft size={16} />} onClick={() => goItem(-1)} />
+                <AntButton type="text" size="small" aria-label="Next item" disabled={dayEvents.length < 2} icon={<ChevronRight size={16} />} onClick={() => goItem(1)} />
+              </div>
+            )}
+          </nav>
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.div key={event ? event.id : day.toDateString()} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }} className="evs-stack">
               {event ? (
@@ -132,7 +160,7 @@ export function EventSidebar(props: Props) {
                         {categoryOf(event)}
                       </Badge>
                       {tags.map((t) => <Badge key={t} variant={TONES[t.toLowerCase()] ?? "default"}>{words(t)}</Badge>)}
-                      <Button variant="ghost" size="sm" aria-label="Close details" onClick={() => onSelect(null)} className="ml-auto !p-1"><X className="w-4 h-4" /></Button>
+                      
                     </div>
                     <h3 className="evs-title mt-2">{event.title}</h3>
                   </header>
@@ -157,8 +185,8 @@ export function EventSidebar(props: Props) {
                 </>
               ) : (
                 <div className="evs-card evs-content">
-                  <h3 className="evs-title">{longDate(day)}</h3>
-                  <p className="mt-1 mb-2 text-gray-600">{dayEvents.length ? `${dayEvents.length} items. Hover or click one.` : "Nothing scheduled for this day."}</p>
+                  <h3 className="evs-title">{longDate(shownDay)}</h3>
+                  <p className="mt-1 mb-2 text-gray-600">{dayEvents.length ? `${dayEvents.length} items. Click one for details.` : "Nothing scheduled for this day."}</p>
                   {dayEvents.map((ev) => (
                     <Button key={ev.id} variant="ghost" size="sm" onClick={() => onSelect(ev)} className="w-full !justify-start gap-2">
                       <i className="evs-dot" style={{ background: layerColor(ev.type, Boolean(ev.linkedPO)).main }} />

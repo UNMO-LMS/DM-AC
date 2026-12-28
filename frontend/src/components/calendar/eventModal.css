@@ -86,7 +86,7 @@
 .evm-picker__days button { width: 33px; height: 33px; border-radius: 50%; }
 .evm-picker__days button.is-outside { color: #94a3b8; }
 .evm-picker__days button.is-today { box-shadow: inset 0 0 0 1px #a80000; }
-.evm-picker__days button[aria-pressed="true"] { background: #0f6cbd; color: #fff; }
+.evm-picker__days button[aria-pressed="true"] { background: #A00000; color: #fff; }
 .evm-picker__months { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .evm-picker__months button { height: 56px; }
 .evm-picker__months button[aria-pressed="true"] { background: #f8eeee; color: #a80000; font-weight: 600; }

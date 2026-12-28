@@ -5,7 +5,7 @@
 .calx.calx-simple.calx-gc.calx-gc .calx-head { min-height: 90px; gap: 16px; padding-inline: 32px; border-bottom: 1px solid var(--line); }
 .calx.calx-simple.calx-gc.calx-gc .gc-brand { display: flex; align-items: center; gap: 16px; }
 .calx.calx-simple.calx-gc.calx-gc .gc-brand h1 { font-size: 26px; font-weight: 500; }
-.calx.calx-simple.calx-gc.calx-gc .gc-logo { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #e8f0fe; color: var(--blue); }
+.calx.calx-simple.calx-gc.calx-gc .gc-logo { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #fdecec; color: var(--blue); }
 .calx.calx-simple.calx-gc.calx-gc .gc-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--muted); transition: background .18s var(--ease); }
 .calx.calx-simple.calx-gc.calx-gc .gc-icon:hover { background: var(--hover); }
 .calx.calx-simple.calx-gc.calx-gc .gc-toolbar { flex: 1 1 560px; min-width: 0; }
@@ -42,7 +42,7 @@
 .calx.calx-simple.calx-gc.calx-gc .gcal__head > div button:not(:disabled):hover, .calx.calx-simple.calx-gc.calx-gc .gcal__day:not(:disabled):hover { background: var(--hover); }
 .calx.calx-simple.calx-gc.calx-gc .gcal__day { color: var(--muted); }
 .calx.calx-simple.calx-gc.calx-gc .gcal__day.is-outside { color: #80868b; }
-.calx.calx-simple.calx-gc.calx-gc .gcal__day.is-today { box-shadow: none; background: #e8f0fe; color: var(--blue); }
+.calx.calx-simple.calx-gc.calx-gc .gcal__day.is-today { box-shadow: none; background: #fdecec; color: var(--blue); }
 .calx.calx-simple.calx-gc.calx-gc .gcal__day.is-selected { background: var(--blue); color: #fff; box-shadow: none; }
 .calx.calx-simple.calx-gc.calx-gc .gcal__foot { border-color: var(--line2); }
 .calx.calx-simple.calx-gc.calx-gc .gcal__foot .gcal__new { display: none; }
@@ -54,7 +54,7 @@
 .calx.calx-simple.calx-gc.calx-gc .cal-month__week div { padding: 15px 4px 8px; border-color: var(--line); color: var(--muted); font-size: 16px; font-weight: 600; text-align: center; }
 .calx.calx-simple.calx-gc.calx-gc .cal-day { min-height: 153px; padding: 10px; border-color: var(--line); border-radius: 0; background: #fff; transition: background .15s var(--ease); }
 .calx.calx-simple.calx-gc.calx-gc .cal-day:hover { background: #f8f9fa; }
-.calx.calx-simple.calx-gc.calx-gc .cal-day.is-selected { background: #e8f0fe; box-shadow: none; }
+.calx.calx-simple.calx-gc.calx-gc .cal-day.is-selected { background: #fdecec; box-shadow: none; }
 .calx.calx-simple.calx-gc.calx-gc .cal-day__num { font-size: 16px; font-weight: 500; }
 
 /* Events */

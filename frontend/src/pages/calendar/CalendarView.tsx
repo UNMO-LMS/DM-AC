@@ -1,3 +1,4 @@
+import { Segmented } from "antd";
 import React, { startTransition, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
@@ -101,7 +102,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
   const [draftEnd, setDraftEnd] = useState<Date | undefined>();
   const [peopleSearch, setPeopleSearch] = useState("");
   const [workWeek, setWorkWeek] = useState(false);
-  const [showInsights, setShowInsights] = useState(true);
+  const [showInsights, setShowInsights] = useState(false);
   const [sideOpen, setSideOpen] = useState(() => window.innerWidth >= 1200);
   const [totalEmployeesCount, setTotalEmployeesCount] = useState(0);
   const [availableEmployeesCount, setAvailableEmployeesCount] = useState(0);
@@ -508,7 +509,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
 
   return (
     <LayoutComponent {...(isMachinistPortalView ? { title: "Calendar", subtitle: "Your schedule and leave requests" } : { hideHeader: true })}>
-      <div className="calx calx-simple calx-gc calx-ev calx-outlook p-4 sm:p-6 flex flex-col max-w-[1800px] mx-auto w-full min-w-0 gap-4">
+      <div className={`calx calx-simple calx-gc calx-ev calx-outlook p-4 sm:p-6 flex flex-col max-w-[1800px] mx-auto w-full min-w-0 gap-4 ${!isMachinistPortalView && showInsights ? "is-insights" : ""}`}>
         {!isMachinistPortalView && (
           <div className="calx-head sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 -mx-4 -mt-4 px-4 py-3 sm:-mx-6 sm:-mt-6 sm:px-6 bg-white border-b border-gray-200">
             <div className="gc-brand">
@@ -520,14 +521,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
             </div>
             <div className="gc-toolbar">{toolbarEl}</div>
             <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                aria-pressed={showInsights}
-                onClick={() => setShowInsights((v) => !v)}
-                className="ol-insights"
-              >
-                Insights
-              </button>
+              <Segmented
+                className="gc-tabs"
+                options={["Calendar", "Insights"]}
+                value={showInsights ? "Insights" : "Calendar"}
+                onChange={(v) => setShowInsights(v === "Insights")}
+              />
               <NotificationBellButton />
 
             </div>
@@ -571,20 +570,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
                 </label>
               ))}
             </details>
-            {!isMachinistPortalView && (
-              <div className="gc-team">
-                <CalendarRightPanel
-                  section="feed"
-                  onSelectDay={(d) => { setSelectedDate(d); setAnchorDate(d); }}
-                  selectedDate={selectedDate}
-                  events={filteredByPeople}
-                  allEvents={allEvents}
-                  onEventClick={selectEvent}
-                  onViewChange={setView}
-                />
-              </div>
-            )}
-          </div>
+                      </div>
 
           {/* Center Main Calendar Container */}
           <div className="flex-1 flex flex-col min-w-0 min-h-0">
@@ -662,7 +648,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
 
 
             {/* Grid & Right Side Panel Layout */}
-            <div className="flex flex-col xl:flex-row gap-6 flex-1 min-w-0">
+            <div className="gc-gridrow flex flex-col xl:flex-row gap-6 flex-1 min-w-0">
 
               {/* Calendar Grid Container */}
               <div onDoubleClick={handleBoardDoubleClick} className="calx-board flex-1 flex flex-col min-w-0 basis-0 bg-white rounded-[24px] border border-[#EEEEEF] shadow-sm p-4">
@@ -763,6 +749,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
                 readOnly={isMachinistPortalView}
                 onSelect={selectEvent}
                 openSignal={openSignal}
+                onDayChange={(d) => { setSelectedDate(d); setAnchorDate(d); }}
                 onEdit={openEdit}
                 onComplete={handleComplete}
                 onDelete={handleDelete}
@@ -780,6 +767,19 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
               />
                 </div>
               </div>            </div>
+            {!isMachinistPortalView && showInsights && (
+              <div className="gc-team">
+                <CalendarRightPanel
+                  section="feed"
+                  onSelectDay={(d) => { setSelectedDate(d); setAnchorDate(d); setShowInsights(false); }}
+                  selectedDate={selectedDate}
+                  events={filteredByPeople}
+                  allEvents={allEvents}
+                  onEventClick={(ev) => { setShowInsights(false); selectEvent(ev); }}
+                  onViewChange={(v) => { setShowInsights(false); setView(v); }}
+                />
+              </div>
+            )}
             {(showInsights || isMachinistPortalView) && belowFold}
 
           </div>

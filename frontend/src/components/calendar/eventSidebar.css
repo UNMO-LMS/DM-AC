@@ -16,3 +16,19 @@
   .evs-handle { display: none; }
   .evs-body { display: block; max-height: calc(100vh - 6.5rem); padding: 0; }
 }
+
+/* change8: compact panel */
+.calx.calx.calx.calx.calx.calx.calx.calx.calx .gc-drawer { width: min(290px, calc(100vw - 52px)); }
+.calx.calx.calx.calx.calx.calx.calx .gc-drawer .gc-panel { padding: 0 8px 8px; }
+.gc-drawer .evs-nav { position: sticky; top: 0; z-index: 3; margin: 0 -8px 8px; padding: 6px 8px; background: #fff; border-bottom: 1px solid #e5e7eb; }
+.evs-nav__row { display: flex; align-items: center; gap: 4px; }
+.evs-nav__row strong { flex: 1; text-align: center; font-size: 12px; color: #0f172a; white-space: nowrap; }
+.evs-nav__items { margin-top: 4px; }
+.evs-nav__items span { margin-left: auto; font-size: 11px; color: #64748b; }
+.gc-drawer .evs-stack { gap: 8px; margin-bottom: 0; }
+.gc-drawer .evs-card { border-radius: 8px; }
+.gc-drawer .evs-content { padding: 8px 10px; font-size: 12px; }
+.gc-drawer .evs-toggle { padding: 8px 10px; font-size: 12px; }
+.gc-drawer .evs-title { font-size: 14px; }
+.gc-drawer .evs-row { gap: 8px; padding: 2px 0; }
+.gc-drawer .evs-row dt { font-size: 11px; }

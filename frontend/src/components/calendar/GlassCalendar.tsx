@@ -105,7 +105,7 @@ export function GlassCalendar({ anchor, selected, onSelectDay, onMonthChange, on
   );
 
   return (
-    <ConfigProvider theme={{ token: { colorPrimary: "#1976D2" } }}>
+    <ConfigProvider theme={{ token: { colorPrimary: "#A00000" } }}>
       <div className="mcal">
         <div className="mcal__head">
           <Popover
