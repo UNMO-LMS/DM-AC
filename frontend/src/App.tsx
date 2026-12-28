@@ -1,23 +1,24 @@
-import { useState, useCallback, useEffect } from "react";
+import { openPagesOnBoard } from "./lib/embedBoard";
+import { useState, useCallback, useEffect, lazy, Suspense } from "react";
 import { createBrowserRouter, RouterProvider, Routes, Route, Navigate, useParams, useLocation } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import { ChatAppWrapper } from "./components/chat/ChatAppWrapper";
 import siLogoCollapsed from "./assets/si-logo-collapsed.png";
-import { CustomerDashboard } from "./pages/customers/CustomerDashboard";
-import { CustomerForm } from "./pages/customers/CustomerForm";
-import { VendorDashboard } from "./pages/vendors/VendorDashboard";
-import { VendorForm } from "./pages/vendors/VendorForm";
-import { VendorNdaReviewPage } from "./pages/vendors/VendorNdaReviewPage";
-import { VendorNdaPublicPage } from "./pages/vendorNda/VendorNdaPublicPage";
-import { QuotationForm } from "./pages/quotations/QuotationForm";
-import { QuotationDashboard } from "./pages/quotations/QuotationDashboard";
-import { EstimationPage } from "./pages/estimation/EstimationPage";
-import { EstimationSessionPage } from "./pages/estimation/EstimationSessionPage";
-import { SalesOrderForm } from "./pages/salesOrders/SalesOrderForm";
-import { SalesOrderDashboard } from "./pages/salesOrders/SalesOrderDashboard";
-import { InvoiceDashboard } from "./pages/invoices/InvoiceDashboard";
-import { PurchaseOrderForm } from "./pages/purchaseOrders/PurchaseOrderForm";
-import { PurchaseOrderDashboard } from "./pages/purchaseOrders/PurchaseOrderDashboard";
+const CustomerDashboard = lazy(() => import("./pages/customers/CustomerDashboard").then((m) => ({ default: m.CustomerDashboard })));
+const CustomerForm = lazy(() => import("./pages/customers/CustomerForm").then((m) => ({ default: m.CustomerForm })));
+const VendorDashboard = lazy(() => import("./pages/vendors/VendorDashboard").then((m) => ({ default: m.VendorDashboard })));
+const VendorForm = lazy(() => import("./pages/vendors/VendorForm").then((m) => ({ default: m.VendorForm })));
+const VendorNdaReviewPage = lazy(() => import("./pages/vendors/VendorNdaReviewPage").then((m) => ({ default: m.VendorNdaReviewPage })));
+const VendorNdaPublicPage = lazy(() => import("./pages/vendorNda/VendorNdaPublicPage").then((m) => ({ default: m.VendorNdaPublicPage })));
+const QuotationForm = lazy(() => import("./pages/quotations/QuotationForm").then((m) => ({ default: m.QuotationForm })));
+const QuotationDashboard = lazy(() => import("./pages/quotations/QuotationDashboard").then((m) => ({ default: m.QuotationDashboard })));
+const EstimationPage = lazy(() => import("./pages/estimation/EstimationPage").then((m) => ({ default: m.EstimationPage })));
+const EstimationSessionPage = lazy(() => import("./pages/estimation/EstimationSessionPage").then((m) => ({ default: m.EstimationSessionPage })));
+const SalesOrderForm = lazy(() => import("./pages/salesOrders/SalesOrderForm").then((m) => ({ default: m.SalesOrderForm })));
+const SalesOrderDashboard = lazy(() => import("./pages/salesOrders/SalesOrderDashboard").then((m) => ({ default: m.SalesOrderDashboard })));
+const InvoiceDashboard = lazy(() => import("./pages/invoices/InvoiceDashboard").then((m) => ({ default: m.InvoiceDashboard })));
+const PurchaseOrderForm = lazy(() => import("./pages/purchaseOrders/PurchaseOrderForm").then((m) => ({ default: m.PurchaseOrderForm })));
+const PurchaseOrderDashboard = lazy(() => import("./pages/purchaseOrders/PurchaseOrderDashboard").then((m) => ({ default: m.PurchaseOrderDashboard })));
 import { LegacyWrapper } from "./components/layout/LegacyWrapper";
 import { TutorialProvider } from "./contexts/TutorialContext";
 import {
@@ -26,71 +27,73 @@ import {
 } from "./lib/tutorials/tutorialProgress";
 import { usePageVisitTracker } from "./lib/pageVisitTracker";
 import { DropdownRouteCloser } from "./components/ui/anchored-select/DropdownRouteCloser";
+import { EmbedModeKeeper } from "./components/extension/EmbedModeKeeper";
 
 // Import new module pages
-import { DashboardOverview } from "./pages/dashboard/DashboardOverview";
-import { RfqList } from "./pages/rfqs/RfqList";
-import { RfqForm } from "./pages/rfqs/RfqForm";
-import { GoodsReceivedList } from "./pages/goodsReceived/GoodsReceivedList";
-import { GoodsReceivedForm } from "./pages/goodsReceived/GoodsReceivedForm";
-import { PurchasePlanning } from "./pages/purchasePlanning/PurchasePlanning";
-import { ContractList } from "./pages/contracts/ContractList";
-import { ContractForm } from "./pages/contracts/ContractForm";
-import { ContractReviewPreview } from "./pages/contracts/ContractReviewPreview";
-import { JobList } from "./pages/jobs/JobList";
-import { JobDetail } from "./pages/jobs/JobDetail";
-import { JobNcrCreatePage } from "./pages/jobs/JobNcrCreatePage";
-import { CreateStockJobPage } from "./pages/jobs/CreateStockJobPage";
-import { Scheduling } from "./pages/scheduling/Scheduling";
-import { MachineDetailPage } from "./pages/scheduling/MachineDetailPage";
-import { MachineFormPage } from "./pages/scheduling/MachineFormPage";
-import { ContractReviewTemplateBuilder } from "./pages/settings/ContractReviewTemplateBuilder";
+const DashboardOverview = lazy(() => import("./pages/dashboard/DashboardOverview").then((m) => ({ default: m.DashboardOverview })));
+const RfqList = lazy(() => import("./pages/rfqs/RfqList").then((m) => ({ default: m.RfqList })));
+const RfqForm = lazy(() => import("./pages/rfqs/RfqForm").then((m) => ({ default: m.RfqForm })));
+const GoodsReceivedList = lazy(() => import("./pages/goodsReceived/GoodsReceivedList").then((m) => ({ default: m.GoodsReceivedList })));
+const GoodsReceivedForm = lazy(() => import("./pages/goodsReceived/GoodsReceivedForm").then((m) => ({ default: m.GoodsReceivedForm })));
+const PurchasePlanning = lazy(() => import("./pages/purchasePlanning/PurchasePlanning").then((m) => ({ default: m.PurchasePlanning })));
+const ContractList = lazy(() => import("./pages/contracts/ContractList").then((m) => ({ default: m.ContractList })));
+const ContractForm = lazy(() => import("./pages/contracts/ContractForm").then((m) => ({ default: m.ContractForm })));
+const ContractReviewPreview = lazy(() => import("./pages/contracts/ContractReviewPreview").then((m) => ({ default: m.ContractReviewPreview })));
+const JobList = lazy(() => import("./pages/jobs/JobList").then((m) => ({ default: m.JobList })));
+const JobDetail = lazy(() => import("./pages/jobs/JobDetail").then((m) => ({ default: m.JobDetail })));
+const JobNcrCreatePage = lazy(() => import("./pages/jobs/JobNcrCreatePage").then((m) => ({ default: m.JobNcrCreatePage })));
+const CreateStockJobPage = lazy(() => import("./pages/jobs/CreateStockJobPage").then((m) => ({ default: m.CreateStockJobPage })));
+const Scheduling = lazy(() => import("./pages/scheduling/Scheduling").then((m) => ({ default: m.Scheduling })));
+const MachineDetailPage = lazy(() => import("./pages/scheduling/MachineDetailPage").then((m) => ({ default: m.MachineDetailPage })));
+const MachineFormPage = lazy(() => import("./pages/scheduling/MachineFormPage").then((m) => ({ default: m.MachineFormPage })));
+const ContractReviewTemplateBuilder = lazy(() => import("./pages/settings/ContractReviewTemplateBuilder").then((m) => ({ default: m.ContractReviewTemplateBuilder })));
 import { RequireRole } from "./components/auth/RequireRole";
 import { KioskIsolationGuard } from "./components/auth/KioskIsolationGuard";
 import { NetworkSessionLock } from "./components/auth/NetworkSessionLock";
-import { CalendarView } from "./pages/calendar/CalendarView";
-import { QualityControlDashboard } from "./pages/qualityControl/QualityControlDashboard";
-import { QualityControlForm } from "./pages/qualityControl/QualityControlForm";
-import { QualityInspectionPreview } from "./pages/qualityControl/QualityInspectionPreview";
-import { QualityReportsPage } from "./pages/qualityControl/QualityReportsPage";
-import { ProfilePage } from "./pages/profile/ProfilePage";
-import { ItemList } from "./pages/items/ItemList";
-import { ItemForm } from "./pages/items/ItemForm";
-import { ItemDetail } from "./pages/items/ItemDetail";
-import { InventoryList } from "./pages/inventory/InventoryList";
-import { InventoryForm } from "./pages/inventory/InventoryForm";
-import { InventoryListV2 } from "./pages/inventory-v2/InventoryListV2";
-import { ItemDetailInventoryV2 } from "./pages/inventory-v2/ItemDetailInventoryV2";
-import { MachineChat } from "./pages/chat/MachineChat";
-import { EmployeeList } from "./pages/employees/EmployeeList";
-import { EmployeeAttendancePage } from "./pages/employees/EmployeeAttendancePage";
-import { EmployeeDetailPage } from "./pages/employees/EmployeeDetailPage";
-import { HierarchyPage } from "./pages/employees/HierarchyPage";
-import { TeamsPage } from "./pages/team/TeamsPage";
-import { RoadmapPage } from "./pages/director/RoadmapPage";
-import { ClockIn } from "./pages/clockIn/ClockIn";
-import { KioskUnlockPage } from "./pages/clockIn/KioskUnlockPage";
-import { IntegrationsPage } from "./pages/integrations/IntegrationsPage";
-import { TagManagementPage } from "./pages/settings/TagManagementPage";
-import { MachinistLogin } from "./pages/machinistPortal/MachinistLogin";
-import { MachinistDashboard } from "./pages/machinistPortal/MachinistDashboard";
-import { MachinistJobOperation } from "./pages/machinistPortal/MachinistJobOperation";
-import { MachinistPending } from "./pages/machinistPortal/MachinistPending";
-import { MachinistProfile } from "./pages/machinistPortal/MachinistProfile";
-import { MachinistCalendar } from "./pages/machinistPortal/MachinistCalendar";
-import { MachinistFirstOffTab } from "./pages/machinistPortal/MachinistFirstOffTab";
-import { NotificationsPage } from "./pages/notifications/NotificationsPage";
-import { EmailNotificationsPage } from "./pages/settings/EmailNotificationsPage";
-import { AiChatHistoryPage } from "./pages/ai/AiChatHistoryPage";
-import { AiChatLogViewerPage } from "./pages/admin/AiChatLogViewerPage";
-import { Login } from "./pages/login/Login";
-import { Signup } from "./pages/signup/Signup";
-import { VisitorLogbook } from "./pages/logbook/VisitorLogbook";
-import { ForgotPassword } from "./pages/forgotPassword/ForgotPassword";
-import { ResetPassword } from "./pages/resetPassword/ResetPassword";
-import { SupportPage } from "./pages/support/SupportPage";
-import { SetupPage, PdfSetupRedirect } from "./pages/settings/SetupPage";
-import { ToastDemoPage } from "./pages/settings/ToastDemoPage";
+const CalendarView = lazy(() => import("./pages/calendar/CalendarView").then((m) => ({ default: m.CalendarView })));
+const QualityControlDashboard = lazy(() => import("./pages/qualityControl/QualityControlDashboard").then((m) => ({ default: m.QualityControlDashboard })));
+const QualityControlForm = lazy(() => import("./pages/qualityControl/QualityControlForm").then((m) => ({ default: m.QualityControlForm })));
+const QualityInspectionPreview = lazy(() => import("./pages/qualityControl/QualityInspectionPreview").then((m) => ({ default: m.QualityInspectionPreview })));
+const QualityReportsPage = lazy(() => import("./pages/qualityControl/QualityReportsPage").then((m) => ({ default: m.QualityReportsPage })));
+const ProfilePage = lazy(() => import("./pages/profile/ProfilePage").then((m) => ({ default: m.ProfilePage })));
+const ItemList = lazy(() => import("./pages/items/ItemList").then((m) => ({ default: m.ItemList })));
+const ItemForm = lazy(() => import("./pages/items/ItemForm").then((m) => ({ default: m.ItemForm })));
+const ItemDetail = lazy(() => import("./pages/items/ItemDetail").then((m) => ({ default: m.ItemDetail })));
+const InventoryList = lazy(() => import("./pages/inventory/InventoryList").then((m) => ({ default: m.InventoryList })));
+const InventoryForm = lazy(() => import("./pages/inventory/InventoryForm").then((m) => ({ default: m.InventoryForm })));
+const InventoryListV2 = lazy(() => import("./pages/inventory-v2/InventoryListV2").then((m) => ({ default: m.InventoryListV2 })));
+const ItemDetailInventoryV2 = lazy(() => import("./pages/inventory-v2/ItemDetailInventoryV2").then((m) => ({ default: m.ItemDetailInventoryV2 })));
+const MachineChat = lazy(() => import("./pages/chat/MachineChat").then((m) => ({ default: m.MachineChat })));
+const EmployeeList = lazy(() => import("./pages/employees/EmployeeList").then((m) => ({ default: m.EmployeeList })));
+const EmployeeAttendancePage = lazy(() => import("./pages/employees/EmployeeAttendancePage").then((m) => ({ default: m.EmployeeAttendancePage })));
+const EmployeeDetailPage = lazy(() => import("./pages/employees/EmployeeDetailPage").then((m) => ({ default: m.EmployeeDetailPage })));
+const HierarchyPage = lazy(() => import("./pages/employees/HierarchyPage").then((m) => ({ default: m.HierarchyPage })));
+const TeamsPage = lazy(() => import("./pages/team/TeamsPage").then((m) => ({ default: m.TeamsPage })));
+const RoadmapPage = lazy(() => import("./pages/director/RoadmapPage").then((m) => ({ default: m.RoadmapPage })));
+const ClockIn = lazy(() => import("./pages/clockIn/ClockIn").then((m) => ({ default: m.ClockIn })));
+const KioskUnlockPage = lazy(() => import("./pages/clockIn/KioskUnlockPage").then((m) => ({ default: m.KioskUnlockPage })));
+const IntegrationsPage = lazy(() => import("./pages/integrations/IntegrationsPage").then((m) => ({ default: m.IntegrationsPage })));
+const TagManagementPage = lazy(() => import("./pages/settings/TagManagementPage").then((m) => ({ default: m.TagManagementPage })));
+const MachinistLogin = lazy(() => import("./pages/machinistPortal/MachinistLogin").then((m) => ({ default: m.MachinistLogin })));
+const MachinistDashboard = lazy(() => import("./pages/machinistPortal/MachinistDashboard").then((m) => ({ default: m.MachinistDashboard })));
+const MachinistJobOperation = lazy(() => import("./pages/machinistPortal/MachinistJobOperation").then((m) => ({ default: m.MachinistJobOperation })));
+const MachinistPending = lazy(() => import("./pages/machinistPortal/MachinistPending").then((m) => ({ default: m.MachinistPending })));
+const MachinistProfile = lazy(() => import("./pages/machinistPortal/MachinistProfile").then((m) => ({ default: m.MachinistProfile })));
+const MachinistCalendar = lazy(() => import("./pages/machinistPortal/MachinistCalendar").then((m) => ({ default: m.MachinistCalendar })));
+const MachinistFirstOffTab = lazy(() => import("./pages/machinistPortal/MachinistFirstOffTab").then((m) => ({ default: m.MachinistFirstOffTab })));
+const NotificationsPage = lazy(() => import("./pages/notifications/NotificationsPage").then((m) => ({ default: m.NotificationsPage })));
+const EmailNotificationsPage = lazy(() => import("./pages/settings/EmailNotificationsPage").then((m) => ({ default: m.EmailNotificationsPage })));
+const AiChatHistoryPage = lazy(() => import("./pages/ai/AiChatHistoryPage").then((m) => ({ default: m.AiChatHistoryPage })));
+const AiChatLogViewerPage = lazy(() => import("./pages/admin/AiChatLogViewerPage").then((m) => ({ default: m.AiChatLogViewerPage })));
+const Login = lazy(() => import("./pages/login/Login").then((m) => ({ default: m.Login })));
+const Signup = lazy(() => import("./pages/signup/Signup").then((m) => ({ default: m.Signup })));
+const VisitorLogbook = lazy(() => import("./pages/logbook/VisitorLogbook").then((m) => ({ default: m.VisitorLogbook })));
+const ForgotPassword = lazy(() => import("./pages/forgotPassword/ForgotPassword").then((m) => ({ default: m.ForgotPassword })));
+const ResetPassword = lazy(() => import("./pages/resetPassword/ResetPassword").then((m) => ({ default: m.ResetPassword })));
+const SupportPage = lazy(() => import("./pages/support/SupportPage").then((m) => ({ default: m.SupportPage })));
+const SetupPage = lazy(() => import("./pages/settings/SetupPage").then((m) => ({ default: m.SetupPage })));
+const PdfSetupRedirect = lazy(() => import("./pages/settings/SetupPage").then((m) => ({ default: m.PdfSetupRedirect })));
+const ToastDemoPage = lazy(() => import("./pages/settings/ToastDemoPage").then((m) => ({ default: m.ToastDemoPage })));
 import { flushPendingLoginSuccessToast } from "./lib/appToast";
 
 
@@ -237,6 +240,7 @@ function AppRoutes() {
           custom: { duration: 3200 },
         }}
       />
+      <Suspense fallback={<div className="min-h-screen grid place-items-center text-sm text-slate-500">Loading...</div>}>
       <Routes>
         {/* Dashboard Overview */}
         <Route path="/dashboard" element={<DashboardOverview />} />
@@ -495,6 +499,7 @@ function AppRoutes() {
         {/* Default Catch-all */}
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
+      </Suspense>
     </TutorialProvider>
   );
 }
@@ -507,6 +512,7 @@ const router = createBrowserRouter(
         <ChatAppWrapper>
           <KioskIsolationGuard>
             <NetworkSessionLock>
+              <EmbedModeKeeper />
               <AppRoutes />
             </NetworkSessionLock>
           </KioskIsolationGuard>
@@ -516,6 +522,7 @@ const router = createBrowserRouter(
   ],
   { basename: "/app" }
 );
+openPagesOnBoard(router);
 
 function App() {
   return <RouterProvider router={router} />;

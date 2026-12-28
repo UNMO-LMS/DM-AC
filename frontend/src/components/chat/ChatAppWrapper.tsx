@@ -1,5 +1,6 @@
 import React from "react";
 import { useLocation } from "react-router-dom";
+import { isEmbedMode } from "../../lib/embedMode";
 import { ChatProvider } from "../../contexts/ChatContext";
 import { ChatFloatingWidget } from "./ChatFloatingWidget";
 import { AiAssistantWidget } from "../ai/AiAssistantWidget";
@@ -22,8 +23,8 @@ export const ChatAppWrapper: React.FC<{ children: React.ReactNode }> = ({ childr
   return (
     <ChatProvider>
       {children}
-      <ChatFloatingWidget />
-      <AiAssistantWidget />
+      {!isEmbedMode() && <ChatFloatingWidget />}
+      {!isEmbedMode() && <AiAssistantWidget />}
     </ChatProvider>
   );
 };

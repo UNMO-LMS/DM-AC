@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { activityService } from "../api/activityService";
+import { isEmbedMode } from "../lib/embedMode";
 
 /**
  * Mount once in DashboardLayout.
@@ -7,6 +8,7 @@ import { activityService } from "../api/activityService";
  */
 export function useActivityHeartbeat() {
   useEffect(() => {
+    if (isEmbedMode()) return;
     const tick = () => {
       activityService.sendHeartbeat().catch(() => {
         /* ignore — expired session / offline */
