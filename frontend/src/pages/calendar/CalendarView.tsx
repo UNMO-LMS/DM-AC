@@ -444,6 +444,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
                   canGoNext={canGoNext}
                   onViewChange={(v) => { setWorkWeek(false); setView(v); }}
                   workWeek={workWeek}
+                  onNew={isMachinistPortalView ? undefined : () => openCreate("event")}
                   onWorkWeek={() => { setWorkWeek(true); setView("week"); }}
                   search={filters.search}
                   onSearchChange={(s) => setFilters({ ...filters, search: s })}
@@ -488,13 +489,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
                 Insights
               </button>
               <NotificationBellButton />
-              <button
-                type="button"
-                onClick={() => openCreate("event")}
-                className="inline-flex items-center justify-center h-9 px-4 rounded-lg bg-primary hover:opacity-90 text-white text-[13px] font-semibold transition-colors shadow-[0_1px_2px_rgba(16,24,40,0.08)] cursor-pointer"
-              >
-                New Event
-              </button>
+
             </div>
           </div>
         )}

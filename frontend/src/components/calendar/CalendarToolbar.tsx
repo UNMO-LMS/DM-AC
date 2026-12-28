@@ -1,7 +1,7 @@
 import React from "react";
 import { Calendar, CalendarDays, ChevronLeft, ChevronRight, Clock, Filter, Grid3x3, List, Search } from "lucide-react";
 import type { CalendarViewMode } from "../../types/calendar.types";
-import { formatPeriodLabel } from "../../lib/calendarUtils";
+import { addDays, formatPeriodLabel, startOfWeek } from "../../lib/calendarUtils";
 
 interface Props {
   view: CalendarViewMode;
@@ -13,6 +13,7 @@ interface Props {
   canGoNext?: boolean;
   onViewChange: (v: CalendarViewMode) => void;
   workWeek: boolean;
+  onNew?: () => void;
   onWorkWeek: () => void;
   search: string;
   onSearchChange: (s: string) => void;
@@ -35,8 +36,11 @@ const ICON = "w-9 h-9 grid place-items-center rounded-full text-gray-700 hover:b
 
 export const CalendarToolbar: React.FC<Props> = (p) => {
   const month = p.anchor.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  const weekStart = startOfWeek(p.anchor);
+  const long = (d: Date) => d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
   const title =
-    p.view === "year" ? String(p.anchor.getFullYear())
+    p.view === "week" ? `${long(weekStart)} - ${long(addDays(weekStart, p.workWeek ? 4 : 6))}`
+    : p.view === "year" ? String(p.anchor.getFullYear())
     : p.view === "day" ? formatPeriodLabel(p.view, p.anchor).primary
     : month;
 
@@ -44,6 +48,7 @@ export const CalendarToolbar: React.FC<Props> = (p) => {
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-2 flex-wrap">
         <button type="button" onClick={p.onToday} className="h-9 px-4 rounded-full border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-100">
+          <Calendar className="w-4 h-4" />
           Today
         </button>
         <button type="button" aria-label="Previous" onClick={p.onPrev} disabled={p.canGoPrev === false} className={ICON}>
@@ -56,6 +61,12 @@ export const CalendarToolbar: React.FC<Props> = (p) => {
       </div>
 
       <div className="flex items-center gap-2 flex-wrap">
+        {p.onNew && (
+          <button type="button" className="ol-new" onClick={p.onNew} title="New event (N)">
+            <CalendarDays className="w-4 h-4" />
+            New event
+          </button>
+        )}
         <label className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
           <input
@@ -69,6 +80,7 @@ export const CalendarToolbar: React.FC<Props> = (p) => {
         </label>
         <button type="button" aria-label="Filters" aria-pressed={p.showFilters} onClick={p.onToggleFilters} className={`${ICON} ${p.showFilters ? "bg-gray-100" : ""}`}>
           <Filter className="w-4 h-4" />
+          <span className="ol-label">Filter</span>
         </button>
         <div className="cal-views hidden sm:flex" role="group" aria-label="Calendar view">
           {VIEWS.map(([value, label]) => {

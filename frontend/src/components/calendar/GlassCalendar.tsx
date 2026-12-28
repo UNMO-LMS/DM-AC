@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, PenLine, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, PenLine, Plus } from "lucide-react";
 import {
   addDays,
   addMonths,
@@ -32,6 +32,7 @@ const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 export function GlassCalendar({ anchor, selected, events, onSelectDay, onMonthChange, onCreate }: Props) {
   const [mode, setMode] = useState<"days" | "month">("month");
   const stripRef = useRef<HTMLDivElement>(null);
+  const [showNext, setShowNext] = useState(false);
 
   const monthStart = startOfMonth(anchor);
   const monthKey = formatDateKey(monthStart);
@@ -84,6 +85,7 @@ export function GlassCalendar({ anchor, selected, events, onSelectDay, onMonthCh
     const classes = [
       "gcal__day",
       isSelected && "is-selected",
+      isSameDay(startOfWeek(day), startOfWeek(selected)) && "in-week",
       isToday(day) && "is-today",
       day.getMonth() !== anchor.getMonth() && "is-outside",
     ]
@@ -132,7 +134,7 @@ export function GlassCalendar({ anchor, selected, events, onSelectDay, onMonthCh
               disabled={!canGoPrev}
               onClick={() => canGoPrev && onMonthChange(addMonths(anchor, -1))}
             >
-              <ChevronLeft aria-hidden />
+              <ArrowUp aria-hidden />
             </button>
             <button
               type="button"
@@ -140,7 +142,7 @@ export function GlassCalendar({ anchor, selected, events, onSelectDay, onMonthCh
               disabled={!canGoNext}
               onClick={() => canGoNext && onMonthChange(addMonths(anchor, 1))}
             >
-              <ChevronRight aria-hidden />
+              <ArrowDown aria-hidden />
             </button>
           </div>
         </div>
@@ -161,9 +163,32 @@ export function GlassCalendar({ anchor, selected, events, onSelectDay, onMonthCh
               <span key={i} aria-hidden>{d}</span>
             ))}
             {cells.map((day) => (
-              <div key={formatDateKey(day)}>{renderDay(day)}</div>
+              <div key={formatDateKey(day)}>{showNext && day > monthStart && day.getMonth() !== anchor.getMonth() ? null : renderDay(day)}</div>
             ))}
           </div>
+        )}
+
+        {mode === "month" && showNext && (() => {
+          const next = addMonths(monthStart, 1);
+          return (
+            <div className="gcal__next">
+              <p>{next.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</p>
+              <div className="gcal__grid">
+                {WEEKDAYS.map((d, i) => (
+                  <span key={i} aria-hidden>{d}</span>
+                ))}
+                {Array.from({ length: 42 }, (_, i) => addDays(startOfWeek(next), i)).map((day) => (
+                  <div key={formatDateKey(day)}>{day.getMonth() === next.getMonth() ? renderDay(day) : null}</div>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
+
+        {mode === "month" && (
+          <button type="button" className="gcal__more" aria-expanded={showNext} aria-label={showNext ? "Hide next month" : "Show next month"} onClick={() => setShowNext((v) => !v)}>
+            {showNext ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
+          </button>
         )}
 
         {onCreate && (
