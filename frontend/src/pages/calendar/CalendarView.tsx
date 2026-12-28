@@ -23,6 +23,7 @@ import { YearView } from "../../components/calendar/YearView";
 import "./calendarCash.css";
 import "./calendarEvent.css";
 import "./calendarGoogle.css";
+import "./calendarOutlook.css";
 import { CalendarDays, ChevronRight, Menu, Plus, Search } from "lucide-react";
 import { CAL_COLORS, layerColor } from "../../lib/calendarTheme";
 import type { CalendarEvent, CalendarEventType } from "../../types/calendar.types";
@@ -98,6 +99,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
   const [draftEnd, setDraftEnd] = useState<Date | undefined>();
   const [peopleSearch, setPeopleSearch] = useState("");
   const [showFilters, setShowFilters] = useState(false);
+  const [workWeek, setWorkWeek] = useState(false);
+  const [showInsights, setShowInsights] = useState(false);
   const [sideOpen, setSideOpen] = useState(() => window.innerWidth >= 1200);
   const [totalEmployeesCount, setTotalEmployeesCount] = useState(0);
   const [availableEmployeesCount, setAvailableEmployeesCount] = useState(0);
@@ -326,6 +329,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLSelectElement) return;
       if (e.key === "t" || e.key === "T") goToday();
+      if ((e.key === "n" || e.key === "N") && !modalOpen) {
+        e.preventDefault();
+        openCreate("event");
+      }
       const shortcut = ({ d: "day", w: "week", m: "month", y: "year", a: "agenda" } as const)[e.key.toLowerCase() as "d" | "w" | "m" | "y" | "a"];
       if (shortcut) setView(shortcut);
       if (e.key === "ArrowLeft" && canGoPrev) goPrev();
@@ -333,9 +340,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [goToday, goPrev, goNext, canGoPrev, canGoNext, setView]);
+  }, [goToday, goPrev, goNext, canGoPrev, canGoNext, setView, modalOpen]);
 
-  const displayDays = view === "day" ? [selectedDate] : weekDays;
+  const displayDays =
+    view === "day" ? [selectedDate] : workWeek ? weekDays.filter((d) => d.getDay() !== 0 && d.getDay() !== 6) : weekDays;
 
   // Stats calculation
   const now = new Date();
@@ -434,7 +442,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
                   onNext={goNext}
                   canGoPrev={canGoPrev}
                   canGoNext={canGoNext}
-                  onViewChange={setView}
+                  onViewChange={(v) => { setWorkWeek(false); setView(v); }}
+                  workWeek={workWeek}
+                  onWorkWeek={() => { setWorkWeek(true); setView("week"); }}
                   search={filters.search}
                   onSearchChange={(s) => setFilters({ ...filters, search: s })}
                   showFilters={showFilters}
@@ -457,7 +467,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
 
   return (
     <LayoutComponent {...(isMachinistPortalView ? { title: "Calendar", subtitle: "Your schedule and leave requests" } : { hideHeader: true })}>
-      <div className="calx calx-simple calx-gc calx-ev p-4 sm:p-6 flex flex-col max-w-[1800px] mx-auto w-full min-w-0 gap-4">
+      <div className="calx calx-simple calx-gc calx-ev calx-outlook p-4 sm:p-6 flex flex-col max-w-[1800px] mx-auto w-full min-w-0 gap-4">
         {!isMachinistPortalView && (
           <div className="calx-head sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 -mx-4 -mt-4 px-4 py-3 sm:-mx-6 sm:-mt-6 sm:px-6 bg-white border-b border-gray-200">
             <div className="gc-brand">
@@ -469,6 +479,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
             </div>
             <div className="gc-toolbar">{toolbarEl}</div>
             <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                aria-pressed={showInsights}
+                onClick={() => setShowInsights((v) => !v)}
+                className="ol-insights"
+              >
+                Insights
+              </button>
               <NotificationBellButton />
               <button
                 type="button"
@@ -524,7 +542,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
           <div className="flex-1 flex flex-col min-w-0 min-h-0">
 
             {/* Top Summary Cards */}
-            {!isMachinistPortalView && (
+            {!isMachinistPortalView && showInsights && (
               <div className="calx-stats grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4 shrink-0">
                 {/* Card 1: Upcoming Events */}
                 <div className="bg-white rounded-2xl border border-[#EEEEEF] p-4 shadow-sm flex flex-col justify-between h-[110px]">
@@ -743,7 +761,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
               />
                 </div>
               </div>            </div>
-            {belowFold}
+            {(showInsights || isMachinistPortalView) && belowFold}
 
           </div>
         </div>

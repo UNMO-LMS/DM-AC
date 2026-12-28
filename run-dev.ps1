@@ -177,7 +177,7 @@ function Start-App($folder, $title) {
 
 Write-Host "Starting backend (port $backendPort)..." -ForegroundColor Cyan
 Start-App $Backend "BACKEND"
-for ($i = 0; $i -lt 120 -and -not (Test-Port $backendPort); $i++) { Start-Sleep 1 }
+for ($i = 0; $i -lt 360 -and -not (Test-Port $backendPort); $i++) { Start-Sleep 1 }
 if (-not (Test-Port $backendPort)) { Fail "Backend did not start. Send me the first error from the BACKEND window." }
 
 Write-Host "Starting frontend..." -ForegroundColor Cyan

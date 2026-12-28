@@ -12,6 +12,8 @@ interface Props {
   canGoPrev?: boolean;
   canGoNext?: boolean;
   onViewChange: (v: CalendarViewMode) => void;
+  workWeek: boolean;
+  onWorkWeek: () => void;
   search: string;
   onSearchChange: (s: string) => void;
   showFilters: boolean;
@@ -72,10 +74,18 @@ export const CalendarToolbar: React.FC<Props> = (p) => {
           {VIEWS.map(([value, label]) => {
             const Icon = VIEW_ICONS[value as keyof typeof VIEW_ICONS];
             return (
-              <button key={value} type="button" title={label} aria-pressed={p.view === value} onClick={() => p.onViewChange(value)}>
-                <Icon className="w-4 h-4" />
-                <span>{label.split(" ")[0]}</span>
-              </button>
+              <React.Fragment key={value}>
+                {value === "week" && (
+                  <button type="button" title="Work week (Mon-Fri)" aria-pressed={p.view === "week" && p.workWeek} onClick={p.onWorkWeek}>
+                    <CalendarDays className="w-4 h-4" />
+                    <span>Work week</span>
+                  </button>
+                )}
+                <button type="button" title={label} aria-pressed={p.view === value && !(value === "week" && p.workWeek)} onClick={() => p.onViewChange(value)}>
+                  <Icon className="w-4 h-4" />
+                  <span>{label.split(" ")[0]}</span>
+                </button>
+              </React.Fragment>
             );
           })}
         </div>
