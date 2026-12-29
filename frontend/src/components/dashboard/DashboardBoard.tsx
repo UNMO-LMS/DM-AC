@@ -4,8 +4,8 @@ import { ChevronLeft, ChevronRight, GripVertical, LayoutGrid, RotateCcw } from "
 import "./dashboardBoard.css";
 
 const KEY = "ampra.dashboard.layout.v2";
-const DEFAULT_ORDER = ["attention", "kpis", "stock", "currency", "tasks", "activity", "revenue", "po", "machines",
-  "heatmap", "beat", "arriving", "sales", "feedback"];
+const DEFAULT_ORDER = ["attention", "kpis", "stock", "gate", "currency", "tasks", "activity", "revenue", "po", "machines",
+  "heatmap", "arriving", "sales", "feedback"];
 
 function loadOrder(): string[] {
   try {
