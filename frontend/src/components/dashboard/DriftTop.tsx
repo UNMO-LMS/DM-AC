@@ -1,4 +1,4 @@
-// "Drift": khula, be-tarteeb magar saaf top dashboard. Chhote rounded pieces, kuch card mein, kuch bahir
+// "Drift": clock, pending-work treemap, shop floor, key numbers
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { animate, useReducedMotion } from "motion/react";
@@ -8,21 +8,18 @@ import "./drift.css";
 
 type Props = PebblesData & { greeting: ReactNode; today: string; search: ReactNode; tools: ReactNode };
 
-const PILL: Record<string, [slot: string, short: string]> = {
-  "Low Stock Alert": ["stock", "items low on stock"],
-  "Overdue Jobs": ["late", "jobs overdue"],
-  "Pending Quotations": ["quotes", "quotations waiting"],
-  "Pending Sales Orders": ["so", "sales orders pending"],
-  "Pending POs": ["pos", "POs pending"],
-  "Pending RFQs": ["rfqs", "RFQs open"],
+const SHORT: Record<string, string> = {
+  "Low Stock Alert": "items low on stock",
+  "Overdue Jobs": "jobs overdue",
+  "Pending Quotations": "quotations waiting",
+  "Pending Sales Orders": "sales orders pending",
+  "Pending POs": "POs pending",
+  "Pending RFQs": "RFQs open",
 };
-const KPI: Record<string, string> = {
-  "Total Customers": "cust", "Total Quotations": "quot", "Inventory Value": "value",
-  "Sales Orders": "sales", "Purchase Orders": "buy", "Open Jobs": "jobs",
-};
+const KPI_ORDER = ["Inventory Value", "Sales Orders", "Purchase Orders", "Open Jobs", "Total Customers", "Total Quotations"];
+const TZ_KEY = "ampra.dashboard.timezone";
 const num = (n: number) => Math.round(n).toLocaleString("en-GB");
 
-/** number pehli dafa 0 se, baad mein purani value se ginta hai */
 export function Count({ value, prefix = "" }: { value: number; prefix?: string }) {
   const still = useReducedMotion();
   const [shown, setShown] = useState(0);
@@ -38,6 +35,64 @@ export function Count({ value, prefix = "" }: { value: number; prefix?: string }
   return <>{prefix}{num(still ? value : shown)}</>;
 }
 
+const localZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+function allZones(): string[] {
+  const intl = Intl as unknown as { supportedValuesOf?: (key: string) => string[] };
+  return intl.supportedValuesOf?.("timeZone") ?? [localZone()];
+}
+
+function Clock() {
+  const [now, setNow] = useState(() => new Date());
+  const [zones] = useState(allZones);
+  const [zone, setZone] = useState(() => {
+    try {
+      const saved = localStorage.getItem(TZ_KEY);
+      if (saved) {
+        new Intl.DateTimeFormat("en-GB", { timeZone: saved });
+        return saved;
+      }
+    } catch { /* blocked or invalid */ }
+    return localZone();
+  });
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  const pick = (next: string) => {
+    setZone(next);
+    try { localStorage.setItem(TZ_KEY, next); } catch { /* storage blocked */ }
+  };
+  const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { timeZone: zone, ...o }).format(now);
+  const options = zones.includes(zone) ? zones : [zone, ...zones];
+  return (
+    <section className="dr-clock" aria-label="Current time">
+      <time dateTime={now.toISOString()}>
+        {fmt({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
+        <small>{fmt({ second: "2-digit" }).padStart(2, "0")}</small>
+      </time>
+      <p>{fmt({ weekday: "long", day: "numeric", month: "long" })}</p>
+      <select aria-label="Time zone" value={zone} onChange={(e) => pick(e.target.value)}>
+        {options.map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")}</option>)}
+      </select>
+    </section>
+  );
+}
+
+type Box = { x: number; y: number; w: number; h: number };
+/** split items into two halves of similar weight, cutting the longer side */
+function treemap(weights: number[], box: Box): Box[] {
+  if (weights.length <= 1) return weights.map(() => box);
+  const total = weights.reduce((s, v) => s + v, 0);
+  let cut = 1;
+  let head = weights[0];
+  while (cut < weights.length - 1 && head + weights[cut] / 2 < total / 2) head += weights[cut++];
+  const r = head / total;
+  const wide = box.w >= box.h;
+  const a = wide ? { ...box, w: box.w * r } : { ...box, h: box.h * r };
+  const b = wide ? { ...box, x: box.x + a.w, w: box.w - a.w } : { ...box, y: box.y + a.h, h: box.h - a.h };
+  return [...treemap(weights.slice(0, cut), a), ...treemap(weights.slice(cut), b)];
+}
+
 export function DriftTop({ greeting, today, search, tools, pills, onPill, shop, kpis }: Props) {
   const onTime = shop.openJobs > 0 ? Math.round((Math.max(shop.openJobs - shop.overdueJobs, 0) / shop.openJobs) * 100) : 0;
   const stats = [
@@ -46,27 +101,14 @@ export function DriftTop({ greeting, today, search, tools, pills, onPill, shop, 
     { to: "/scheduling", value: Math.max(shop.machines - shop.running - shop.idle, 0), text: "machines without a job" },
   ];
 
-  const pill = (label: string) => {
-    const p = pills.find((x) => x.label === label);
-    if (!p) return null;
-    const [slot, short] = PILL[p.label];
-    return (
-      <Link to={p.to} onClick={(e) => onPill(p, e)} className={`dr-item dr-${slot}`} title={p.sub}>
-        <b><Count value={Number(p.value) || 0} /></b>
-        <span>{short}</span>
-      </Link>
-    );
-  };
-  const kpi = (title: string) => {
-    const k = kpis.find((x) => x.title === title);
-    if (!k) return null;
-    return (
-      <Link to={k.href ?? "#"} className={`dr-item dr-${KPI[title]}`}>
-        <b><Count value={k.value} prefix={k.prefix} /></b>
-        <span>{title.toLowerCase()}</span>
-      </Link>
-    );
-  };
+  const work = pills
+    .filter((p) => SHORT[p.label])
+    .map((p) => ({ p, value: Number(p.value) || 0 }))
+    .sort((a, b) => b.value - a.value);
+  // square root + floor, so small counts stay readable next to big ones
+  const top = Math.sqrt(work[0]?.value || 1);
+  const boxes = treemap(work.map((w) => Math.max(Math.sqrt(w.value), top * 0.28)), { x: 0, y: 0, w: 620, h: 300 });
+  const figures = KPI_ORDER.map((t) => kpis.find((k) => k.title === t)).filter((k) => k !== undefined);
 
   return (
     <article className="dr">
@@ -80,65 +122,60 @@ export function DriftTop({ greeting, today, search, tools, pills, onPill, shop, 
       </header>
 
       <div className="dr-body">
-        <div className="dr-col dr-left">
-          <section className="dr-shop" aria-label="Shop floor">
-            <div className="dr-shop-head">
-              <h2>Shop floor</h2>
-              <Link to="/scheduling" className="dr-score" style={{ background: `conic-gradient(#10b981 ${onTime}%, rgba(148, 163, 184, .25) 0)` }}>
-                <span><b><Count value={onTime} />%</b><small>on time</small></span>
+        <Clock />
+
+        <section className="dr-map" aria-label="Work waiting">
+          {work.map(({ p, value }, i) => {
+            const b = boxes[i];
+            return (
+              <Link key={p.label} to={p.to} onClick={(e) => onPill(p, e)} title={p.sub} className={`dr-cell dr-tint${i % 4}`}
+                style={{ left: `${b.x / 6.2}%`, top: `${b.y / 3}%`, width: `${b.w / 6.2}%`, height: `${b.h / 3}%` }}>
+                <b><Count value={value} /></b>
+                <span>{SHORT[p.label]}</span>
               </Link>
-            </div>
-            <ul>
-              {stats.map((r) => (
-                <li key={r.text}>
-                  <Link to={r.to}><b><Count value={r.value} /></b>{r.text}</Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-          <div className="dr-pair">{kpi("Total Customers")}{kpi("Total Quotations")}</div>
-        </div>
+            );
+          })}
+        </section>
 
-        <div className="dr-col dr-center">
-          <section className="dr-flow" aria-label="Inventory and workflow">
-            {pill("Low Stock Alert")}
-            <div className="dr-side">
-              {pill("Overdue Jobs")}
-              <div className="dr-link">{pill("Pending Quotations")}{pill("Pending RFQs")}</div>
-            </div>
-          </section>
-          <div className="dr-pair">{kpi("Inventory Value")}{kpi("Sales Orders")}</div>
-        </div>
-
-        <div className="dr-col dr-right">
-          <section className="dr-orders" aria-label="Orders overview">
-            {pill("Pending Sales Orders")}
-            {pill("Pending POs")}
-          </section>
-          <div className="dr-pair">{kpi("Purchase Orders")}{kpi("Open Jobs")}</div>
-        </div>
+        <section className="dr-shop" aria-label="Shop floor">
+          <div className="dr-shop-head">
+            <h2>Shop floor</h2>
+            <Link to="/scheduling" className="dr-score" style={{ background: `conic-gradient(#10b981 ${onTime}%, rgba(148, 163, 184, .25) 0)` }}>
+              <span><b><Count value={onTime} />%</b><small>on time</small></span>
+            </Link>
+          </div>
+          <ul>
+            {stats.map((r) => (
+              <li key={r.text}><Link to={r.to}><b><Count value={r.value} /></b>{r.text}</Link></li>
+            ))}
+          </ul>
+        </section>
       </div>
+
+      <nav className="dr-strip" aria-label="Key numbers">
+        {figures.map((k) => (
+          <Link key={k.title} to={k.href ?? "#"}>
+            <b><Count value={k.value} prefix={k.prefix} /></b>
+            <span>{k.title.toLowerCase()}</span>
+          </Link>
+        ))}
+      </nav>
     </article>
   );
 }
 
 export function DriftSkeleton() {
-  const block = (cls: string) => <Skeleton className={cls} />;
   return (
     <article className="dr" aria-hidden="true">
       <header className="dr-head">
-        <div className="dr-hello space-y-3">{block("h-9 w-52 max-w-full rounded-full")}{block("h-3 w-40")}</div>
-        <div className="dr-search">{block("h-11 w-full rounded-full")}</div>
-        <div className="dr-tools">{[0, 1, 2].map((i) => <Skeleton key={i} className="size-10 rounded-full" />)}</div>
+        <Skeleton className="h-12 w-52 rounded-2xl" />
+        <Skeleton className="dr-search h-11 w-full rounded-full" />
+        <Skeleton className="h-10 w-32 rounded-full" />
       </header>
       <div className="dr-body">
-        {["dr-left", "dr-center", "dr-right"].map((c) => (
-          <div key={c} className={`dr-col ${c}`}>
-            {block("h-48 w-full rounded-[2.25rem]")}
-            <div className="dr-pair">{block("h-[92px] w-full rounded-[2rem]")}{block("h-[92px] w-full rounded-[2rem]")}</div>
-          </div>
-        ))}
+        {[0, 1, 2].map((i) => <Skeleton key={i} className="h-[19rem] w-full rounded-[1.75rem]" />)}
       </div>
+      <Skeleton className="mt-3 h-24 w-full rounded-[1.75rem]" />
     </article>
   );
 }
