@@ -9,7 +9,7 @@ import { jobService } from "../../api/jobService";
 const DAY = 86400000;
 const money = (v: number) => `\u00a3${Math.round(v).toLocaleString("en-GB")}`;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const COLORS = ["#8B3DFF", "#7CFF5B", "#FFB800", "#22D3EE", "#FF5A1F", "#FF3DA5", "#60a5fa", "#a1a1aa"];
+const COLORS = ["#c7d2fe", "#bbf7d0", "#fde68a", "#a5f3fc", "#fed7aa", "#fbcfe8", "#bfdbfe", "#e2e8f0"];
 
 /** Ek hi list kai cards mein chahiye: 1 minute cache */
 function cached<T>(load: () => Promise<T>) {
@@ -59,16 +59,16 @@ const between = (list: Sale[], fromDays: number, toDays: number) => {
 function Delta({ now, before }: { now: number; before: number }) {
   if (!before) return null;
   const d = ((now - before) / before) * 100;
-  return <span className={`ml-2 text-xs font-bold ${d >= 0 ? "text-emerald-400" : "text-rose-400"}`}>{d >= 0 ? "\u2191" : "\u2193"}{Math.abs(d).toFixed(1)}%</span>;
+  return <span className={`ml-2 text-xs font-bold ${d >= 0 ? "text-emerald-700" : "text-rose-700"}`}>{d >= 0 ? "\u2191" : "\u2193"}{Math.abs(d).toFixed(1)}%</span>;
 }
 
 function Card({ title, note, action, children }: { title: string; note?: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section aria-label={title} className="flex h-full min-w-0 flex-col rounded-[28px] border border-white/10 bg-[#141416] p-5 text-white">
+    <section aria-label={title} className="flex h-full min-w-0 flex-col rounded-[28px] border border-slate-200 bg-white p-5 text-slate-800">
       <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="text-base font-semibold !text-white">{title}</h3>
-          {note && <p className="text-xs text-gray-400">{note}</p>}
+          <h3 className="text-base font-semibold !text-slate-800">{title}</h3>
+          {note && <p className="text-xs text-slate-500">{note}</p>}
         </div>
         {action}
       </header>
@@ -76,15 +76,15 @@ function Card({ title, note, action, children }: { title: string; note?: string;
     </section>
   );
 }
-const Note = ({ children }: { children: ReactNode }) => <p className="py-10 text-center text-sm text-gray-400">{children}</p>;
+const Note = ({ children }: { children: ReactNode }) => <p className="py-10 text-center text-sm text-slate-500">{children}</p>;
 const wait = (failed: boolean) => <Note>{failed ? "Could not load. Refresh the page to retry." : "Loading..."}</Note>;
 
 function Tabs({ items, value, onChange }: { items: string[]; value: number; onChange: (i: number) => void }) {
   return (
-    <div className="flex flex-wrap gap-1 rounded-xl bg-white/5 p-1">
+    <div className="flex flex-wrap gap-1 rounded-xl bg-slate-50 p-1">
       {items.map((t, i) => (
         <button key={t} type="button" aria-pressed={i === value} onClick={() => onChange(i)}
-          className={`rounded-lg px-3 py-1 text-xs font-semibold ${i === value ? "bg-white text-gray-900" : "text-gray-400 hover:text-white"}`}>{t}</button>
+          className={`rounded-lg px-3 py-1 text-xs font-semibold ${i === value ? "bg-indigo-100 text-indigo-800" : "text-slate-500 hover:text-slate-900"}`}>{t}</button>
       ))}
     </div>
   );
@@ -117,18 +117,18 @@ export function RevenueCard() {
       {!rows ? wait(failed) : (
         <>
           <p className="font-mono text-4xl font-medium tracking-tighter">{money(total)}<Delta now={total} before={sum(between(all, 60, 30))} /></p>
-          <p className="mt-1 text-xs text-gray-400">Average order {money(month.length ? total / month.length : 0)} across {month.length} orders</p>
+          <p className="mt-1 text-xs text-slate-500">Average order {money(month.length ? total / month.length : 0)} across {month.length} orders</p>
           <div className="relative mt-4" onPointerLeave={() => setHover(null)}>
             <svg viewBox="0 0 600 160" preserveAspectRatio="none" className="h-40 w-full" aria-hidden="true">
               <path d={`${smooth(P)}L600,160L0,160Z`} fill="#3BF08C" fillOpacity="0.1" />
               <path d={smooth(P)} fill="none" stroke="#3BF08C" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
-              {hover !== null && <line x1={P[hover][0]} x2={P[hover][0]} y1="0" y2="160" stroke="#fff" strokeOpacity="0.3" vectorEffect="non-scaling-stroke" />}
+              {hover !== null && <line x1={P[hover][0]} x2={P[hover][0]} y1="0" y2="160" stroke="#64748b" strokeOpacity="0.3" vectorEffect="non-scaling-stroke" />}
             </svg>
             <div className="absolute inset-0 flex">
               {points.map((p, i) => <span key={p.date} className="flex-1" onPointerEnter={() => setHover(i)} />)}
             </div>
           </div>
-          <p className="mt-2 text-xs text-gray-400" aria-live="polite">{hover === null ? "Running total" : `${points[hover].date}: ${money(points[hover].value)}`}</p>
+          <p className="mt-2 text-xs text-slate-500" aria-live="polite">{hover === null ? "Running total" : `${points[hover].date}: ${money(points[hover].value)}`}</p>
         </>
       )}
     </Card>
@@ -159,19 +159,19 @@ export function WavesCard() {
       {!so.rows || !qu.rows ? wait(so.failed || qu.failed) : (
         <>
           <div className="flex flex-wrap gap-x-8">
-            <p className="font-mono text-3xl tracking-tighter text-sky-400">{total(up[0])}<span className="ml-2 font-sans text-xs text-gray-400">sales orders</span></p>
-            <p className="font-mono text-3xl tracking-tighter text-pink-400">{total(down[0])}<span className="ml-2 font-sans text-xs text-gray-400">quotations</span></p>
+            <p className="font-mono text-3xl tracking-tighter text-sky-700">{total(up[0])}<span className="ml-2 font-sans text-xs text-slate-500">sales orders</span></p>
+            <p className="font-mono text-3xl tracking-tighter text-pink-700">{total(down[0])}<span className="ml-2 font-sans text-xs text-slate-500">quotations</span></p>
           </div>
           <div className="relative mt-3" onPointerLeave={() => setHover(null)}>
             <svg viewBox="0 0 600 220" preserveAspectRatio="none" className="h-52 w-full" aria-hidden="true">
-              <line x1="0" x2="600" y1="110" y2="110" stroke="#fff" strokeOpacity="0.12" />
+              <line x1="0" x2="600" y1="110" y2="110" stroke="#64748b" strokeOpacity="0.12" />
               {[2, 1, 0].map((n) => (
                 <g key={n} fill="none" strokeWidth={n ? 1.5 : 2.5} opacity={[1, 0.45, 0.22][n]}>
                   <path d={line(up[n], -1)} stroke="#38bdf8" vectorEffect="non-scaling-stroke" />
                   <path d={line(down[n], 1)} stroke="#FF3DA5" vectorEffect="non-scaling-stroke" />
                 </g>
               ))}
-              {hover !== null && <line x1={x(hover)} x2={x(hover)} y1="0" y2="220" stroke="#fff" strokeOpacity="0.3" vectorEffect="non-scaling-stroke" />}
+              {hover !== null && <line x1={x(hover)} x2={x(hover)} y1="0" y2="220" stroke="#64748b" strokeOpacity="0.3" vectorEffect="non-scaling-stroke" />}
             </svg>
             <div className="absolute inset-0 flex">
               {MONTHS.map((m, i) => <span key={m} className="flex-1" onPointerEnter={() => setHover(i)} />)}
@@ -215,10 +215,10 @@ export function CustomerMapCard() {
         <>
           <div className="mb-4 grid grid-cols-3 gap-2">
             {PERIODS.map(([label, days], i) => (
-              <button key={label} type="button" aria-pressed={i === period} onClick={() => setPeriod(i)} className={`min-w-0 rounded-2xl p-3 text-left ${i === period ? "bg-white/10" : "hover:bg-white/5"}`}>
+              <button key={label} type="button" aria-pressed={i === period} onClick={() => setPeriod(i)} className={`min-w-0 rounded-2xl p-3 text-left ${i === period ? "bg-slate-100" : "hover:bg-slate-50"}`}>
                 <span className="block text-xs font-semibold">{label}</span>
                 <span className="mt-1 block truncate font-mono text-lg tracking-tighter sm:text-2xl">{money(sum(between(all, days, 0)))}</span>
-                <span className="block text-xs text-gray-400">vs previous<Delta now={sum(between(all, days, 0))} before={sum(between(all, days * 2, days))} /></span>
+                <span className="block text-xs text-slate-500">vs previous<Delta now={sum(between(all, days, 0))} before={sum(between(all, days * 2, days))} /></span>
               </button>
             ))}
           </div>
@@ -226,12 +226,12 @@ export function CustomerMapCard() {
             <div className="relative h-80">
               {split(top, 0, 0, 100, 100).map((b, i) => (
                 <div key={b.name} title={`${b.name}: ${money(b.value)}`} className="absolute p-[3px]" style={{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%` }}>
-                  <div className={`flex h-full flex-col justify-between overflow-hidden rounded-2xl p-2.5 ${i === 0 ? "text-white" : "text-neutral-950"}`} style={{ background: COLORS[i] }}>
+                  <div className={`flex h-full flex-col justify-between overflow-hidden rounded-2xl p-2.5 ${i === 0 ? "text-slate-800" : "text-neutral-950"}`} style={{ background: COLORS[i] }}>
                     {b.w > 14 && b.h > 14 && <span className="truncate text-[11px] font-bold uppercase">{b.name}</span>}
                     {b.w > 20 && b.h > 32 && (
                       <span className="flex flex-wrap items-end justify-between gap-1">
                         <span className="font-mono text-lg tracking-tighter">{money(b.value)}</span>
-                        <span className="rounded-md bg-black/80 px-1.5 py-0.5 font-mono text-[10px] text-white">{((b.value / total) * 100).toFixed(1)}%</span>
+                        <span className="rounded-md bg-white/70 px-1.5 py-0.5 font-mono text-[10px] text-slate-800">{((b.value / total) * 100).toFixed(1)}%</span>
                       </span>
                     )}
                   </div>
@@ -241,10 +241,10 @@ export function CustomerMapCard() {
           )}
           {top.length > 0 && (
             <table className="mt-4 w-full text-xs">
-              <thead><tr className="text-gray-400"><th className="pb-2 text-left font-medium">Customer</th>{PERIODS.map(([l]) => <th key={l} className="pb-2 text-right font-medium">{l}</th>)}</tr></thead>
+              <thead><tr className="text-slate-500"><th className="pb-2 text-left font-medium">Customer</th>{PERIODS.map(([l]) => <th key={l} className="pb-2 text-right font-medium">{l}</th>)}</tr></thead>
               <tbody>
                 {top.slice(0, 3).map((c) => (
-                  <tr key={c.name} className="border-t border-white/10">
+                  <tr key={c.name} className="border-t border-slate-200">
                     <td className="max-w-0 truncate py-2">{c.name}</td>
                     {PERIODS.map(([l, days]) => <td key={l} className="py-2 pl-3 text-right font-mono">{money(sum(between(all, days, 0).filter((o) => o.name === c.name)))}</td>)}
                   </tr>
@@ -281,7 +281,7 @@ export function RadarCard() {
       {!rows ? wait(failed) : (
         <>
           <svg viewBox="0 0 300 300" className="mx-auto w-full max-w-[320px]" role="img" aria-label={`Sales by month, ${year}`} onPointerLeave={() => setHover(null)}>
-            {[44, 77, 110].map((r) => <circle key={r} cx="150" cy="150" r={r} fill="none" stroke="#fff" strokeOpacity="0.09" />)}
+            {[44, 77, 110].map((r) => <circle key={r} cx="150" cy="150" r={r} fill="none" stroke="#64748b" strokeOpacity="0.09" />)}
             <path d={`${MONTHS.map((_, i) => `${i ? "L" : "M"}${at(i, radius(values[i])).join(",")}`).join("")}Z`} fill="#3BF08C" fillOpacity="0.12" stroke="#3BF08C" strokeWidth="2.5" strokeLinejoin="round" />
             {MONTHS.map((m, i) => {
               const [x, y] = at(i, 132);
@@ -289,15 +289,15 @@ export function RadarCard() {
               return (
                 <g key={m} onPointerEnter={() => setHover(i)}>
                   <circle cx={x} cy={y} r="16" fill="transparent" />
-                  <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize="11" fill={i === hover ? "#fff" : "#9ca3af"}>{m}</text>
+                  <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize="11" fill={i === hover ? "#0f172a" : "#64748b"}>{m}</text>
                   <circle cx={px} cy={py} r={i === hover ? 5 : 2.5} fill="#3BF08C" />
                 </g>
               );
             })}
           </svg>
-          <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-white/10 pt-3">
+          <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-200 pt-3">
             {[["Monthly average", money(total / elapsed)], ["Year total", money(total)], ["Orders", String(inYear.length)]].map(([k, v]) => (
-              <div key={k} className="min-w-0"><dt className="text-[11px] text-gray-400">{k}</dt><dd className="truncate font-mono text-lg tracking-tighter">{v}</dd></div>
+              <div key={k} className="min-w-0"><dt className="text-[11px] text-slate-500">{k}</dt><dd className="truncate font-mono text-lg tracking-tighter">{v}</dd></div>
             ))}
           </dl>
         </>
@@ -333,10 +333,10 @@ function StatusTiles({ load, to }: { load: () => Promise<string[]>; to: string }
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
       {[...by].sort((a, b) => b[1] - a[1]).map(([status, count], i) => (
-        <Link key={status} to={to} className="min-w-0 rounded-2xl bg-white/5 p-3 text-white no-underline hover:bg-white/10 hover:text-white">
-          <span className="flex items-center gap-2 text-xs capitalize text-gray-300"><i className="h-2 w-2 shrink-0 rounded-sm" style={{ background: COLORS[i % COLORS.length] }} /><span className="truncate">{status}</span></span>
+        <Link key={status} to={to} className="min-w-0 rounded-2xl bg-slate-50 p-3 text-slate-800 no-underline hover:bg-slate-100 hover:text-slate-900">
+          <span className="flex items-center gap-2 text-xs capitalize text-slate-600"><i className="h-2 w-2 shrink-0 rounded-sm" style={{ background: COLORS[i % COLORS.length] }} /><span className="truncate">{status}</span></span>
           <span className="mt-2 block font-mono text-3xl tracking-tighter">{count}</span>
-          <span className="mt-2 block h-1 overflow-hidden rounded-full bg-white/10"><span className="block h-full" style={{ width: `${(count / rows.length) * 100}%`, background: COLORS[i % COLORS.length] }} /></span>
+          <span className="mt-2 block h-1 overflow-hidden rounded-full bg-slate-100"><span className="block h-full" style={{ width: `${(count / rows.length) * 100}%`, background: COLORS[i % COLORS.length] }} /></span>
         </Link>
       ))}
     </div>
@@ -364,13 +364,13 @@ export function DueSoonCard() {
   return (
     <Card title="Due in the next 14 days" note={rows ? `${rows.length} items: jobs, payments and quotations` : undefined}>
       {!rows ? wait(failed) : rows.length === 0 ? <Note>Nothing due in the next 14 days.</Note> : (
-        <ul className="max-h-96 divide-y divide-white/10 overflow-y-auto">
+        <ul className="max-h-96 divide-y divide-slate-100 overflow-y-auto">
           {rows.map((d) => (
             <li key={d.key}>
-              <Link to={d.to} className="flex items-center gap-3 py-2.5 text-white no-underline hover:text-white hover:opacity-80">
-                <span className="w-14 shrink-0 font-mono text-xs text-gray-400">{new Date(d.date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
+              <Link to={d.to} className="flex items-center gap-3 py-2.5 text-slate-800 no-underline hover:text-slate-900 hover:opacity-80">
+                <span className="w-14 shrink-0 font-mono text-xs text-slate-500">{new Date(d.date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
                 <span className="min-w-0 flex-1 truncate text-sm">{d.title}</span>
-                <span className="shrink-0 rounded-md bg-white/10 px-2 py-0.5 text-[11px]">{d.kind}</span>
+                <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[11px]">{d.kind}</span>
               </Link>
             </li>
           ))}

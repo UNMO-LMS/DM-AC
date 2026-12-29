@@ -28,13 +28,13 @@ const loadQuotes = () => quotationService.getAll();
 
 function Shell({ title, note, to, action, children }: { title: string; note: string; to?: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section aria-label={title} className="flex h-full flex-col rounded-3xl bg-[#111113] p-5 text-white">
+    <section aria-label={title} className="flex h-full flex-col rounded-3xl border border-slate-200 bg-white p-5 text-slate-800">
       <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="text-base font-bold !text-white">{title}</h3>
-          <p className="text-xs text-gray-400">{note}</p>
+          <h3 className="text-base font-bold !text-slate-800">{title}</h3>
+          <p className="text-xs text-slate-500">{note}</p>
         </div>
-        {to && <Link to={to} className="text-xs font-semibold text-gray-300 hover:text-white">View all</Link>}
+        {to && <Link to={to} className="text-xs font-semibold text-slate-600 hover:text-slate-900">View all</Link>}
         {action}
       </header>
       {children}
@@ -43,9 +43,9 @@ function Shell({ title, note, to, action, children }: { title: string; note: str
 }
 
 const Wait = ({ failed }: { failed: boolean }) => (
-  <p className="py-10 text-center text-sm text-gray-400">{failed ? "Could not load. Refresh the page to retry." : "Loading..."}</p>
+  <p className="py-10 text-center text-sm text-slate-500">{failed ? "Could not load. Refresh the page to retry." : "Loading..."}</p>
 );
-const Empty = ({ text }: { text: string }) => <p className="py-10 text-center text-sm text-gray-400">{text}</p>;
+const Empty = ({ text }: { text: string }) => <p className="py-10 text-center text-sm text-slate-500">{text}</p>;
 
 type Box = { name: string; value: number; x: number; y: number; w: number; h: number };
 
@@ -116,15 +116,15 @@ export function SeasonCard({ data }: { data: DashboardMonthly[] }) {
   return (
     <Shell title="Seasonality" note={rows[i] ? `${hover === null ? "Best month, " : ""}${rows[i].name}: ${money(values[i])}` : "No monthly data"}
       action={
-        <div className="inline-flex rounded-full bg-white/5 p-1">
+        <div className="inline-flex rounded-full bg-slate-50 p-1">
           {METRICS.map((m, n) => (
             <button key={m[0]} type="button" aria-pressed={n === metric} onClick={() => setMetric(n)}
-              className={`rounded-full px-3 py-1 text-xs font-semibold ${n === metric ? "bg-white text-gray-900" : "text-gray-400"}`}>{m[1]}</button>
+              className={`rounded-full px-3 py-1 text-xs font-semibold ${n === metric ? "bg-indigo-100 text-indigo-800" : "text-slate-500"}`}>{m[1]}</button>
           ))}
         </div>
       }>
       <svg viewBox="0 0 300 300" className="mx-auto w-full max-w-[300px]" role="img" aria-label={`${label} by month`} onPointerLeave={() => setHover(null)}>
-        {[40, 75, 110].map((r) => <circle key={r} cx="150" cy="150" r={r} fill="none" stroke="#fff" strokeOpacity="0.09" />)}
+        {[40, 75, 110].map((r) => <circle key={r} cx="150" cy="150" r={r} fill="none" stroke="#64748b" strokeOpacity="0.09" />)}
         <polygon points={shape} fill={color} fillOpacity="0.2" stroke={color} strokeWidth="2.5" strokeLinejoin="round" />
         {rows.map((r, n) => {
           const [x, y] = at(n, 130);
@@ -132,7 +132,7 @@ export function SeasonCard({ data }: { data: DashboardMonthly[] }) {
           return (
             <g key={r.ym} onPointerEnter={() => setHover(n)}>
               <circle cx={x} cy={y} r="16" fill="transparent" />
-              <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize="11" fill={n === i ? "#fff" : "#9ca3af"}>{r.name}</text>
+              <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize="11" fill={n === i ? "#0f172a" : "#64748b"}>{r.name}</text>
               <circle cx={px} cy={py} r={n === i ? 5 : 2.5} fill={color} />
             </g>
           );
@@ -160,11 +160,11 @@ export function InvoicesCard() {
           <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-emerald-400" aria-hidden="true">
             <span className="bg-rose-400" style={{ width: `${owed ? (overdue / owed) * 100 : 0}%` }} />
           </div>
-          <p className="mt-2 text-xs text-gray-400"><b className="text-rose-400">{money(overdue)}</b> overdue, {money(owed - overdue)} not yet overdue</p>
-          <ul className="mt-4 divide-y divide-white/10">
+          <p className="mt-2 text-xs text-slate-500"><b className="text-rose-700">{money(overdue)}</b> overdue, {money(owed - overdue)} not yet overdue</p>
+          <ul className="mt-4 divide-y divide-slate-100">
             {late.slice(0, 4).map((v) => (
               <li key={v.id} className="flex justify-between gap-3 py-2 text-xs">
-                <span className="min-w-0 truncate">{v.invoice_number}<span className="text-gray-400"> {v.customer_name}</span></span>
+                <span className="min-w-0 truncate">{v.invoice_number}<span className="text-slate-500"> {v.customer_name}</span></span>
                 <span className="shrink-0 font-semibold tabular-nums">{money(Number(v.amount_due))}</span>
               </li>
             ))}
@@ -191,7 +191,7 @@ export function QuotesCard() {
           {list.slice(0, 7).map(([status, count], i) => (
             <li key={status}>
               <div className="flex justify-between text-xs"><span className="capitalize">{status.replace(/_/g, " ")}</span><span className="font-bold tabular-nums">{count}</span></div>
-              <div className="mt-1 h-2.5 rounded-full bg-white/10"><div className="h-full rounded-full" style={{ width: `${(count / max) * 100}%`, background: COLORS[i] }} /></div>
+              <div className="mt-1 h-2.5 rounded-full bg-slate-100"><div className="h-full rounded-full" style={{ width: `${(count / max) * 100}%`, background: COLORS[i] }} /></div>
             </li>
           ))}
         </ul>

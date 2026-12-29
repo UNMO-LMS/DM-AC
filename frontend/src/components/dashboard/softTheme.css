@@ -1,0 +1,28 @@
+.dash-page-root.dash-soft { zoom: .9; }
+.dash-soft .dash-board { gap: .875rem; align-items: stretch; }
+@media (min-width: 1024px) { .dash-soft .dash-widget.span-8 { grid-column: span 8; } }
+
+.dash-soft section { transition: box-shadow .25s ease, border-color .25s ease, background-color .25s ease; }
+.dash-soft section:hover { box-shadow: 0 10px 28px -16px rgba(51, 65, 85, .28); }
+.dash-soft :is(a, button) { transition: background-color .2s ease, color .2s ease, border-color .2s ease, filter .2s ease, transform .2s ease; }
+
+.dash-soft .dash-board-bar { margin: 0 0 .75rem; justify-content: space-between; }
+.dash-soft .dash-templates { display: flex; flex-wrap: wrap; gap: 2px; margin-right: auto; padding: 3px; border-radius: 14px; background: #f1f5f9; }
+.dash-soft .dash-templates .dash-template { position: relative; border: 0; background: transparent; color: #475569; }
+.dash-soft .dash-templates .dash-template[aria-pressed="true"] { background: transparent; color: #3730a3; }
+.dash-template span:last-child { position: relative; }
+.dash-template-pill { position: absolute; inset: 0; border-radius: 999px; background: #fff; box-shadow: 0 1px 4px rgba(51, 65, 85, .16); }
+.dash-soft .dash-board-bar > button[aria-pressed="true"] { background: #e0e7ff; border-color: #c7d2fe; color: #3730a3; }
+.dash-tray { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; overflow: hidden; margin-bottom: .75rem; font-size: .75rem; color: #64748b; }
+.dash-tray button { display: inline-flex; align-items: center; gap: .25rem; padding: .25rem .6rem; border: 1px dashed #c7d2fe; border-radius: 999px; background: #fff; color: #3730a3; }
+.dash-soft .dash-board.is-editing { row-gap: 1.5rem; }
+
+.dash-page-root.dash-soft > div:first-child { background: #f8fafc; border: 1px solid #e2e8f0; padding: .9rem 1.25rem; }
+.dash-page-root.dash-soft > div:first-child::before { background: #c7d2fe; opacity: .55; }
+.dash-page-root.dash-soft > div:first-child::after { background: #fbcfe8; opacity: .5; }
+.dash-page-root.dash-soft > div:first-child > div:first-child :is(h1, p, span) { color: #1e293b; }
+.dash-soft .dash-widget[data-wid="kpis"] a[href$="/inventory"] { background: #fff1f2; border-color: #fecdd3; }
+.dash-soft .dash-widget[data-wid="kpis"] a[href$="/inventory"] :is(span, p, svg) { color: #9f1239 !important; }
+.dash-soft .rg-gate { filter: invert(.94) hue-rotate(180deg); box-shadow: none; }
+.dash-soft button.bg-gray-900 { background-color: #475569; }
+@media (prefers-reduced-motion: reduce) { .dash-soft * { transition: none !important; } }

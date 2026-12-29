@@ -31,19 +31,19 @@ export function FeedbackBoard({ summary, period, onPeriodChange, onExport, onVie
   ];
 
   return (
-    <section aria-label="Customer feedback" className="rounded-3xl bg-[#111113] p-6 text-white">
+    <section aria-label="Customer feedback" className="rounded-3xl border border-slate-200 bg-white p-6 text-slate-800">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-lg font-bold !text-white">Customer feedback</h3>
+        <h3 className="text-lg font-bold !text-slate-800">Customer feedback</h3>
         <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="Feedback period" className="inline-flex rounded-full bg-white/5 p-1">
+          <div role="group" aria-label="Feedback period" className="inline-flex rounded-full bg-slate-50 p-1">
             {PERIODS.map(([key, label]) => (
               <button key={key} type="button" aria-pressed={period === key} onClick={() => onPeriodChange(key)}
-                className={`rounded-full px-3 py-1 text-xs font-semibold ${period === key ? "bg-white text-gray-900" : "text-gray-400 hover:text-white"}`}>
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${period === key ? "bg-indigo-100 text-indigo-800" : "text-slate-500 hover:text-slate-900"}`}>
                 {label}
               </button>
             ))}
           </div>
-          <button type="button" onClick={onExport} className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-2 text-xs font-semibold hover:bg-white/20">
+          <button type="button" onClick={onExport} className="flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-2 text-xs font-semibold hover:bg-slate-200">
             <Download size={14} /> Export CSV
           </button>
           <button type="button" onClick={() => onView("all")} className="flex items-center gap-1.5 rounded-full bg-[#A00000] px-4 py-2 text-xs font-bold hover:bg-[#c00000]">
@@ -53,7 +53,7 @@ export function FeedbackBoard({ summary, period, onPeriodChange, onExport, onVie
       </header>
 
       {total === 0 ? (
-        <p className="py-14 text-center text-sm text-gray-300">{period === "all" ? "No customer ratings yet. They appear here once a customer submits feedback." : "No ratings in this period. Choose a longer period to see earlier feedback."}</p>
+        <p className="py-14 text-center text-sm text-slate-600">{period === "all" ? "No customer ratings yet. They appear here once a customer submits feedback." : "No ratings in this period. Choose a longer period to see earlier feedback."}</p>
       ) : (
         <>
           <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
@@ -63,13 +63,13 @@ export function FeedbackBoard({ summary, period, onPeriodChange, onExport, onVie
               </p>
               <div className="mt-4 flex gap-1" aria-hidden="true">
                 {COLORS.map((c, i) => (
-                  <span key={c} className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
+                  <span key={c} className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
                     <span className="block h-full" style={{ background: c, width: `${Math.max(0, Math.min(1, summary.averageRating - i)) * 100}%` }} />
                   </span>
                 ))}
               </div>
-              <p className="mt-4 text-sm text-gray-300">{summary.totalResponses.toLocaleString()} responses</p>
-              {delta && <p className={`text-xs font-semibold ${delta.startsWith("-") ? "text-rose-400" : "text-emerald-400"}`}>{delta}</p>}
+              <p className="mt-4 text-sm text-slate-600">{summary.totalResponses.toLocaleString()} responses</p>
+              {delta && <p className={`text-xs font-semibold ${delta.startsWith("-") ? "text-rose-700" : "text-emerald-700"}`}>{delta}</p>}
             </div>
 
             <div className="min-w-0">
@@ -89,7 +89,7 @@ export function FeedbackBoard({ summary, period, onPeriodChange, onExport, onVie
               <div className="mt-2 flex gap-2">
                 {rows.map((r) => <span key={r.label} className="min-w-0 flex-1 truncate text-center text-[11px] text-gray-500">{r.label}</span>)}
               </div>
-              <p className="mt-2 text-center text-xs text-gray-400" aria-live="polite">
+              <p className="mt-2 text-center text-xs text-slate-500" aria-live="polite">
                 {hover === null || !rows[hover] ? "Select a bar to see those responses" : `${rows[hover].label}: ${share(rows[hover].value)}% of all ratings`}
               </p>
             </div>
@@ -97,9 +97,9 @@ export function FeedbackBoard({ summary, period, onPeriodChange, onExport, onVie
 
           <div className="mt-6 grid gap-2 sm:grid-cols-3">
             {moods.map((m) => (
-              <button key={m.key} type="button" onClick={() => onView(m.key)} className="rounded-2xl bg-white/5 p-3 text-left hover:bg-white/10">
+              <button key={m.key} type="button" onClick={() => onView(m.key)} className="rounded-2xl bg-slate-50 p-3 text-left hover:bg-slate-100">
                 <span className="flex justify-between text-sm font-semibold"><span>{m.label}</span><span className="tabular-nums">{m.value}%</span></span>
-                <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-white/10">
+                <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-slate-100">
                   <span className="block h-full rounded-full" style={{ width: `${m.value}%`, background: m.color }} />
                 </span>
               </button>

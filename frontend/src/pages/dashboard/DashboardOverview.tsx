@@ -337,7 +337,7 @@ export const DashboardOverview: React.FC = () => {
 
   return (
     <DashboardLayout showHeader>
-      <div className="dash-page-root p-4 sm:p-6 max-w-[1600px] mx-auto space-y-6">
+      <div className="dash-page-root dash-soft p-4 sm:p-6 max-w-[1600px] mx-auto space-y-6">
         {/* Greeting */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -361,6 +361,8 @@ export const DashboardOverview: React.FC = () => {
           </button>
         </div>
 
+<DashboardBoard>
+<DashWidget id="shop" span={12}>
         <ShopFloorCard
           openJobs={data.kpis.activeJobs}
           overdueJobs={data.pending.overdueJobs}
@@ -368,7 +370,7 @@ export const DashboardOverview: React.FC = () => {
           running={data.machineStatus.runningCount ?? 0}
           idle={data.machineStatus.idleCount ?? 0}
         />
-<DashboardBoard>
+</DashWidget>
 <DashWidget id="kpis" span={12}>
         {/* Stat cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

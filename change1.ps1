@@ -1,460 +1,310 @@
-# change5.ps1 - Analytics Bento (asal data), colour tiles "Needs attention", Status + Due soon (frontend only, change4 ke baad)
+# change7.ps1 - 6 distinct layouts with every card, Auto align, Show all, color themes (frontend only, after change6)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $dir = Join-Path $root 'frontend/src/components/dashboard'
 $pagePath = Join-Path $root 'frontend/src/pages/dashboard/DashboardOverview.tsx'
-$boardPath = Join-Path $dir 'DashboardBoard.tsx'
-if (-not (Test-Path (Join-Path $dir 'SystemCards.tsx'))) { throw 'Pehle change4.ps1 chalayein, aur change5.ps1 ko Code2 mein rakhein.' }
-
+if (-not (Test-Path (Join-Path $dir 'softTheme.css'))) { throw 'Pehle change6.ps1 chalayein, aur change7.ps1 ko Code2 mein rakhein.' }
+if (Test-Path (Join-Path $dir 'boardThemes.css')) { Write-Host 'change7 pehle se laga hua hai.'; return }
 function Read-Text($p) { [IO.File]::ReadAllText($p).Replace("`r`n", "`n") }
-function Swap-One($text, $old, $new) {
-  if (-not $text.Contains($old)) { throw "Anchor nahi mila: $old (koi file change nahi hui)" }
-  return $text.Replace($old, $new)
-}
 
-$page = Read-Text $pagePath
-if ($page.Contains('BentoCards')) { Write-Host 'change5 pehle se laga hua hai.'; return }
+$board = @'
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import { MotionConfig, motion } from "motion/react";
+import { ChevronLeft, ChevronRight, EyeOff, LayoutGrid, MoveHorizontal, Plus, RotateCcw, Shuffle, Wand2 } from "lucide-react";
+import "./dashboardBoard.css";
+import "./softTheme.css";
+import "./boardThemes.css";
 
-# ---------- Module 1: Needs attention ----------
-$attention = @'
-import type { ElementType, MouseEvent } from "react";
-import { Link } from "react-router-dom";
+const KEY = "ampra.dashboard.templates.v2";
+const NAMES: Record<string, string> = {
+  shop: "Shop floor", attention: "Needs attention", kpis: "Key numbers", ordervalue: "Order value", waves: "Orders and quotations",
+  revenue: "Business trend", sales: "Sales insight", flow: "Sales vs purchases", customers: "Sales by customer", season: "Seasonality",
+  quotes: "Status overview", invoices: "Money owed", jobs: "Jobs", due: "Due soon", machines: "Machines", clock: "Clock-ins",
+  team: "Employees", messages: "Messages", activity: "Recent activity", tasks: "Tasks", po: "PO review", arriving: "Arriving",
+  gate: "Reorder gate", stock: "Stock", currency: "Currency", heatmap: "Activity heatmap", reveal: "Reveal cards", feedback: "Customer feedback",
+};
+const ALL = Object.keys(NAMES);
 
-export type AttentionItem = { value: number | string; label: string; sub: string; to: string; color: string; icon: ElementType };
+const PALETTES = [
+  { name: "Lavender", tints: ["#eef2ff", "#f5f3ff", "#eff6ff", "#fdf4ff"], accent: "#818cf8" },
+  { name: "Mint", tints: ["#ecfdf5", "#f0fdfa", "#f7fee7", "#ecfeff"], accent: "#34d399" },
+  { name: "Peach", tints: ["#fff7ed", "#fffbeb", "#fff1f2", "#fefce8"], accent: "#fb923c" },
+  { name: "Sky", tints: ["#f0f9ff", "#ecfeff", "#eff6ff", "#f8fafc"], accent: "#38bdf8" },
+  { name: "Rose", tints: ["#fff1f2", "#fdf2f8", "#faf5ff", "#fff7ed"], accent: "#fb7185" },
+  { name: "Mixed", tints: ["#eef2ff", "#ecfdf5", "#fffbeb", "#fdf2f8"], accent: "#a78bfa" },
+  { name: "White", tints: ["#ffffff", "#ffffff", "#ffffff", "#ffffff"], accent: "#cbd5e1" },
+];
 
-type Props = { items: AttentionItem[]; onSelect: (item: AttentionItem, e: MouseEvent) => void };
+type Item = [string, number];
+type Template = { id: string; name: string; palette: number; rows: number[][]; wide: string[]; first: string[] };
+const BIG = ["attention", "kpis", "gate", "stock", "heatmap", "reveal", "feedback"];
+const TEMPLATES: Template[] = [
+  { id: "classic", name: "Classic", palette: 6, rows: [[6, 6]], wide: [...BIG, "shop", "currency", "flow"], first: ["shop", "attention", "kpis"] },
+  { id: "columns", name: "Three columns", palette: 0, rows: [[4, 4, 4]], wide: ["shop", "attention", "heatmap", "gate"], first: ["shop", "attention", "ordervalue", "jobs", "activity"] },
+  { id: "sidebar", name: "Main and side", palette: 3, rows: [[8, 4], [8, 4], [4, 8]], wide: ["shop", "kpis", "feedback"], first: ["shop", "kpis", "flow", "due", "revenue", "attention"] },
+  { id: "mosaic", name: "Mosaic", palette: 5, rows: [[7, 5], [4, 4, 4], [5, 7], [6, 6]], wide: ["attention", "kpis", "feedback"], first: ["ordervalue", "shop", "attention", "customers", "season"] },
+  { id: "compact", name: "Compact", palette: 1, rows: [[3, 3, 3, 3], [6, 3, 3], [3, 3, 6]], wide: ["attention", "heatmap"], first: ["attention", "clock", "team", "machines", "po", "jobs"] },
+  { id: "story", name: "Showcase", palette: 4, rows: [[6, 6], [12], [4, 8], [8, 4]], wide: ["shop", "flow", "attention", "heatmap"], first: ["flow", "customers", "season", "shop", "waves"] },
+];
 
-const TILES = [["#8B3DFF", "#fff"], ["#7CFF5B", "#0a0a0a"], ["#FFB800", "#0a0a0a"], ["#22D3EE", "#0a0a0a"], ["#FF5A1F", "#0a0a0a"], ["#FF3DA5", "#0a0a0a"]];
-
-export function AttentionCards({ items, onSelect }: Props) {
-  const total = items.reduce((s, i) => s + (Number(i.value) || 0), 0);
-  return (
-    <div className="grid grid-cols-2 gap-2 rounded-3xl bg-[#111113] p-3 lg:grid-cols-3">
-      {items.map((item, i) => {
-        const { value, label, sub, to, icon: Icon } = item;
-        const count = Number(value) || 0;
-        const [bg, ink] = count ? TILES[i % TILES.length] : ["#3f3f46", "#fff"];
-        return (
-          <Link key={label} to={to} onClick={(e) => onSelect(item, e)} style={{ background: bg, color: ink }}
-            className="flex min-h-[170px] min-w-0 flex-col justify-between rounded-2xl p-4 no-underline transition-[filter,transform] duration-200 hover:brightness-110 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-            <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide"><Icon size={16} className="shrink-0" /><span className="truncate">{label}</span></span>
-            <span>
-              <span className="flex items-end justify-between gap-2">
-                <span className="font-mono text-4xl font-medium leading-none tracking-tighter sm:text-5xl">{count.toLocaleString("en-GB")}</span>
-                <span className="rounded-md bg-black/80 px-1.5 py-1 font-mono text-[11px] text-white" title="Share of all open items">{total ? ((count / total) * 100).toFixed(1) : 0}%</span>
-              </span>
-              <span className="mt-2 block truncate text-xs font-medium">{count ? sub : "All clear"}</span>
-            </span>
-          </Link>
-        );
-      })}
-    </div>
-  );
-}
-'@
-
-# ---------- Module 2-6: Bento cards ----------
-$bento = @'
-import { useEffect, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
-import { salesOrderService } from "../../api/salesOrderService";
-import { quotationService } from "../../api/quotationService";
-import { purchaseOrderService } from "../../api/purchaseOrderService";
-import { invoiceService } from "../../api/invoiceService";
-import { jobService } from "../../api/jobService";
-
-const DAY = 86400000;
-const money = (v: number) => `\u00a3${Math.round(v).toLocaleString("en-GB")}`;
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const COLORS = ["#8B3DFF", "#7CFF5B", "#FFB800", "#22D3EE", "#FF5A1F", "#FF3DA5", "#60a5fa", "#a1a1aa"];
-
-/** Ek hi list kai cards mein chahiye: 1 minute cache */
-function cached<T>(load: () => Promise<T>) {
-  let at = 0;
-  let hit: Promise<T> | null = null;
-  return () => {
-    if (!hit || Date.now() - at > 60000) {
-      at = Date.now();
-      hit = load().catch((e) => { hit = null; throw e; });
+/** Har row poori 12 columns bharti hai, is liye khali jagah nahi rehti */
+function pack(ids: string[], t: Template): Item[] {
+  const sequence = [...t.first.filter((id) => ids.includes(id)), ...ALL.filter((id) => ids.includes(id) && !t.first.includes(id))];
+  const out: Item[] = [];
+  const queue = [...sequence];
+  let row = 0;
+  while (queue.length) {
+    const id = queue.shift()!;
+    if (t.wide.includes(id)) { out.push([id, 12]); continue; }
+    const widths = t.rows[row++ % t.rows.length];
+    const group = [id];
+    while (group.length < widths.length) {
+      const next = queue.findIndex((x) => !t.wide.includes(x));
+      if (next < 0) break;
+      group.push(queue.splice(next, 1)[0]);
     }
-    return hit;
-  };
-}
-const orders = cached(() => salesOrderService.getAll());
-const quotes = cached(() => quotationService.getAll());
-const purchases = cached(() => purchaseOrderService.getAll());
-const invoices = cached(() => invoiceService.list());
-const jobs = cached(() => jobService.getAll());
-
-function useData<T>(load: () => Promise<T[]>) {
-  const [rows, setRows] = useState<T[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    setFailed(false);
-    load()
-      .then((r) => { if (alive) setRows(r); })
-      .catch(() => { if (alive) setFailed(true); });
-    return () => { alive = false; };
-  }, [load]);
-  return { rows, failed };
-}
-
-type Sale = { name: string; value: number; at: number };
-/** Sirf GBP aur cancel na huay sales orders */
-const toSales = (rows: Awaited<ReturnType<typeof orders>>): Sale[] =>
-  rows
-    .filter((o) => !/cancel/i.test(o.status ?? "") && (!o.currency_code || o.currency_code.toUpperCase() === "GBP"))
-    .map((o) => ({ name: o.customer_name || "Unknown customer", value: Number(o.total_amount) || 0, at: new Date(o.created_at ?? "").getTime() }))
-    .filter((o) => Number.isFinite(o.at));
-const sum = (list: Sale[]) => list.reduce((s, o) => s + o.value, 0);
-const between = (list: Sale[], fromDays: number, toDays: number) => {
-  const now = Date.now();
-  return list.filter((o) => o.at > now - fromDays * DAY && o.at <= now - toDays * DAY);
-};
-
-function Delta({ now, before }: { now: number; before: number }) {
-  if (!before) return null;
-  const d = ((now - before) / before) * 100;
-  return <span className={`ml-2 text-xs font-bold ${d >= 0 ? "text-emerald-400" : "text-rose-400"}`}>{d >= 0 ? "\u2191" : "\u2193"}{Math.abs(d).toFixed(1)}%</span>;
-}
-
-function Card({ title, note, action, children }: { title: string; note?: string; action?: ReactNode; children: ReactNode }) {
-  return (
-    <section aria-label={title} className="flex h-full min-w-0 flex-col rounded-[28px] border border-white/10 bg-[#141416] p-5 text-white">
-      <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h3 className="text-base font-semibold !text-white">{title}</h3>
-          {note && <p className="text-xs text-gray-400">{note}</p>}
-        </div>
-        {action}
-      </header>
-      {children}
-    </section>
-  );
-}
-const Note = ({ children }: { children: ReactNode }) => <p className="py-10 text-center text-sm text-gray-400">{children}</p>;
-const wait = (failed: boolean) => <Note>{failed ? "Could not load. Refresh the page to retry." : "Loading..."}</Note>;
-
-function Tabs({ items, value, onChange }: { items: string[]; value: number; onChange: (i: number) => void }) {
-  return (
-    <div className="flex flex-wrap gap-1 rounded-xl bg-white/5 p-1">
-      {items.map((t, i) => (
-        <button key={t} type="button" aria-pressed={i === value} onClick={() => onChange(i)}
-          className={`rounded-lg px-3 py-1 text-xs font-semibold ${i === value ? "bg-white text-gray-900" : "text-gray-400 hover:text-white"}`}>{t}</button>
-      ))}
-    </div>
-  );
-}
-
-function smooth(P: [number, number][]) {
-  return P.map(([x, y], i) => {
-    if (!i) return `M${x},${y}`;
-    const [px, py] = P[i - 1];
-    const m = (px + x) / 2;
-    return `C${m},${py} ${m},${y} ${x},${y}`;
-  }).join("");
-}
-
-export function RevenueCard() {
-  const { rows, failed } = useData(orders);
-  const [hover, setHover] = useState<number | null>(null);
-  const all = toSales(rows ?? []);
-  const month = between(all, 30, 0);
-  const total = sum(month);
-  let running = 0;
-  const points = Array.from({ length: 30 }, (_, i) => {
-    running += sum(between(month, 30 - i, 29 - i));
-    return { value: running, date: new Date(Date.now() - (29 - i) * DAY).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) };
-  });
-  const max = Math.max(1, total);
-  const P = points.map((p, i): [number, number] => [(i / 29) * 600, 150 - (p.value / max) * 135]);
-  return (
-    <Card title="Order value" note="Sales orders entered in the last 30 days, GBP">
-      {!rows ? wait(failed) : (
-        <>
-          <p className="font-mono text-4xl font-medium tracking-tighter">{money(total)}<Delta now={total} before={sum(between(all, 60, 30))} /></p>
-          <p className="mt-1 text-xs text-gray-400">Average order {money(month.length ? total / month.length : 0)} across {month.length} orders</p>
-          <div className="relative mt-4" onPointerLeave={() => setHover(null)}>
-            <svg viewBox="0 0 600 160" preserveAspectRatio="none" className="h-40 w-full" aria-hidden="true">
-              <path d={`${smooth(P)}L600,160L0,160Z`} fill="#3BF08C" fillOpacity="0.1" />
-              <path d={smooth(P)} fill="none" stroke="#3BF08C" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
-              {hover !== null && <line x1={P[hover][0]} x2={P[hover][0]} y1="0" y2="160" stroke="#fff" strokeOpacity="0.3" vectorEffect="non-scaling-stroke" />}
-            </svg>
-            <div className="absolute inset-0 flex">
-              {points.map((p, i) => <span key={p.date} className="flex-1" onPointerEnter={() => setHover(i)} />)}
-            </div>
-          </div>
-          <p className="mt-2 text-xs text-gray-400" aria-live="polite">{hover === null ? "Running total" : `${points[hover].date}: ${money(points[hover].value)}`}</p>
-        </>
-      )}
-    </Card>
-  );
-}
-
-const perMonth = (dates: (string | null | undefined)[], year: number) => {
-  const out = Array<number>(12).fill(0);
-  dates.forEach((s) => { const d = new Date(s ?? ""); if (d.getFullYear() === year) out[d.getMonth()]++; });
+    group.forEach((x, i) => out.push([x, group.length === widths.length ? widths[i] : 12 / group.length]));
+  }
   return out;
+}
+
+type Mode = "auto" | "single" | "random";
+type Prefs = { items?: Item[]; palette?: number; mode?: Mode; seed?: number; cards?: Record<string, string> };
+type Saved = { active: string; prefs: Record<string, Prefs> };
+function load(): Saved {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (s && typeof s.active === "string" && s.prefs) return s;
+  } catch { /* storage blocked or bad data */ }
+  return { active: "classic", prefs: {} };
+}
+
+type Board = {
+  items: Item[];
+  editing: boolean;
+  colorOf: (id: string) => string;
+  swap: (a: string, b: string) => void;
+  step: (id: string, dir: -1 | 1) => void;
+  resize: (id: string) => void;
+  hide: (id: string) => void;
+  paint: (id: string, color: string) => void;
 };
+const BoardContext = createContext<Board | null>(null);
 
-export function WavesCard() {
-  const so = useData(orders);
-  const qu = useData(quotes);
-  const [hover, setHover] = useState<number | null>(null);
-  const year = new Date().getFullYear();
-  const soDates = (so.rows ?? []).map((o) => o.created_at);
-  const quDates = (qu.rows ?? []).map((q) => (q as { created_at?: string }).created_at ?? q.quoted_date);
-  const up = [0, 1, 2].map((n) => perMonth(soDates, year - n));
-  const down = [0, 1, 2].map((n) => perMonth(quDates, year - n));
-  const max = Math.max(1, ...up.flat(), ...down.flat());
-  const x = (i: number) => 10 + (i / 11) * 580;
-  const line = (list: number[], dir: number) => smooth(list.map((v, i): [number, number] => [x(i), 110 + dir * (3 + (v / max) * 95)]));
-  const total = (list: number[]) => list.reduce((a, b) => a + b, 0);
+export function DashboardBoard({ children }: { children: React.ReactNode }) {
+  const [saved, setSaved] = useState(load);
+  const [editing, setEditing] = useState(false);
+  const anchor = useRef<HTMLDivElement>(null);
+  const template = TEMPLATES.find((t) => t.id === saved.active) ?? TEMPLATES[0];
+  const prefs = saved.prefs[template.id] ?? {};
+  const items = (prefs.items ?? pack(ALL, template)).filter(([id]) => id in NAMES);
+  const palette = PALETTES[prefs.palette ?? template.palette] ?? PALETTES[0];
+  const mode = prefs.mode ?? "auto";
+
+  // Hello Admin card aur attention tiles bhi theme ke rang lein
+  useEffect(() => {
+    const page = anchor.current?.parentElement;
+    if (!page) return;
+    palette.tints.forEach((c, i) => page.style.setProperty(`--t${i}`, c));
+    page.style.setProperty("--accent", palette.accent);
+    page.dataset.template = template.id;
+    page.dataset.plain = palette.name === "White" ? "yes" : "no";
+  }, [palette, template.id]);
+
+  const store = (next: Saved) => {
+    setSaved(next);
+    try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* storage blocked */ }
+  };
+  const update = (change: Prefs) => store({ ...saved, prefs: { ...saved.prefs, [template.id]: { ...prefs, ...change } } });
+
+  const colorOf = (id: string) => {
+    const own = prefs.cards?.[id];
+    if (own) return `color-mix(in srgb, ${own} 16%, white)`;
+    if (mode === "single") return palette.tints[0];
+    const at = mode === "random" ? (ALL.indexOf(id) + 1) * (prefs.seed ?? 1) : items.findIndex(([x]) => x === id);
+    return palette.tints[Math.abs(at % 997) % palette.tints.length];
+  };
+  // Cards apni jagah badalte hain, slot ki width wahi rehti hai
+  const swap = (a: string, b: string) => {
+    const i = items.findIndex(([id]) => id === a);
+    const j = items.findIndex(([id]) => id === b);
+    if (i < 0 || j < 0 || i === j) return;
+    const next = items.map(([id, s]): Item => [id, s]);
+    next[i][0] = b;
+    next[j][0] = a;
+    update({ items: next });
+  };
+  const step = (id: string, dir: -1 | 1) => {
+    let i = items.findIndex(([x]) => x === id) + dir;
+    while (items[i] && !document.querySelector(`[data-wid="${items[i][0]}"]`)) i += dir;
+    if (items[i]) swap(id, items[i][0]);
+  };
+  const resize = (id: string) => {
+    const sizes = [3, 4, 6, 8, 12];
+    update({ items: items.map(([x, s]): Item => [x, x === id ? sizes.find((n) => n > s) ?? 3 : s]) });
+  };
+  const hide = (id: string) => update({ items: items.filter(([x]) => x !== id) });
+  const paint = (id: string, color: string) => update({ cards: { ...prefs.cards, [id]: color } });
+  const hidden = ALL.filter((id) => !items.some(([x]) => x === id));
+  const autoAlign = () => update({ items: pack(items.map(([id]) => id), template) });
+  const showAll = () => update({ items: pack(ALL, template) });
+  const reset = () => update({ items: undefined });
+
   return (
-    <Card title="Orders and quotations" note={hover === null ? `${year} by month, faded lines are the two years before` : `${MONTHS[hover]} ${year}: ${up[0][hover]} orders, ${down[0][hover]} quotations`}>
-      {!so.rows || !qu.rows ? wait(so.failed || qu.failed) : (
-        <>
-          <div className="flex flex-wrap gap-x-8">
-            <p className="font-mono text-3xl tracking-tighter text-sky-400">{total(up[0])}<span className="ml-2 font-sans text-xs text-gray-400">sales orders</span></p>
-            <p className="font-mono text-3xl tracking-tighter text-pink-400">{total(down[0])}<span className="ml-2 font-sans text-xs text-gray-400">quotations</span></p>
-          </div>
-          <div className="relative mt-3" onPointerLeave={() => setHover(null)}>
-            <svg viewBox="0 0 600 220" preserveAspectRatio="none" className="h-52 w-full" aria-hidden="true">
-              <line x1="0" x2="600" y1="110" y2="110" stroke="#fff" strokeOpacity="0.12" />
-              {[2, 1, 0].map((n) => (
-                <g key={n} fill="none" strokeWidth={n ? 1.5 : 2.5} opacity={[1, 0.45, 0.22][n]}>
-                  <path d={line(up[n], -1)} stroke="#38bdf8" vectorEffect="non-scaling-stroke" />
-                  <path d={line(down[n], 1)} stroke="#FF3DA5" vectorEffect="non-scaling-stroke" />
-                </g>
-              ))}
-              {hover !== null && <line x1={x(hover)} x2={x(hover)} y1="0" y2="220" stroke="#fff" strokeOpacity="0.3" vectorEffect="non-scaling-stroke" />}
-            </svg>
-            <div className="absolute inset-0 flex">
-              {MONTHS.map((m, i) => <span key={m} className="flex-1" onPointerEnter={() => setHover(i)} />)}
-            </div>
-          </div>
-        </>
-      )}
-    </Card>
-  );
-}
-
-type Box = { name: string; value: number; x: number; y: number; w: number; h: number };
-function split(list: { name: string; value: number }[], x: number, y: number, w: number, h: number): Box[] {
-  if (list.length <= 1) return list.map((i) => ({ ...i, x, y, w, h }));
-  const total = list.reduce((s, i) => s + i.value, 0);
-  let cut = 1;
-  let part = list[0].value;
-  while (cut < list.length - 1 && part + list[cut].value / 2 < total / 2) part += list[cut++].value;
-  const f = part / total;
-  const a = list.slice(0, cut);
-  const b = list.slice(cut);
-  return w * 1.4 >= h
-    ? [...split(a, x, y, w * f, h), ...split(b, x + w * f, y, w * (1 - f), h)]
-    : [...split(a, x, y, w, h * f), ...split(b, x, y + h * f, w, h * (1 - f))];
-}
-
-const PERIODS = [["Weekly", 7], ["Monthly", 30], ["Yearly", 365]] as const;
-
-export function CustomerMapCard() {
-  const { rows, failed } = useData(orders);
-  const [period, setPeriod] = useState(2);
-  const all = toSales(rows ?? []);
-  const inRange = between(all, PERIODS[period][1], 0);
-  const by = new Map<string, number>();
-  inRange.forEach((o) => by.set(o.name, (by.get(o.name) ?? 0) + o.value));
-  const top = [...by].map(([name, value]) => ({ name, value })).filter((c) => c.value > 0).sort((a, b) => b.value - a.value).slice(0, 8);
-  const total = sum(inRange);
-  return (
-    <Card title="Sales by customer" note="Top 8, GBP sales orders">
-      {!rows ? wait(failed) : (
-        <>
-          <div className="mb-4 grid grid-cols-3 gap-2">
-            {PERIODS.map(([label, days], i) => (
-              <button key={label} type="button" aria-pressed={i === period} onClick={() => setPeriod(i)} className={`min-w-0 rounded-2xl p-3 text-left ${i === period ? "bg-white/10" : "hover:bg-white/5"}`}>
-                <span className="block text-xs font-semibold">{label}</span>
-                <span className="mt-1 block truncate font-mono text-lg tracking-tighter sm:text-2xl">{money(sum(between(all, days, 0)))}</span>
-                <span className="block text-xs text-gray-400">vs previous<Delta now={sum(between(all, days, 0))} before={sum(between(all, days * 2, days))} /></span>
+    <BoardContext.Provider value={{ items, editing, colorOf, swap, step, resize, hide, paint }}>
+      <MotionConfig reducedMotion="user">
+        <div ref={anchor} className="dash-board-bar">
+          <div className="dash-templates" role="group" aria-label="Layout template">
+            {TEMPLATES.map((t) => (
+              <button key={t.id} type="button" className="dash-template" aria-pressed={t.id === template.id} onClick={() => store({ ...saved, active: t.id })}>
+                {t.id === template.id && <motion.span layoutId="dash-template-pill" className="dash-template-pill" />}
+                <span>{t.name}</span>
               </button>
             ))}
           </div>
-          {top.length === 0 ? <Note>No sales in this period.</Note> : (
-            <div className="relative h-80">
-              {split(top, 0, 0, 100, 100).map((b, i) => (
-                <div key={b.name} title={`${b.name}: ${money(b.value)}`} className="absolute p-[3px]" style={{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%` }}>
-                  <div className={`flex h-full flex-col justify-between overflow-hidden rounded-2xl p-2.5 ${i === 0 ? "text-white" : "text-neutral-950"}`} style={{ background: COLORS[i] }}>
-                    {b.w > 14 && b.h > 14 && <span className="truncate text-[11px] font-bold uppercase">{b.name}</span>}
-                    {b.w > 20 && b.h > 32 && (
-                      <span className="flex flex-wrap items-end justify-between gap-1">
-                        <span className="font-mono text-lg tracking-tighter">{money(b.value)}</span>
-                        <span className="rounded-md bg-black/80 px-1.5 py-0.5 font-mono text-[10px] text-white">{((b.value / total) * 100).toFixed(1)}%</span>
-                      </span>
-                    )}
-                  </div>
-                </div>
+          <button type="button" onClick={autoAlign}><Wand2 size={14} /> Auto align</button>
+          <button type="button" aria-pressed={editing} onClick={() => setEditing(!editing)}>
+            <LayoutGrid size={14} /> {editing ? "Done" : "Customize"}
+          </button>
+        </div>
+        {editing && (
+          <motion.div className="dash-panel" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}>
+            <div className="dash-row">
+              <b>Colors</b>
+              {PALETTES.map((p, i) => (
+                <button key={p.name} type="button" aria-pressed={p === palette} onClick={() => update({ palette: i, cards: {} })}>
+                  <i style={{ background: `linear-gradient(135deg, ${p.accent} 50%, ${p.tints[1]} 50%)` }} /> {p.name}
+                </button>
               ))}
             </div>
-          )}
-          {top.length > 0 && (
-            <table className="mt-4 w-full text-xs">
-              <thead><tr className="text-gray-400"><th className="pb-2 text-left font-medium">Customer</th>{PERIODS.map(([l]) => <th key={l} className="pb-2 text-right font-medium">{l}</th>)}</tr></thead>
-              <tbody>
-                {top.slice(0, 3).map((c) => (
-                  <tr key={c.name} className="border-t border-white/10">
-                    <td className="max-w-0 truncate py-2">{c.name}</td>
-                    {PERIODS.map(([l, days]) => <td key={l} className="py-2 pl-3 text-right font-mono">{money(sum(between(all, days, 0).filter((o) => o.name === c.name)))}</td>)}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </>
-      )}
-    </Card>
+            <div className="dash-row">
+              <b>Fill</b>
+              <button type="button" aria-pressed={mode === "auto"} onClick={() => update({ mode: "auto", cards: {} })}><Wand2 size={12} /> Auto color</button>
+              <button type="button" aria-pressed={mode === "single"} onClick={() => update({ mode: "single", cards: {} })}>Same on all</button>
+              <button type="button" aria-pressed={mode === "random"} onClick={() => update({ mode: "random", seed: 1 + Math.floor(Math.random() * 996), cards: {} })}><Shuffle size={12} /> Random</button>
+              <button type="button" onClick={() => update({ palette: undefined, mode: undefined, cards: {} })}>Default colors</button>
+            </div>
+            <div className="dash-row">
+              <b>Cards</b>
+              <button type="button" onClick={showAll}><Plus size={12} /> Show all</button>
+              <button type="button" onClick={autoAlign}><Wand2 size={12} /> Auto align</button>
+              <button type="button" onClick={reset}><RotateCcw size={12} /> Reset layout</button>
+              {hidden.map((id) => (
+                <button key={id} type="button" className="dash-add" onClick={() => update({ items: [...items, [id, 6]] })}><Plus size={12} /> {NAMES[id]}</button>
+              ))}
+            </div>
+          </motion.div>
+        )}
+        <div className={`dash-board${editing ? " is-editing" : ""}`}>{children}</div>
+      </MotionConfig>
+    </BoardContext.Provider>
   );
 }
 
-export function RadarCard() {
-  const { rows, failed } = useData(orders);
-  const [pick, setPick] = useState(0);
-  const [hover, setHover] = useState<number | null>(null);
-  const all = toSales(rows ?? []);
-  const years = [...new Set(all.map((o) => new Date(o.at).getFullYear()))].sort((a, b) => b - a).slice(0, 3);
-  const year = years[pick] ?? new Date().getFullYear();
-  const inYear = all.filter((o) => new Date(o.at).getFullYear() === year);
-  const values = MONTHS.map((_, m) => sum(inYear.filter((o) => new Date(o.at).getMonth() === m)));
-  const max = Math.max(1, ...values);
-  const at = (i: number, r: number): [number, number] => {
-    const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
-    return [150 + Math.cos(a) * r, 150 + Math.sin(a) * r];
-  };
-  const radius = (v: number) => 22 + (v / max) * 88;
-  const total = sum(inYear);
-  const elapsed = year === new Date().getFullYear() ? new Date().getMonth() + 1 : 12;
+export function DashWidget({ id, children }: { id: string; span: 3 | 4 | 6 | 12; children: React.ReactNode }) {
+  const board = useContext(BoardContext);
+  const [over, setOver] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  if (!board) return <>{children}</>;
+  const { items, editing, colorOf, swap, step, resize, hide, paint } = board;
+  const index = items.findIndex(([x]) => x === id);
+  if (index < 0) return null;
+
   return (
-    <Card title="Sales seasonality" note={hover === null ? "Point at a month" : `${MONTHS[hover]} ${year}: ${money(values[hover])}`}
-      action={years.length > 1 ? <Tabs items={years.map(String)} value={pick} onChange={setPick} /> : undefined}>
-      {!rows ? wait(failed) : (
-        <>
-          <svg viewBox="0 0 300 300" className="mx-auto w-full max-w-[320px]" role="img" aria-label={`Sales by month, ${year}`} onPointerLeave={() => setHover(null)}>
-            {[44, 77, 110].map((r) => <circle key={r} cx="150" cy="150" r={r} fill="none" stroke="#fff" strokeOpacity="0.09" />)}
-            <path d={`${MONTHS.map((_, i) => `${i ? "L" : "M"}${at(i, radius(values[i])).join(",")}`).join("")}Z`} fill="#3BF08C" fillOpacity="0.12" stroke="#3BF08C" strokeWidth="2.5" strokeLinejoin="round" />
-            {MONTHS.map((m, i) => {
-              const [x, y] = at(i, 132);
-              const [px, py] = at(i, radius(values[i]));
-              return (
-                <g key={m} onPointerEnter={() => setHover(i)}>
-                  <circle cx={x} cy={y} r="16" fill="transparent" />
-                  <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize="11" fill={i === hover ? "#fff" : "#9ca3af"}>{m}</text>
-                  <circle cx={px} cy={py} r={i === hover ? 5 : 2.5} fill="#3BF08C" />
-                </g>
-              );
-            })}
-          </svg>
-          <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-white/10 pt-3">
-            {[["Monthly average", money(total / elapsed)], ["Year total", money(total)], ["Orders", String(inYear.length)]].map(([k, v]) => (
-              <div key={k} className="min-w-0"><dt className="text-[11px] text-gray-400">{k}</dt><dd className="truncate font-mono text-lg tracking-tighter">{v}</dd></div>
-            ))}
-          </dl>
-        </>
-      )}
-    </Card>
-  );
-}
-
-const MODULES = [
-  { name: "Sales", to: "/sales-orders", load: async () => (await orders()).map((o) => o.status ?? "") },
-  { name: "Purchase", to: "/purchase-orders", load: async () => (await purchases()).map((o) => o.status ?? "") },
-  { name: "Jobs", to: "/jobs", load: async () => (await jobs()).map((o) => o.status ?? "") },
-  { name: "Quotations", to: "/quotations", load: async () => (await quotes()).map((o) => o.status ?? "") },
-  { name: "Invoices", to: "/invoices", load: async () => (await invoices()).map((o) => String((o as { status?: string }).status ?? "")) },
-];
-
-export function StatusCard() {
-  const [tab, setTab] = useState(0);
-  const mod = MODULES[tab];
-  return (
-    <Card title="Status overview" note="Where every record stands" action={<Tabs items={MODULES.map((m) => m.name)} value={tab} onChange={setTab} />}>
-      <StatusTiles key={mod.name} load={mod.load} to={mod.to} />
-    </Card>
-  );
-}
-
-function StatusTiles({ load, to }: { load: () => Promise<string[]>; to: string }) {
-  const { rows, failed } = useData(load);
-  if (!rows) return wait(failed);
-  if (!rows.length) return <Note>Nothing here yet.</Note>;
-  const by = new Map<string, number>();
-  rows.forEach((s) => { const k = s.replace(/_/g, " ").trim() || "No status"; by.set(k, (by.get(k) ?? 0) + 1); });
-  return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-      {[...by].sort((a, b) => b[1] - a[1]).map(([status, count], i) => (
-        <Link key={status} to={to} className="min-w-0 rounded-2xl bg-white/5 p-3 text-white no-underline hover:bg-white/10 hover:text-white">
-          <span className="flex items-center gap-2 text-xs capitalize text-gray-300"><i className="h-2 w-2 shrink-0 rounded-sm" style={{ background: COLORS[i % COLORS.length] }} /><span className="truncate">{status}</span></span>
-          <span className="mt-2 block font-mono text-3xl tracking-tighter">{count}</span>
-          <span className="mt-2 block h-1 overflow-hidden rounded-full bg-white/10"><span className="block h-full" style={{ width: `${(count / rows.length) * 100}%`, background: COLORS[i % COLORS.length] }} /></span>
-        </Link>
-      ))}
-    </div>
-  );
-}
-
-type Due = { key: string; kind: string; title: string; to: string; date: string };
-const DONE = /complete|shipped|closed|cancel|paid|accepted|rejected|void/i;
-
-const loadDue = async (): Promise<Due[]> => {
-  const [j, i, q] = await Promise.allSettled([jobs(), invoices(), quotes()]);
-  if ([j, i, q].every((r) => r.status === "rejected")) throw new Error("load failed");
-  const out: Due[] = [];
-  const add = (kind: string, key: string, title: string, to: string, date?: string | null) => { if (date) out.push({ kind, key, title, to, date: date.slice(0, 10) }); };
-  if (j.status === "fulfilled") j.value.filter((x) => !DONE.test(x.status ?? "")).forEach((x) => add("Job due", `j${x.id}`, x.job_number || `Job ${x.id}`, `/jobs/edit/${x.id}`, x.due_date));
-  if (i.status === "fulfilled") i.value.filter((x) => Number(x.amount_due) > 0 && !DONE.test(String((x as { status?: string }).status ?? ""))).forEach((x) => add("Payment due", `i${x.id}`, `${x.invoice_number} ${x.customer_name ?? ""}`, "/invoices", x.due_date));
-  if (q.status === "fulfilled") q.value.filter((x) => !DONE.test(x.status ?? "")).forEach((x) => add("Quote expires", `q${x.id}`, `${x.quotation_number} ${x.customer_name ?? ""}`, "/quotations", x.expiration_date));
-  const from = new Date().toISOString().slice(0, 10);
-  const until = new Date(Date.now() + 14 * DAY).toISOString().slice(0, 10);
-  return out.filter((d) => d.date >= from && d.date <= until).sort((a, b) => a.date.localeCompare(b.date));
-};
-
-export function DueSoonCard() {
-  const { rows, failed } = useData(loadDue);
-  return (
-    <Card title="Due in the next 14 days" note={rows ? `${rows.length} items: jobs, payments and quotations` : undefined}>
-      {!rows ? wait(failed) : rows.length === 0 ? <Note>Nothing due in the next 14 days.</Note> : (
-        <ul className="max-h-96 divide-y divide-white/10 overflow-y-auto">
-          {rows.map((d) => (
-            <li key={d.key}>
-              <Link to={d.to} className="flex items-center gap-3 py-2.5 text-white no-underline hover:text-white hover:opacity-80">
-                <span className="w-14 shrink-0 font-mono text-xs text-gray-400">{new Date(d.date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
-                <span className="min-w-0 flex-1 truncate text-sm">{d.title}</span>
-                <span className="shrink-0 rounded-md bg-white/10 px-2 py-0.5 text-[11px]">{d.kind}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
+    <motion.div
+      layout="position"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ type: "spring", visualDuration: 0.35, bounce: 0.12 }}
+      className={`dash-widget span-${items[index][1]}${over ? " is-over" : ""}${dragging ? " is-dragging" : ""}`}
+      style={{ order: index, "--card": colorOf(id) } as React.ComponentProps<typeof motion.div>["style"]}
+      data-wid={id}
+    >
+      <div
+        className="dash-widget-drag"
+        draggable={editing}
+        onDragStart={(e) => { e.dataTransfer.setData("text/plain", id); setDragging(true); }}
+        onDragEnd={() => setDragging(false)}
+        onDragOver={(e) => { if (editing) { e.preventDefault(); setOver(true); } }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => { e.preventDefault(); setOver(false); swap(e.dataTransfer.getData("text/plain"), id); }}
+      >
+        {editing && (
+          <div className="dash-widget-tools">
+            <button type="button" aria-label="Move earlier" onClick={() => step(id, -1)}><ChevronLeft size={14} /></button>
+            <button type="button" aria-label="Move later" onClick={() => step(id, 1)}><ChevronRight size={14} /></button>
+            <button type="button" aria-label="Change width" title="Change width" onClick={() => resize(id)}><MoveHorizontal size={14} /></button>
+            <input type="color" aria-label="Card color" title="Card color" defaultValue="#818cf8" onChange={(e) => paint(id, e.target.value)} />
+            <button type="button" aria-label="Hide card" title="Hide card" onClick={() => hide(id)}><EyeOff size={14} /></button>
+          </div>
+        )}
+        <div className="dash-widget-body" inert={editing}>{children}</div>
+      </div>
+    </motion.div>
   );
 }
 '@
 
-# ---------- Wiring ----------
-$page = Swap-One $page '<CustomersCard />' '<CustomerMapCard />'
-$page = Swap-One $page '<SeasonCard data={data.monthly ?? []} />' '<RadarCard />'
-$page = Swap-One $page '<QuotesCard />' '<StatusCard />'
-$widgets = ''
-foreach ($w in @(@('ordervalue', 'RevenueCard'), @('waves', 'WavesCard'), @('due', 'DueSoonCard'))) {
-  $widgets += "<DashWidget id=`"$($w[0])`" span={6}>`n          <$($w[1]) />`n</DashWidget>`n"
+$css = @'
+@media (min-width: 1024px) {
+  .dash-soft .dash-widget.span-5 { grid-column: span 5; }
+  .dash-soft .dash-widget.span-7 { grid-column: span 7; }
 }
-$anchor = '<DashWidget id="activity"'
-$page = Swap-One $page $anchor ($widgets + $anchor)
-$page = Swap-One $page 'import { CustomersCard, SeasonCard, InvoicesCard, QuotesCard } from' 'import { InvoicesCard } from'
-$page = Swap-One $page 'const BRAND =' "import { RevenueCard, WavesCard, CustomerMapCard, RadarCard, StatusCard, DueSoonCard } from `"../../components/dashboard/BentoCards`";`n`nconst BRAND ="
-$board = Swap-One (Read-Text $boardPath) '"customers",' '"ordervalue", "waves", "due", "customers",'
+.dash-soft { --accent: #cbd5e1; --radius: 1rem; }
+.dash-soft .dash-widget-body > section:not(.rg-gate),
+.dash-soft .dash-widget-body > div:not(.grid):not(:has(> section)),
+.dash-soft .dash-widget-body > div > section:not(.rg-gate),
+.dash-soft .dash-widget[data-wid="kpis"] .dash-widget-body .grid > a {
+  height: 100%; background: var(--card) !important; border-radius: var(--radius) !important;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, white); border-top: 3px solid var(--accent);
+}
+.dash-soft .dash-widget[data-wid="attention"] .dash-widget-body > section { padding: .9rem; }
+.dash-soft[data-plain="no"] .dash-widget[data-wid="attention"] a:nth-child(4n+1) { background: var(--t0) !important; }
+.dash-soft[data-plain="no"] .dash-widget[data-wid="attention"] a:nth-child(4n+2) { background: var(--t1) !important; }
+.dash-soft[data-plain="no"] .dash-widget[data-wid="attention"] a:nth-child(4n+3) { background: var(--t2) !important; }
+.dash-soft[data-plain="no"] .dash-widget[data-wid="attention"] a:nth-child(4n+4) { background: var(--t3) !important; }
+.dash-page-root.dash-soft > div:first-child { border-color: color-mix(in srgb, var(--accent) 40%, white); border-radius: var(--radius); }
+.dash-page-root.dash-soft > div:first-child::before { background: var(--accent); opacity: .35; }
 
-[IO.File]::WriteAllText((Join-Path $dir 'BentoCards.tsx'), $bento, $utf8)
-[IO.File]::WriteAllText((Join-Path $dir 'AttentionCards.tsx'), $attention, $utf8)
+/* Har template ka apna andaaz */
+.dash-soft[data-template="columns"] { --radius: 1.5rem; }
+.dash-soft[data-template="columns"] > div:first-child { justify-content: center; text-align: center; }
+.dash-soft[data-template="sidebar"] { --radius: .5rem; }
+.dash-soft[data-template="sidebar"] .dash-widget-body > section:not(.rg-gate) { border-top-width: 1px; border-left: 4px solid var(--accent); }
+.dash-soft[data-template="sidebar"] > div:first-child { border-left: 6px solid var(--accent); }
+.dash-soft[data-template="mosaic"] { --radius: 1.75rem; }
+.dash-soft[data-template="mosaic"] .dash-board { gap: .5rem; }
+.dash-soft[data-template="mosaic"] > div:first-child { padding: 2rem 1.75rem; }
+.dash-soft[data-template="compact"] { --radius: .75rem; }
+.dash-soft[data-template="compact"] .dash-board { gap: .5rem; }
+.dash-soft[data-template="compact"] > div:first-child { padding: .5rem 1rem; }
+.dash-soft[data-template="compact"] > div:first-child h1 { font-size: 1.5rem; }
+.dash-soft[data-template="story"] { --radius: 1.25rem; max-width: 1320px; }
+.dash-soft[data-template="story"] .dash-board { gap: 1.5rem; }
+.dash-soft[data-template="story"] > div:first-child { padding: 2.5rem 2rem; }
+
+.dash-soft .dash-widget-drag { transition: transform .2s ease, opacity .2s ease, outline-color .2s ease; }
+.dash-soft .dash-widget.is-dragging .dash-widget-drag { opacity: .45; transform: scale(.97); }
+.dash-soft .dash-widget.is-over .dash-widget-drag { outline: 3px solid var(--accent); transform: scale(1.015); }
+.dash-widget-tools input[type="color"] { width: 18px; height: 18px; padding: 0; border: 0; background: none; cursor: pointer; }
+.dash-panel { display: grid; gap: .5rem; margin-bottom: 1.25rem; padding: .75rem; border: 1px solid #e2e8f0; border-radius: 1rem; background: #fff; font-size: .75rem; }
+.dash-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.dash-row b { width: 3.5rem; color: #475569; }
+.dash-row button { display: inline-flex; align-items: center; gap: .3rem; padding: .3rem .7rem; border: 1px solid #e2e8f0; border-radius: 999px; background: #fff; color: #334155; }
+.dash-row button[aria-pressed="true"] { border-color: #6366f1; background: #eef2ff; }
+.dash-row button.dash-add { border-style: dashed; }
+.dash-row i { width: .8rem; height: .8rem; border-radius: 999px; }
+'@
+
+# Shop floor card ko board ke andar widget banana (layout Hello Admin ke baad se shuru ho)
+$page = Read-Text $pagePath
+$m = [regex]::Match($page, '[ \t]*<ShopFloorCard\b[\s\S]*?/>\n')
+if (-not $m.Success -or -not $page.Contains("<DashboardBoard>`n")) { throw 'Page anchor nahi mila. Koi file change nahi hui.' }
+$page = $page.Remove($m.Index, $m.Length)
+$page = $page.Replace("<DashboardBoard>`n", "<DashboardBoard>`n<DashWidget id=`"shop`" span={12}>`n" + $m.Value + "</DashWidget>`n")
+
+[IO.File]::WriteAllText((Join-Path $dir 'DashboardBoard.tsx'), $board, $utf8)
+[IO.File]::WriteAllText((Join-Path $dir 'boardThemes.css'), $css, $utf8)
 [IO.File]::WriteAllText($pagePath, $page, $utf8)
-[IO.File]::WriteAllText($boardPath, $board, $utf8)
-Write-Host 'change5 lag gaya: Bento cards, colour tiles, Status aur Due soon.'
+Write-Host 'change7 lag gaya: 6 layouts, Auto align, Show all, color themes.'

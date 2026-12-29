@@ -60,7 +60,7 @@ function Row({ to, lead, title, sub, end }: { to: string; lead: string; title: s
   return (
     <li>
       <Link to={to} className="flex items-center gap-3 rounded-2xl p-2 no-underline hover:bg-gray-50">
-        <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gray-900 text-xs font-bold text-white">{lead}</span>
+        <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gray-900 text-xs font-bold text-slate-800">{lead}</span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13px] font-semibold text-gray-900">{title}</span>
           <span className="block truncate text-xs text-gray-500">{sub}</span>

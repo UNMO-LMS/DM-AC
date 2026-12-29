@@ -24,17 +24,17 @@ export function ShopFloorCard({ openJobs, overdueJobs, machines, running, idle }
   ];
 
   return (
-    <section aria-label="Shop floor" className="flex flex-wrap items-center justify-between gap-6 rounded-3xl bg-[#111113] p-6 text-white">
+    <section aria-label="Shop floor" className="flex flex-wrap items-center justify-between gap-6 rounded-3xl border border-slate-200 bg-white p-6 text-slate-800">
       <div className="min-w-0">
         <h2 className="text-lg font-bold">Shop floor</h2>
         <ul className="mt-4 flex flex-wrap gap-x-10 gap-y-4">
           {stats.map(({ label, value, to, icon: Icon, color }) => (
             <li key={label}>
-              <Link to={to} className="flex items-center gap-3 rounded-lg text-white no-underline hover:opacity-80">
+              <Link to={to} className="flex items-center gap-3 rounded-lg text-slate-800 no-underline hover:opacity-80">
                 <Icon size={22} style={{ color }} />
                 <span>
                   <span className="block text-xl font-semibold leading-tight tabular-nums">{value}</span>
-                  <span className="block text-xs text-gray-400">{label}</span>
+                  <span className="block text-xs text-slate-500">{label}</span>
                 </span>
               </Link>
             </li>
@@ -48,10 +48,10 @@ export function ShopFloorCard({ openJobs, overdueJobs, machines, running, idle }
             <li key={r.label}>
               <button type="button" onPointerEnter={() => setActive(i)} onPointerLeave={() => setActive(null)}
                 onFocus={() => setActive(i)} onBlur={() => setActive(null)}
-                className="flex items-center gap-2 rounded-lg px-2 py-1 text-xs text-gray-300 hover:bg-white/10">
+                className="flex items-center gap-2 rounded-lg px-2 py-1 text-xs text-slate-600 hover:bg-slate-100">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: r.color }} />
                 {r.label}
-                <span className="ml-auto pl-2 font-semibold text-white tabular-nums">{r.value}%</span>
+                <span className="ml-auto pl-2 font-semibold text-slate-800 tabular-nums">{r.value}%</span>
               </button>
             </li>
           ))}
@@ -60,7 +60,7 @@ export function ShopFloorCard({ openJobs, overdueJobs, machines, running, idle }
           <svg viewBox="0 0 220 220" className="h-full w-full -rotate-90">
             {rings.map((r, i) => (
               <g key={r.label} style={{ opacity: active !== null && active !== i ? 0.3 : 1 }}>
-                <circle cx="110" cy="110" r={r.radius} fill="none" stroke="#fff" strokeOpacity="0.07" strokeWidth="15" />
+                <circle cx="110" cy="110" r={r.radius} fill="none" stroke="#64748b" strokeOpacity="0.07" strokeWidth="15" />
                 {r.value > 0 && (
                   <motion.circle cx="110" cy="110" r={r.radius} fill="none" stroke={r.color} strokeWidth="15" strokeLinecap="round"
                     initial={still ? false : { pathLength: 0 }} animate={{ pathLength: r.value / 100 }}
