@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { CloudDownload, Eye, Link2, RefreshCw } from "lucide-react";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
+import { TagGatedSection } from "../../components/shared/TagGatedSection";
 import {
   ManagementListShell,
   type ManagementStatusOption,
@@ -455,6 +456,7 @@ export const InvoiceDashboard: React.FC = () => {
 
   return (
     <DashboardLayout hideHeader>
+      <TagGatedSection entityType="sales_invoice" sectionKey="invoice_information">
       <ManagementListShell
         title="Invoice Management"
         subtitle={
@@ -517,6 +519,7 @@ export const InvoiceDashboard: React.FC = () => {
           onConnected={() => refetch()}
         />
       )}
+      </TagGatedSection>
     </DashboardLayout>
   );
 };

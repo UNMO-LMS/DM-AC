@@ -21,7 +21,8 @@ import { formatInvoiceSavedLocallyXeroWarning } from "../../lib/xeroUserMessages
 import { preventFormFileDrop } from "../../hooks/useFileDropzone";
 import { FormInput } from "../../components/forms/FormInput";
 import { QuotationHeaderTabs, type QuotationTab } from "../../components/quotations/QuotationHeaderTabs";
-import { WorkflowPageTagsBanner } from "../../components/shared/WorkflowPageTagsBanner";
+import { TagGate, TagGateProvider, type TargetMapper } from "../../components/workflow/TagGate";
+import { refreshScreenAccess } from "../../hooks/useScreenAccess";
 import { SalesOrderEmailScreen } from "./SalesOrderEmailScreen";
 import { SalesOrderPreviewScreen } from "./SalesOrderPreviewScreen";
 import {
@@ -3636,8 +3637,10 @@ const SalesOrderFormScreen: React.FC = () => {
           clearDirtyState();
           return;
         }
-        const { salesOrder: updated, workflow } = await salesOrderService.update(id, payload);
+        const { salesOrder: updated, workflow, tagNotices } = await salesOrderService.update(id, payload);
         lastSavedSigRef.current = saveSig;
+        for (const notice of tagNotices || []) toast(notice, { icon: "🏷️", id: notice });
+        void refreshScreenAccess("sales_order", Number(id));
         try {
           for (const itemId of dirtyIds) {
             const draft = timelineDrafts[itemId];
@@ -4577,6 +4580,7 @@ const SalesOrderFormScreen: React.FC = () => {
   }
 
   return (
+    <TagGateProvider entityType="sales_order" entityId={isEdit && id ? Number(id) : null} mapTarget={mapSoTarget}>
     <DashboardLayout hideHeader>
       <TutorialChoicePopup stepCount={stepCount} entityLabel="creating a sales order" />
       <UnsavedChangesGuard
@@ -4649,8 +4653,6 @@ const SalesOrderFormScreen: React.FC = () => {
             </div>
           ) : null}
 
-          <WorkflowPageTagsBanner entityType="sales_order" />
-
           {activeTab === "email" && isEdit && id && !isBlankSo ? (
             <SalesOrderEmailScreen
               salesOrderId={Number(id)}
@@ -4696,6 +4698,7 @@ const SalesOrderFormScreen: React.FC = () => {
                 <div ref={soMainColumnRef} className="q-left-col min-w-0 space-y-6" id="sosec-info" data-tutorial="sosec-info">
                   {!isBlankSo ? (
                     <div id="q-missing-anchor-details" className="scroll-mt-24">
+                      <TagGate sectionKey="sales_order_information" label="Details">
                       <QuotationDetailsCard
                         customer={customer}
                         customerName={customerName}
@@ -4756,12 +4759,14 @@ const SalesOrderFormScreen: React.FC = () => {
                         }}
                         onShippedStatusChange={handleShippedStatusChange}
                       />
+                      </TagGate>
                     </div>
                   ) : null}
 
                   <SalesOrderSummaryCard
                     jobsSlot={
                       <>
+                        <TagGate sectionKey="sales_order_jobs" label="Jobs">
                         {showStockModal && stockReservationLines.length > 0 ? (
                           <SalesOrderWarehouseStockPanel
                             lines={stockReservationLines}
@@ -4851,6 +4856,7 @@ const SalesOrderFormScreen: React.FC = () => {
                           onRequireSupportingDocument={focusLineSupportingDocument}
                           onLinePromotedToManual={applySoLineManualPromotion}
                         />
+                        </TagGate>
                         {isEdit && id && !isBlankSo ? (
                           <div className="mt-4">
                             <SalesOrderContractReviewPanel
@@ -4870,6 +4876,7 @@ const SalesOrderFormScreen: React.FC = () => {
                       </>
                     }
                   >
+                    <TagGate sectionKey="sales_order_items" label="Summary">
                     <QuotationSummaryCard
                       key={`sosec-summary-${soSectionResetKey}`}
                       items={items}
@@ -5036,6 +5043,7 @@ const SalesOrderFormScreen: React.FC = () => {
                         }
                       }}
                     />
+                    </TagGate>
                   </SalesOrderSummaryCard>
 
                   {/* Order reference meta card removed — status/priority live in the header rail. */}
@@ -5043,6 +5051,7 @@ const SalesOrderFormScreen: React.FC = () => {
 
                 <div className="space-y-6 min-w-0 q-quotation-right-rail">
                   {showRightItemCard ? (
+                    <TagGate sectionKey="sales_order_items" label="Line item" chipPlacement="none">
                     <CreateManualItemCard
                       lineEntity="sales_order"
                       mode={createDrawerMode}
@@ -5081,8 +5090,10 @@ const SalesOrderFormScreen: React.FC = () => {
                         setEditingItem(null);
                       }}
                     />
+                    </TagGate>
                   ) : selectedItemKeyForPanels ? (
                     <>
+                      <TagGate sectionKey="sales_order_items" label="Line item" chipPlacement="none">
                       <div className="q-item-inspector-shell min-w-0" data-q-keep-item-selection>
                         {selectedInspectorLine ? (
                           <QuotationCatalogItemInspector
@@ -5199,6 +5210,7 @@ const SalesOrderFormScreen: React.FC = () => {
                           selectedLineTimelinePanel
                         )}
                       </div>
+                      </TagGate>
                       {isEdit && id ? (
                         <SalesOrderItemAssociatedRecordsCard
                           salesOrderId={Number(id)}
@@ -5233,6 +5245,7 @@ const SalesOrderFormScreen: React.FC = () => {
                   ) : !isBlankSo ? (
                     <div className="space-y-6 q-quotation-right-stack--enter">
                       <div id="q-missing-anchor-billing" className="scroll-mt-24">
+                        <TagGate sectionKey="sales_order_billing" label="Billing Info">
                         <QuotationBillingInfoCard
                           paymentTerms={paymentTerms}
                           billingAddress={billingAddress}
@@ -5253,9 +5266,11 @@ const SalesOrderFormScreen: React.FC = () => {
                             markDirty();
                           }}
                         />
+                        </TagGate>
                       </div>
 
                       <div id="q-missing-anchor-documents" className="scroll-mt-24">
+                        <TagGate sectionKey="sales_order_attachments" label="File Attachments">
                         <QuotationFileAttachmentsCard
                           files={files as any}
                           readOnly={isOrderReadOnly}
@@ -5266,9 +5281,11 @@ const SalesOrderFormScreen: React.FC = () => {
                             markDirty();
                           }}
                         />
+                        </TagGate>
                       </div>
 
                       <div id="q-missing-anchor-notes" className="scroll-mt-24">
+                        <TagGate sectionKey="sales_order_notes" label="Internal Note">
                         <QuotationInternalNoteCard defaultCollapsed
                           note={notes}
                           readOnly={isOrderReadOnly}
@@ -5278,6 +5295,7 @@ const SalesOrderFormScreen: React.FC = () => {
                             markDirty();
                           }}
                         />
+                        </TagGate>
                       </div>
 
                       {(
@@ -5839,11 +5857,30 @@ const SalesOrderFormScreen: React.FC = () => {
         </>
       )}
     </DashboardLayout>
+    </TagGateProvider>
   );
 };
 
 const round2 = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
 const capitalize = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+
+
+/** The shared quotation cards name quotation sections; on a sales order each maps to its own. */
+const SO_SECTION_FOR: Record<string, string | null> = {
+  quotation_information: "sales_order_information",
+  quotation_items: "sales_order_items",
+  quotation_billing: "sales_order_billing",
+  quotation_attachments: "sales_order_attachments",
+  quotation_notes: "sales_order_notes",
+  quotation_bom_routing: "sales_order_items",
+  timeline_commercial_terms: null,
+  quotation_send: null,
+};
+const mapSoTarget: TargetMapper = (sectionKey, fieldKey) => {
+  if (!(sectionKey in SO_SECTION_FOR)) return [sectionKey, fieldKey];
+  const to = SO_SECTION_FOR[sectionKey];
+  return to ? [to, fieldKey] : null;
+};
 
 export const SalesOrderForm: React.FC = () => (
   <QuotationDesignProvider>

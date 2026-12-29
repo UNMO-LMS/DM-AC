@@ -1,0 +1,235 @@
+/**
+ * How the task engine reads each kind of record: its label, whether it is closed,
+ * and the state that decides whether each tagged part is finished.
+ * Add a screen here, mark it "full" in sectionCatalog, and the engine handles the rest.
+ */
+import { In } from "typeorm";
+import { AppDataSource } from "../../config/data-source";
+import { Quotation } from "../../entity/Quotation";
+import { QuotationItem } from "../../entity/QuotationItem";
+import { SalesOrder } from "../../entity/SalesOrder";
+import { SalesOrderItem } from "../../entity/SalesOrderItem";
+import { SalesOrderItemJob } from "../../entity/SalesOrderItemJob";
+import { DespatchNote } from "../../entity/DespatchNote";
+import { CertificateOfConformity } from "../../entity/CertificateOfConformity";
+import { quotationWorkflowFieldSnapshot } from "./quotationWorkflowFields";
+import { salesOrderWorkflowFieldSnapshot } from "./salesOrderWorkflowFields";
+import type { RecordState, StepState } from "./tagRuleResolver";
+
+export type LoadedRecord = {
+  label: string;
+  subtitle: string | null;
+  closed: boolean;
+  state: RecordState;
+  /** The customer, for spotting details copied from it. */
+  customer?: Record<string, any> | null;
+};
+
+export type RecordAdapter = {
+  loadOne(id: number): Promise<LoadedRecord | null>;
+  /** Every record that can still have open work. */
+  loadOpen(): Promise<Array<{ id: number; record: LoadedRecord }>>;
+  /** Where "Open" takes you. */
+  url(id: number, sectionKey?: string): string;
+};
+
+const norm = (s: unknown) => String(s ?? "").toLowerCase().replace(/[\s_-]+/g, "");
+const ADDITIONAL_COST_SENTINEL = "__ADDITIONAL_COST__";
+const withSection = (base: string, sectionKey?: string) =>
+  sectionKey && sectionKey !== "_full_page" ? `${base}?section=${encodeURIComponent(sectionKey)}` : base;
+
+/* ------------------------------- quotation ------------------------------- */
+
+const Q_SENT = new Set(["sent", "won", "partially won", "approved", "completed"]);
+const Q_CLOSED = new Set([...Q_SENT, "lost", "rejected", "cancelled"]);
+
+async function countQuotationItems(ids: number[]): Promise<Map<number, number>> {
+  if (!ids.length) return new Map();
+  const rows: Array<{ id: number; n: string }> = await AppDataSource.getRepository(QuotationItem)
+    .createQueryBuilder("qi")
+    .select("qi.quotation_id", "id")
+    .addSelect("COUNT(*)", "n")
+    .where("qi.quotation_id IN (:...ids)", { ids })
+    .andWhere("COALESCE(qi.item_subtitle, '') <> :skip", { skip: ADDITIONAL_COST_SENTINEL })
+    .groupBy("qi.quotation_id")
+    .getRawMany();
+  return new Map(rows.map((r) => [Number(r.id), Number(r.n)]));
+}
+
+function describeQuotation(q: Quotation, itemCount: number): LoadedRecord {
+  const status = String(q.status || "").toLowerCase().trim();
+  return {
+    label: `Quotation ${q.quotation_number || `#${q.id}`}`,
+    subtitle: q.customer_name || null,
+    closed: Q_CLOSED.has(status),
+    customer: q.customer,
+    state: { values: { ...quotationWorkflowFieldSnapshot(q), items: itemCount }, sent: Q_SENT.has(status) },
+  };
+}
+
+const quotationAdapter: RecordAdapter = {
+  async loadOne(id) {
+    const q = await AppDataSource.getRepository(Quotation).findOne({ where: { id }, relations: ["customer"] });
+    if (!q) return null;
+    const counts = await countQuotationItems([id]);
+    return describeQuotation(q, counts.get(id) || 0);
+  },
+  async loadOpen() {
+    const list = await AppDataSource.getRepository(Quotation)
+      .createQueryBuilder("q")
+      .leftJoinAndSelect("q.customer", "customer")
+      .where("LOWER(TRIM(COALESCE(q.status, ''))) NOT IN (:...closed)", { closed: [...Q_CLOSED] })
+      .getMany();
+    const counts = await countQuotationItems(list.map((q) => q.id));
+    return list.map((q) => ({ id: q.id, record: describeQuotation(q, counts.get(q.id) || 0) }));
+  },
+  url(id, sectionKey) {
+    const base = `/quotations/edit/${id}`;
+    return sectionKey === "quotation_send" ? `${base}/email` : withSection(base, sectionKey);
+  },
+};
+
+/* ------------------------------- sales order ------------------------------- */
+
+const SO_CLOSED = new Set(["cancelled", "canceled", "completed", "delivered"]);
+
+type SoExtras = {
+  lines: SalesOrderItem[];
+  jobbedLineIds: Set<number>;
+  despatchNotes: Array<{ id: number; number: string }>;
+  cocNoteIds: Set<number>;
+};
+
+async function loadSalesOrderExtras(ids: number[]): Promise<Map<number, SoExtras>> {
+  const out = new Map<number, SoExtras>();
+  if (!ids.length) return out;
+  for (const id of ids) out.set(id, { lines: [], jobbedLineIds: new Set(), despatchNotes: [], cocNoteIds: new Set() });
+
+  const lines = await AppDataSource.getRepository(SalesOrderItem)
+    .createQueryBuilder("i")
+    .leftJoin("i.salesOrder", "so")
+    .addSelect("so.id")
+    .where("so.id IN (:...ids)", { ids })
+    .andWhere("COALESCE(i.itemSubtitle, '') <> :skip", { skip: ADDITIONAL_COST_SENTINEL })
+    .orderBy("i.id", "ASC")
+    .getMany();
+  const lineToOrder = new Map<number, number>();
+  for (const l of lines) {
+    const soId = (l as any).salesOrder?.id as number | undefined;
+    if (!soId) continue;
+    lineToOrder.set(l.id, soId);
+    out.get(soId)!.lines.push(l);
+  }
+
+  if (lineToOrder.size) {
+    const jobs: Array<{ lineId: number }> = await AppDataSource.getRepository(SalesOrderItemJob)
+      .createQueryBuilder("j")
+      .select("j.sales_order_item_id", "lineId")
+      .where("j.sales_order_item_id IN (:...lineIds)", { lineIds: [...lineToOrder.keys()] })
+      .andWhere("LOWER(COALESCE(j.status, '')) NOT IN (:...dead)", { dead: ["cancelled", "canceled"] })
+      .getRawMany();
+    for (const j of jobs) {
+      const soId = lineToOrder.get(Number(j.lineId));
+      if (soId) out.get(soId)!.jobbedLineIds.add(Number(j.lineId));
+    }
+  }
+
+  const notes = await AppDataSource.getRepository(DespatchNote).find({
+    where: { salesOrderId: In(ids) },
+    select: ["id", "salesOrderId", "despatchNumber"],
+    order: { id: "ASC" },
+  });
+  for (const n of notes) out.get(n.salesOrderId)?.despatchNotes.push({ id: n.id, number: n.despatchNumber || `#${n.id}` });
+
+  const cocs = await AppDataSource.getRepository(CertificateOfConformity).find({
+    where: { salesOrderId: In(ids) },
+    select: ["id", "salesOrderId", "despatchNoteId", "status"],
+  });
+  for (const c of cocs) {
+    if (norm(c.status) === "void" || norm(c.status) === "cancelled") continue;
+    out.get(c.salesOrderId)?.cocNoteIds.add(c.despatchNoteId);
+  }
+  return out;
+}
+
+const lineName = (l: SalesOrderItem, i: number) => `Line ${i + 1}: ${String(l.itemTitle || "Item").slice(0, 40)}`;
+
+/** Every line has a job, or is fully covered from finished-goods stock. */
+function jobsStep(x: SoExtras): StepState | null {
+  if (!x.lines.length) return null;
+  const missing = x.lines
+    .map((l, i) => ({ l, i }))
+    .filter(({ l }) => norm(l.fulfillment_mode) !== "stockreserved" && !x.jobbedLineIds.has(l.id))
+    .map(({ l, i }) => lineName(l, i));
+  return { done: missing.length === 0, missing };
+}
+
+/** Finished when the whole order has shipped. */
+function despatchStep(so: SalesOrder, x: SoExtras): StepState | null {
+  if (!x.lines.length) return null;
+  const shipped = norm(so.shipped_status);
+  if (shipped === "shipped") return { done: true, missing: [] };
+  return { done: false, missing: [shipped === "partial" ? "Partly shipped" : "Not shipped yet"] };
+}
+
+/** Every despatch note has its CoC. No task until there is a despatch note. */
+function cocStep(x: SoExtras): StepState | null {
+  if (!x.despatchNotes.length) return null;
+  const missing = x.despatchNotes.filter((n) => !x.cocNoteIds.has(n.id)).map((n) => `CoC for ${n.number}`);
+  return { done: missing.length === 0, missing };
+}
+
+function describeSalesOrder(so: SalesOrder, x: SoExtras): LoadedRecord {
+  return {
+    label: `Sales Order ${so.sales_order_number || `#${so.id}`}`,
+    subtitle: so.customer_name || null,
+    closed: SO_CLOSED.has(norm(so.status)) || Boolean(so.is_blank_so),
+    customer: so.customer,
+    state: {
+      values: { ...salesOrderWorkflowFieldSnapshot({ ...so, items: x.lines }), items: x.lines.length },
+      sent: false,
+      steps: {
+        sales_order_jobs: jobsStep(x),
+        sales_order_despatch: despatchStep(so, x),
+        sales_order_coc: cocStep(x),
+      },
+    },
+  };
+}
+
+const salesOrderAdapter: RecordAdapter = {
+  async loadOne(id) {
+    const so = await AppDataSource.getRepository(SalesOrder).findOne({ where: { id }, relations: ["customer"] });
+    if (!so) return null;
+    const extras = await loadSalesOrderExtras([id]);
+    return describeSalesOrder(so, extras.get(id)!);
+  },
+  async loadOpen() {
+    const list = await AppDataSource.getRepository(SalesOrder)
+      .createQueryBuilder("so")
+      .leftJoinAndSelect("so.customer", "customer")
+      .where("LOWER(REPLACE(COALESCE(so.status, ''), ' ', '')) NOT IN (:...closed)", { closed: [...SO_CLOSED] })
+      .andWhere("so.is_blank_so = 0")
+      .getMany();
+    const extras = await loadSalesOrderExtras(list.map((s) => s.id));
+    return list.map((so) => ({ id: so.id, record: describeSalesOrder(so, extras.get(so.id)!) }));
+  },
+  url(id, sectionKey) {
+    return withSection(`/sales-orders/edit/${id}`, sectionKey);
+  },
+};
+
+/* ------------------------------- registry ------------------------------- */
+
+const ADAPTERS: Record<string, RecordAdapter> = {
+  quotation: quotationAdapter,
+  sales_order: salesOrderAdapter,
+};
+
+export function recordAdapter(entityType: string): RecordAdapter | null {
+  return ADAPTERS[entityType] || null;
+}
+
+export function registerRecordAdapter(entityType: string, adapter: RecordAdapter) {
+  ADAPTERS[entityType] = adapter;
+}

@@ -4,7 +4,8 @@ import { QuotationItem } from "../entity/QuotationItem";
 import { SubcontractSyncService } from "../services/subcontractSyncService";
 import { Quotation } from "../entity/Quotation";
 import { runWorkflowAfterSave } from "../services/workflow/runWorkflowAfterSave";
-import { markWorkflowTasksCompleted } from "../services/workflow/hierarchyEditService";
+import { checkEdit, lockMessage } from "../services/workflow/workflowTaskEngine";
+import type { EditFinding } from "../services/workflow/tagRuleResolver";
 import {
   normalizeQuotationItemRows,
   quotationItemRowsEqual,
@@ -103,11 +104,21 @@ function fillQuotationItem(target: QuotationItem, item: any, quotation: Quotatio
   target.price_tiers = parseLinePriceTiers(item.price_tiers ?? item.priceTiers);
 }
 
-async function runQuotationItemWorkflow(quotationId: number, userId: number | null, userRole?: string) {
+const checkItemsEdit = (quotationId: number, userId: number | null) =>
+  checkEdit({ entityType: "quotation", entityId: quotationId, changedKeys: ["items"], userId });
+
+async function runQuotationItemWorkflow(
+  quotation: Quotation,
+  findings: EditFinding[],
+  userId: number | null,
+  userRole?: string
+) {
   return runWorkflowAfterSave({
     entityType: "quotation",
-    entityId: quotationId,
+    entityId: quotation.id,
     changedFields: ["items"],
+    findings,
+    recordLabel: `Quotation ${quotation.quotation_number}`,
     userId,
     userRole,
   });
@@ -182,6 +193,10 @@ export const addQuotationItem = async (req: Request, res: Response) => {
       price_tiers: parseLinePriceTiers(req.body.price_tiers ?? req.body.priceTiers),
     });
 
+    const findings = await checkItemsEdit(quotation.id, (req as any).userId || null);
+    const locked = lockMessage("quotation", findings);
+    if (locked) return res.status(403).json({ code: "TAG_LOCKED", message: locked });
+
     const savedItem = await itemRepo.save(newItem);
 
     await SubcontractSyncService.syncFromQuotationItem(
@@ -190,21 +205,11 @@ export const addQuotationItem = async (req: Request, res: Response) => {
       savedItem.vendor_id
     );
 
-    try {
-      await markWorkflowTasksCompleted({
-        entityType: "quotation",
-        entityId: Number(quotation_id),
-        sectionKey: "quotation_items",
-      });
-    } catch (err) {
-      console.warn("[Workflow] complete items task failed", err);
-    }
-
     let workflowViolations: string[] = [];
     let workflowTransitions: string[] = [];
     try {
       const userId = (req as any).userId || null;
-      const wf = await runQuotationItemWorkflow(Number(quotation_id), userId, (req as any).userRole);
+      const wf = await runQuotationItemWorkflow(quotation, findings, userId, (req as any).userRole);
       workflowViolations = wf.violations;
       workflowTransitions = wf.transitions || [];
     } catch (wfErr) {
@@ -362,6 +367,10 @@ export const replaceQuotationItems = async (req: Request, res: Response) => {
       });
     }
 
+    const findings = await checkItemsEdit(quotationId, (req as any).userId || null);
+    const locked = lockMessage("quotation", findings);
+    if (locked) return res.status(403).json({ code: "TAG_LOCKED", message: locked });
+
     const historyDiffs: QuotationHistoryFieldDiff[] = [];
     const byId = new Map(existing.map((row) => [Number(row.id), row]));
     const retainedIds = new Set<number>();
@@ -424,23 +433,11 @@ export const replaceQuotationItems = async (req: Request, res: Response) => {
       );
     }
 
-    if (saved.length > 0) {
-      try {
-        await markWorkflowTasksCompleted({
-          entityType: "quotation",
-          entityId: quotationId,
-          sectionKey: "quotation_items",
-        });
-      } catch (err) {
-        console.warn("[Workflow] complete items task failed", err);
-      }
-    }
-
     let workflowViolations: string[] = [];
     let workflowTransitions: string[] = [];
     try {
       const userId = (req as any).userId || null;
-      const wf = await runQuotationItemWorkflow(quotationId, userId, (req as any).userRole);
+      const wf = await runQuotationItemWorkflow(quotation, findings, userId, (req as any).userRole);
       workflowViolations = wf.violations;
       workflowTransitions = wf.transitions || [];
     } catch (wfErr) {

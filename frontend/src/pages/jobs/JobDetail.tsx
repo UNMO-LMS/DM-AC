@@ -17,6 +17,7 @@ import {
 import toast from "react-hot-toast";
 import { PageSkeleton } from "../../components/ui/Skeleton";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
+import { TagGatedSection } from "../../components/shared/TagGatedSection";
 // import { JobChatPanel } from "../../components/chat/JobChatPanel";
 import { JobChatsTab } from "../../components/jobs/detail/JobChatsTab";
 import { jobService } from "../../api/jobService";
@@ -2173,6 +2174,7 @@ export const JobDetail: React.FC = () => {
 
               {!hideBomTab && (
           <div id="job-bom-section" className="job-bom-section">
+                <TagGatedSection entityType="job" sectionKey="job_bom_material" entityId={job.id}>
                 <JobBomTab
                   materialAlert={showBomMaterialAlert}
                   jobId={job.id}
@@ -2198,6 +2200,7 @@ export const JobDetail: React.FC = () => {
                   onOpenGrnDetails={(componentItemId) => openGrnDetails(componentItemId)}
                   allocations={job.allocations || []}
                 />
+                </TagGatedSection>
           </div>
               )}
 

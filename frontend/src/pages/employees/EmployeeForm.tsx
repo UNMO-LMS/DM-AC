@@ -8,6 +8,7 @@ import { employeeDetailService } from "../../api/employeeDetailService";
 import type { EmployeeRole } from "../../types/employee.types";
 import { showSuccessToast } from "../../components/ui/CustomToast";
 import { ResetPasswordModal } from "../../components/employees/ResetPasswordModal";
+import { TagGatedSection } from "../../components/shared/TagGatedSection";
 import { api } from "../../lib/api";
 import { machineService } from "../../api/machineService";
 import { EmployeeAvatar } from "../../components/shared/EmployeeAvatar";
@@ -306,6 +307,7 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+      <TagGatedSection entityType="employee" sectionKey="employee_profile_details" entityId={id ? Number(id) : null} className="w-full max-w-3xl">
       <div className="bg-white rounded-2xl border border-gray-200/80 shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-200">
 
         {/* Header */}
@@ -830,6 +832,7 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({
         </div>
 
       </div>
+      </TagGatedSection>
 
       {isEdit && id && (
         <ResetPasswordModal

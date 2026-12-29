@@ -12,7 +12,8 @@ import { UnsavedChangesGuard } from "../../components/ui/UnsavedChangesGuard";
 import { preventFormFileDrop } from "../../hooks/useFileDropzone";
 import { QuotationCustomerSearchCombobox } from "../../components/forms/PartySearchCombobox";
 import { isValidPhoneNumber } from "../../components/forms/PhoneInput";
-import { WorkflowPageTagsBanner } from "../../components/shared/WorkflowPageTagsBanner";
+import { TagField, TagGate, TagGateProvider, gateState, targetAccess } from "../../components/workflow/TagGate";
+import { refreshScreenAccess, useScreenAccess } from "../../hooks/useScreenAccess";
 import { useSectionUnlock } from "../../hooks/useSectionUnlock";
 import { useSectionSequence } from "../../hooks/useSectionSequence";
 import { useSectionAccess } from "../../hooks/useSectionAccess";
@@ -709,6 +710,8 @@ const QuotationFormScreen: React.FC = () => {
       : "Complete prior sections first to unlock Quotation Items.";
   }, [itemsLocked, quotationId, unlockSections, localMissingPrereqs, prerequisitesFor]);
 
+  const { access: tagAccess } = useScreenAccess("quotation", id ? Number(id) : null);
+  const bomTagLocked = gateState(targetAccess(tagAccess, "quotation_bom_routing")) === "locked";
   const { refetch: refetchItemsAccess } = useSectionAccess(
     "quotation",
     quotationId,
@@ -2542,6 +2545,7 @@ const QuotationFormScreen: React.FC = () => {
         await refetchUnlock();
         await refetchItemsAccess();
       }
+      void refreshScreenAccess("quotation", savedId);
 
       if (workflowViolations.length) {
         toast(
@@ -3890,6 +3894,7 @@ const QuotationFormScreen: React.FC = () => {
 
   return (
     <DashboardLayout hideHeader>
+      <TagGateProvider entityType="quotation" entityId={id ? Number(id) : null}>
       <TutorialChoicePopup stepCount={stepCount} entityLabel="creating a quotation" />
       <UnsavedChangesGuard isDirty={isDirty} isDirtyRef={isDirtyRef} onStay={() => setActiveTab(location.pathname.endsWith("/email") ? "email" : location.pathname.endsWith("/preview") ? "preview" : "details")} />
       <Toaster
@@ -3921,7 +3926,6 @@ const QuotationFormScreen: React.FC = () => {
         onDrop={preventFormFileDrop}
       >
         <div className="w-full px-3 sm:px-6 pt-3 pb-4 sm:pt-4 sm:pb-5 max-w-full overflow-x-clip">
-          <WorkflowPageTagsBanner entityType="quotation" />
           <QuotationHeaderTabs
             quotationNumber={quotationNumber}
             isEdit={Boolean(isEdit)}
@@ -3976,6 +3980,7 @@ const QuotationFormScreen: React.FC = () => {
           ) : null}
 
           {activeTab === "email" && isEdit && id ? (
+            <TagGate sectionKey="quotation_send" label="Email to customer">
             <QuotationEmailScreen
               quotationId={Number(id)}
               data={buildDocData()}
@@ -3998,8 +4003,10 @@ const QuotationFormScreen: React.FC = () => {
                   /* ignore */
                 }
                 void refetchUnlock();
+                void refreshScreenAccess("quotation", Number(id));
               }}
             />
+            </TagGate>
           ) : null}
 
           {activeTab === "preview" && isEdit && id ? (
@@ -4026,6 +4033,7 @@ const QuotationFormScreen: React.FC = () => {
                 {/* Left Column: Details Card & Summary Card */}
                 <div className="q-left-col space-y-6 min-w-0">
                   <div id="q-missing-anchor-details" className="scroll-mt-24">
+                    <TagGate sectionKey="quotation_information" label="Details">
                     <QuotationDetailsCard
                       customer={customer}
                       showRequired
@@ -4080,9 +4088,11 @@ const QuotationFormScreen: React.FC = () => {
                         markDirty();
                       }}
                     />
+                    </TagGate>
                   </div>
 
                   <StickyWhenFits>
+                  <TagGate sectionKey="quotation_items" label="Summary">
                   <QuotationSummaryCard /* change46: Summary ma Pending / Won picker ki selection se */ wonSelectionPreview={
                       partialWonLinePickerOpen ||
                       (status.toLowerCase().trim() === "partially won" &&
@@ -4280,6 +4290,7 @@ const QuotationFormScreen: React.FC = () => {
                       }
                     }}
                   />
+                  </TagGate>
 
                   {(partialWonLinePickerOpen ||
                     status.toLowerCase().trim() === "partially won") && (
@@ -4322,6 +4333,7 @@ const QuotationFormScreen: React.FC = () => {
                 {/* Right Column */}
                 <div ref={qoSidebarRef as any} className="q-quotation-right-rail min-w-0">
                   {showLineItemInspector && selectedInspectorLine ? (
+                    <TagGate sectionKey="quotation_items" label="Line item" chipPlacement="none">
                     <QuotationCatalogItemInspector
                       item={selectedInspectorLine}
                       currencyCode={currencyCode || "GBP"}
@@ -4375,7 +4387,9 @@ const QuotationFormScreen: React.FC = () => {
                       onLineDocumentUpload={uploadQuotationLineDocument}
                       onLineDocumentRemove={removeQuotationLineDocument}
                     />
+                    </TagGate>
                   ) : showRightItemCard ? (
+                    <TagGate sectionKey="quotation_items" label="Line item" chipPlacement="none">
                     <CreateManualItemCard
                       mode={createDrawerMode}
                       currencyCode={currencyCode || "GBP"}
@@ -4420,9 +4434,11 @@ const QuotationFormScreen: React.FC = () => {
                         setEditingItem(null);
                       }}
                     />
+                    </TagGate>
                   ) : (
                     <div className="space-y-6 q-quotation-right-stack--enter">
                       <div id="q-missing-anchor-billing" className="scroll-mt-24">
+                        <TagGate sectionKey="quotation_billing" label="Billing Info">
                         <QuotationBillingInfoCard
                           paymentTerms={paymentTerms}
                           showRequired
@@ -4448,9 +4464,11 @@ const QuotationFormScreen: React.FC = () => {
                             markDirty();
                           }}
                         />
+                        </TagGate>
                       </div>
 
                       <div id="q-missing-anchor-timeline" className="scroll-mt-24">
+                        <TagGate sectionKey="timeline_commercial_terms" label="Deliverables Timeline">
                         <QuotationDeliverablesTimelineCard
                           issueDate={quotedDate}
                           expiryDate={expirationDate}
@@ -4486,9 +4504,12 @@ const QuotationFormScreen: React.FC = () => {
                             markDirty();
                           }}
                         />
+                        </TagGate>
                       </div>
 
                       <div id="q-missing-anchor-documents" className="scroll-mt-24">
+                        <TagGate sectionKey="quotation_attachments" label="File Attachments">
+                        <TagField sectionKey="quotation_attachments" fieldKey="attachments" label="Files">
                         <QuotationFileAttachmentsCard
                           files={files as any}
                           required
@@ -4500,9 +4521,13 @@ const QuotationFormScreen: React.FC = () => {
                             markDirty();
                           }}
                         />
+                        </TagField>
+                        </TagGate>
                       </div>
 
                       <div id="q-missing-anchor-notes" className="scroll-mt-24">
+                        <TagGate sectionKey="quotation_notes" label="Internal Note">
+                        <TagField sectionKey="quotation_notes" fieldKey="notes" label="Note">
                         <QuotationInternalNoteCard
                           note={notes}
                           required
@@ -4514,6 +4539,8 @@ const QuotationFormScreen: React.FC = () => {
                             markDirty();
                           }}
                         />
+                        </TagField>
+                        </TagGate>
                       </div>
 
                       {(
@@ -4613,16 +4640,18 @@ const QuotationFormScreen: React.FC = () => {
       ) : null}
 
       {bomRoutingLine?.itemId ? (
+        <TagGate sectionKey="quotation_bom_routing" label="BOM & Routing" chipPlacement="none" recordOnAcknowledge>
         <QuotationBomRoutingOverlay
           line={bomRoutingLine}
           currencyCode={currencyCode || "GBP"}
           readOnly={
-            isRestricted || quotationLineCatalogCostFrozen(status, bomRoutingLine)
+            isRestricted || bomTagLocked || quotationLineCatalogCostFrozen(status, bomRoutingLine)
           }
           useMaterialFormulaPricing={useMaterialFormulaPricing}
           onClose={() => setBomRoutingLineKey(null)}
           onApplied={handleBomRoutingLinePatch}
         />
+        </TagGate>
       ) : null}
 
       {isEdit && id ? (
@@ -4718,6 +4747,7 @@ const QuotationFormScreen: React.FC = () => {
         />
       )}
 
+      </TagGateProvider>
     </DashboardLayout>
   );
 };

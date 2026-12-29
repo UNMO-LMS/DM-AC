@@ -3,6 +3,7 @@ import { AlertCircle } from "lucide-react";
 import { QuotationCollapsibleCardHeader } from "./QuotationCollapsibleCardHeader";
 import { QuotationFieldSelect } from "./QuotationFieldSelect";
 import { QuotationTextField } from "./design/QuotationTextField";
+import { TagField } from "../workflow/TagGate";
 import { QuotationDesignContext } from "./design/designContext";
 
 interface Props {
@@ -121,6 +122,7 @@ export const QuotationBillingInfoCard: React.FC<Props> = ({
         <div className="q-quotation-card__body-inner">
           <div className="q-quotation-card__body pt-0">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-[9px]">
+              <TagField sectionKey="quotation_billing" fieldKey="payment_terms" label="Payment Terms">
               <QuotationTextField
                 id="q-billing-payment-terms"
                 label="Payment Terms"
@@ -130,8 +132,10 @@ export const QuotationBillingInfoCard: React.FC<Props> = ({
                 error={err("paymentTerms")}
                 onChange={(v) => onPaymentTermsChange?.(v)}
               />
+              </TagField>
 
               <div>
+                <TagField sectionKey="quotation_billing" fieldKey="shipping_method" label="Shipping Method">
                 <QuotationFieldSelect
                   label="Shipping Method"
                   required={showRequired}
@@ -143,6 +147,7 @@ export const QuotationBillingInfoCard: React.FC<Props> = ({
                   fieldBoxClassName={err("shippingMethod") ? "q-field-box--error" : ""}
                   error={design ? err("shippingMethod") : undefined}
                 />
+                </TagField>
                 {!design && err("shippingMethod") ? (
                   <span className="q-field-helper">{err("shippingMethod")}</span>
                 ) : null}
@@ -161,6 +166,7 @@ export const QuotationBillingInfoCard: React.FC<Props> = ({
               ) : null}
 
               <div className="sm:col-span-2 w-full">
+                <TagField sectionKey="quotation_billing" fieldKey="billing_address" label="Billing Address">
                 <QuotationTextField
                   id="q-billing-address"
                   label="Billing Address"
@@ -171,6 +177,7 @@ export const QuotationBillingInfoCard: React.FC<Props> = ({
                   error={err("billingAddress")}
                   onChange={(v) => onBillingAddressChange?.(v)}
                 />
+                </TagField>
               </div>
             </div>
           </div>

@@ -1,4 +1,5 @@
 import { isPromotedTemporaryLine } from "../../lib/promotedTemporaryLine";
+import { TagField } from "../workflow/TagGate";
 import { SegmentedControl } from "../ui/segmented-control";
 import { ShineBorder } from "../ui/honest-shine-border";
 import React, { useMemo, useRef, useState } from "react";
@@ -723,6 +724,7 @@ export const QuotationSummaryCard: React.FC<Props> = ({
 
           <div className="q-fee-adjustments__list">
             {discountEnabled && (
+              <TagField sectionKey="quotation_items" fieldKey="discount" label="Discount">
               <div
                 className={`q-adjustment-card q-adjustment-card--discount q-adjustment-card--aligned${readOnly ? " is-readonly" : ""
                   }`}
@@ -781,9 +783,11 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                   </button>
                 ) : null}
               </div>
+              </TagField>
             )}
 
             {certificationCharge > 0 && (
+              <TagField sectionKey="quotation_items" fieldKey="certification_charge" label="Certification Charge">
               <div
                 className={`q-adjustment-card q-adjustment-card--certification q-adjustment-card--certification-mode q-adjustment-card--aligned${readOnly ? " is-readonly" : ""
                   }`}
@@ -839,9 +843,11 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                   </button>
                 ) : null}
               </div>
+              </TagField>
             )}
 
             {shippingCost > 0 && (
+              <TagField sectionKey="quotation_items" fieldKey="shipping_cost" label="Shipping Cost">
               <div
                 className={`q-adjustment-card q-adjustment-card--shipping q-adjustment-card--shipping-mode q-adjustment-card--aligned${readOnly ? " is-readonly" : ""
                   }`}
@@ -901,6 +907,7 @@ export const QuotationSummaryCard: React.FC<Props> = ({
                   </button>
                 ) : null}
               </div>
+              </TagField>
             )}
           </div>
         </div>
@@ -908,6 +915,7 @@ export const QuotationSummaryCard: React.FC<Props> = ({
 
       {items.length > 0 ? (
         <div className="q-summary-footer">
+          <TagField sectionKey="quotation_items" fieldKey="include_tax" label="Tax">
           <div className="q-vat-card">
             <div className="q-vat-card__copy">
               <p className="q-vat-card__title">Apply Fixed VAT</p>
@@ -926,6 +934,7 @@ export const QuotationSummaryCard: React.FC<Props> = ({
               <span className="q-vat-toggle__knob" />
             </button>
           </div>
+          </TagField>
 
           <div className="q-fin-breakdown space-y-1.5 text-right">
             {/* Subtotal */}

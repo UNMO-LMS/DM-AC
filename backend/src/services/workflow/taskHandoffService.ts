@@ -2,7 +2,7 @@ import { AppDataSource } from "../../config/data-source";
 import { EntitySectionTagRule } from "../../entity/EntitySectionTagRule";
 import { Notification } from "../../entity/Notification";
 import { assignSectionWorkInTag, notifyTagMembers, tagNameOf, resolveActorName } from "./workflowNotify";
-import { type WorkflowEntityType } from "./sectionCatalog";
+import { usesTaskEngine, type WorkflowEntityType } from "./sectionCatalog";
 import { loadEntity } from "./completionStrategies";
 import { getTagMembersOrdered, isEmployeeUnavailable } from "./workflowAvailability";
 import { effectiveTagsForSection, getRulesForEntity, groupSectionRules } from "./sectionTagRules";
@@ -253,7 +253,7 @@ export async function notifyWorkAfterStatus(
   toStatus: string,
   entity?: { quotation_number?: string } | null
 ) {
-  if (entityType !== "quotation") return { notified: false };
+  if (entityType !== "quotation" || usesTaskEngine(entityType)) return { notified: false };
 
   const label = quotationLabel(entityId, entity);
   const actionUrl = `/quotations/edit/${entityId}`;

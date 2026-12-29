@@ -108,6 +108,8 @@ export const BomDragHandle: React.FC<HandleProps> = ({
     className,
     title,
     style: { touchAction: "none" },
+    // Reordering changes the item, so tag gates treat the handle as an edit.
+    "data-tag-editable": "",
     onPointerDown: (e: React.PointerEvent) => {
       e.stopPropagation();
       controls?.start(e);

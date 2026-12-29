@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
+import { TagGatedSection } from "../../components/shared/TagGatedSection";
 import { useScheduling } from "../../hooks/useScheduling";
 import { useWakeLock } from "../../hooks/useWakeLock";
 import { useKioskTokenRefresh } from "../../hooks/useKioskTokenRefresh";
@@ -451,6 +452,7 @@ export const Scheduling: React.FC<{ variant?: SchedulingPageVariant }> = ({ vari
 
   return (
     <DashboardLayout hideHeader disableScroll>
+      <TagGatedSection entityType="scheduling" sectionKey="job_schedule_assignments">
       <div className="flex flex-col w-full h-screen bg-[#F8FAFC] overflow-hidden">
         {/* Top Page Header matching Quotation / SO style */}
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 lg:px-7 py-3.5 bg-white border-b border-gray-200/80 shrink-0">
@@ -884,6 +886,7 @@ export const Scheduling: React.FC<{ variant?: SchedulingPageVariant }> = ({ vari
           }
         }}
       />
+      </TagGatedSection>
     </DashboardLayout>
   );
 };

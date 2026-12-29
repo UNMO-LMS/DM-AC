@@ -18,6 +18,8 @@ export type SectionTagGroup = {
 function groupRulesBySection(rules: EntitySectionTagRule[]): Map<string, SectionTagGroup> {
   const map = new Map<string, SectionTagGroup>();
   for (const rule of rules) {
+    // Field rules only exist on screens handled by workflowTaskEngine.
+    if (rule.fieldKey) continue;
     const existing = map.get(rule.sectionKey) || {
       sectionKey: rule.sectionKey,
       tagIds: [],
@@ -40,25 +42,14 @@ export async function getRulesForEntity(entityType: WorkflowEntityType) {
   });
 }
 
-/** Tags directly on a section plus full-page tags (OR logic). */
+/** The section's own tags; full-page tags only when it has none. */
 export function effectiveTagsForSection(
   grouped: Map<string, SectionTagGroup>,
   sectionKey: string
 ): SectionTagGroup | null {
-  const direct = grouped.get(sectionKey);
-  const fullPage = grouped.get(FULL_PAGE_SECTION_KEY);
-  const tagIds = [...new Set([...(direct?.tagIds || []), ...(fullPage?.tagIds || [])])];
-  if (!tagIds.length) return null;
-  const nameById = new Map<number, string>();
-  for (const g of [direct, fullPage]) {
-    if (!g) continue;
-    g.tagIds.forEach((id, i) => nameById.set(id, g.tagNames[i] || `Tag #${id}`));
-  }
-  return {
-    sectionKey,
-    tagIds,
-    tagNames: tagIds.map((id) => nameById.get(id) || `Tag #${id}`),
-  };
+  const owner = grouped.get(sectionKey) || grouped.get(FULL_PAGE_SECTION_KEY);
+  if (!owner?.tagIds.length) return null;
+  return { sectionKey, tagIds: owner.tagIds, tagNames: owner.tagNames };
 }
 
 export async function userCanEditSection(

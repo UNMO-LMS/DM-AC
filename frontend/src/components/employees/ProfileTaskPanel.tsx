@@ -62,7 +62,7 @@ export function ProfileTaskPanel({
             }
 
             return (
-              <div key={t.id} className="flex items-start justify-between">
+              <div key={`${t.source || "n"}-${t.id}`} className="flex items-start justify-between">
                 <div className="flex items-start gap-3 truncate pr-2">
                   {isCompleted ? (
                     <div className="w-[18px] h-[18px] rounded bg-emerald-500 flex items-center justify-center shrink-0 mt-0.5" />

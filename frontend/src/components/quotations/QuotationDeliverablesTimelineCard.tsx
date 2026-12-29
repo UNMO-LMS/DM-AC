@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { TagField } from "../workflow/TagGate";
 import { AlertCircle, Calendar } from "lucide-react";
 import { QuotationCollapsibleCardHeader } from "./QuotationCollapsibleCardHeader";
 import { QDatePicker as DateField } from "./design/QDatePicker";
@@ -165,6 +166,7 @@ export const QuotationDeliverablesTimelineCard: React.FC<Props> = ({
           <div className="q-quotation-card__body pt-[6px]">
             <div className="q-deliverables-grid">
               <div className="q-deliverables-row">
+                <TagField sectionKey="timeline_commercial_terms" fieldKey="quoted_date" label="Issue Date">
                 <DateField
                   label="Issue Date"
                   required
@@ -174,6 +176,8 @@ export const QuotationDeliverablesTimelineCard: React.FC<Props> = ({
                   hasError={Boolean(err("quotedDate"))}
                   errorText={err("quotedDate")}
                 />
+                </TagField>
+                <TagField sectionKey="timeline_commercial_terms" fieldKey="expiration_date" label="Expiry Date">
                 <DateField
                   label="Expiry Date"
                   required
@@ -184,9 +188,11 @@ export const QuotationDeliverablesTimelineCard: React.FC<Props> = ({
                   errorText={err("expirationDate")}
                   min={formattedIssue || undefined}
                 />
+                </TagField>
               </div>
 
               <div className="q-deliverables-row">
+                <TagField sectionKey="timeline_commercial_terms" fieldKey="low_priority_date" label="Low Priority Date">
                 <DateField
                   label="Low Priority Date"
                   required
@@ -196,6 +202,8 @@ export const QuotationDeliverablesTimelineCard: React.FC<Props> = ({
                   hasError={Boolean(err("lowPriorityDate"))}
                   errorText={err("lowPriorityDate")}
                 />
+                </TagField>
+                <TagField sectionKey="timeline_commercial_terms" fieldKey="moderate_priority_date" label="Moderate Priority Date">
                 <DateField
                   label="Moderate Priority Date"
                   required
@@ -205,8 +213,10 @@ export const QuotationDeliverablesTimelineCard: React.FC<Props> = ({
                   hasError={Boolean(err("moderatePriorityDate"))}
                   errorText={err("moderatePriorityDate")}
                 />
+                </TagField>
               </div>
 
+              <TagField sectionKey="timeline_commercial_terms" fieldKey="high_priority_date" label="High Priority Date">
               <DateField
                 label="High Priority Date"
                 required
@@ -216,6 +226,7 @@ export const QuotationDeliverablesTimelineCard: React.FC<Props> = ({
                 hasError={Boolean(err("highPriorityDate"))}
                 errorText={err("highPriorityDate")}
               />
+              </TagField>
             </div>
           </div>
         </div>

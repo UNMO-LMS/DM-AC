@@ -10,6 +10,9 @@ import {
 } from "typeorm";
 import { WorkflowTag } from "./WorkflowTag";
 
+/** warn = anyone may edit, owners are told. strict = only tag members may edit. */
+export type WorkflowEnforcementMode = "warn" | "strict";
+
 export type WorkflowEntityType =
   | "customer"
   | "quotation"
@@ -20,7 +23,7 @@ export type WorkflowEntityType =
   | "sales_invoice";
 
 @Entity("entity_section_tag_rules")
-@Unique(["entityType", "sectionKey", "requiredTagId"])
+@Unique("UQ_estr_target_tag", ["entityType", "sectionKey", "fieldKey", "requiredTagId"])
 export class EntitySectionTagRule {
   @PrimaryGeneratedColumn()
   id!: number;
@@ -30,6 +33,13 @@ export class EntitySectionTagRule {
 
   @Column({ name: "section_key", type: "varchar", length: 100 })
   sectionKey!: string;
+
+  /** Empty string = the rule covers the whole section. */
+  @Column({ name: "field_key", type: "varchar", length: 100, default: "" })
+  fieldKey!: string;
+
+  @Column({ name: "enforcement_mode", type: "varchar", length: 16, default: "warn" })
+  enforcementMode!: WorkflowEnforcementMode;
 
   @Column({ name: "required_tag_id", type: "int" })
   requiredTagId!: number;

@@ -23,6 +23,9 @@ export class RecordEditHistory {
   @Column({ name: "section_key", length: 100, nullable: true })
   sectionKey!: string | null;
 
+  @Column({ name: "field_key", type: "varchar", length: 100, nullable: true })
+  fieldKey!: string | null;
+
   @Column({ name: "required_tag_id", type: "int", nullable: true })
   requiredTagId!: number | null;
 

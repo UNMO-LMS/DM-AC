@@ -6,7 +6,31 @@ import { DocumentWorkflowTag, type DocumentTagEntityType } from "../entity/Docum
 import { EntitySectionTagRule } from "../entity/EntitySectionTagRule";
 import { StatusTransitionRule } from "../entity/StatusTransitionRule";
 import { User } from "../entity/User";
-import { ENTITY_SECTIONS, sectionsForEntity, type WorkflowEntityType } from "../services/workflow/sectionCatalog";
+import {
+  ENTITY_CATEGORY_LABELS,
+  ENTITY_SECTIONS,
+  ENTITY_TAG_SUPPORT,
+  FULL_PAGE_SECTION_KEY,
+  sectionDef,
+  sectionsForEntity,
+  targetLabel,
+  usesTaskEngine,
+  type WorkflowEntityType,
+} from "../services/workflow/sectionCatalog";
+import { groupTargets } from "../services/workflow/tagRuleResolver";
+import {
+  checkEdit,
+  getScreenAccess,
+  listTasks,
+  passTasks,
+  queueFullSync,
+  reportEdits,
+  requestAccess,
+  setTaskStatus,
+  type TaskScope,
+} from "../services/workflow/workflowTaskEngine";
+import { RecordEditHistory } from "../entity/RecordEditHistory";
+import { Quotation } from "../entity/Quotation";
 import { handoffWithinTag } from "../services/workflow/taskHandoffService";
 import {
   buildSectionPermissions,
@@ -46,6 +70,20 @@ function requireAdmin(req: Request, res: Response): boolean {
     return false;
   }
   return true;
+}
+
+const ENGINE_ENTITIES = (Object.keys(ENTITY_TAG_SUPPORT) as WorkflowEntityType[]).filter(usesTaskEngine);
+const actorOf = (req: Request) => ((req as any).userId as number | undefined) ?? null;
+
+async function recordLabelFor(entityType: string, entityId: number): Promise<string> {
+  if (entityType === "quotation") {
+    const q = await AppDataSource.getRepository(Quotation).findOne({
+      where: { id: entityId },
+      select: ["id", "quotation_number"],
+    });
+    if (q?.quotation_number) return `Quotation ${q.quotation_number}`;
+  }
+  return `${ENTITY_CATEGORY_LABELS[entityType as WorkflowEntityType] || entityType} #${entityId}`;
 }
 
 function serializeTag(
@@ -193,6 +231,7 @@ export const workflowTagController = {
     try {
       const id = Number(req.params.id);
       await AppDataSource.getRepository(WorkflowTag).delete({ id });
+      queueFullSync(ENGINE_ENTITIES, actorOf(req));
       return res.json({ ok: true });
     } catch (err: any) {
       return res.status(500).json({ ok: false, message: err.message });
@@ -219,6 +258,7 @@ export const workflowTagController = {
         .getRawOne();
       const priorityOrder = Number(max?.max || 0) + 1;
       const member = await repo.save(repo.create({ tagId, employeeId, priorityOrder }));
+      queueFullSync(ENGINE_ENTITIES, actorOf(req));
       return res.json({ ok: true, member });
     } catch (err: any) {
       return res.status(500).json({ ok: false, message: err.message });
@@ -230,6 +270,7 @@ export const workflowTagController = {
     try {
       const membershipId = Number(req.params.membershipId);
       await AppDataSource.getRepository(WorkflowTagMembership).delete({ id: membershipId });
+      queueFullSync(ENGINE_ENTITIES, actorOf(req));
       return res.json({ ok: true });
     } catch (err: any) {
       return res.status(500).json({ ok: false, message: err.message });
@@ -260,7 +301,7 @@ export const workflowTagController = {
   },
 
   async listSections(_req: Request, res: Response) {
-    const sections: Record<string, Array<{ key: string; label: string; description?: string }>> = {};
+    const sections: Record<string, Array<Record<string, unknown>>> = {};
     for (const entityType of Object.keys(ENTITY_SECTIONS) as WorkflowEntityType[]) {
       sections[entityType] = sectionsForEntity(entityType).map((s) => ({
         key: s.key,
@@ -269,9 +310,19 @@ export const workflowTagController = {
           s.key === "_full_page"
             ? "Assign tags to the entire page — all sections inherit these tags"
             : undefined,
+        fields: s.fieldDefs?.map((f) => ({ key: f.key, label: f.label, type: f.type || "text" })),
+        layout: s.layout,
+        finishedWhen: s.finishedWhen,
+        tabKey: s.layout?.tab,
+        tabLabel: s.layout?.tab,
       }));
     }
-    return res.json({ ok: true, sections });
+    return res.json({
+      ok: true,
+      sections,
+      categoryLabels: ENTITY_CATEGORY_LABELS,
+      support: ENTITY_TAG_SUPPORT,
+    });
   },
 
   async getSectionSequence(req: Request, res: Response) {
@@ -313,62 +364,209 @@ export const workflowTagController = {
             relations: ["requiredTag"],
             order: { entityType: "ASC", sectionKey: "ASC", id: "ASC" },
           });
-      const grouped = new Map<
-        string,
-        {
-          entityType: string;
-          sectionKey: string;
-          requiredTagIds: number[];
-          requiredTagNames: string[];
-        }
-      >();
-      for (const r of rules) {
-        const key = `${r.entityType}:${r.sectionKey}`;
-        const entry = grouped.get(key) || {
-          entityType: r.entityType,
-          sectionKey: r.sectionKey,
-          requiredTagIds: [],
-          requiredTagNames: [],
-        };
-        entry.requiredTagIds.push(r.requiredTagId);
-        entry.requiredTagNames.push(r.requiredTag?.name || `Tag #${r.requiredTagId}`);
-        grouped.set(key, entry);
-      }
+      const byEntity = new Map<string, EntitySectionTagRule[]>();
+      for (const r of rules) byEntity.set(r.entityType, [...(byEntity.get(r.entityType) || []), r]);
       return res.json({
         ok: true,
-        rules: [...grouped.values()],
+        rules: [...byEntity].flatMap(([type, rows]) =>
+          [...groupTargets(rows).values()].map((t) => ({
+            entityType: type,
+            sectionKey: t.sectionKey,
+            fieldKey: t.fieldKey,
+            enforcementMode: t.mode,
+            requiredTagIds: t.tagIds,
+            requiredTagNames: t.tagNames,
+          }))
+        ),
       });
     } catch (err: any) {
       return res.status(500).json({ ok: false, message: err.message });
     }
   },
 
+  /** Replaces the tags on one page, section or field. An empty list removes the rule. */
   async upsertSectionRule(req: Request, res: Response) {
     if (!requireAdmin(req, res)) return;
     try {
       const entityType = String(req.body.entityType || "") as WorkflowEntityType;
       const sectionKey = String(req.body.sectionKey || "").trim();
-      const tagIdsRaw = req.body.requiredTagIds ?? req.body.tagIds;
-      const singleTagId = req.body.requiredTagId ? Number(req.body.requiredTagId) : null;
-      const tagIds: number[] = Array.isArray(tagIdsRaw)
-        ? tagIdsRaw.map(Number).filter(Boolean)
-        : singleTagId
-          ? [singleTagId]
-          : [];
+      const fieldKey = String(req.body.fieldKey || "").trim();
+      const enforcementMode = req.body.enforcementMode === "strict" ? "strict" : "warn";
+      const raw = req.body.requiredTagIds ?? req.body.tagIds ?? [req.body.requiredTagId];
+      const tagIds = [...new Set((Array.isArray(raw) ? raw : []).map(Number).filter(Boolean))];
 
       if (!entityType || !sectionKey) {
         return res.status(400).json({ ok: false, message: "entityType and sectionKey required" });
       }
-      const repo = AppDataSource.getRepository(EntitySectionTagRule);
-      await repo.delete({ entityType, sectionKey });
-      if (!tagIds.length) {
-        return res.json({ ok: true, rules: [] });
+      const support = ENTITY_TAG_SUPPORT[entityType];
+      const def = sectionDef(entityType, sectionKey);
+      if (!support || (sectionKey !== FULL_PAGE_SECTION_KEY && !def)) {
+        return res.status(400).json({ ok: false, message: "Unknown screen or section" });
       }
-      const saved = [];
-      for (const requiredTagId of tagIds) {
-        saved.push(await repo.save(repo.create({ entityType, sectionKey, requiredTagId })));
+      if (fieldKey && !def?.fieldDefs?.some((f) => f.key === fieldKey)) {
+        return res.status(400).json({ ok: false, message: "This field cannot be tagged on its own" });
       }
-      return res.json({ ok: true, rules: saved });
+      if (tagIds.length && support === "planned") {
+        return res.status(400).json({ ok: false, message: "Tags are not available on this screen yet" });
+      }
+      if (tagIds.length && support === "sections" && enforcementMode === "strict") {
+        return res.status(400).json({ ok: false, message: "This screen can only warn, not lock, for now" });
+      }
+
+      await AppDataSource.transaction(async (tx) => {
+        const repo = tx.getRepository(EntitySectionTagRule);
+        await repo.delete({ entityType, sectionKey, fieldKey });
+        await repo.save(
+          tagIds.map((requiredTagId) =>
+            repo.create({ entityType, sectionKey, fieldKey, enforcementMode, requiredTagId })
+          )
+        );
+      });
+      queueFullSync([entityType], actorOf(req));
+      return res.json({ ok: true });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, message: err.message });
+    }
+  },
+
+  /** GET ?scope=mine|team|all&status=open|completed */
+  async tasks(req: Request, res: Response) {
+    try {
+      const scope = String(req.query.scope || "mine");
+      if (!["mine", "team", "all"].includes(scope)) {
+        return res.status(400).json({ ok: false, message: "Invalid scope" });
+      }
+      const tasks = await listTasks({
+        userId: (req as any).userId,
+        role: (req as any).userRole,
+        scope: scope as TaskScope,
+        status: req.query.status === "completed" ? "completed" : "open",
+      });
+      return res.json({ ok: true, tasks });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, message: err.message });
+    }
+  },
+
+  /** Body: { taskIds, toEmployeeId, note? } */
+  async passTasks(req: Request, res: Response) {
+    try {
+      const taskIds = (Array.isArray(req.body.taskIds) ? req.body.taskIds : []).map(Number).filter(Boolean);
+      const toEmployeeId = Number(req.body.toEmployeeId);
+      if (!taskIds.length || !toEmployeeId) {
+        return res.status(400).json({ ok: false, message: "Choose tasks and a person" });
+      }
+      const result = await passTasks({
+        userId: (req as any).userId,
+        role: (req as any).userRole,
+        taskIds,
+        toEmployeeId,
+        note: req.body.note ? String(req.body.note) : null,
+      });
+      return res.json({ ok: true, ...result });
+    } catch (err: any) {
+      return res.status(400).json({ ok: false, message: err.message });
+    }
+  },
+
+  async setTaskStatus(req: Request, res: Response) {
+    try {
+      const status = String(req.body.status || "");
+      if (status !== "pending" && status !== "processing" && status !== "completed") {
+        return res.status(400).json({ ok: false, message: "Invalid status" });
+      }
+      await setTaskStatus({
+        userId: (req as any).userId,
+        role: (req as any).userRole,
+        taskId: Number(req.params.id),
+        status,
+      });
+      return res.json({ ok: true });
+    } catch (err: any) {
+      return res.status(400).json({ ok: false, message: err.message });
+    }
+  },
+
+  async requestAccess(req: Request, res: Response) {
+    try {
+      const entityType = String(req.body.entityType || "") as WorkflowEntityType;
+      const result = await requestAccess({
+        userId: (req as any).userId,
+        entityType,
+        entityId: Number(req.body.entityId) || null,
+        sectionKey: String(req.body.sectionKey || ""),
+        fieldKey: String(req.body.fieldKey || ""),
+      });
+      return res.json({ ok: true, ...result });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, message: err.message });
+    }
+  },
+
+  /**
+   * "Edit anyway" on a section whose saves do not go through the record itself
+   * (BOM & Routing belongs to the item), so the save cannot be checked later.
+   */
+  async acknowledgeOverride(req: Request, res: Response) {
+    try {
+      const entityType = String(req.body.entityType || "") as WorkflowEntityType;
+      const entityId = Number(req.body.entityId);
+      const sectionKey = String(req.body.sectionKey || "");
+      if (!entityId || sectionDef(entityType, sectionKey)?.completion !== "manual") {
+        return res.status(400).json({ ok: false, message: "Nothing to record for this section" });
+      }
+      const userId = (req as any).userId as number;
+      const findings = await checkEdit({
+        entityType,
+        entityId,
+        changedKeys: [],
+        touchedSections: [sectionKey],
+        userId,
+      });
+      await reportEdits({
+        entityType,
+        entityId,
+        recordLabel: await recordLabelFor(entityType, entityId),
+        userId,
+        findings,
+        verb: "opened for editing:",
+      });
+      return res.json({ ok: true });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, message: err.message });
+    }
+  },
+
+  /** Edits made outside a tag or out of turn, newest first. */
+  async overrides(req: Request, res: Response) {
+    if (!requireAdmin(req, res)) return;
+    try {
+      const rows = await AppDataSource.getRepository(RecordEditHistory).find({
+        where: { wasTagViolation: true },
+        order: { id: "DESC" },
+        take: 200,
+      });
+      const labels = new Map<string, string>();
+      for (const r of rows) {
+        const key = `${r.recordType}:${r.recordId}`;
+        if (!labels.has(key)) labels.set(key, await recordLabelFor(r.recordType, r.recordId));
+      }
+      return res.json({
+        ok: true,
+        overrides: rows.map((r) => ({
+          id: r.id,
+          entityType: r.recordType,
+          entityId: r.recordId,
+          recordLabel: labels.get(`${r.recordType}:${r.recordId}`),
+          sectionLabel: r.sectionKey
+            ? targetLabel(r.recordType as WorkflowEntityType, r.sectionKey, r.fieldKey || "")
+            : null,
+          sectionKey: r.sectionKey,
+          userName: r.updatedBy,
+          summary: r.summary,
+          at: r.updatedAt,
+        })),
+      });
     } catch (err: any) {
       return res.status(500).json({ ok: false, message: err.message });
     }
@@ -463,6 +661,11 @@ export const workflowTagController = {
       const userId = (req as any).userId as number;
       const entityType = String(req.query.entityType || "") as WorkflowEntityType;
       if (!entityType) return res.status(400).json({ ok: false, message: "entityType required" });
+
+      if (usesTaskEngine(entityType)) {
+        const access = await getScreenAccess(userId, entityType, Number(req.query.entityId) || null);
+        return res.json({ ok: true, ...access });
+      }
 
       const userRole = (req as any).userRole as string;
       const result = await buildSectionPermissions(userId, entityType, userRole);

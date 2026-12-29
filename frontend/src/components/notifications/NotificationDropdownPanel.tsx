@@ -1,7 +1,11 @@
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import type { NotificationItemLike } from "../../lib/notificationPresentation";
 import { NotificationRow } from "./NotificationRow";
+
+type WorkflowFilter = "all" | "handoffs" | "overrides";
+
+const HANDOFF_TYPES = new Set(["handoff", "your_turn", "workflow_task", "section_ready"]);
 
 type Props = {
   notifications: NotificationItemLike[];
@@ -14,7 +18,7 @@ type Props = {
   anchorRef?: React.RefObject<HTMLElement | null>;
 };
 
-/** Figma notification panel — header, scroll list, footer link. */
+/** Notification dropdown panel — header, workflow filter pills, scroll list, footer link. */
 export function NotificationDropdownPanel({
   notifications,
   unreadCount,
@@ -24,6 +28,28 @@ export function NotificationDropdownPanel({
   className = "",
   anchorRef,
 }: Props) {
+  const [filter, setFilter] = useState<WorkflowFilter>("all");
+
+  const handoffCount = useMemo(
+    () => notifications.filter((n) => HANDOFF_TYPES.has(String(n.type || ""))).length,
+    [notifications]
+  );
+  const overrideCount = useMemo(
+    () => notifications.filter((n) => String(n.type || "") === "tag_violation").length,
+    [notifications]
+  );
+
+  const visible = useMemo(() => {
+    if (filter === "handoffs") {
+      return notifications.filter((n) => HANDOFF_TYPES.has(String(n.type || "")));
+    }
+    if (filter === "overrides") {
+      return notifications.filter((n) => String(n.type || "") === "tag_violation");
+    }
+    return notifications;
+  }, [notifications, filter]);
+
+
   const [coords, setCoords] = useState<{ top: number; right: number } | null>(null);
 
   useLayoutEffect(() => {
@@ -59,29 +85,72 @@ export function NotificationDropdownPanel({
       }
       className={`${anchorRef ? "" : "absolute right-0 mt-2 z-50 "}w-[min(100vw-24px,380px)] bg-white rounded-2xl border border-[rgba(226,232,240,0.8)] shadow-[0px_20px_40px_-15px_rgba(0,0,0,0.08),0px_0px_0px_1px_rgba(0,0,0,0.04)] overflow-hidden origin-top-right animate-in fade-in zoom-in-95 duration-200 ${className}`}
     >
-      <div className="flex items-center justify-between border-b border-[#f1f5f9] px-5 py-4">
-        <div className="flex items-center gap-2.5">
-          <h3 className="font-semibold text-[#0f172a] text-base tracking-[-0.4px]">Notifications</h3>
-          {unreadCount > 0 && (
-            <span className="inline-flex items-center justify-center min-w-[52px] px-1.5 py-0.5 rounded-full bg-[#A00000] text-[9px] font-semibold text-white tracking-wide">
-              {unreadCount} new
-            </span>
-          )}
+      <div className="border-b border-[#f1f5f9] px-5 py-3.5 space-y-2.5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <h3 className="font-semibold text-[#0f172a] text-base tracking-[-0.4px]">
+              Notifications
+            </h3>
+            {unreadCount > 0 && (
+              <span className="inline-flex items-center justify-center min-w-[52px] px-1.5 py-0.5 rounded-full bg-[#A00000] text-[9px] font-semibold text-white tracking-wide">
+                {unreadCount} new
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onMarkAllRead}
+            className="text-xs font-medium text-[#64748b] hover:text-[#475569] px-1.5 py-1 rounded"
+          >
+            Mark all as read
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onMarkAllRead}
-          className="text-xs font-medium text-[#64748b] hover:text-[#475569] px-1.5 py-1 rounded"
-        >
-          Mark all as read
-        </button>
+
+        {/* Workflow Filter Pills */}
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setFilter("all")}
+            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
+              filter === "all"
+                ? "bg-[#0B0B0B] text-white"
+                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+            }`}
+          >
+            All ({notifications.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilter("handoffs")}
+            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
+              filter === "handoffs"
+                ? "bg-[#A00000] text-white"
+                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+            }`}
+          >
+            Handoffs ({handoffCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilter("overrides")}
+            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
+              filter === "overrides"
+                ? "bg-amber-600 text-white"
+                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+            }`}
+          >
+            Overrides ({overrideCount})
+          </button>
+        </div>
       </div>
 
       <div className="max-h-[min(420px,60vh)] overflow-y-auto custom-scrollbar">
-        {notifications.length === 0 ? (
-          <div className="px-5 py-8 text-center text-sm text-[#94a3b8]">No notifications</div>
+        {visible.length === 0 ? (
+          <div className="px-5 py-8 text-center text-sm text-[#94a3b8]">
+            No notifications
+          </div>
         ) : (
-          notifications.map((notif) => (
+          visible.map((notif) => (
             <NotificationRow
               key={notif.id}
               notif={notif}

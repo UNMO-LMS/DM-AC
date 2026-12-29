@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { TagGatedSection } from "../../components/shared/TagGatedSection";
 
 export const VisitorLogbook: React.FC = () => {
   const [records, setRecords] = useState<any[]>([]);
@@ -65,6 +66,7 @@ export const VisitorLogbook: React.FC = () => {
       </header>
 
       <main className="flex-1 p-6 max-w-7xl mx-auto w-full grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+        <TagGatedSection entityType="logbook" sectionKey="visitor_entries" className="contents">
         {/* Sign In Form */}
         <div className="bg-white p-8 rounded-2xl border border-gray-200 shadow-sm space-y-6">
           <div>
@@ -158,6 +160,7 @@ export const VisitorLogbook: React.FC = () => {
             )}
           </div>
         </div>
+        </TagGatedSection>
       </main>
     </div>
   );

@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { PinPad } from "../../components/clock/PinPad";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
+import { TagGatedSection } from "../../components/shared/TagGatedSection";
 import { DashboardReportDownloadButton } from "../../components/reports/DashboardReportDownloadButton";
 import { clockService } from "../../api/clockService";
 import { employeeService } from "../../api/employeeService";
@@ -437,6 +438,7 @@ export const ClockIn: React.FC = () => {
     }
 
     return (
+      <TagGatedSection entityType="clock_in" sectionKey="clock_records">
       <div className="max-w-4xl mx-auto py-8 px-4 flex flex-col items-center">
         {/* Time Clock custom header inside content */}
         <header className="w-full flex items-center justify-between border-b border-gray-200 pb-4 mb-8">
@@ -625,6 +627,7 @@ export const ClockIn: React.FC = () => {
           </div>
         </div>
       </div>
+      </TagGatedSection>
     );
   };
 

@@ -14,7 +14,8 @@ import { QuotationInternalNoteCard } from "../../components/quotations/Quotation
 import { QuotationFileAttachmentsCard } from "../../components/quotations/QuotationFileAttachmentsCard";
 import { QuotationDesignProvider } from "../../components/quotations/design/QuotationDesignProvider";
 import { QuotationFormSkeleton } from "../../components/quotations/design/QuotationFormSkeleton";
-import { WorkflowPageTagsBanner } from "../../components/shared/WorkflowPageTagsBanner"; /* po-change1: tags banner */
+import { WorkflowPageTagsBanner } from "../../components/shared/WorkflowPageTagsBanner";
+import { TagGatedSection } from "../../components/shared/TagGatedSection"; /* po-change1: tags banner */
 import { QuotationDesignContext } from "../../components/quotations/design/designContext";
 import {
   PurchaseOrderCreateInventoryItemCard,
@@ -2322,6 +2323,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start w-full max-w-full">
                 <div className="q-left-col min-w-0 space-y-6" id="posec-vendor" data-tutorial="posec-vendor">
+                  <TagGatedSection entityType="purchase_order" sectionKey="po_information" entityId={id ? Number(id) : null}>
                   <PurchaseOrderDetailsCard
                     vendorName={isFreeIssuePo ? (customerName || vendorName) : vendorName}
                     showVendorSearch={!isEdit && !isFreeIssuePo}
@@ -2359,6 +2361,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
                     onVendorSpecialtyChange={(val) => { setVendorSpecialty(val); markDirty(); }}
                     vendorNdaMessage={vendorNdaMessage}
                   />
+                  </TagGatedSection>
 
                   {freeIssueBlocksPoProgress ? (
                     <p className="text-[12px] font-medium text-rose-700 flex items-start gap-1 m-0">

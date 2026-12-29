@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { AlertTriangle, ChevronDown, ChevronUp, Loader2, Search, X } from "lucide-react";
 import { jobService } from "../../api/jobService";
 import { useCurrentUser } from "../../hooks/useCurrentUser";
+import { useTagPermission } from "../../hooks/useTagPermission";
+import { WorkflowTagBadge } from "../shared/WorkflowTagBadge";
 import type { JobNcrSummary } from "../../lib/jobNcrApi";
 
 type Props = {
@@ -23,6 +25,10 @@ function classBadgeTone(ncClass?: string | null): string {
 export const JobNcrsPanel: React.FC<Props> = ({ jobId }) => {
   const navigate = useNavigate();
   const { user } = useCurrentUser();
+  const { hasPermission, enforcementMode, requiredTagNames, requiredTagIds } = useTagPermission(
+    "job_ncr",
+    "_full_page"
+  );
   const [loading, setLoading] = useState(true);
   const [ncrs, setNcrs] = useState<JobNcrSummary[]>([]);
   const [expanded, setExpanded] = useState(true);
@@ -87,6 +93,14 @@ export const JobNcrsPanel: React.FC<Props> = ({ jobId }) => {
           <span className="inline-flex items-center justify-center px-2 py-0.5 text-[11px] font-semibold rounded-full bg-red-50 text-[#a00000] border border-red-200">
             {ncrs.length}
           </span>
+          {requiredTagNames.length > 0 && (
+            <WorkflowTagBadge
+              tagNames={requiredTagNames}
+              hasPermission={hasPermission}
+              enforcementMode={enforcementMode}
+              compact
+            />
+          )}
           {!expanded && latestNcr && (
             <span className="text-[11px] text-[#85888d] truncate">
               Latest: NCR {latestNcr.ncrNo}
@@ -196,9 +210,11 @@ export const JobNcrsPanel: React.FC<Props> = ({ jobId }) => {
                         onClick={() => navigate(`/jobs/edit/${jobId}/ncr/${ncr.id}`)}
                         className="text-[#a00000] font-semibold hover:underline"
                       >
-                        {user?.id != null &&
-                        ncr.raisedByUserId != null &&
-                        Number(ncr.raisedByUserId) === Number(user.id)
+                        {(requiredTagIds.length > 0
+                          ? hasPermission || enforcementMode !== "strict"
+                          : user?.id != null &&
+                            ncr.raisedByUserId != null &&
+                            Number(ncr.raisedByUserId) === Number(user.id))
                           ? "View / Edit"
                           : "View"}
                       </button>

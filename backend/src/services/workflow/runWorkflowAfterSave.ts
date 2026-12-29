@@ -1,4 +1,6 @@
-import type { WorkflowEntityType } from "./sectionCatalog";
+import { usesTaskEngine, type WorkflowEntityType } from "./sectionCatalog";
+import type { EditFinding } from "./tagRuleResolver";
+import { reportEdits, syncRecordTasks } from "./workflowTaskEngine";
 import { checkAndLogTagViolations } from "./tagViolationService";
 import { evaluateStatusTransitions } from "./statusTransitionService";
 import { processEntityHandoffs } from "./taskHandoffService";
@@ -19,7 +21,15 @@ export async function runWorkflowAfterSave(params: {
   changedFields: string[];
   userId: number | null;
   userRole?: string;
+  /** From checkEdit(), taken before the save. Only for screens on the task engine. */
+  findings?: EditFinding[];
+  recordLabel?: string;
+  /** Task engine only: details copied from the customer, and what the user changed themselves. */
+  copiedKeys?: string[];
+  editedKeys?: string[];
 }): Promise<WorkflowAfterSaveResult> {
+  if (usesTaskEngine(params.entityType)) return runTaskEngineAfterSave(params);
+
   let violations: string[] = [];
   try {
     const result = await checkAndLogTagViolations({
@@ -61,6 +71,47 @@ export async function runWorkflowAfterSave(params: {
     console.warn("[Workflow] incomplete section reminder failed", err);
   }
 
+  return { violations, transitions };
+}
+
+async function runTaskEngineAfterSave(params: {
+  entityType: WorkflowEntityType;
+  entityId: number;
+  userId: number | null;
+  findings?: EditFinding[];
+  recordLabel?: string;
+  copiedKeys?: string[];
+  editedKeys?: string[];
+}): Promise<WorkflowAfterSaveResult> {
+  const { entityType, entityId, userId, findings = [] } = params;
+  let violations: string[] = [];
+  let transitions: string[] = [];
+  try {
+    if (userId && findings.length) {
+      violations = await reportEdits({
+        entityType,
+        entityId,
+        recordLabel: params.recordLabel || `${entityType} #${entityId}`,
+        userId,
+        findings,
+      });
+    }
+  } catch (err) {
+    console.warn("[Workflow] edit report failed", err);
+  }
+  try {
+    transitions = (await evaluateStatusTransitions(entityType, entityId)).transitions || [];
+  } catch (err) {
+    console.warn("[Workflow] status transition failed", err);
+  }
+  try {
+    await syncRecordTasks(entityType, entityId, userId, {
+      copiedKeys: params.copiedKeys,
+      editedKeys: params.editedKeys,
+    });
+  } catch (err) {
+    console.warn("[Workflow] task sync failed", err);
+  }
   return { violations, transitions };
 }
 

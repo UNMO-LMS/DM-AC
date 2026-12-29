@@ -18,6 +18,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
+import { TagGatedSection } from "../../components/shared/TagGatedSection";
 import { ToggleSwitch } from "../../components/shared/ToggleSwitch";
 import { orgTreeService, type OrgRoleDto } from "../../api/orgTreeService";
 import { useCurrentUser } from "../../hooks/useCurrentUser";
@@ -180,6 +181,7 @@ export const RoadmapPage: React.FC = () => {
   return (
     <DashboardLayout hideHeader>
       <div className="p-4 sm:p-6 lg:p-8 max-w-[1400px] mx-auto space-y-5">
+        <TagGatedSection entityType="director_roadmap" sectionKey="roadmap_items">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
             <MapIcon className="w-6 h-6 text-[#A00000]" />
@@ -371,6 +373,7 @@ export const RoadmapPage: React.FC = () => {
             </div>
           </div>
         )}
+        </TagGatedSection>
       </div>
     </DashboardLayout>
   );

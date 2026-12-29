@@ -12,8 +12,14 @@ import { PurchaseOrder } from "../entity/PurchaseOrder";
 import { SalesOrder } from "../entity/SalesOrder";
 import { logRecordHistory, resolveActorName, broadcastDeletionNotification } from "../services/recordHistoryService";
 import { ensureCustomerActive } from "./customerController";
-import { changedKeys, runWorkflowAfterSave } from "../services/workflow/runWorkflowAfterSave";
-import { quotationWorkflowFieldSnapshot } from "../services/workflow/quotationWorkflowFields";
+import { runWorkflowAfterSave } from "../services/workflow/runWorkflowAfterSave";
+import { changedSnapshotKeys, type EditFinding } from "../services/workflow/tagRuleResolver";
+import { checkEdit, deleteRecordTasks, lockMessage } from "../services/workflow/workflowTaskEngine";
+import {
+  quotationCopiedFromCustomerKeys,
+  quotationCreateEditedKeys,
+  quotationWorkflowFieldSnapshot,
+} from "../services/workflow/quotationWorkflowFields";
 import { NewTaskNotificationService } from "../services/newTaskNotificationService";
 import { generateQuotationPDF } from "../utils/pdfGenerator";
 import {
@@ -613,6 +619,21 @@ export const createQuotation = async (req: Request, res: Response) => {
     const userId = (req as any).userId || null;
     const userRole = (req as any).userRole as string | undefined;
 
+    // Values copied from the customer record (or set by the form) are not this user's edits.
+    const createEditedKeys = quotationCreateEditedKeys(req.body, customer);
+    const createCopiedKeys = quotationCopiedFromCustomerKeys(
+      quotationWorkflowFieldSnapshot({ ...req.body, customer } as unknown as Quotation),
+      customer
+    );
+    const workflowFindings: EditFinding[] = await checkEdit({
+      entityType: "quotation",
+      entityId: 0,
+      changedKeys: createEditedKeys,
+      userId,
+    });
+    const createLock = lockMessage("quotation", workflowFindings);
+    if (createLock) return res.status(403).json({ code: "TAG_LOCKED", message: createLock });
+
     const actorName = await resolveActorName(userId, sales_person);
 
     const includeTax = include_tax !== undefined ? Boolean(include_tax) : false;
@@ -768,9 +789,13 @@ export const createQuotation = async (req: Request, res: Response) => {
       const wf = await runWorkflowAfterSave({
         entityType: "quotation",
         entityId: quotation.id,
-        changedFields: changedKeys(null, quotationWorkflowFieldSnapshot(quotation)),
+        changedFields: [],
+        findings: workflowFindings,
+        recordLabel: `Quotation ${quotation.quotation_number}`,
         userId,
         userRole,
+        copiedKeys: createCopiedKeys,
+        editedKeys: createEditedKeys,
       });
       workflowViolations = wf.violations;
       workflowTransitions = wf.transitions || [];
@@ -1477,6 +1502,22 @@ export const updateQuotation = async (req: Request, res: Response) => {
     const actorName = await resolveActorName(userId, sales_person || quotation.sales_person);
     if (actorName) quotation.last_modified_by = actorName;
 
+    // Details that now match the chosen customer were filled in by picking it, not typed:
+    // they pass a tag lock, and the owning tag is asked to check them.
+    const workflowAfter = quotationWorkflowFieldSnapshot(quotation);
+    const workflowChanged = changedSnapshotKeys(workflowBefore, workflowAfter);
+    const copiedFromCustomer = new Set(quotationCopiedFromCustomerKeys(workflowAfter, quotation.customer));
+    const updateCopiedKeys = workflowChanged.filter((k) => copiedFromCustomer.has(k));
+    const updateEditedKeys = workflowChanged.filter((k) => !copiedFromCustomer.has(k));
+    const workflowFindings = await checkEdit({
+      entityType: "quotation",
+      entityId: quotation.id,
+      changedKeys: updateEditedKeys,
+      userId,
+    });
+    const updateLock = lockMessage("quotation", workflowFindings);
+    if (updateLock) return res.status(403).json({ code: "TAG_LOCKED", message: updateLock });
+
     await quotationRepo.save(quotation);
 
     const savedStatus = String(quotation.status || "").toLowerCase().trim();
@@ -1568,9 +1609,13 @@ export const updateQuotation = async (req: Request, res: Response) => {
       const wf = await runWorkflowAfterSave({
         entityType: "quotation",
         entityId: quotation.id,
-        changedFields: changedKeys(workflowBefore, quotationWorkflowFieldSnapshot(quotation)),
+        changedFields: [],
+        findings: workflowFindings,
+        recordLabel: `Quotation ${quotation.quotation_number}`,
         userId,
         userRole,
+        copiedKeys: updateCopiedKeys,
+        editedKeys: updateEditedKeys,
       });
       workflowViolations = wf.violations;
       workflowTransitions = wf.transitions || [];
@@ -2023,6 +2068,7 @@ export const deleteQuotation = async (req: Request, res: Response) => {
     }
 
     await quotationRepo.remove(quotation);
+    await deleteRecordTasks("quotation", id).catch((err) => console.warn("[Workflow] task cleanup failed", err));
 
     const userId = (req as any).userId || null;
     await broadcastQuotationNotification(quotation, "deleted", userId);

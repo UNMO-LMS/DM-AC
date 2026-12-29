@@ -90,11 +90,33 @@ export const NotificationsPage: React.FC = () => {
       return a.label.localeCompare(b.label);
     });
 
+    const handoffUnread = notifications.filter(
+      (n) => !n.isRead && ["handoff", "your_turn", "workflow_task", "section_ready"].includes(String(n.type || ""))
+    ).length;
+    const overrideUnread = notifications.filter(
+      (n) => !n.isRead && String(n.type || "") === "tag_violation"
+    ).length;
+
+    tabs.splice(
+      1,
+      0,
+      { id: "workflow_handoffs", label: "Handoffs", count: handoffUnread },
+      { id: "workflow_overrides", label: "Tag Overrides", count: overrideUnread }
+    );
+
     return tabs;
   }, [notifications]);
 
   const filteredNotifications = useMemo(() => {
     if (activeCategory === "all") return notifications;
+    if (activeCategory === "workflow_handoffs") {
+      return notifications.filter((n) =>
+        ["handoff", "your_turn", "workflow_task", "section_ready"].includes(String(n.type || ""))
+      );
+    }
+    if (activeCategory === "workflow_overrides") {
+      return notifications.filter((n) => String(n.type || "") === "tag_violation");
+    }
     return notifications.filter((n) => detectNotificationCategory(n).id === activeCategory);
   }, [notifications, activeCategory]);
 

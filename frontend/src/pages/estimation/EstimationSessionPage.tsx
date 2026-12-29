@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { FileText, Send } from "lucide-react";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
+import { TagGatedSection } from "../../components/shared/TagGatedSection";
 import { useEstimation } from "../../hooks/useEstimation";
 import type { EstimateBomLine, EstimateRoutingOp } from "../../types/estimation.types";
 
@@ -155,6 +156,7 @@ export const EstimationSessionPage: React.FC = () => {
           </div>
         </div>
 
+        <TagGatedSection entityType="estimation" sectionKey="estimation_session" entityId={id ? Number(id) : null}>
         <div className="grid gap-6 lg:grid-cols-2">
           {/* Left: preview + scan */}
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -442,6 +444,7 @@ export const EstimationSessionPage: React.FC = () => {
             </div>
           </div>
         </div>
+        </TagGatedSection>
       </div>
     </DashboardLayout>
   );

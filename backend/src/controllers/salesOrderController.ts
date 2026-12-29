@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import { afterSalesOrderSave, checkSalesOrderSave } from "../services/workflow/salesOrderTagCheck";
 import { EntityManager, In, IsNull } from "typeorm";
 import { AppDataSource } from "../config/data-source";
 import {
@@ -854,6 +855,9 @@ export const createSalesOrder = async (req: Request, res: Response) => {
       scheduleAccountingSalesOrderPush(result.id, userId);
     }
 
+    if (result?.id) {
+      await afterSalesOrderSave({ id: result.id, label: `Sales Order ${result.sales_order_number}`, userId });
+    }
     return res.status(201).json({
       ok: true,
       message: "Sales Order created successfully",
@@ -1285,6 +1289,9 @@ export const createSalesOrderFromQuotation = async (req: Request, res: Response)
       scheduleAccountingSalesOrderPush(result.id, userId);
     }
 
+    if (result?.id) {
+      await afterSalesOrderSave({ id: result.id, label: `Sales Order ${result.sales_order_number}`, userId });
+    }
     return res.status(201).json({
       ok: true,
       message: "Sales Order created from Quotation successfully",
@@ -1954,6 +1961,10 @@ export const updateSalesOrder = async (req: Request, res: Response) => {
     if (updateData.items != null && !Array.isArray(updateData.items)) {
       return res.status(400).json({ ok: false, message: "Sales order items must be an array." });
     }
+
+    // Workflow tags: what this save changes, checked before anything is written.
+    const tagCheck = await checkSalesOrderSave(id, updateData, userId);
+    if (tagCheck.lock) return res.status(403).json({ ok: false, code: "TAG_LOCKED", message: tagCheck.lock });
 
     const txResult = await AppDataSource.manager.transaction(async (manager) => {
       const soRepo = manager.getRepository(SalesOrder);
@@ -2775,11 +2786,22 @@ export const updateSalesOrder = async (req: Request, res: Response) => {
       });
     }
 
+    const tagNotices = result?.id
+      ? await afterSalesOrderSave({
+          id: result.id,
+          label: `Sales Order ${result.sales_order_number || result.id}`,
+          userId,
+          userRole: (req as any).userRole,
+          check: tagCheck,
+        })
+      : [];
+
     res.json({
       ok: true,
       message: "Sales Order updated",
       salesOrder: result,
       workflow,
+      tagNotices,
     });
 
   } catch (err: any) {
@@ -2966,6 +2988,12 @@ export const deleteSalesOrder = async (req: Request, res: Response) => {
       }
     });
 
+    try {
+      const { deleteRecordTasks } = await import("../services/workflow/workflowTaskEngine");
+      await deleteRecordTasks("sales_order", Number(req.params.id));
+    } catch (e) {
+      console.warn("[Workflow] task cleanup after delete failed", e);
+    }
     res.json({ ok: true, message: "Sales Order deleted" });
   } catch (err: any) {
     console.error(err);

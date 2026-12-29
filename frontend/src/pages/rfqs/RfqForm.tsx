@@ -24,6 +24,7 @@ import { VendorAvatar } from "../../components/shared/VendorAvatar";
 import { RfqStatusPill } from "../../components/rfqs/RfqStatusPill";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
+import { TagGatedSection } from "../../components/shared/TagGatedSection";
 import { UnsavedChangesGuard } from "../../components/ui/UnsavedChangesGuard";
 import { showConfirmModal } from "../../components/ui/ConfirmModal";
 import { QuotationDesignProvider } from "../../components/quotations/design/QuotationDesignProvider";
@@ -1077,6 +1078,7 @@ export const RfqForm: React.FC = () => {
                 {/* LEFT COLUMN: Details Card + Sticky Summary Card */}
                 <div className="q-left-col space-y-6 min-w-0">
                   {/* 1. Details Card (QuotationDetailsCard pattern) */}
+                  <TagGatedSection entityType="rfq" sectionKey="rfq_details" entityId={id ? Number(id) : null}>
                   <div className="q-quotation-card">
                     <QuotationCollapsibleCardHeader
                       collapsed={detailsCollapsed}
@@ -1141,6 +1143,7 @@ export const RfqForm: React.FC = () => {
                       </div>
                     </div>
                   </div>
+                  </TagGatedSection>
 
                   {/* 2. Sticky Summary Card (QuotationSummaryCard pattern) */}
                   <StickyWhenFits>

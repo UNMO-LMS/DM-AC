@@ -8,6 +8,7 @@ import { FormInput } from "../../components/forms/FormInput";
 import { FormTextarea } from "../../components/forms/FormTextarea";
 import { FormSection } from "../../components/forms/FormSection";
 import { FormHeroShell } from "../../components/forms/FormHeroShell";
+import { TagGatedSection } from "../../components/shared/TagGatedSection";
 import { showSuccessToast } from "../../components/ui/CustomToast";
 import { goodsReceiptService } from "../../api/goodsReceiptService";
 import { purchaseOrderService } from "../../api/purchaseOrderService";
@@ -410,6 +411,7 @@ export const GoodsReceivedForm: React.FC = () => {
         historyEntityType={isEdit ? "goods_receipt" : undefined}
         historyEntityId={isEdit && id ? Number(id) : undefined}
       >
+        <TagGatedSection entityType="goods_receipt" sectionKey="grn_details" entityId={id ? Number(id) : null}>
         <form onSubmit={handleSubmit} className="space-y-6" onChangeCapture={markDirty}>
           {poFullyReceived ? (
             <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 font-medium">
@@ -614,6 +616,7 @@ export const GoodsReceivedForm: React.FC = () => {
             )}
           </div>
         </form>
+        </TagGatedSection>
       </FormHeroShell>
     </DashboardLayout>
   );

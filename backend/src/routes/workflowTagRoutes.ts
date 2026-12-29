@@ -19,6 +19,12 @@ router.get("/section-sequence", ...auth, workflowTagController.getSectionSequenc
 router.put("/section-sequence", ...auth, workflowTagController.saveSectionSequence);
 router.get("/section-rules", ...auth, workflowTagController.listSectionRules);
 router.put("/section-rules", ...auth, workflowTagController.upsertSectionRule);
+router.get("/tasks", ...auth, workflowTagController.tasks);
+router.post("/tasks/pass", ...auth, workflowTagController.passTasks);
+router.patch("/tasks/:id", ...auth, workflowTagController.setTaskStatus);
+router.post("/request-access", ...auth, workflowTagController.requestAccess);
+router.post("/acknowledge-override", ...auth, workflowTagController.acknowledgeOverride);
+router.get("/overrides", ...auth, workflowTagController.overrides);
 router.get("/entity-tags", ...auth, workflowTagController.entityPageTags);
 router.get("/section-unlock", ...auth, workflowTagController.sectionUnlock);
 router.get("/section-access", ...auth, workflowTagController.sectionAccess);

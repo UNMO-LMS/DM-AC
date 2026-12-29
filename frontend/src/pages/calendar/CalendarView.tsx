@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
+import { TagGatedSection } from "../../components/shared/TagGatedSection";
 import { MachinistLayout } from "../../components/machinist/MachinistLayout";
 import { NotificationBellButton } from "../../components/notifications/NotificationBellButton";
 import { calendarService } from "../../api/calendarService";
@@ -511,6 +512,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
 
   return (
     <LayoutComponent {...(isMachinistPortalView ? { title: "Calendar", subtitle: "Your schedule and leave requests" } : { hideHeader: true })}>
+      <TagGatedSection entityType="calendar" sectionKey="calendar_events">
       <div className={`calx calx-simple calx-gc calx-ev calx-outlook p-4 sm:p-6 flex flex-col max-w-[1800px] mx-auto w-full min-w-0 gap-4 ${!isMachinistPortalView && showInsights ? "is-insights" : ""}`}>
         {!isMachinistPortalView && (
           <div className="calx-head sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 -mx-4 -mt-4 px-4 py-3 sm:-mx-6 sm:-mt-6 sm:px-6 bg-white border-b border-gray-200">
@@ -871,6 +873,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ overrideAssignedUser
           }}
         />
       )}
+      </TagGatedSection>
     </LayoutComponent>
   );
 };

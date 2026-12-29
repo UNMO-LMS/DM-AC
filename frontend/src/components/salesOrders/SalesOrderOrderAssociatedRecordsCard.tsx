@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import toast from "react-hot-toast";
+import { TagGate } from "../workflow/TagGate";
 import {
   QuotationAssociatedRecordsCard,
   type AssociatedRecordItem,
@@ -106,24 +107,28 @@ export const SalesOrderOrderAssociatedRecordsCard: React.FC<Props> = ({
     showDispatchBtn || showCocBtn ? (
       <div className="flex items-center gap-[5px]">
         {showCocBtn ? (
-          <button
-            type="button"
-            className="so-associated-jobs__new-btn so-assoc-header-action"
-            onClick={() => setActivePanel((p) => (p === "coc" ? null : "coc"))}
-          >
-            <Plus className="so-assoc-header-action__icon" aria-hidden strokeWidth={2.75} />
-            <span>CoC</span>
-          </button>
+          <TagGate sectionKey="sales_order_coc" label="CoC" chipPlacement="field">
+            <button
+              type="button"
+              className="so-associated-jobs__new-btn so-assoc-header-action"
+              onClick={() => setActivePanel((p) => (p === "coc" ? null : "coc"))}
+            >
+              <Plus className="so-assoc-header-action__icon" aria-hidden strokeWidth={2.75} />
+              <span>CoC</span>
+            </button>
+          </TagGate>
         ) : null}
         {showDispatchBtn ? (
-          <button
-            type="button"
-            className="so-associated-jobs__new-btn so-assoc-header-action"
-            onClick={() => setActivePanel((p) => (p === "dispatch" ? null : "dispatch"))}
-          >
-            <Plus className="so-assoc-header-action__icon" aria-hidden strokeWidth={2.75} />
-            <span>Dispatch Note</span>
-          </button>
+          <TagGate sectionKey="sales_order_despatch" label="Despatch Notes" chipPlacement="field">
+            <button
+              type="button"
+              className="so-associated-jobs__new-btn so-assoc-header-action"
+              onClick={() => setActivePanel((p) => (p === "dispatch" ? null : "dispatch"))}
+            >
+              <Plus className="so-assoc-header-action__icon" aria-hidden strokeWidth={2.75} />
+              <span>Dispatch Note</span>
+            </button>
+          </TagGate>
         ) : null}
       </div>
     ) : null;

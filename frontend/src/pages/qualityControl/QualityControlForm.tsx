@@ -6,6 +6,7 @@ import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { UnsavedChangesGuard } from "../../components/ui/UnsavedChangesGuard";
 import { FormHeroShell, heroPillClass } from "../../components/forms/FormHeroShell";
 import { FormSection } from "../../components/forms/FormSection";
+import { TagGatedSection } from "../../components/shared/TagGatedSection";
 import { FormInput } from "../../components/forms/FormInput";
 import { FormTextarea } from "../../components/forms/FormTextarea";
 import { qualityService } from "../../api/qualityService";
@@ -372,6 +373,7 @@ export const QualityControlForm: React.FC = () => {
         >
           <div className="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-4 items-start">
             <div className="min-w-0 space-y-4">
+          <TagGatedSection entityType="quality_control" sectionKey="qc_item_info" entityId={isEdit && id ? Number(id) : null} className="space-y-4">
           <FormSection
             id="section-item"
             dataTutorial="qcsec-item"
@@ -485,6 +487,7 @@ export const QualityControlForm: React.FC = () => {
           >
             <QualityNcrEditor ncrs={ncrs} onChange={setNcrs} />
           </FormSection>
+          </TagGatedSection>
             </div>
 
             <aside className="space-y-4 xl:sticky xl:top-4">

@@ -22,6 +22,7 @@ const REACT_PREFIXES = [
   '/jobs',
   '/scheduling',
   '/calendar',
+  '/my-work',
   '/quality-control',
   '/items',
   '/inventory',

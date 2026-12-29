@@ -10,6 +10,7 @@ import { quotationService } from "../../api/quotationService";
 import { QUOTATION_STATUSES } from "../../types/quotation.types";
 import { QuotationAnchoredMenu } from "./QuotationAnchoredMenu";
 import { QuotationFieldSelect } from "./QuotationFieldSelect";
+import { TagField } from "../workflow/TagGate";
 import {
   focusQuotationFieldControl,
   getQuotationFieldFillClass,
@@ -202,6 +203,7 @@ export const QuotationDetailsCard: React.FC<Props> = ({
           <div className="q-quotation-card__body">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-[9px] sm:gap-3">
               <div className="space-y-[9px]">
+                <TagField sectionKey="quotation_information" fieldKey="customer_name" label="Customer">
                 {hidePaymentTerms ? (
                   <CustomerSearchField
                     required={showRequired}
@@ -298,7 +300,9 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                   </QuotationAnchoredMenu>
                 </div>
                 )}
+                </TagField>
 
+                <TagField sectionKey="quotation_information" fieldKey="customer_phone" label="Phone Number">
                 <QuotationTextField
                   id="q-details-phone"
                   label="Phone Number"
@@ -308,7 +312,9 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                   error={err("customerPhone")}
                   onChange={onPhoneChange}
                 />
+                </TagField>
 
+                <TagField sectionKey="quotation_information" fieldKey="customer_email" label="Email Address">
                 <QuotationTextField
                   id="q-details-email"
                   label="Email Address"
@@ -319,7 +325,9 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                   error={err("customerEmail")}
                   onChange={onEmailChange}
                 />
+                </TagField>
 
+                <TagField sectionKey="quotation_information" fieldKey="currency_code" label="Currency">
                 <QuotationFieldSelect
                   label="Currency"
                   value={currencyCode}
@@ -329,6 +337,7 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                   onChange={onCurrencyChange}
                   disabled={readOnly}
                 />
+                </TagField>
 
                 {detailsVariant === "sales_order" ? (
                   <>
@@ -362,6 +371,7 @@ export const QuotationDetailsCard: React.FC<Props> = ({
               </div>
 
               <div className="space-y-[9px]">
+                <TagField sectionKey="quotation_information" fieldKey="status" label="Status">
                 <QuotationFieldSelect
                   label={
                     <span className={isPartiallyWon ? "!text-[#f19b13]" : ""}>Status</span>
@@ -377,7 +387,9 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                   statusPartial={isPartiallyWon}
                   inputClassName={getQuotationStatusValueClass(status)}
                 />
+                </TagField>
 
+                <TagField sectionKey="quotation_information" fieldKey="sales_person" label="Sales Owner">
                 <QuotationTextField
                   id="q-details-sales-owner"
                   label="Sales Owner"
@@ -385,7 +397,9 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                   locked={salesOwnerLocked || readOnly}
                   onChange={onSalesOwnerChange}
                 />
+                </TagField>
 
+                <TagField sectionKey="quotation_information" fieldKey="priority" label="Priority">
                 <QuotationFieldSelect
                   label="Priority"
                   value={priority}
@@ -395,18 +409,26 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                   onChange={onPriorityChange}
                   disabled={readOnly}
                 />
+                </TagField>
 
-                {hidePaymentTerms && detailsVariant !== "sales_order" ? null : pocField}
+                {hidePaymentTerms && detailsVariant !== "sales_order" ? null : (
+                  <TagField sectionKey="quotation_information" fieldKey="customer_contact" label="Point of Contact">
+                    {pocField}
+                  </TagField>
+                )}
 
                 {detailsVariant === "sales_order" ? (
-                  <QuotationTextField
-                    id="q-details-customer-po"
-                    label="Customer PO"
-                    value={customerPo}
-                    disabled={readOnly}
-                    onChange={(v) => onCustomerPoChange?.(v)}
-                  />
+                  <TagField sectionKey="quotation_information" fieldKey="customer_po" label="Customer PO">
+                    <QuotationTextField
+                      id="q-details-customer-po"
+                      label="Customer PO"
+                      value={customerPo}
+                      disabled={readOnly}
+                      onChange={(v) => onCustomerPoChange?.(v)}
+                    />
+                  </TagField>
                 ) : onRfqChange ? (
+                  <TagField sectionKey="quotation_information" fieldKey="rfq_number" label="RFQ">
                   <QuotationTextField
                     id="q-details-rfq"
                     label="RFQ"
@@ -415,11 +437,16 @@ export const QuotationDetailsCard: React.FC<Props> = ({
                     error={err("customerPo")}
                     onChange={onRfqChange}
                   />
+                  </TagField>
                 ) : null}
               </div>
 
               {hidePaymentTerms && detailsVariant !== "sales_order" ? (
-                <div className="sm:col-span-2">{pocField}</div>
+                <div className="sm:col-span-2">
+                  <TagField sectionKey="quotation_information" fieldKey="customer_contact" label="Point of Contact">
+                    {pocField}
+                  </TagField>
+                </div>
               ) : null}
             </div>
           </div>

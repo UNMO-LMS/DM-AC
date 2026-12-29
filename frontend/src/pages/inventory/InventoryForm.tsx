@@ -8,6 +8,7 @@ import { FormInput } from "../../components/forms/FormInput";
 import { FormTextarea } from "../../components/forms/FormTextarea";
 import { FormSection } from "../../components/forms/FormSection";
 import { FormHeroShell } from "../../components/forms/FormHeroShell";
+import { TagGatedSection } from "../../components/shared/TagGatedSection";
 import { showSuccessToast } from "../../components/ui/CustomToast";
 import { itemService } from "../../api/itemService";
 import { itemDisplayName, isInventoryCatalogItem } from "../../lib/itemFilters";
@@ -108,6 +109,7 @@ export const InventoryForm: React.FC = () => {
         title="Adjust Stock"
         subtitle="Set, add, or subtract on-hand quantity"
       >
+        <TagGatedSection entityType="inventory" sectionKey="inventory_stock_levels" entityId={itemId ? Number(itemId) : null}>
         <form onSubmit={handleSubmit} className="space-y-6" onChangeCapture={() => setIsDirty(true)}>
           <FormSection
             icon={<Package className="w-5 h-5 text-gray-600" />}
@@ -192,6 +194,7 @@ export const InventoryForm: React.FC = () => {
             </button>
           </div>
         </form>
+        </TagGatedSection>
       </FormHeroShell>
     </DashboardLayout>
   );

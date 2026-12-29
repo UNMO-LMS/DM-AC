@@ -82,6 +82,7 @@ const MachinistProfile = lazy(() => import("./pages/machinistPortal/MachinistPro
 const MachinistCalendar = lazy(() => import("./pages/machinistPortal/MachinistCalendar").then((m) => ({ default: m.MachinistCalendar })));
 const MachinistFirstOffTab = lazy(() => import("./pages/machinistPortal/MachinistFirstOffTab").then((m) => ({ default: m.MachinistFirstOffTab })));
 const NotificationsPage = lazy(() => import("./pages/notifications/NotificationsPage").then((m) => ({ default: m.NotificationsPage })));
+const MyWorkPage = lazy(() => import("./pages/myWork/MyWorkPage").then((m) => ({ default: m.MyWorkPage })));
 const EmailNotificationsPage = lazy(() => import("./pages/settings/EmailNotificationsPage").then((m) => ({ default: m.EmailNotificationsPage })));
 const AiChatHistoryPage = lazy(() => import("./pages/ai/AiChatHistoryPage").then((m) => ({ default: m.AiChatHistoryPage })));
 const AiChatLogViewerPage = lazy(() => import("./pages/admin/AiChatLogViewerPage").then((m) => ({ default: m.AiChatLogViewerPage })));
@@ -170,6 +171,7 @@ function AppRoutes() {
       routeTitle("/scheduling/live", "Scheduling Live Board") ||
       routeTitle("/scheduling", "Scheduling") ||
       routeTitle("/calendar", "Calendar") ||
+      routeTitle("/my-work", "My Work") ||
       routeTitle("/quality-control/create", "New Quality Inspection") ||
       routeTitle("/quality-control/edit", "Edit Quality Inspection") ||
       routeTitle("/quality-control/reports", "Quality Reports") ||
@@ -360,6 +362,7 @@ function AppRoutes() {
 
         {/* Calendar Module */}
         <Route path="/calendar" element={<CalendarView />} />
+        <Route path="/my-work" element={<MyWorkPage />} />
 
         {/* Quality Control Module */}
         <Route path="/quality-control" element={<QualityControlDashboard />} />

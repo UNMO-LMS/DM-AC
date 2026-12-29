@@ -60,6 +60,8 @@ import { WorkflowTag } from "../entity/WorkflowTag";
 import { WorkflowTagMembership } from "../entity/WorkflowTagMembership";
 import { DocumentWorkflowTag } from "../entity/DocumentWorkflowTag";
 import { EntitySectionTagRule } from "../entity/EntitySectionTagRule";
+import { WorkflowTask } from "../entity/WorkflowTask";
+import { WorkflowTaskEvent } from "../entity/WorkflowTaskEvent";
 import { EntitySectionSequence } from "../entity/EntitySectionSequence";
 import { StatusTransitionRule } from "../entity/StatusTransitionRule";
 import { VendorTagAssignment } from "../entity/VendorTagAssignment";
@@ -228,6 +230,8 @@ export const AppDataSource = new DataSource({
     WorkflowTagMembership,
     DocumentWorkflowTag,
     EntitySectionTagRule,
+    WorkflowTask,
+    WorkflowTaskEvent,
     EntitySectionSequence,
     StatusTransitionRule,
     VendorTagAssignment,

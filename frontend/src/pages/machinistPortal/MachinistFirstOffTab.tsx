@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { MachinistLayout } from "../../components/machinist/MachinistLayout";
+import { TagGatedSection } from "../../components/shared/TagGatedSection";
 import { useMyProfile } from "../../hooks/useMyProfile";
 import { api } from "../../lib/api";
 import toast from "react-hot-toast";
@@ -170,6 +171,7 @@ export const MachinistFirstOffTab: React.FC = () => {
       subtitle="Shop-floor test piece inspections and admin sign-offs before labor runtime"
     >
       <div className="p-4 sm:p-6 max-w-[1600px] mx-auto flex flex-col gap-6">
+        <TagGatedSection entityType="machinist_portal" sectionKey="machinist_first_off_request">
         {/* Role & Access Info Banner */}
         <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
           <div className="flex items-center gap-3.5">
@@ -660,6 +662,7 @@ export const MachinistFirstOffTab: React.FC = () => {
             </div>
           </div>
         )}
+        </TagGatedSection>
       </div>
     </MachinistLayout>
   );

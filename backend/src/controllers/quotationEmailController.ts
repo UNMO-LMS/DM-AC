@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { getLastMailError, isOutboundEmailConfigured, resolveMailFrom, sendMailSafe } from "../config/mailer";
 import { updateEntityStatus } from "../services/workflow/completionStrategies";
-import { markWorkflowTasksCompleted } from "../services/workflow/hierarchyEditService";
+import { checkEdit, lockMessage, reportEdits, syncRecordTasks } from "../services/workflow/workflowTaskEngine";
 import { evaluateStatusTransitions } from "../services/workflow/statusTransitionService";
 import { AppDataSource } from "../config/data-source";
 import { Quotation } from "../entity/Quotation";
@@ -75,6 +75,17 @@ export const sendQuotationEmail = async (req: Request, res: Response) => {
     if (!quotation) {
       return res.status(404).json({ message: "Quotation not found" });
     }
+
+    const userId = ((req as any).userId as number | undefined) ?? null;
+    const findings = await checkEdit({
+      entityType: "quotation",
+      entityId: quotationId,
+      changedKeys: [],
+      touchedSections: ["quotation_send"],
+      userId,
+    });
+    const locked = lockMessage("quotation", findings);
+    if (locked) return res.status(403).json({ code: "TAG_LOCKED", message: locked });
 
     const attachments: any[] = [];
     const pdfFilename = `Quotation-${quotation.quotation_number || quotationId}.pdf`;
@@ -211,20 +222,23 @@ export const sendQuotationEmail = async (req: Request, res: Response) => {
       ],
     });
 
-    const userId = (req as any).userId as number | undefined;
     await updateEntityStatus("quotation", quotationId, "Sent");
-    await markWorkflowTasksCompleted({
-      entityType: "quotation",
-      entityId: quotationId,
-      sectionKey: "quotation_send",
-      userId,
-    });
-    await markWorkflowTasksCompleted({
-      entityType: "quotation",
-      entityId: quotationId,
-      sectionKey: "quotation_items",
-      userId,
-    });
+    // The email has gone: a workflow problem must not look like a failed send.
+    try {
+      if (userId && findings.length) {
+        await reportEdits({
+          entityType: "quotation",
+          entityId: quotationId,
+          recordLabel: `Quotation ${quotation.quotation_number || `#${quotationId}`}`,
+          userId,
+          findings,
+          verb: "sent",
+        });
+      }
+      await syncRecordTasks("quotation", quotationId, userId);
+    } catch (err) {
+      console.warn("[Workflow] after-send sync failed", err);
+    }
     try {
       await evaluateStatusTransitions("quotation", quotationId);
     } catch {

@@ -4,6 +4,7 @@ import { Box, FileText, Image as ImageIcon, File } from "lucide-react";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { FormHeroShell } from "../../components/forms/FormHeroShell";
+import { TagGatedSection } from "../../components/shared/TagGatedSection";
 import { UnsavedChangesGuard } from "../../components/ui/UnsavedChangesGuard";
 import { showSuccessToast } from "../../components/ui/CustomToast";
 import { api } from "../../lib/api";
@@ -593,6 +594,7 @@ export const ItemForm: React.FC = () => {
         historyEntityType={isEdit ? (inventoryMode ? "inventory" : "item") : undefined}
         historyEntityId={isEdit && id ? Number(id) : undefined}
       >
+        <TagGatedSection entityType={inventoryMode ? "inventory" : "item"} sectionKey={inventoryMode ? "inventory_stock_levels" : "item_details_summary"} entityId={isEdit && id ? Number(id) : null}>
         <form onSubmit={handleSubmit} onChangeCapture={() => setIsDirty(true)} className="w-full flex flex-col gap-6 pb-24 relative">
 
           {/* Main Card */}
@@ -1620,6 +1622,7 @@ export const ItemForm: React.FC = () => {
           </div>
 
         </form>
+        </TagGatedSection>
       </FormHeroShell>
     </DashboardLayout>
   );

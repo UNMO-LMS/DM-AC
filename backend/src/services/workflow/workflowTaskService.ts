@@ -2,7 +2,8 @@ import { In } from "typeorm";
 import { AppDataSource } from "../../config/data-source";
 import { Notification } from "../../entity/Notification";
 import { canEditSectionWithHierarchy, isSectionWorkSettled } from "./hierarchyEditService";
-import type { WorkflowEntityType } from "./sectionCatalog";
+import { usesTaskEngine, type WorkflowEntityType } from "./sectionCatalog";
+import { listTasks } from "./workflowTaskEngine";
 import { loadEntity } from "./completionStrategies";
 import { entityActionUrl } from "./entityWorkflowLoader";
 import { isTaskLate } from "./taskScheduleMeta";
@@ -12,6 +13,8 @@ const ACTIONABLE_TASK_TYPES = ["your_turn"];
 
 export type WorkflowTaskItem = {
   id: number;
+  /** "task" = a workflow_tasks row; otherwise the id is a notification id. */
+  source?: "task";
   message: string;
   type: string;
   taskStatus: "pending" | "processing" | "completed";
@@ -84,6 +87,8 @@ async function buildWorkflowTaskList(
 
     if (n.type !== "your_turn") continue;
     if (meta.taskStatus === "info") continue;
+    // Quotation work lives in workflow_tasks now.
+    if (usesTaskEngine(String(meta.entityType || "")) && meta.sectionKey) continue;
 
     const dedupe = taskDedupeKey(meta);
     if (seen.has(dedupe)) continue;
@@ -209,6 +214,24 @@ async function buildWorkflowTaskList(
     });
 
     if (tasks.length >= 20) break;
+  }
+
+  for (const t of await listTasks({ userId, scope: "mine" })) {
+    tasks.push({
+      id: t.id,
+      source: "task",
+      message: `${t.entityLabel}: ${t.targetLabel}`,
+      type: "your_turn",
+      taskStatus: t.status === "processing" ? "processing" : "pending",
+      createdAt: new Date(t.assignedAt).toISOString(),
+      entityType: t.entityType,
+      entityId: t.entityId,
+      sectionKey: t.sectionKey,
+      actionUrl: t.actionUrl,
+      tagName: t.tagName,
+      tagId: t.tagId,
+      canHandoff: false,
+    });
   }
   return tasks;
 }

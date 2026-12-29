@@ -14,8 +14,6 @@ import { EmployeeHoverCard } from "../../components/employees/EmployeeHoverCard"
 import { useWorkflowTags } from "../../hooks/useWorkflowTags";
 import {
   workflowService,
-  type SectionRule,
-  type TransitionRule,
   type WorkflowTag,
   type WorkflowTagType,
 } from "../../api/workflowService";
@@ -25,16 +23,18 @@ import type { Employee } from "../../types/employee.types";
 import type { ScheduleMachine } from "../../types/scheduling.types";
 import { InlineTagEditPanel, TagNamePill } from "../../components/settings/InlineTagEditPanel";
 import { EmployeeSearchPicker, MemberChip } from "../../components/settings/EmployeeSearchPicker";
-import { SectionAssignmentPanel } from "../../components/settings/SectionAssignmentPanel";
-import { StatusTransitionPanel } from "../../components/settings/StatusTransitionPanel";
+import { ScreenTagSetup } from "../../components/settings/ScreenTagSetup";
+import { WorkflowOverridesLog } from "../../components/settings/WorkflowOverridesLog";
 import { showConfirmModal } from "../../components/ui/ConfirmModal";
 
-type Tab = "tags" | "sections" | "transitions";
+// "Status Transition" is hidden for now: Screens is the one place to set up tags.
+// StatusTransitionPanel and its API stay, so it can come back.
+type Tab = "tags" | "screens" | "overrides";
 
 const TAB_ITEMS: { key: Tab; label: string }[] = [
   { key: "tags", label: "Tags & Hierarchy" },
-  { key: "sections", label: "Section Assignment" },
-  { key: "transitions", label: "Status Transition" },
+  { key: "screens", label: "Screens" },
+  { key: "overrides", label: "Edits Outside Tag" },
 ];
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
@@ -105,11 +105,6 @@ export function TagManagementPage() {
   const [tab, setTab] = useState<Tab>("tags");
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [machines, setMachines] = useState<ScheduleMachine[]>([]);
-  const [sectionsCatalog, setSectionsCatalog] = useState<
-    Record<string, Array<{ key: string; label: string; description?: string }>>
-  >({});
-  const [sectionRules, setSectionRules] = useState<SectionRule[]>([]);
-  const [transitionRules, setTransitionRules] = useState<TransitionRule[]>([]);
   const [newTagName, setNewTagName] = useState("");
   const [newTagDesc, setNewTagDesc] = useState("");
   const [newTagType, setNewTagType] = useState<WorkflowTagType>("other");
@@ -122,18 +117,7 @@ export function TagManagementPage() {
   useEffect(() => {
     employeeService.getAll().then((data) => setEmployees(data || [])).catch(() => setEmployees([]));
     machineService.getAll().then((data) => setMachines(data || [])).catch(() => setMachines([]));
-    workflowService.listSections().then(setSectionsCatalog).catch(() => setSectionsCatalog({}));
-    refreshRules();
-    workflowService.listTransitionRules().then(setTransitionRules).catch(() => setTransitionRules([]));
   }, []);
-
-  const refreshRules = async () => {
-    try {
-      setSectionRules(await workflowService.listSectionRules());
-    } catch {
-      setSectionRules([]);
-    }
-  };
 
   const createResourceOptions = useMemo(() => {
     if (newTagType === "machine") return machines.filter((m) => (m.category || "machine") === "machine");
@@ -209,34 +193,6 @@ export function TagManagementPage() {
     });
   };
 
-  const seedDefaults = async () => {
-    try {
-      const sales = tags.find((t) => t.name.toLowerCase() === "sales");
-      const admin = tags.find((t) => t.name.toLowerCase() === "admin");
-
-      if (sales) {
-        await workflowService.setSectionTags({
-          entityType: "quotation",
-          sectionKey: "quotation_items",
-          requiredTagIds: [sales.id],
-        });
-      }
-      if (admin) {
-        await workflowService.setSectionTags({
-          entityType: "quotation",
-          sectionKey: "quotation_send",
-          requiredTagIds: [admin.id],
-        });
-      }
-
-      await refreshRules();
-      setTransitionRules(await workflowService.listTransitionRules());
-      toast.success("Default Sales/Admin rules seeded");
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || "Seed failed");
-    }
-  };
-
   return (
     <DashboardLayout hideHeader>
       <div className="p-4 md:p-6 max-w-[1400px] mx-auto space-y-5">
@@ -252,13 +208,6 @@ export function TagManagementPage() {
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => void seedDefaults()}
-            className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50 transition-colors"
-          >
-            Seed defaults
-          </button>
         </div>
 
         <div className="flex flex-wrap gap-1 border-b border-gray-200">
@@ -417,7 +366,7 @@ export function TagManagementPage() {
                 <p className="text-xs text-red-600 px-5 py-6">{error}</p>
               ) : sortedTags.length === 0 ? (
                 <p className="text-xs text-gray-400 px-5 py-8 text-center">
-                  No workflow tags yet. Create one above or seed defaults.
+                  No workflow tags yet. Create one above.
                 </p>
               ) : (
                 <div className="divide-y divide-gray-100 pb-24">
@@ -465,25 +414,11 @@ export function TagManagementPage() {
           </div>
         )}
 
-        {tab === "sections" && (
-          <div>
-            <SectionAssignmentPanel
-              tags={tags}
-              sectionsCatalog={sectionsCatalog}
-              sectionRules={sectionRules}
-              onRulesChange={refreshRules}
-            />
-          </div>
-        )}
+        {tab === "screens" && <ScreenTagSetup tags={tags} />}
 
-        {tab === "transitions" && (
+        {tab === "overrides" && (
           <div>
-            <StatusTransitionPanel
-              tags={tags}
-              sectionsCatalog={sectionsCatalog}
-              rules={transitionRules}
-              onSaved={async () => setTransitionRules(await workflowService.listTransitionRules())}
-            />
+            <WorkflowOverridesLog />
           </div>
         )}
       </div>

@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Loader2, Save, AlertCircle } from "lucide-react";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
+import { TagGatedSection } from "../../components/shared/TagGatedSection";
 import { machineService } from "../../api/machineService";
 import { showSuccessToast } from "../../components/ui/CustomToast";
 
@@ -200,6 +201,7 @@ export const MachineFormPage: React.FC = () => {
           </button>
         </div>
 
+        <TagGatedSection entityType="machine" sectionKey="machine_setup" entityId={id ? Number(id) : null}>
         <div className="bg-white rounded-[24px] border border-gray-100 shadow-sm p-6 md:p-8 space-y-6">
           <h1 className="text-xl font-bold text-[#1F192F]">
             {isEdit
@@ -490,6 +492,7 @@ export const MachineFormPage: React.FC = () => {
             </button>
           </form>
         </div>
+        </TagGatedSection>
       </div>
     </DashboardLayout>
   );

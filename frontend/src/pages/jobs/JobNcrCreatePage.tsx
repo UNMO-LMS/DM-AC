@@ -7,6 +7,9 @@ import { UnsavedChangesGuard } from "../../components/ui/UnsavedChangesGuard";
 import { showConfirmModal } from "../../components/ui/ConfirmModal";
 import { jobService } from "../../api/jobService";
 import { useCurrentUser } from "../../hooks/useCurrentUser";
+import { useTagPermission } from "../../hooks/useTagPermission";
+import { TagGatedSection } from "../../components/shared/TagGatedSection";
+import { WorkflowPageTagsBanner } from "../../components/shared/WorkflowPageTagsBanner";
 import { NcrPdfDocument } from "../../components/jobs/ncr/NcrPdfDocument";
 import { downloadNcrPdf } from "../../lib/ncrPdf";
 import { QuotationDesignProvider } from "../../components/quotations/design/QuotationDesignProvider";
@@ -72,6 +75,11 @@ export const JobNcrCreatePage: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useCurrentUser();
   const isEditMode = Boolean(ncrId);
+  const {
+    hasPermission: hasNcrPermission,
+    enforcementMode: ncrEnforcementMode,
+    requiredTagIds: ncrRequiredTagIds,
+  } = useTagPermission("job_ncr", "_full_page");
 
   const [loadingJob, setLoadingJob] = useState(true);
   const [downloading, setDownloading] = useState(false);
@@ -82,9 +90,11 @@ export const JobNcrCreatePage: React.FC = () => {
   const [form, setForm] = useState<JobNcrFormData>(EMPTY_FORM);
   const isReadOnlyEdit =
     isEditMode &&
-    (form.raisedByUserId == null ||
-      user?.id == null ||
-      Number(form.raisedByUserId) !== Number(user.id));
+    (ncrRequiredTagIds.length > 0
+      ? !hasNcrPermission && ncrEnforcementMode === "strict"
+      : form.raisedByUserId == null ||
+        user?.id == null ||
+        Number(form.raisedByUserId) !== Number(user.id));
 
   const markDirty = () => {
     isDirtyRef.current = true;
@@ -491,49 +501,63 @@ export const JobNcrCreatePage: React.FC = () => {
 
               {/* Sections 2 - 5 */}
               <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4 text-xs">
+                <WorkflowPageTagsBanner entityType="job_ncr" />
                 <h2 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-3">
                   Sections 2–5 — Non-Conformity &amp; Actions
                 </h2>
 
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Section 2: Detailed description of non conformity <span className="text-red-600">*</span>
-                  </label>
-                  <textarea
-                    rows={3}
-                    required
-                    value={form.detailedDescription}
-                    onChange={(e) => updateField("detailedDescription", e.target.value)}
-                    placeholder="Describe what went wrong..."
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900"
-                  />
-                </div>
+                <TagGatedSection
+                  entityType="job_ncr"
+                  sectionKey="ncr_raise"
+                  entityId={ncrId ? Number(ncrId) : null}
+                >
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      Section 2: Detailed description of non conformity <span className="text-red-600">*</span>
+                    </label>
+                    <textarea
+                      rows={3}
+                      required
+                      value={form.detailedDescription}
+                      onChange={(e) => updateField("detailedDescription", e.target.value)}
+                      placeholder="Describe what went wrong..."
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900"
+                    />
+                  </div>
+                </TagGatedSection>
 
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Section 3: Containment Action(s)
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={form.containmentActions}
-                    onChange={(e) => updateField("containmentActions", e.target.value)}
-                    placeholder="Immediate containment steps..."
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900"
-                  />
-                </div>
+                <TagGatedSection
+                  entityType="job_ncr"
+                  sectionKey="ncr_containment_root_cause"
+                  entityId={ncrId ? Number(ncrId) : null}
+                  className="space-y-4"
+                >
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      Section 3: Containment Action(s)
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={form.containmentActions}
+                      onChange={(e) => updateField("containmentActions", e.target.value)}
+                      placeholder="Immediate containment steps..."
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900"
+                    />
+                  </div>
 
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Section 4: Root Cause(s)
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={form.rootCauses}
-                    onChange={(e) => updateField("rootCauses", e.target.value)}
-                    placeholder="Root cause analysis..."
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900"
-                  />
-                </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      Section 4: Root Cause(s)
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={form.rootCauses}
+                      onChange={(e) => updateField("rootCauses", e.target.value)}
+                      placeholder="Root cause analysis..."
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900"
+                    />
+                  </div>
+                </TagGatedSection>
 
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
@@ -550,32 +574,38 @@ export const JobNcrCreatePage: React.FC = () => {
               </div>
 
               {/* Section 6 */}
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4 text-xs">
-                <h2 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-3">
-                  Section 6 — Verification of Corrective Action(s) - Close Off
-                </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div>
-                    <label className="block font-semibold text-slate-600 mb-1">Name</label>
-                    <input
-                      type="text"
-                      value={form.verificationName}
-                      onChange={(e) => updateField("verificationName", e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900"
-                    />
-                  </div>
-                  <div id="quotation-form" className="self-end">
-                    <QuotationDesignProvider>
-                      <QDatePicker
-                        label="Verification Date"
-                        value={ncrSlashToIso(form.verificationDate)}
-                        readOnly={isReadOnlyEdit}
-                        onChange={(iso) => updateField("verificationDate", iso ? isoToNcrSlash(iso, true) : "")}
+              <TagGatedSection
+                entityType="job_ncr"
+                sectionKey="ncr_corrective_verification"
+                entityId={ncrId ? Number(ncrId) : null}
+              >
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4 text-xs">
+                  <h2 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-3">
+                    Section 6 — Verification of Corrective Action(s) - Close Off
+                  </h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label className="block font-semibold text-slate-600 mb-1">Name</label>
+                      <input
+                        type="text"
+                        value={form.verificationName}
+                        onChange={(e) => updateField("verificationName", e.target.value)}
+                        className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900"
                       />
-                    </QuotationDesignProvider>
+                    </div>
+                    <div id="quotation-form" className="self-end">
+                      <QuotationDesignProvider>
+                        <QDatePicker
+                          label="Verification Date"
+                          value={ncrSlashToIso(form.verificationDate)}
+                          readOnly={isReadOnlyEdit}
+                          onChange={(iso) => updateField("verificationDate", iso ? isoToNcrSlash(iso, true) : "")}
+                        />
+                      </QuotationDesignProvider>
+                    </div>
                   </div>
                 </div>
-              </div>
+              </TagGatedSection>
               </fieldset>
             </form>
 

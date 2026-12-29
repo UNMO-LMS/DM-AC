@@ -1,6 +1,7 @@
 import React from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
+import { TagGatedSection } from "../../components/shared/TagGatedSection";
 import { PdfSetupPage } from "./PdfSetupPage";
 import { MachineSetupPanel } from "./MachineSetupPanel";
 import { useCurrentUser } from "../../hooks/useCurrentUser";
@@ -33,6 +34,7 @@ export const SetupPage: React.FC = () => {
   return (
     <DashboardLayout hideHeader>
       <div className="p-6 max-w-[1700px] mx-auto min-h-screen flex flex-col gap-6">
+        <TagGatedSection entityType="settings" sectionKey="email_pdf_setup">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-gradient-to-br from-[#BF0B1B] to-[#800000] text-white shadow-md flex items-center justify-center">
@@ -82,6 +84,7 @@ export const SetupPage: React.FC = () => {
 
         {showMachineSetup ? <MachineSetupPanel /> : null}
         {tab === "pdf" ? <PdfSetupPage embedded /> : null}
+        </TagGatedSection>
       </div>
     </DashboardLayout>
   );

@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from "react";
 import { RefreshCw, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
+import { TagGatedSection } from "../../components/shared/TagGatedSection";
 import {
   ManagementListShell,
   type ManagementStatusOption,
@@ -366,6 +367,7 @@ export const IntegrationsPage: React.FC = () => {
 
   return (
     <DashboardLayout hideHeader>
+      <TagGatedSection entityType="integrations" sectionKey="accounting_integrations">
       <ManagementListShell
         title="Accounting Integrations"
         subtitle={
@@ -433,6 +435,7 @@ export const IntegrationsPage: React.FC = () => {
             : "Try switching provider, entity type, or clearing your search term."
         }
       />
+      </TagGatedSection>
     </DashboardLayout>
   );
 };

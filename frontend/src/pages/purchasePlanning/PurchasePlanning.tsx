@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw, Radio } from "lucide-react";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
+import { TagGatedSection } from "../../components/shared/TagGatedSection";
 import {
   ManagementKpiCards,
   type ManagementKpiCardItem,
@@ -188,6 +189,7 @@ export const PurchasePlanning: React.FC = () => {
   return (
     <DashboardLayout hideHeader>
       <div className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto space-y-5 min-w-0">
+        <TagGatedSection entityType="purchase_planning" sectionKey="purchase_planning_queue">
         <div
           data-tutorial="pp-header"
           className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
@@ -372,6 +374,7 @@ export const PurchasePlanning: React.FC = () => {
             </div>
           </>
         )}
+        </TagGatedSection>
       </div>
     </DashboardLayout>
   );

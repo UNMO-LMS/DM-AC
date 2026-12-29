@@ -52,11 +52,12 @@ export const salesOrderService = {
     newlyAddedItemIds?: number[];
     needsInventoryCheck?: boolean;
     needsJobCreation?: boolean;
-  } }> => {
+  }; tagNotices?: string[] }> => {
     const res = await api.put(`/api/sales-orders/${id}`, payload);
     return {
       salesOrder: res.data.salesOrder ?? res.data.order,
       workflow: res.data.workflow,
+      tagNotices: res.data.tagNotices,
     };
   },
 

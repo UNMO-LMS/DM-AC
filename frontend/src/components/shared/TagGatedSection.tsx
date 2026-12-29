@@ -1,9 +1,10 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { Lock, Tags, UserPlus } from "lucide-react";
+import { AlertTriangle, Lock, Send, Tags, UserPlus, X } from "lucide-react";
 import { useTagPermission } from "../../hooks/useTagPermission";
 import { useSectionAccess } from "../../hooks/useSectionAccess";
 import { workflowService } from "../../api/workflowService";
+import { WorkflowTagBadge } from "./WorkflowTagBadge";
 
 interface Props {
   entityType: string;
@@ -35,10 +36,13 @@ export function TagGatedSection({
   lockReason,
   hardBlock = false,
 }: Props) {
-  const { hasPermission, requiredTagName, requiredTagNames, loading: tagLoading } = useTagPermission(
-    enabled ? entityType : "",
-    enabled ? sectionKey : ""
-  );
+  const {
+    hasPermission,
+    enforcementMode,
+    requiredTagName,
+    requiredTagNames,
+    loading: tagLoading,
+  } = useTagPermission(enabled ? entityType : "", enabled ? sectionKey : "");
   const {
     canHandoff,
     tagId,
@@ -49,6 +53,20 @@ export function TagGatedSection({
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [handoffBusy, setHandoffBusy] = useState(false);
+  const [overrideBannerVisible, setOverrideBannerVisible] = useState(false);
+  const [requestSent, setRequestSent] = useState(false);
+  const [highlighted, setHighlighted] = useState(false);
+
+  useEffect(() => {
+    if (!enabled || !sectionKey) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("section") === sectionKey && containerRef.current) {
+      containerRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
+      setHighlighted(true);
+      const timer = setTimeout(() => setHighlighted(false), 2500);
+      return () => clearTimeout(timer);
+    }
+  }, [enabled, sectionKey]);
 
   if (!enabled) return <>{children}</>;
 
@@ -56,9 +74,10 @@ export function TagGatedSection({
     ? requiredTagNames.join(", ")
     : requiredTagName || "the required tag";
   const hasRequiredTags = requiredTagNames.length > 0 || !!requiredTagName;
+  const effectiveHardBlock = hardBlock || enforcementMode === "strict";
   /** Tag mismatch — always checked, even when section work is settled. */
   const tagDenied = !locked && !tagLoading && !hasPermission && hasRequiredTags;
-  const tagSoftWarning = !hardBlock && tagDenied;
+  const tagSoftWarning = !effectiveHardBlock && tagDenied;
   const warnKey = `${entityType}:${sectionKey}:${entityId ?? "new"}`;
 
   const warningMessage = tagSoftWarning
@@ -67,6 +86,7 @@ export function TagGatedSection({
 
   const showWarning = () => {
     if (locked || !warningMessage) return;
+    setOverrideBannerVisible(true);
     if (warnedKeys.has(warnKey)) return;
     warnedKeys.add(warnKey);
     toast(warningMessage, { duration: 7000, id: warnKey, icon: "⚠️" });
@@ -95,12 +115,16 @@ export function TagGatedSection({
     }
   };
 
-  const interactionBlocked = locked || (hardBlock && tagDenied);
+  const interactionBlocked = locked || (effectiveHardBlock && tagDenied);
 
   return (
-    <div ref={containerRef} className={`relative ${className}`}>
+    <div
+      ref={containerRef}
+      data-workflow-section={sectionKey}
+      className={`relative ${highlighted ? "ring-2 ring-[#A00000] rounded-2xl transition-all" : ""} ${className}`}
+    >
       {locked && (
-        <div className="absolute inset-0 bg-white/90 backdrop-blur-[1px] z-20 rounded-[24px] flex items-center justify-center p-6">
+        <div className="absolute inset-0 bg-white/90 backdrop-blur-[1px] z-20 rounded-[24px] flex items-center justify-center p-6 cursor-not-allowed">
           <div className="text-center max-w-md">
             <Lock className="w-8 h-8 text-amber-500 mx-auto mb-3" />
             <p className="text-sm font-semibold text-gray-800">
@@ -113,24 +137,57 @@ export function TagGatedSection({
         </div>
       )}
 
-      {!locked && hardBlock && tagDenied && (
-        <div className="absolute inset-0 bg-white/92 backdrop-blur-[1px] z-20 rounded-[24px] flex items-center justify-center p-6">
+      {!locked && effectiveHardBlock && tagDenied && (
+        <div className="absolute inset-0 bg-white/92 backdrop-blur-[1px] z-20 rounded-[24px] flex items-center justify-center p-6 cursor-not-allowed">
           <div className="text-center max-w-md">
-            <Tags className="w-8 h-8 text-amber-600 mx-auto mb-3" />
+            <Tags className="w-8 h-8 text-[#A00000] mx-auto mb-3" />
             <p className="text-sm font-semibold text-gray-800">
               You need the &ldquo;{tagLabel}&rdquo; tag to edit this section
             </p>
             <p className="text-xs text-gray-500 mt-2">
               Ask a tagged team member to pass the task to you, or contact an administrator to assign the tag.
             </p>
+            <button
+              type="button"
+              disabled={requestSent}
+              onClick={() => {
+                setRequestSent(true);
+                toast.success(`Access request sent to ${tagLabel} team.`);
+              }}
+              className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#A00000] hover:bg-[#820000] text-white text-xs font-semibold disabled:opacity-60"
+            >
+              <Send className="w-3.5 h-3.5" />
+              {requestSent ? "Request Sent" : `Request ${tagLabel} Access`}
+            </button>
           </div>
         </div>
       )}
 
-      {!locked && tagSoftWarning && (
-        <div className="absolute -top-2 right-0 text-xs bg-amber-50 text-amber-800 px-2 py-1 rounded-full border border-amber-200 z-10 pointer-events-none flex items-center gap-1 max-w-[min(100%,420px)]">
-          <Tags className="w-3 h-3 shrink-0" />
-          <span className="truncate">Not in {tagLabel} — edit will be logged</span>
+      {!locked && tagSoftWarning && overrideBannerVisible && (
+        <div className="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 flex items-center justify-between gap-2 text-xs text-amber-900">
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+            <span className="truncate">
+              Edited against <strong>{tagLabel}</strong> tag — logged and tag owners notified.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setOverrideBannerVisible(false)}
+            className="p-0.5 rounded hover:bg-amber-100 text-amber-700 shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {!locked && hasRequiredTags && (
+        <div className="absolute -top-2.5 right-3 z-20 flex items-center gap-1.5">
+          <WorkflowTagBadge
+            tagNames={requiredTagNames.length ? requiredTagNames : [tagLabel]}
+            hasPermission={hasPermission}
+            enforcementMode={enforcementMode}
+          />
         </div>
       )}
 
@@ -158,7 +215,7 @@ export function TagGatedSection({
         }
         onFocusCapture={showWarning}
         onPointerDownCapture={(e) => {
-          if (locked || hardBlock) {
+          if (locked || effectiveHardBlock) {
             if (locked) {
               e.preventDefault();
               e.stopPropagation();
@@ -171,7 +228,7 @@ export function TagGatedSection({
           showWarning();
         }}
         onKeyDownCapture={(e) => {
-          if (locked || hardBlock || !tagSoftWarning) return;
+          if (locked || effectiveHardBlock || !tagSoftWarning) return;
           if (e.key.length === 1 || e.key === "Backspace" || e.key === "Delete") {
             showWarning();
           }

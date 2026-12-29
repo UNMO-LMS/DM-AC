@@ -1,0 +1,2 @@
+.coin3d { position: absolute; top: calc(50% - 4rem); right: .5rem; width: 8rem; height: 8rem; pointer-events: none; }
+.coin3d-flat { top: .75rem; right: .75rem; width: 3.25rem; height: 3.25rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; }
