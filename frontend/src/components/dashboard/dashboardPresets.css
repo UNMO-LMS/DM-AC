@@ -102,3 +102,10 @@
 .dx-thumb-free > span i:nth-child(2) { grid-column: 4 / 13 !important; }
 .dx-thumb-free > span i:nth-child(3) { grid-column: 4 / 13 !important; }
 .dx-thumb-free > span i:nth-child(4) { grid-column: 1 / 13 !important; }
+
+/* Drift ka thumbnail: chhote tairte pieces */
+.dx-thumb-drift > span i { border-radius: 999px; }
+.dx-thumb-drift > span i:nth-child(1) { grid-column: 1 / 5 !important; height: .35rem; }
+.dx-thumb-drift > span i:nth-child(2) { grid-column: 7 / 10 !important; height: .9rem; margin-top: .2rem; }
+.dx-thumb-drift > span i:nth-child(3) { grid-column: 2 / 6 !important; height: .7rem; }
+.dx-thumb-drift > span i:nth-child(4) { grid-column: 11 / 13 !important; height: .6rem; }

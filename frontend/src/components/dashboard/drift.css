@@ -1,0 +1,96 @@
+.dr { container-type: inline-size; color: #0f172a; }
+.dr a { text-decoration: none; color: inherit; }
+.dr a:focus-visible { outline: 2px solid #6366f1; outline-offset: 3px; }
+
+/* chhoti screen: khula wrap */
+.dr-canvas { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1.1rem; padding: .25rem 0 1.5rem; }
+.dr-hello, .dr-search { flex-basis: 100%; }
+.dr-hello h1 { margin: 0; font-size: 2.6rem; line-height: 1; font-weight: 800; letter-spacing: -.05em; color: inherit; }
+.dr-hello p { margin-top: .4rem; font-size: .72rem; color: #64748b; }
+.dr-search .dx-search { display: inline-flex; width: 100%; height: 2.7rem; box-shadow: 0 14px 28px -20px rgba(15, 23, 42, .55); }
+.dr-tools { display: flex; align-items: center; gap: .4rem; }
+.dr-tools .dx-action { min-width: 0; width: 2.4rem; height: 2.4rem; padding: 0; }
+.dr-tools .dx-action span { font-size: 0; gap: 0; }
+
+.dr-item { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; transition: translate .2s ease; }
+.dr-item:hover { translate: 0 -3px; }
+.dr-item b { line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.dr-item span { font-size: .68rem; line-height: 1.25; color: #64748b; }
+
+/* card wale pieces */
+.dr-stock { width: 12rem; height: 10.5rem; align-items: center; border-radius: 58% 42% 50% 50% / 50% 52% 48% 50%; background: var(--t2); border: 1px solid color-mix(in srgb, var(--accent) 22%, white); }
+.dr-stock b { font-size: 3rem; font-weight: 900; }
+.dr-late { flex-direction: row; align-items: center; gap: .5rem; height: 3.2rem; padding: 0 1.1rem; border-radius: 999px; background: #fff; border: 1px solid #fecdd3; box-shadow: 0 12px 24px -14px rgba(190, 18, 60, .6); }
+.dr-late b { font-size: 1.5rem; font-weight: 800; color: #be123c; }
+.dr-so { flex-direction: row; align-items: center; gap: .6rem; height: 4rem; padding: 0 1.4rem; border-radius: 2rem 2rem .6rem 2rem; background: var(--t1); }
+.dr-so b { font-size: 2rem; font-weight: 300; }
+.dr-so span { max-width: 4.5rem; }
+.dr-pos { width: 6.5rem; height: 6.5rem; align-items: center; text-align: center; border-radius: 2.4rem .9rem 2.4rem 2.4rem; background: var(--t3); }
+.dr-pos b { font-size: 1.9rem; font-weight: 800; }
+
+/* card ke bahir wale pieces */
+.dr-quotes b { font-size: 3.2rem; font-weight: 200; }
+.dr-rfqs { flex-direction: row; align-items: center; gap: .45rem; }
+.dr-rfqs::before { content: ""; width: .55rem; height: .55rem; border-radius: 50%; background: var(--accent); }
+.dr-rfqs b { font-size: 1.35rem; font-weight: 700; }
+.dr-cust b { font-size: 2.8rem; font-weight: 900; }
+.dr-quot b { font-size: 1.5rem; font-weight: 400; }
+.dr-value b { font-size: 2.4rem; font-weight: 800; }
+.dr-value { padding-bottom: .35rem; border-bottom: 2px dotted var(--accent); }
+.dr-sales { flex-direction: row; align-items: center; gap: .6rem; height: 3.6rem; padding: 0 1.5rem; border-radius: 999px; background: #0f172a; }
+.dr-sales b { font-size: 1.7rem; font-weight: 800; color: #fff; }
+.dr-sales span { color: #cbd5e1; }
+.dr-buy, .dr-jobs { align-items: center; text-align: center; border-radius: 50%; }
+.dr-buy { width: 6rem; height: 6rem; background: #fff; border: 1px solid #e2e8f0; box-shadow: 0 14px 26px -20px rgba(15, 23, 42, .6); }
+.dr-buy b { font-size: 1.5rem; }
+.dr-buy span { max-width: 4.2rem; font-size: .6rem; }
+.dr-jobs { width: 5rem; height: 5rem; border: 1.5px dashed var(--accent); }
+.dr-jobs b { font-size: 1.3rem; }
+.dr-jobs span { font-size: .6rem; }
+
+.dr-shop { position: relative; display: flex; flex-direction: column; gap: .25rem; width: 17rem; max-width: 100%; margin-top: 1rem; padding: 1.4rem 1.5rem 1.5rem; border-radius: 1.25rem 3.5rem 1.25rem 3.5rem; background: var(--card); border: 1px solid color-mix(in srgb, var(--accent) 25%, white); }
+.dr-shop h2 { margin: 0 0 .3rem; font-size: .95rem; font-weight: 800; color: inherit; }
+.dr-shop > a:not(.dr-score) { font-size: .7rem; opacity: .8; }
+.dr-shop > a:not(.dr-score):hover { opacity: 1; text-decoration: underline; }
+.dr-shop > a:not(.dr-score) b { font-size: .95rem; }
+.dr-score { position: absolute; top: -1.6rem; right: -1rem; display: grid; place-content: center; width: 5rem; height: 5rem; text-align: center; border-radius: 50%; background: #fff; box-shadow: 0 12px 24px -14px rgba(15, 23, 42, .55); }
+.dr-score b { font-size: 1.35rem; line-height: 1; color: #047857; }
+.dr-score span { font-size: .58rem; color: #64748b; }
+
+.dr-deco { display: none; pointer-events: none; border-radius: 50%; }
+
+/* desktop: aazad jagahen. left % mein, top rem mein, beech mein khali jagah */
+@container (min-width: 55rem) {
+  .dr-canvas { display: block; position: relative; height: 31rem; padding: 0; }
+  .dr-canvas > * { position: absolute; z-index: 1; }
+  .dr-hello { left: 0; top: 0; }
+  .dr-search { left: 36%; top: .6rem; width: 30%; rotate: -1deg; }
+  .dr-tools { right: 0; top: .7rem; }
+  .dr-shop { left: 1%; top: 8.5rem; margin: 0; }
+  .dr-stock { left: 34%; top: 7rem; }
+  .dr-canvas > .dr-late { left: calc(34% + 9.5rem); top: 6rem; z-index: 2; rotate: 5deg; }
+  .dr-quotes { left: 62%; top: 10rem; }
+  .dr-so { right: 2%; top: 6rem; }
+  .dr-pos { left: 77%; top: 13.5rem; rotate: 6deg; }
+  .dr-rfqs { left: 58%; top: 17.5rem; }
+  .dr-cust { left: 4%; top: 22.5rem; }
+  .dr-quot { left: 18%; top: 26.5rem; }
+  .dr-value { left: 31%; top: 22rem; }
+  .dr-sales { left: 54%; top: 23.5rem; rotate: -3deg; }
+  .dr-buy { left: 77%; top: 21.5rem; }
+  .dr-jobs { right: 1%; top: 25.5rem; }
+  .dr-canvas > .dr-deco { display: block; z-index: 0; }
+  .dr-ring { left: calc(34% - 2.5rem); top: 11rem; width: 7rem; height: 7rem; border: 1px solid color-mix(in srgb, var(--accent) 45%, white); }
+  .dr-disc { left: 72%; top: 18rem; width: 6rem; height: 6rem; background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .dr-speck { left: 27%; top: 6.5rem; width: .8rem; height: .8rem; background: var(--accent); opacity: .5; }
+}
+
+.dr-bone { padding: 0; background: none; border: 0; box-shadow: none; }
+.dr-shop.dr-bone { height: 10rem; }
+.dr-item.dr-bone:not(.dr-stock, .dr-pos, .dr-buy, .dr-jobs) { width: 8rem; height: 3.2rem; }
+
+/* solid */
+.dash-widget[data-tone="solid"] .dr :is(.dr-stock, .dr-so, .dr-pos, .dr-shop):not(.dr-bone) { background: var(--solid); border-color: var(--solid); color: #fff; }
+.dash-widget[data-tone="solid"] .dr :is(.dr-stock, .dr-so, .dr-pos):not(.dr-bone) span { color: #e2e8f0; }
+.dash-widget[data-tone="solid"] .dr .dr-score { color: #0f172a; }
+@media (prefers-reduced-motion: reduce) { .dr * { transition: none !important; } }

@@ -1,5 +1,5 @@
 // Top nav bar ki cheezein ab Top dashboard ke andar (desktop). Mobile par purana header rehta hai.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Bell, Download, RefreshCw, Search } from "lucide-react";
 import { api } from "../../lib/api";
@@ -13,6 +13,8 @@ import { CutReveal, ProximityText } from "./GreetingText";
 import { DashboardCommand } from "./DashboardCommand";
 import { ProgressAction, type ProgressActionState } from "./ProgressAction";
 import { PebblesTop, type PebblesData } from "./PebblesTop";
+import { DriftTop } from "./DriftTop";
+import { FreeLayout } from "./freeLayout";
 
 type Props = {
   name: string;
@@ -93,6 +95,7 @@ function Bellbox() {
 
 export function DashboardHero({ name, today, updatedAt, refreshState, onRefresh, onRefreshReset, pebbles }: Props) {
   const [searching, setSearching] = useState(false);
+  const Free = useContext(FreeLayout) === "drift" ? DriftTop : PebblesTop;
   const time = updatedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   const greeting = <h1><CutReveal text={`Hello ${name || "there"}`} /></h1>;
   const search = (
@@ -131,7 +134,7 @@ export function DashboardHero({ name, today, updatedAt, refreshState, onRefresh,
   if (pebbles) {
     return (
       <>
-        <PebblesTop {...pebbles} greeting={greeting} today={today} search={search} tools={tools} />
+        <Free {...pebbles} greeting={greeting} today={today} search={search} tools={tools} />
         {command}
       </>
     );
