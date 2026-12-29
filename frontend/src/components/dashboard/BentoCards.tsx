@@ -6,6 +6,7 @@ import { purchaseOrderService } from "../../api/purchaseOrderService";
 import { invoiceService } from "../../api/invoiceService";
 import { jobService } from "../../api/jobService";
 
+import { ChartBones } from "./CardSkeleton";
 const DAY = 86400000;
 const money = (v: number) => `\u00a3${Math.round(v).toLocaleString("en-GB")}`;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -77,7 +78,7 @@ function Card({ title, note, action, children }: { title: string; note?: string;
   );
 }
 const Note = ({ children }: { children: ReactNode }) => <p className="py-10 text-center text-sm text-slate-500">{children}</p>;
-const wait = (failed: boolean) => <Note>{failed ? "Could not load. Refresh the page to retry." : "Loading..."}</Note>;
+const wait = (failed: boolean) => (failed ? <Note>Could not load. Refresh the page to retry.</Note> : <ChartBones />);
 
 function Tabs({ items, value, onChange }: { items: string[]; value: number; onChange: (i: number) => void }) {
   return (

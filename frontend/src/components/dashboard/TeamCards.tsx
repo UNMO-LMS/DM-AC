@@ -4,6 +4,7 @@ import { jobService } from "../../api/jobService";
 import { employeeService } from "../../api/employeeService";
 import { machineChatService } from "../../api/machineChatService";
 import { clockService } from "../../api/clockService";
+import { ListBones } from "./CardSkeleton";
 
 const DONE = /complete|shipped|closed|cancel/i;
 const ONLINE_MS = 5 * 60 * 1000;
@@ -46,7 +47,7 @@ function Shell({ title, note, to, state, empty, children }: {
         <Link to={to} className="text-xs font-semibold text-[#A00000] hover:underline">View all</Link>
       </header>
       {!state.rows ? (
-        <p className="py-8 text-center text-sm text-gray-500">{state.failed ? "Could not load. Retrying in a minute." : "Loading..."}</p>
+        state.failed ? <p className="py-8 text-center text-sm text-gray-500">Could not load. Retrying in a minute.</p> : <ListBones />
       ) : state.rows.length === 0 ? (
         <p className="py-8 text-center text-sm text-gray-500">{empty}</p>
       ) : (

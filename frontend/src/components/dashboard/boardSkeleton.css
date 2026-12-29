@@ -1,0 +1,7 @@
+/* skeleton clickable na ho */
+.dash-skel { pointer-events: none; }
+.dash-skel section { min-height: 100%; }
+/* solid layout par halke safed bones */
+.dash-soft .dash-skel .dash-widget[data-tone="solid"] :is(.dx-hero, section[aria-label="Shop floor"], .grid > a[href]) [aria-hidden="true"] { background: rgba(255, 255, 255, .2); }
+.dash-soft .dash-skel .dash-widget[data-tone="solid"] :is(.dx-hero, section[aria-label="Shop floor"], .grid > a[href]) [aria-hidden="true"]::after { opacity: .25; }
+.dash-soft .dash-skel .dash-widget[data-tone="solid"][data-wid="attention"] section > h2 [aria-hidden="true"] { background: rgba(255, 255, 255, .25); }

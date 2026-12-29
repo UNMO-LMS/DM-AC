@@ -4,6 +4,7 @@ import { salesOrderService } from "../../api/salesOrderService";
 import { invoiceService } from "../../api/invoiceService";
 import { quotationService } from "../../api/quotationService";
 import type { DashboardMonthly } from "../../api/dashboardService";
+import { ListBones } from "./CardSkeleton";
 
 const money = (v: number) => `\u00a3${Math.round(v).toLocaleString("en-GB")}`;
 const isGbp = (code?: string | null) => !code || code.toUpperCase() === "GBP";
@@ -42,9 +43,8 @@ function Shell({ title, note, to, action, children }: { title: string; note: str
   );
 }
 
-const Wait = ({ failed }: { failed: boolean }) => (
-  <p className="py-10 text-center text-sm text-slate-500">{failed ? "Could not load. Refresh the page to retry." : "Loading..."}</p>
-);
+const Wait = ({ failed }: { failed: boolean }) =>
+  failed ? <p className="py-10 text-center text-sm text-slate-500">Could not load. Refresh the page to retry.</p> : <ListBones />;
 const Empty = ({ text }: { text: string }) => <p className="py-10 text-center text-sm text-slate-500">{text}</p>;
 
 type Box = { name: string; value: number; x: number; y: number; w: number; h: number };

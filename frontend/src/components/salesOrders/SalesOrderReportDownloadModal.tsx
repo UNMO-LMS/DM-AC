@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import {
   type ReportPeriodPreset,
@@ -86,7 +87,8 @@ export const SalesOrderReportDownloadModal: React.FC<Props> = ({
     onDownload(resolvedStart, resolvedEnd);
   };
 
-  return (
+  // body par portal: card ke andar band ho kar popup na katay
+  return createPortal(
     <div
       className="fixed inset-0 z-[600] flex items-center justify-center p-4"
       onClick={(e) => e.stopPropagation()}
@@ -193,6 +195,7 @@ export const SalesOrderReportDownloadModal: React.FC<Props> = ({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };

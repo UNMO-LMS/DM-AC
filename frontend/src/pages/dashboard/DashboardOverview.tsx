@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { PeelRevealCard } from "../../components/dashboard/PeelRevealCard";
 import { ReorderGateCard } from "../../components/dashboard/ReorderGateCard";
 import { ActivityHeatmapCard } from "../../components/dashboard/ActivityHeatmapCard";
@@ -8,7 +8,7 @@ import { CurrencyCard } from "../../components/dashboard/CurrencyCard";
 import { StockRingCard } from "../../components/dashboard/StockRingCard";
 import { ShopFloorCard } from "../../components/dashboard/ShopFloorCard";
 import { ExpandableBox } from "../../components/dashboard/ExpandableBox";
-import { CutReveal, ProximityText } from "../../components/dashboard/GreetingText";
+import { DashboardHero } from "../../components/dashboard/DashboardHero";
 import { SegmentBreakdown } from "../../components/dashboard/SegmentBreakdown";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -97,7 +97,7 @@ export const DashboardOverview: React.FC = () => {
   const [poRange, setPoRange] = useState<"week" | "month" | "year">("month");
   const [feedbackPeriod, setFeedbackPeriod] = useState<string>("all");
   const [updatedAt, setUpdatedAt] = useState(() => new Date());
-  const [refreshState, setRefreshState] = useState<"idle" | "busy" | "failed">("idle");
+  const [refreshState, setRefreshState] = useState<"idle" | "working" | "done" | "error">("idle");
 
   // change5: Dashboard par hi sidebar ke extra CSS fast-paths on hotay hain (index.css smooth5)
   useEffect(() => {
@@ -219,17 +219,19 @@ export const DashboardOverview: React.FC = () => {
   };
 
   const refreshDashboard = () => {
-    setRefreshState("busy");
+    setRefreshState("working");
     loadWorkflowTasks();
     dashboardService
       .overview(feedbackPeriod)
       .then((d) => {
         setData(d);
         setUpdatedAt(new Date());
-        setRefreshState("idle");
+        setRefreshState("done");
       })
-      .catch(() => setRefreshState("failed"));
+      .catch(() => setRefreshState("error"));
   };
+
+  const resetRefresh = useCallback(() => setRefreshState("idle"), []);
 
   const handleFeedbackPeriodChange = (newPeriod: string) => {
     setFeedbackPeriod(newPeriod);
@@ -300,7 +302,7 @@ export const DashboardOverview: React.FC = () => {
 
   if (loading) {
     return (
-      <DashboardLayout showHeader>
+      <DashboardLayout showHeader hideHeaderDesktop>
         <DashboardSkeleton />
 
       </DashboardLayout>
@@ -309,7 +311,7 @@ export const DashboardOverview: React.FC = () => {
 
   if (error || !data) {
     return (
-      <DashboardLayout showHeader>
+      <DashboardLayout showHeader hideHeaderDesktop>
         <div className="flex flex-col items-center justify-center h-full p-12 text-center">
           <p className="text-lg font-semibold text-gray-900 mb-2">Could not load dashboard</p>
           <p className="text-sm text-gray-500 mb-6">{error || "Unknown error"}</p>
@@ -336,32 +338,19 @@ export const DashboardOverview: React.FC = () => {
   ];
 
   return (
-    <DashboardLayout showHeader>
+    <DashboardLayout showHeader hideHeaderDesktop>
       <div className="dash-page-root dash-soft p-4 sm:p-6 max-w-[1600px] mx-auto space-y-6">
         {/* Greeting */}
         <DashboardBoard>
 <DashWidget id="hello" span={12}>
-        <div className="dash-hello flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h1 className="text-3xl sm:text-4xl font-black tracking-tighter text-gray-900"><CutReveal text={`Hello ${userName || "there"}`} /></h1>
-              <span className="text-xs text-gray-400 font-medium">{today}</span>
-            </div>
-            <p className="text-sm text-gray-500 mt-1"><ProximityText text="Here's what's happening across your portfolio today." /></p>
-          </div>
-          <button
-            type="button"
-            onClick={refreshDashboard}
-            disabled={refreshState === "busy"}
-            className="px-3 py-1.5 rounded-full border border-gray-200 bg-white text-xs font-semibold text-gray-700 hover:border-[#A00000] disabled:opacity-60"
-          >
-            {refreshState === "busy"
-              ? "Refreshing..."
-              : refreshState === "failed"
-                ? "Refresh failed, retry"
-                : `Refresh (updated ${updatedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`}
-          </button>
-        </div>
+        <DashboardHero
+          name={userName}
+          today={today}
+          updatedAt={updatedAt}
+          refreshState={refreshState}
+          onRefresh={refreshDashboard}
+          onRefreshReset={resetRefresh}
+        />
 </DashWidget>
 <DashWidget id="shop" span={12}>
         <ShopFloorCard

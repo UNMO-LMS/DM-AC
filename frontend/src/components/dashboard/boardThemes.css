@@ -8,7 +8,7 @@
 .dash-soft .dash-widget-body > div > section:not(.rg-gate),
 .dash-soft .dash-widget[data-wid="kpis"] .dash-widget-body .grid > a {
   height: 100%; background: var(--card) !important; border-radius: var(--radius) !important;
-  border: 1px solid color-mix(in srgb, var(--accent) 35%, white); border-top: 3px solid var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, white);
 }
 .dash-soft .dash-widget[data-wid="attention"] .dash-widget-body > section { padding: .9rem; }
 .dash-soft .dash-widget[data-wid="attention"][data-plain="no"] a:nth-child(4n+1) { background: var(--t0) !important; }
