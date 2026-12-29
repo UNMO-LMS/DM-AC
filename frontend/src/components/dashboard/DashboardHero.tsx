@@ -1,6 +1,7 @@
 // Top nav bar ki cheezein ab Top dashboard ke andar (desktop). Mobile par purana header rehta hai.
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Bell, Download, RefreshCw, Search } from "lucide-react";
 import { api } from "../../lib/api";
 import { useCurrentUser } from "../../hooks/useCurrentUser";
@@ -27,6 +28,27 @@ type Props = {
   /** diya ho to "Pebbles" free layout banta hai */
   pebbles?: PebblesData;
 };
+
+const HINTS = ["Search anything...", "Find a sales order", "Look up a customer", "Check stock for an item", "Open a job"];
+
+function SearchHint() {
+  const reduce = useReducedMotion();
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (reduce) return;
+    const id = window.setInterval(() => setI((n) => (n + 1) % HINTS.length), 3000);
+    return () => window.clearInterval(id);
+  }, [reduce]);
+  return (
+    <span className="dx-hint">
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span key={i} initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -10, opacity: 0 }} transition={{ duration: 0.25 }}>
+          {HINTS[i]}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
+}
 
 function Bellbox() {
   const navigate = useNavigate();
@@ -102,7 +124,7 @@ export function DashboardHero({ name, today, updatedAt, refreshState, onRefresh,
   const greeting = <h1><CutReveal text={`Hello ${name || "there"}`} /></h1>;
   const search = (
         <button type="button" className="dx-search" onClick={() => setSearching(true)}>
-          <Search className="h-4 w-4" /> <span>Search anything...</span> <kbd>Ctrl K</kbd>
+          <Search className="h-4 w-4" /> <SearchHint />
         </button>
   );
   const tools = (

@@ -1,5 +1,5 @@
 // Command palette: pages + live search (Ctrl/Cmd + K)
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
@@ -25,6 +25,28 @@ export function DashboardCommand({ open, onOpenChange }: { open: boolean; onOpen
   const [busy, setBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+
+  const [box, setBox] = useState<{ top: number; left: number; width: number; fromLeft: number; fromWidth: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!open) {
+      setBox(null);
+      return;
+    }
+    const bar = Array.from(document.querySelectorAll<HTMLElement>(".dx-search")).find((el) => el.offsetWidth > 0);
+    const r = bar?.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const width = Math.min(576, vw - 24);
+    const centre = r ? r.left + r.width / 2 : vw / 2;
+    const left = Math.min(Math.max(12, centre - width / 2), vw - width - 12);
+    const onScreen = r && r.top > 0 && r.top < window.innerHeight * 0.4;
+    setBox({
+      top: onScreen ? r.top : window.innerHeight * 0.14,
+      left,
+      width,
+      fromLeft: onScreen ? r.left : left,
+      fromWidth: onScreen ? r.width : width * 0.7,
+    });
+  }, [open]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -88,16 +110,17 @@ export function DashboardCommand({ open, onOpenChange }: { open: boolean; onOpen
     navigate(entry.href);
   };
 
-  if (!open) return null;
+  if (!open || !box) return null;
 
   return createPortal(
     <div className="dx-cmd">
       <button type="button" aria-label="Close search" className="dx-cmd-shade" onClick={() => onOpenChange(false)} />
       <motion.div
         role="dialog" aria-modal="true" aria-label="Search" className="dx-cmd-panel"
-        initial={reduce ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.97 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ type: "spring", stiffness: 560, damping: 40, mass: 0.5 }}
+        style={{ position: "absolute", top: box.top }}
+        initial={reduce ? false : { left: box.fromLeft, width: box.fromWidth, borderRadius: 28 }}
+        animate={{ left: box.left, width: box.width, borderRadius: 20 }}
+        transition={{ type: "spring", visualDuration: 0.32, bounce: 0.12 }}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.max(0, Math.min(entries.length - 1, a + 1))); }
           else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
@@ -109,6 +132,7 @@ export function DashboardCommand({ open, onOpenChange }: { open: boolean; onOpen
           <input ref={inputRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search SO, quotations, items, inventory..." />
           <kbd>ESC</kbd>
         </div>
+        <motion.div style={{ overflow: "hidden" }} initial={reduce ? false : { height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} transition={{ delay: 0.14, duration: 0.25, ease: "easeOut" }}>
         <div ref={listRef} className="dx-cmd-list">
           {entries.length === 0 && <p className="dx-cmd-empty">{busy ? "Searching..." : "No results found."}</p>}
           {entries.map((entry, i) => (
@@ -122,6 +146,7 @@ export function DashboardCommand({ open, onOpenChange }: { open: boolean; onOpen
             </div>
           ))}
         </div>
+        </motion.div>
       </motion.div>
     </div>,
     document.body,
