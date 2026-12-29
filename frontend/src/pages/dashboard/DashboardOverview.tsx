@@ -339,7 +339,9 @@ export const DashboardOverview: React.FC = () => {
     <DashboardLayout showHeader>
       <div className="dash-page-root dash-soft p-4 sm:p-6 max-w-[1600px] mx-auto space-y-6">
         {/* Greeting */}
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <DashboardBoard>
+<DashWidget id="hello" span={12}>
+        <div className="dash-hello flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h1 className="text-3xl sm:text-4xl font-black tracking-tighter text-gray-900"><CutReveal text={`Hello ${userName || "there"}`} /></h1>
@@ -360,8 +362,7 @@ export const DashboardOverview: React.FC = () => {
                 : `Refresh (updated ${updatedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`}
           </button>
         </div>
-
-<DashboardBoard>
+</DashWidget>
 <DashWidget id="shop" span={12}>
         <ShopFloorCard
           openJobs={data.kpis.activeJobs}

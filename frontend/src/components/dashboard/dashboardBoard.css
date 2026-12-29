@@ -48,13 +48,13 @@
 
 
 /* change7: animated gradient banner */
-.dash-page-root > div:first-child { position: relative; isolation: isolate; overflow: hidden; align-items: center; padding: 1.25rem 1.5rem; border-radius: 1rem; background: #0f0f10; }
-.dash-page-root > div:first-child::before, .dash-page-root > div:first-child::after { content: ""; position: absolute; z-index: -1; width: 55%; aspect-ratio: 1; border-radius: 50%; filter: blur(60px); pointer-events: none; }
-.dash-page-root > div:first-child::before { left: -10%; top: -150%; background: #A00000; opacity: .85; animation: dash-blob 14s ease-in-out infinite alternate; }
-.dash-page-root > div:first-child::after { right: -5%; bottom: -170%; background: #e11d48; opacity: .45; animation: dash-blob 18s ease-in-out infinite alternate-reverse; }
-.dash-page-root > div:first-child > div:first-child :is(h1, p, span) { color: #fff; }
+.dash-page-root .dash-hello { position: relative; isolation: isolate; overflow: hidden; align-items: center; padding: 1.25rem 1.5rem; border-radius: 1rem; background: #0f0f10; }
+.dash-page-root .dash-hello::before, .dash-page-root .dash-hello::after { content: ""; position: absolute; z-index: -1; width: 55%; aspect-ratio: 1; border-radius: 50%; filter: blur(60px); pointer-events: none; }
+.dash-page-root .dash-hello::before { left: -10%; top: -150%; background: #A00000; opacity: .85; animation: dash-blob 14s ease-in-out infinite alternate; }
+.dash-page-root .dash-hello::after { right: -5%; bottom: -170%; background: #e11d48; opacity: .45; animation: dash-blob 18s ease-in-out infinite alternate-reverse; }
+.dash-page-root .dash-hello > div:first-child :is(h1, p, span) { color: #fff; }
 @keyframes dash-blob { from { transform: translate(0, 0) scale(1); } to { transform: translate(35%, 12%) scale(1.25); } }
-@media (prefers-reduced-motion: reduce) { .dash-page-root > div:first-child::before, .dash-page-root > div:first-child::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .dash-page-root .dash-hello::before, .dash-page-root .dash-hello::after { animation: none; } }
 
 
 /* change2: dashboard restructure */
