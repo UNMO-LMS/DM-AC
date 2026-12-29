@@ -43,6 +43,14 @@ import { setDashboardMode } from "../../components/layout/sidebarMotion";
 import { DashboardSkeleton } from "../../components/dashboard/DashboardSkeleton";
 import { DashboardBoard, DashWidget } from "../../components/dashboard/DashboardBoard";
 
+import { SalesPurchaseCard } from "../../components/dashboard/SalesPurchaseCard";
+
+import { JobsCard, EmployeesCard, MessagesCard, ClockCard } from "../../components/dashboard/TeamCards";
+
+import { InvoicesCard } from "../../components/dashboard/SystemCards";
+
+import { RevenueCard, WavesCard, CustomerMapCard, RadarCard, StatusCard, DueSoonCard } from "../../components/dashboard/BentoCards";
+
 const BRAND = "#A00000";
 const MACHINE_COLORS = ["#A00000", "#2563EB", "#F59E0B", "#94A3B8", "#7C3AED", "#059669"];
 const PO_COLORS: Record<string, string> = {
@@ -449,6 +457,42 @@ export const DashboardOverview: React.FC = () => {
 
         {/* Row 2: Recent Activities + Quick Action + Today's Task */}
         <div className="contents">
+<DashWidget id="flow" span={12}>
+          <SalesPurchaseCard data={data.monthly ?? []} />
+</DashWidget>
+<DashWidget id="jobs" span={6}>
+          <JobsCard />
+</DashWidget>
+<DashWidget id="team" span={6}>
+          <EmployeesCard />
+</DashWidget>
+<DashWidget id="messages" span={6}>
+          <MessagesCard />
+</DashWidget>
+<DashWidget id="clock" span={6}>
+          <ClockCard />
+</DashWidget>
+<DashWidget id="customers" span={6}>
+          <CustomerMapCard />
+</DashWidget>
+<DashWidget id="season" span={6}>
+          <RadarCard />
+</DashWidget>
+<DashWidget id="invoices" span={6}>
+          <InvoicesCard />
+</DashWidget>
+<DashWidget id="quotes" span={6}>
+          <StatusCard />
+</DashWidget>
+<DashWidget id="ordervalue" span={6}>
+          <RevenueCard />
+</DashWidget>
+<DashWidget id="waves" span={6}>
+          <WavesCard />
+</DashWidget>
+<DashWidget id="due" span={6}>
+          <DueSoonCard />
+</DashWidget>
 <DashWidget id="activity" span={6}>
           <DashboardCard
             title="Recent Activities"

@@ -1,292 +1,460 @@
-# change1.ps1 - Peel to reveal cards on the dashboard (frontend only)
+# change5.ps1 - Analytics Bento (asal data), colour tiles "Needs attention", Status + Due soon (frontend only, change4 ke baad)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $dir = Join-Path $root 'frontend/src/components/dashboard'
 $pagePath = Join-Path $root 'frontend/src/pages/dashboard/DashboardOverview.tsx'
 $boardPath = Join-Path $dir 'DashboardBoard.tsx'
-if (-not (Test-Path $pagePath)) { throw 'change1.ps1 ko Code2 (repo root) mein rakh kar chalayein.' }
+if (-not (Test-Path (Join-Path $dir 'SystemCards.tsx'))) { throw 'Pehle change4.ps1 chalayein, aur change5.ps1 ko Code2 mein rakhein.' }
 
 function Read-Text($p) { [IO.File]::ReadAllText($p).Replace("`r`n", "`n") }
-function Edit-Once($text, $anchor, $new, $what) {
-  $i = $text.IndexOf($anchor)
-  if ($i -lt 0) { throw "Anchor nahi mila: $what" }
-  return $text.Substring(0, $i) + $new + $text.Substring($i + $anchor.Length)
+function Swap-One($text, $old, $new) {
+  if (-not $text.Contains($old)) { throw "Anchor nahi mila: $old (koi file change nahi hui)" }
+  return $text.Replace($old, $new)
 }
 
-$tsx = @'
-import * as React from "react";
+$page = Read-Text $pagePath
+if ($page.Contains('BentoCards')) { Write-Host 'change5 pehle se laga hua hai.'; return }
+
+# ---------- Module 1: Needs attention ----------
+$attention = @'
+import type { ElementType, MouseEvent } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Check, ChevronsRight, Copy, EyeOff, Package } from "lucide-react";
-import "./peelReveal.css";
 
-type Props = {
-  theme: "green" | "red" | "blue";
-  brand: string;
-  amount: string;
-  label: string;
-  code: string;
-  href: string;
-  hint: string;
-};
+export type AttentionItem = { value: number | string; label: string; sub: string; to: string; color: string; icon: ElementType };
 
-export function PeelRevealCard({ theme, brand, amount, label, code, href, hint }: Props) {
-  const [open, setOpen] = React.useState(false);
-  const [move, slide] = React.useState(0);
-  const [copied, setCopied] = React.useState(false);
-  const [manual, selectCode] = React.useState(false);
-  const start = React.useRef<number | null>(null);
-  const dragged = React.useRef(false);
-  const pos = React.useRef(0);
-  const value = React.useRef<HTMLInputElement>(null);
-  const foil = React.useRef<HTMLButtonElement>(null);
-  const copyButton = React.useRef<HTMLButtonElement>(null);
-  const uid = React.useId().replace(/:/g, "");
-  const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
-  React.useEffect(() => () => clearTimeout(timer.current), []);
-  function reveal() {
-    setOpen(true);
-    slide(0);
-    pos.current = 0;
-    requestAnimationFrame(() =>
-      copyButton.current?.focus({ preventScroll: true }),
-    );
-  }
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(code);
-    } catch {
-      value.current?.select();
-      selectCode(true);
-      return;
-    }
-    selectCode(false);
-    setCopied(true);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setCopied(false), 1900);
-  }
-  function end(cancel = false) {
-    if (start.current === null) return;
-    start.current = null;
-    if (!cancel && pos.current > 0.44) reveal();
-    else {
-      pos.current = 0;
-      slide(0);
-    }
-  }
+type Props = { items: AttentionItem[]; onSelect: (item: AttentionItem, e: MouseEvent) => void };
+
+const TILES = [["#8B3DFF", "#fff"], ["#7CFF5B", "#0a0a0a"], ["#FFB800", "#0a0a0a"], ["#22D3EE", "#0a0a0a"], ["#FF5A1F", "#0a0a0a"], ["#FF3DA5", "#0a0a0a"]];
+
+export function AttentionCards({ items, onSelect }: Props) {
+  const total = items.reduce((s, i) => s + (Number(i.value) || 0), 0);
   return (
-    <div className={"pr-gift pr-" + theme}>
-      <svg className="pr-art" aria-hidden="true" viewBox="-110 -110 220 220">
-        <defs>
-          <linearGradient id={uid + "a"} x1="0%" x2="84%" y1="25%" y2="80%">
-            {[
-              "#7fccaa",
-              "#f9f0cb",
-              "#69b6a7",
-              "#fff9c7",
-              "#c0ead7",
-              "#88c69f",
-            ].map((color, i) => (
-              <stop key={color} offset={i / 5} stopColor={color} />
-            ))}
-          </linearGradient>
-        </defs>
-        <g fill="none" stroke={"url(#" + uid + "a)"}>
-          {Array.from({ length: 60 }, (_, i) => (
-            <ellipse
-              key={i}
-              cx="44"
-              cy="0"
-              rx="58"
-              ry="27"
-              transform={"rotate(" + i * 6 + ")"}
-              strokeWidth=".75"
-            />
-          ))}
-          {Array.from({ length: 9 }, (_, i) => (
-            <circle key={i} r={32 + i * 1.65} strokeWidth=".47" />
-          ))}
-        </g>
-        <path
-          fill={"url(#" + uid + "a)"}
-          d="M0 -28Q0 0 28 0Q0 0 0 28Q0 0 -28 0Q0 0 0 -28"
-        />
-      </svg>
-      <div className="pr-brand">
-        {brand}
-      </div>
-      <div className="pr-amount">{amount}</div>
-      <div className="pr-label">{label}</div>
-      <div className="pr-base">
-        <div className="pr-code">
-          <input
-            ref={value}
-            readOnly
-            aria-label="Order number"
-            tabIndex={open ? 0 : -1}
-            aria-hidden={!open}
-            onFocus={(e) => e.target.select()}
-            value={open || move ? code : ""}
-          />
-          {open && (
-            <>
-              <button
-                type="button"
-                ref={copyButton}
-                title={manual ? "Use your keyboard to copy" : "Copy number"}
-                aria-label={
-                  copied ? "Copied" : manual ? "Number selected" : "Copy number"
-                }
-                onClick={copy}
-              >
-                {copied ? <Check size={16} /> : <Copy size={15} />}
-              </button>
-              <button
-                type="button"
-                aria-label="Cover number"
-                title="Cover number"
-                onClick={() => {
-                  setOpen(false);
-                  setCopied(false);
-                  selectCode(false);
-                  requestAnimationFrame(() =>
-                    foil.current?.focus({ preventScroll: true }),
-                  );
-                }}
-              >
-                <EyeOff size={15} />
-              </button>
-              <Link className="pr-open" to={href} aria-label="Open order" title="Open order">
-                <ArrowUpRight size={16} />
-              </Link>
-            </>
-          )}
-        </div>
-        <button
-          ref={foil}
-          className="pr-foil"
-          type="button"
-          aria-label={hint}
-          tabIndex={open ? -1 : 0}
-          aria-hidden={open}
-          style={{
-            transform: "translateX(" + (open ? 105 : move * 100) + "%)",
-            transition: move ? "none" : undefined,
-          }}
-          onPointerDown={(e) => {
-            if (!e.isPrimary || e.button !== 0) return;
-            dragged.current = false;
-            start.current = e.clientX;
-            e.currentTarget.setPointerCapture(e.pointerId);
-          }}
-          onPointerMove={(e) => {
-            if (start.current === null || !e.isPrimary) return;
-            const dx = e.clientX - start.current;
-            if (Math.abs(dx) > 5) dragged.current = true;
-            pos.current = Math.max(
-              0,
-              Math.min(1, dx / e.currentTarget.offsetWidth),
-            );
-            slide(pos.current);
-          }}
-          onPointerUp={(e) => {
-            if (e.isPrimary) end();
-          }}
-          onLostPointerCapture={() => end(true)}
-          onPointerCancel={() => end(true)}
-          onClick={(e) => {
-            if (!open && (!dragged.current || !e.detail)) reveal();
-          }}
-        >
-          <ChevronsRight size={17} />
-          <span>{hint}</span>
-          <Package size={15} />
-        </button>
-      </div>
-      <span role="status" className="pr-feedback">
-        {manual ? "Select and copy the number" : copied ? "Copied" : ""}
-      </span>
+    <div className="grid grid-cols-2 gap-2 rounded-3xl bg-[#111113] p-3 lg:grid-cols-3">
+      {items.map((item, i) => {
+        const { value, label, sub, to, icon: Icon } = item;
+        const count = Number(value) || 0;
+        const [bg, ink] = count ? TILES[i % TILES.length] : ["#3f3f46", "#fff"];
+        return (
+          <Link key={label} to={to} onClick={(e) => onSelect(item, e)} style={{ background: bg, color: ink }}
+            className="flex min-h-[170px] min-w-0 flex-col justify-between rounded-2xl p-4 no-underline transition-[filter,transform] duration-200 hover:brightness-110 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+            <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide"><Icon size={16} className="shrink-0" /><span className="truncate">{label}</span></span>
+            <span>
+              <span className="flex items-end justify-between gap-2">
+                <span className="font-mono text-4xl font-medium leading-none tracking-tighter sm:text-5xl">{count.toLocaleString("en-GB")}</span>
+                <span className="rounded-md bg-black/80 px-1.5 py-1 font-mono text-[11px] text-white" title="Share of all open items">{total ? ((count / total) * 100).toFixed(1) : 0}%</span>
+              </span>
+              <span className="mt-2 block truncate text-xs font-medium">{count ? sub : "All clear"}</span>
+            </span>
+          </Link>
+        );
+      })}
     </div>
   );
 }
 '@
 
-$css = @'
-.pr-gift{position:relative;isolation:isolate;width:100%;text-align:left;border-radius:22px;overflow:hidden;padding:21px 22px;color:#fffdee;background:linear-gradient(115deg,#09473b,#12604f 65%,#0d4138);box-shadow:inset 0 0 0 1px #143b2338,inset 0 1px 1px #fff4,0 2px 3px #162f2c29,0 12px 22px -8px #062b2050,0 26px 40px -16px #0b372229;font:500 14px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.02em}
-.pr-gift,.pr-gift *{box-sizing:border-box}
-.pr-gift:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;opacity:.31;background:repeating-radial-gradient(ellipse farthest-corner at 89% 24%,#aed4a1 0 .45px,transparent .65px 3.4px);mask-image:linear-gradient(110deg,#0002,#000)}
-.pr-gift .pr-art{position:absolute;z-index:-1;width:68%;right:-14%;top:-16%;transform:rotate(8deg);filter:drop-shadow(0 1px 1px #19371e);transition:transform 1s cubic-bezier(.21,.69,.26,1)}
-.pr-gift:hover .pr-art{transform:rotate(21deg)}
-.pr-gift .pr-brand{font:normal 26px/1 Georgia,serif;letter-spacing:-.065em;margin-bottom:18px}
-.pr-gift .pr-brand span{font:11px system-ui;vertical-align:top;margin-left:2px}
-.pr-gift .pr-amount{font-size:48px;font-weight:490;letter-spacing:-.075em;line-height:1.06}
-.pr-gift .pr-label{opacity:.84;font-size:13px;font-weight:430;margin-top:4px}
-.pr-gift .pr-base{position:relative;margin-top:20px;height:43px;border-radius:11px;background:#0329207a;overflow:hidden;box-shadow:0 1px 0 #fbffef35,inset 0 1px 4px #03171666}
-.pr-gift .pr-code,.pr-gift .pr-foil{position:absolute;inset:0;display:flex;align-items:center;padding:0 5px 0 13px}
-.pr-gift .pr-code input{min-width:0;flex:1;color:inherit;background:none;font:500 clamp(13px,4.6vw,15px)/1 ui-monospace,monospace;border:none;letter-spacing:.01em;padding:0}
-.pr-gift button{appearance:none;background:none;cursor:pointer;display:grid;place-items:center;padding:0;color:inherit;border:none;font:inherit;letter-spacing:inherit}
-.pr-gift .pr-code button{width:32px;height:32px;border-radius:8px}
-.pr-gift .pr-code button:hover{background:#ffffff21}
-.pr-gift button:focus-visible,.pr-gift input:focus-visible{outline:2px solid #deffa9;outline-offset:-2px}
-.pr-gift .pr-foil{display:flex;cursor:ew-resize;touch-action:pan-y;user-select:none;width:100%;padding:0 13px;justify-content:space-between;transition:transform .55s cubic-bezier(.14,.82,.22,1),background-position 1s;color:#25453d;border-radius:inherit;border:1px solid #ffffffbf;font-size:13px;font-weight:600;background:repeating-linear-gradient(70deg,#fff2 0px,transparent 1px 2px),linear-gradient(110deg,#85c9ae,#f8efd6,#ccebe2,#bfdcd7,#f6ead7,#d4f4eb,#bee1d7,#fff4d4);background-size:auto,185% 100%;box-shadow:-3px 0 6px #0002,inset 5px 0 3px -3px #fffc}
-.pr-gift .pr-foil:hover{background-position:0 0,100% 50%}
-.pr-gift .pr-foil:focus-visible{outline-color:#121e1c}
-.pr-gift .pr-feedback{position:absolute;right:22px;bottom:71px;font-size:11px;text-shadow:0 1px 6px black}
-@media(prefers-reduced-motion:reduce){.pr-gift *{transition:none!important}}
-.pr-gift.pr-red{background:linear-gradient(115deg,#5c0000,#a00000 65%,#4a0505)}
-.pr-gift.pr-blue{background:linear-gradient(115deg,#0b2a5c,#1d4ed8 65%,#0a2350)}
-.pr-gift .pr-amount,.pr-gift .pr-label,.pr-gift .pr-brand{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pr-gift .pr-label{padding-bottom:2px}
-.pr-gift .pr-code .pr-open{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:inherit}
-.pr-gift .pr-code .pr-open:hover{background:#ffffff21}
+# ---------- Module 2-6: Bento cards ----------
+$bento = @'
+import { useEffect, useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { salesOrderService } from "../../api/salesOrderService";
+import { quotationService } from "../../api/quotationService";
+import { purchaseOrderService } from "../../api/purchaseOrderService";
+import { invoiceService } from "../../api/invoiceService";
+import { jobService } from "../../api/jobService";
 
-'@
+const DAY = 86400000;
+const money = (v: number) => `\u00a3${Math.round(v).toLocaleString("en-GB")}`;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const COLORS = ["#8B3DFF", "#7CFF5B", "#FFB800", "#22D3EE", "#FF5A1F", "#FF3DA5", "#60a5fa", "#a1a1aa"];
 
-$block = @'
-<DashWidget id="reveal" span={12}>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {[
-              { theme: "green" as const, brand: "Latest sale", order: data.recentSalesOrders[0] },
-              { theme: "red" as const, brand: "Top recent sale", order: [...data.recentSalesOrders].sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0))[0] },
-            ].map(({ theme, brand, order }) => order && (
-              <PeelRevealCard
-                key={theme}
-                theme={theme}
-                brand={brand}
-                amount={money(order.amount)}
-                label={order.customer || "-"}
-                code={order.po || "-"}
-                href={order.id ? `/sales-orders/edit/${order.id}` : "/sales-orders"}
-                hint="Peel for SO number"
-              />
-            ))}
-            {data.arrivingItems[0] && (
-              <PeelRevealCard
-                theme="blue"
-                brand="Incoming stock"
-                amount={`${(Number(data.arrivingItems[0].qty) || 0).toLocaleString("en-GB")} qty`}
-                label={`${data.arrivingItems[0].vendor} - ${data.arrivingItems[0].item}`}
-                code={data.arrivingItems[0].po || "-"}
-                href={data.arrivingItems[0].poId ? `/purchase-orders/edit/${data.arrivingItems[0].poId}` : "/purchase-orders"}
-                hint="Peel for PO number"
-              />
-            )}
+/** Ek hi list kai cards mein chahiye: 1 minute cache */
+function cached<T>(load: () => Promise<T>) {
+  let at = 0;
+  let hit: Promise<T> | null = null;
+  return () => {
+    if (!hit || Date.now() - at > 60000) {
+      at = Date.now();
+      hit = load().catch((e) => { hit = null; throw e; });
+    }
+    return hit;
+  };
+}
+const orders = cached(() => salesOrderService.getAll());
+const quotes = cached(() => quotationService.getAll());
+const purchases = cached(() => purchaseOrderService.getAll());
+const invoices = cached(() => invoiceService.list());
+const jobs = cached(() => jobService.getAll());
+
+function useData<T>(load: () => Promise<T[]>) {
+  const [rows, setRows] = useState<T[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    setFailed(false);
+    load()
+      .then((r) => { if (alive) setRows(r); })
+      .catch(() => { if (alive) setFailed(true); });
+    return () => { alive = false; };
+  }, [load]);
+  return { rows, failed };
+}
+
+type Sale = { name: string; value: number; at: number };
+/** Sirf GBP aur cancel na huay sales orders */
+const toSales = (rows: Awaited<ReturnType<typeof orders>>): Sale[] =>
+  rows
+    .filter((o) => !/cancel/i.test(o.status ?? "") && (!o.currency_code || o.currency_code.toUpperCase() === "GBP"))
+    .map((o) => ({ name: o.customer_name || "Unknown customer", value: Number(o.total_amount) || 0, at: new Date(o.created_at ?? "").getTime() }))
+    .filter((o) => Number.isFinite(o.at));
+const sum = (list: Sale[]) => list.reduce((s, o) => s + o.value, 0);
+const between = (list: Sale[], fromDays: number, toDays: number) => {
+  const now = Date.now();
+  return list.filter((o) => o.at > now - fromDays * DAY && o.at <= now - toDays * DAY);
+};
+
+function Delta({ now, before }: { now: number; before: number }) {
+  if (!before) return null;
+  const d = ((now - before) / before) * 100;
+  return <span className={`ml-2 text-xs font-bold ${d >= 0 ? "text-emerald-400" : "text-rose-400"}`}>{d >= 0 ? "\u2191" : "\u2193"}{Math.abs(d).toFixed(1)}%</span>;
+}
+
+function Card({ title, note, action, children }: { title: string; note?: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="flex h-full min-w-0 flex-col rounded-[28px] border border-white/10 bg-[#141416] p-5 text-white">
+      <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="text-base font-semibold !text-white">{title}</h3>
+          {note && <p className="text-xs text-gray-400">{note}</p>}
+        </div>
+        {action}
+      </header>
+      {children}
+    </section>
+  );
+}
+const Note = ({ children }: { children: ReactNode }) => <p className="py-10 text-center text-sm text-gray-400">{children}</p>;
+const wait = (failed: boolean) => <Note>{failed ? "Could not load. Refresh the page to retry." : "Loading..."}</Note>;
+
+function Tabs({ items, value, onChange }: { items: string[]; value: number; onChange: (i: number) => void }) {
+  return (
+    <div className="flex flex-wrap gap-1 rounded-xl bg-white/5 p-1">
+      {items.map((t, i) => (
+        <button key={t} type="button" aria-pressed={i === value} onClick={() => onChange(i)}
+          className={`rounded-lg px-3 py-1 text-xs font-semibold ${i === value ? "bg-white text-gray-900" : "text-gray-400 hover:text-white"}`}>{t}</button>
+      ))}
+    </div>
+  );
+}
+
+function smooth(P: [number, number][]) {
+  return P.map(([x, y], i) => {
+    if (!i) return `M${x},${y}`;
+    const [px, py] = P[i - 1];
+    const m = (px + x) / 2;
+    return `C${m},${py} ${m},${y} ${x},${y}`;
+  }).join("");
+}
+
+export function RevenueCard() {
+  const { rows, failed } = useData(orders);
+  const [hover, setHover] = useState<number | null>(null);
+  const all = toSales(rows ?? []);
+  const month = between(all, 30, 0);
+  const total = sum(month);
+  let running = 0;
+  const points = Array.from({ length: 30 }, (_, i) => {
+    running += sum(between(month, 30 - i, 29 - i));
+    return { value: running, date: new Date(Date.now() - (29 - i) * DAY).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) };
+  });
+  const max = Math.max(1, total);
+  const P = points.map((p, i): [number, number] => [(i / 29) * 600, 150 - (p.value / max) * 135]);
+  return (
+    <Card title="Order value" note="Sales orders entered in the last 30 days, GBP">
+      {!rows ? wait(failed) : (
+        <>
+          <p className="font-mono text-4xl font-medium tracking-tighter">{money(total)}<Delta now={total} before={sum(between(all, 60, 30))} /></p>
+          <p className="mt-1 text-xs text-gray-400">Average order {money(month.length ? total / month.length : 0)} across {month.length} orders</p>
+          <div className="relative mt-4" onPointerLeave={() => setHover(null)}>
+            <svg viewBox="0 0 600 160" preserveAspectRatio="none" className="h-40 w-full" aria-hidden="true">
+              <path d={`${smooth(P)}L600,160L0,160Z`} fill="#3BF08C" fillOpacity="0.1" />
+              <path d={smooth(P)} fill="none" stroke="#3BF08C" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+              {hover !== null && <line x1={P[hover][0]} x2={P[hover][0]} y1="0" y2="160" stroke="#fff" strokeOpacity="0.3" vectorEffect="non-scaling-stroke" />}
+            </svg>
+            <div className="absolute inset-0 flex">
+              {points.map((p, i) => <span key={p.date} className="flex-1" onPointerEnter={() => setHover(i)} />)}
+            </div>
           </div>
-</DashWidget>
-<DashWidget id="arriving" span={6}>
+          <p className="mt-2 text-xs text-gray-400" aria-live="polite">{hover === null ? "Running total" : `${points[hover].date}: ${money(points[hover].value)}`}</p>
+        </>
+      )}
+    </Card>
+  );
+}
+
+const perMonth = (dates: (string | null | undefined)[], year: number) => {
+  const out = Array<number>(12).fill(0);
+  dates.forEach((s) => { const d = new Date(s ?? ""); if (d.getFullYear() === year) out[d.getMonth()]++; });
+  return out;
+};
+
+export function WavesCard() {
+  const so = useData(orders);
+  const qu = useData(quotes);
+  const [hover, setHover] = useState<number | null>(null);
+  const year = new Date().getFullYear();
+  const soDates = (so.rows ?? []).map((o) => o.created_at);
+  const quDates = (qu.rows ?? []).map((q) => (q as { created_at?: string }).created_at ?? q.quoted_date);
+  const up = [0, 1, 2].map((n) => perMonth(soDates, year - n));
+  const down = [0, 1, 2].map((n) => perMonth(quDates, year - n));
+  const max = Math.max(1, ...up.flat(), ...down.flat());
+  const x = (i: number) => 10 + (i / 11) * 580;
+  const line = (list: number[], dir: number) => smooth(list.map((v, i): [number, number] => [x(i), 110 + dir * (3 + (v / max) * 95)]));
+  const total = (list: number[]) => list.reduce((a, b) => a + b, 0);
+  return (
+    <Card title="Orders and quotations" note={hover === null ? `${year} by month, faded lines are the two years before` : `${MONTHS[hover]} ${year}: ${up[0][hover]} orders, ${down[0][hover]} quotations`}>
+      {!so.rows || !qu.rows ? wait(so.failed || qu.failed) : (
+        <>
+          <div className="flex flex-wrap gap-x-8">
+            <p className="font-mono text-3xl tracking-tighter text-sky-400">{total(up[0])}<span className="ml-2 font-sans text-xs text-gray-400">sales orders</span></p>
+            <p className="font-mono text-3xl tracking-tighter text-pink-400">{total(down[0])}<span className="ml-2 font-sans text-xs text-gray-400">quotations</span></p>
+          </div>
+          <div className="relative mt-3" onPointerLeave={() => setHover(null)}>
+            <svg viewBox="0 0 600 220" preserveAspectRatio="none" className="h-52 w-full" aria-hidden="true">
+              <line x1="0" x2="600" y1="110" y2="110" stroke="#fff" strokeOpacity="0.12" />
+              {[2, 1, 0].map((n) => (
+                <g key={n} fill="none" strokeWidth={n ? 1.5 : 2.5} opacity={[1, 0.45, 0.22][n]}>
+                  <path d={line(up[n], -1)} stroke="#38bdf8" vectorEffect="non-scaling-stroke" />
+                  <path d={line(down[n], 1)} stroke="#FF3DA5" vectorEffect="non-scaling-stroke" />
+                </g>
+              ))}
+              {hover !== null && <line x1={x(hover)} x2={x(hover)} y1="0" y2="220" stroke="#fff" strokeOpacity="0.3" vectorEffect="non-scaling-stroke" />}
+            </svg>
+            <div className="absolute inset-0 flex">
+              {MONTHS.map((m, i) => <span key={m} className="flex-1" onPointerEnter={() => setHover(i)} />)}
+            </div>
+          </div>
+        </>
+      )}
+    </Card>
+  );
+}
+
+type Box = { name: string; value: number; x: number; y: number; w: number; h: number };
+function split(list: { name: string; value: number }[], x: number, y: number, w: number, h: number): Box[] {
+  if (list.length <= 1) return list.map((i) => ({ ...i, x, y, w, h }));
+  const total = list.reduce((s, i) => s + i.value, 0);
+  let cut = 1;
+  let part = list[0].value;
+  while (cut < list.length - 1 && part + list[cut].value / 2 < total / 2) part += list[cut++].value;
+  const f = part / total;
+  const a = list.slice(0, cut);
+  const b = list.slice(cut);
+  return w * 1.4 >= h
+    ? [...split(a, x, y, w * f, h), ...split(b, x + w * f, y, w * (1 - f), h)]
+    : [...split(a, x, y, w, h * f), ...split(b, x, y + h * f, w, h * (1 - f))];
+}
+
+const PERIODS = [["Weekly", 7], ["Monthly", 30], ["Yearly", 365]] as const;
+
+export function CustomerMapCard() {
+  const { rows, failed } = useData(orders);
+  const [period, setPeriod] = useState(2);
+  const all = toSales(rows ?? []);
+  const inRange = between(all, PERIODS[period][1], 0);
+  const by = new Map<string, number>();
+  inRange.forEach((o) => by.set(o.name, (by.get(o.name) ?? 0) + o.value));
+  const top = [...by].map(([name, value]) => ({ name, value })).filter((c) => c.value > 0).sort((a, b) => b.value - a.value).slice(0, 8);
+  const total = sum(inRange);
+  return (
+    <Card title="Sales by customer" note="Top 8, GBP sales orders">
+      {!rows ? wait(failed) : (
+        <>
+          <div className="mb-4 grid grid-cols-3 gap-2">
+            {PERIODS.map(([label, days], i) => (
+              <button key={label} type="button" aria-pressed={i === period} onClick={() => setPeriod(i)} className={`min-w-0 rounded-2xl p-3 text-left ${i === period ? "bg-white/10" : "hover:bg-white/5"}`}>
+                <span className="block text-xs font-semibold">{label}</span>
+                <span className="mt-1 block truncate font-mono text-lg tracking-tighter sm:text-2xl">{money(sum(between(all, days, 0)))}</span>
+                <span className="block text-xs text-gray-400">vs previous<Delta now={sum(between(all, days, 0))} before={sum(between(all, days * 2, days))} /></span>
+              </button>
+            ))}
+          </div>
+          {top.length === 0 ? <Note>No sales in this period.</Note> : (
+            <div className="relative h-80">
+              {split(top, 0, 0, 100, 100).map((b, i) => (
+                <div key={b.name} title={`${b.name}: ${money(b.value)}`} className="absolute p-[3px]" style={{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%` }}>
+                  <div className={`flex h-full flex-col justify-between overflow-hidden rounded-2xl p-2.5 ${i === 0 ? "text-white" : "text-neutral-950"}`} style={{ background: COLORS[i] }}>
+                    {b.w > 14 && b.h > 14 && <span className="truncate text-[11px] font-bold uppercase">{b.name}</span>}
+                    {b.w > 20 && b.h > 32 && (
+                      <span className="flex flex-wrap items-end justify-between gap-1">
+                        <span className="font-mono text-lg tracking-tighter">{money(b.value)}</span>
+                        <span className="rounded-md bg-black/80 px-1.5 py-0.5 font-mono text-[10px] text-white">{((b.value / total) * 100).toFixed(1)}%</span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          {top.length > 0 && (
+            <table className="mt-4 w-full text-xs">
+              <thead><tr className="text-gray-400"><th className="pb-2 text-left font-medium">Customer</th>{PERIODS.map(([l]) => <th key={l} className="pb-2 text-right font-medium">{l}</th>)}</tr></thead>
+              <tbody>
+                {top.slice(0, 3).map((c) => (
+                  <tr key={c.name} className="border-t border-white/10">
+                    <td className="max-w-0 truncate py-2">{c.name}</td>
+                    {PERIODS.map(([l, days]) => <td key={l} className="py-2 pl-3 text-right font-mono">{money(sum(between(all, days, 0).filter((o) => o.name === c.name)))}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </>
+      )}
+    </Card>
+  );
+}
+
+export function RadarCard() {
+  const { rows, failed } = useData(orders);
+  const [pick, setPick] = useState(0);
+  const [hover, setHover] = useState<number | null>(null);
+  const all = toSales(rows ?? []);
+  const years = [...new Set(all.map((o) => new Date(o.at).getFullYear()))].sort((a, b) => b - a).slice(0, 3);
+  const year = years[pick] ?? new Date().getFullYear();
+  const inYear = all.filter((o) => new Date(o.at).getFullYear() === year);
+  const values = MONTHS.map((_, m) => sum(inYear.filter((o) => new Date(o.at).getMonth() === m)));
+  const max = Math.max(1, ...values);
+  const at = (i: number, r: number): [number, number] => {
+    const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
+    return [150 + Math.cos(a) * r, 150 + Math.sin(a) * r];
+  };
+  const radius = (v: number) => 22 + (v / max) * 88;
+  const total = sum(inYear);
+  const elapsed = year === new Date().getFullYear() ? new Date().getMonth() + 1 : 12;
+  return (
+    <Card title="Sales seasonality" note={hover === null ? "Point at a month" : `${MONTHS[hover]} ${year}: ${money(values[hover])}`}
+      action={years.length > 1 ? <Tabs items={years.map(String)} value={pick} onChange={setPick} /> : undefined}>
+      {!rows ? wait(failed) : (
+        <>
+          <svg viewBox="0 0 300 300" className="mx-auto w-full max-w-[320px]" role="img" aria-label={`Sales by month, ${year}`} onPointerLeave={() => setHover(null)}>
+            {[44, 77, 110].map((r) => <circle key={r} cx="150" cy="150" r={r} fill="none" stroke="#fff" strokeOpacity="0.09" />)}
+            <path d={`${MONTHS.map((_, i) => `${i ? "L" : "M"}${at(i, radius(values[i])).join(",")}`).join("")}Z`} fill="#3BF08C" fillOpacity="0.12" stroke="#3BF08C" strokeWidth="2.5" strokeLinejoin="round" />
+            {MONTHS.map((m, i) => {
+              const [x, y] = at(i, 132);
+              const [px, py] = at(i, radius(values[i]));
+              return (
+                <g key={m} onPointerEnter={() => setHover(i)}>
+                  <circle cx={x} cy={y} r="16" fill="transparent" />
+                  <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize="11" fill={i === hover ? "#fff" : "#9ca3af"}>{m}</text>
+                  <circle cx={px} cy={py} r={i === hover ? 5 : 2.5} fill="#3BF08C" />
+                </g>
+              );
+            })}
+          </svg>
+          <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-white/10 pt-3">
+            {[["Monthly average", money(total / elapsed)], ["Year total", money(total)], ["Orders", String(inYear.length)]].map(([k, v]) => (
+              <div key={k} className="min-w-0"><dt className="text-[11px] text-gray-400">{k}</dt><dd className="truncate font-mono text-lg tracking-tighter">{v}</dd></div>
+            ))}
+          </dl>
+        </>
+      )}
+    </Card>
+  );
+}
+
+const MODULES = [
+  { name: "Sales", to: "/sales-orders", load: async () => (await orders()).map((o) => o.status ?? "") },
+  { name: "Purchase", to: "/purchase-orders", load: async () => (await purchases()).map((o) => o.status ?? "") },
+  { name: "Jobs", to: "/jobs", load: async () => (await jobs()).map((o) => o.status ?? "") },
+  { name: "Quotations", to: "/quotations", load: async () => (await quotes()).map((o) => o.status ?? "") },
+  { name: "Invoices", to: "/invoices", load: async () => (await invoices()).map((o) => String((o as { status?: string }).status ?? "")) },
+];
+
+export function StatusCard() {
+  const [tab, setTab] = useState(0);
+  const mod = MODULES[tab];
+  return (
+    <Card title="Status overview" note="Where every record stands" action={<Tabs items={MODULES.map((m) => m.name)} value={tab} onChange={setTab} />}>
+      <StatusTiles key={mod.name} load={mod.load} to={mod.to} />
+    </Card>
+  );
+}
+
+function StatusTiles({ load, to }: { load: () => Promise<string[]>; to: string }) {
+  const { rows, failed } = useData(load);
+  if (!rows) return wait(failed);
+  if (!rows.length) return <Note>Nothing here yet.</Note>;
+  const by = new Map<string, number>();
+  rows.forEach((s) => { const k = s.replace(/_/g, " ").trim() || "No status"; by.set(k, (by.get(k) ?? 0) + 1); });
+  return (
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      {[...by].sort((a, b) => b[1] - a[1]).map(([status, count], i) => (
+        <Link key={status} to={to} className="min-w-0 rounded-2xl bg-white/5 p-3 text-white no-underline hover:bg-white/10 hover:text-white">
+          <span className="flex items-center gap-2 text-xs capitalize text-gray-300"><i className="h-2 w-2 shrink-0 rounded-sm" style={{ background: COLORS[i % COLORS.length] }} /><span className="truncate">{status}</span></span>
+          <span className="mt-2 block font-mono text-3xl tracking-tighter">{count}</span>
+          <span className="mt-2 block h-1 overflow-hidden rounded-full bg-white/10"><span className="block h-full" style={{ width: `${(count / rows.length) * 100}%`, background: COLORS[i % COLORS.length] }} /></span>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+type Due = { key: string; kind: string; title: string; to: string; date: string };
+const DONE = /complete|shipped|closed|cancel|paid|accepted|rejected|void/i;
+
+const loadDue = async (): Promise<Due[]> => {
+  const [j, i, q] = await Promise.allSettled([jobs(), invoices(), quotes()]);
+  if ([j, i, q].every((r) => r.status === "rejected")) throw new Error("load failed");
+  const out: Due[] = [];
+  const add = (kind: string, key: string, title: string, to: string, date?: string | null) => { if (date) out.push({ kind, key, title, to, date: date.slice(0, 10) }); };
+  if (j.status === "fulfilled") j.value.filter((x) => !DONE.test(x.status ?? "")).forEach((x) => add("Job due", `j${x.id}`, x.job_number || `Job ${x.id}`, `/jobs/edit/${x.id}`, x.due_date));
+  if (i.status === "fulfilled") i.value.filter((x) => Number(x.amount_due) > 0 && !DONE.test(String((x as { status?: string }).status ?? ""))).forEach((x) => add("Payment due", `i${x.id}`, `${x.invoice_number} ${x.customer_name ?? ""}`, "/invoices", x.due_date));
+  if (q.status === "fulfilled") q.value.filter((x) => !DONE.test(x.status ?? "")).forEach((x) => add("Quote expires", `q${x.id}`, `${x.quotation_number} ${x.customer_name ?? ""}`, "/quotations", x.expiration_date));
+  const from = new Date().toISOString().slice(0, 10);
+  const until = new Date(Date.now() + 14 * DAY).toISOString().slice(0, 10);
+  return out.filter((d) => d.date >= from && d.date <= until).sort((a, b) => a.date.localeCompare(b.date));
+};
+
+export function DueSoonCard() {
+  const { rows, failed } = useData(loadDue);
+  return (
+    <Card title="Due in the next 14 days" note={rows ? `${rows.length} items: jobs, payments and quotations` : undefined}>
+      {!rows ? wait(failed) : rows.length === 0 ? <Note>Nothing due in the next 14 days.</Note> : (
+        <ul className="max-h-96 divide-y divide-white/10 overflow-y-auto">
+          {rows.map((d) => (
+            <li key={d.key}>
+              <Link to={d.to} className="flex items-center gap-3 py-2.5 text-white no-underline hover:text-white hover:opacity-80">
+                <span className="w-14 shrink-0 font-mono text-xs text-gray-400">{new Date(d.date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
+                <span className="min-w-0 flex-1 truncate text-sm">{d.title}</span>
+                <span className="shrink-0 rounded-md bg-white/10 px-2 py-0.5 text-[11px]">{d.kind}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
 '@
 
-$page = Read-Text $pagePath
-$board = Read-Text $boardPath
-if (-not $page.Contains('PeelRevealCard')) {
-  $page = Edit-Once $page "import React, { useEffect, useMemo, useState } from `"react`";`n" "import React, { useEffect, useMemo, useState } from `"react`";`nimport { PeelRevealCard } from `"../../components/dashboard/PeelRevealCard`";`n" 'React import'
-  $page = Edit-Once $page '<DashWidget id="arriving" span={6}>' $block.Replace("`r`n", "`n") 'arriving widget'
+# ---------- Wiring ----------
+$page = Swap-One $page '<CustomersCard />' '<CustomerMapCard />'
+$page = Swap-One $page '<SeasonCard data={data.monthly ?? []} />' '<RadarCard />'
+$page = Swap-One $page '<QuotesCard />' '<StatusCard />'
+$widgets = ''
+foreach ($w in @(@('ordervalue', 'RevenueCard'), @('waves', 'WavesCard'), @('due', 'DueSoonCard'))) {
+  $widgets += "<DashWidget id=`"$($w[0])`" span={6}>`n          <$($w[1]) />`n</DashWidget>`n"
 }
-if (-not $board.Contains('"reveal"')) {
-  $board = Edit-Once $board '"arriving", ' '"reveal", "arriving", ' 'DEFAULT_ORDER'
-}
-[IO.File]::WriteAllText((Join-Path $dir 'PeelRevealCard.tsx'), $tsx.Replace("`r`n", "`n"), $utf8)
-[IO.File]::WriteAllText((Join-Path $dir 'peelReveal.css'), $css.Replace("`r`n", "`n"), $utf8)
+$anchor = '<DashWidget id="activity"'
+$page = Swap-One $page $anchor ($widgets + $anchor)
+$page = Swap-One $page 'import { CustomersCard, SeasonCard, InvoicesCard, QuotesCard } from' 'import { InvoicesCard } from'
+$page = Swap-One $page 'const BRAND =' "import { RevenueCard, WavesCard, CustomerMapCard, RadarCard, StatusCard, DueSoonCard } from `"../../components/dashboard/BentoCards`";`n`nconst BRAND ="
+$board = Swap-One (Read-Text $boardPath) '"customers",' '"ordervalue", "waves", "due", "customers",'
+
+[IO.File]::WriteAllText((Join-Path $dir 'BentoCards.tsx'), $bento, $utf8)
+[IO.File]::WriteAllText((Join-Path $dir 'AttentionCards.tsx'), $attention, $utf8)
 [IO.File]::WriteAllText($pagePath, $page, $utf8)
 [IO.File]::WriteAllText($boardPath, $board, $utf8)
-Write-Host 'Done: Peel reveal cards add ho gaye.' -ForegroundColor Green
+Write-Host 'change5 lag gaya: Bento cards, colour tiles, Status aur Due soon.'

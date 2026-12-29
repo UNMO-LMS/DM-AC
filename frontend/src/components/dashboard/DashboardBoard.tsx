@@ -4,14 +4,18 @@ import { ChevronLeft, ChevronRight, GripVertical, LayoutGrid, RotateCcw } from "
 import "./dashboardBoard.css";
 
 const KEY = "ampra.dashboard.layout.v2";
-const DEFAULT_ORDER = ["attention", "kpis", "stock", "gate", "currency", "tasks", "activity", "revenue", "po", "machines",
+const DEFAULT_ORDER = ["attention", "kpis", "stock", "gate", "currency", "tasks", "jobs", "team", "messages", "clock", "activity", "revenue", "po", "machines", "flow", "ordervalue", "waves", "due", "customers", "season", "invoices", "quotes",
   "heatmap", "reveal", "arriving", "sales", "feedback"];
 
 function loadOrder(): string[] {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(KEY) || "[]");
     const known = Array.isArray(saved) ? saved.filter((id) => DEFAULT_ORDER.includes(id)) : [];
-    return [...new Set([...known, ...DEFAULT_ORDER])];
+    const next = [...known];
+    DEFAULT_ORDER.forEach((id, i) => {
+      if (!next.includes(id)) next.splice(i ? next.indexOf(DEFAULT_ORDER[i - 1]) + 1 : 0, 0, id);
+    });
+    return next;
   } catch {
     return DEFAULT_ORDER;
   }

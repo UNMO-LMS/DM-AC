@@ -1,12 +1,5 @@
 import React, { useState, useMemo } from "react";
 import {
-  Star,
-  TrendingUp,
-  Smile,
-  Meh,
-  Frown,
-  Calendar,
-  Download,
   MessageSquare,
   Search,
   X,
@@ -18,6 +11,8 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { dashboardService, type FeedbackSubmissionItem, type DashboardOverview } from "../../api/dashboardService";
+
+import { FeedbackBoard } from "./FeedbackBoard";
 
 interface CustomerFeedbackOverviewProps {
   summary: NonNullable<DashboardOverview["feedbackSummary"]>;
@@ -42,15 +37,6 @@ const RATING_COLORS: Record<number, { bg: string; text: string; border: string }
   5: { bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200" },
   6: { bg: "bg-purple-50", text: "text-purple-700", border: "border-purple-200" },
 };
-
-const BAR_GRADIENTS = [
-  "from-[#7F1D1D] via-[#B91C1C] to-[#EF4444]", // Poor - Red
-  "from-[#7C2D12] via-[#C2410C] to-[#F59E0B]", // Below Avg - Orange
-  "from-[#713F12] via-[#A16207] to-[#EAB308]", // Average - Yellow
-  "from-[#1E3A8A] via-[#1D4ED8] to-[#3B82F6]", // Above Avg - Blue
-  "from-[#14532D] via-[#15803D] to-[#22C55E]", // Good - Green
-  "from-[#581C87] via-[#7E22CE] to-[#A855F7]", // Exceptional - Purple
-];
 
 export const CustomerFeedbackOverview: React.FC<CustomerFeedbackOverviewProps> = ({
   summary,
@@ -152,27 +138,6 @@ export const CustomerFeedbackOverview: React.FC<CustomerFeedbackOverviewProps> =
     document.body.removeChild(link);
   };
 
-  // Dynamic Y-Axis scale calculation for vertical bar chart
-  const rawMax = Math.max(...(summary?.distribution ?? []).map((entry) => entry.value), 1);
-  let tickStep = 1;
-  if (rawMax > 500) tickStep = 100;
-  else if (rawMax > 200) tickStep = 50;
-  else if (rawMax > 100) tickStep = 20;
-  else if (rawMax > 40) tickStep = 10;
-  else if (rawMax > 15) tickStep = 5;
-  else if (rawMax > 5) tickStep = 2;
-  else tickStep = 1;
-
-  const niceMax = Math.max(Math.ceil(rawMax / tickStep) * tickStep, tickStep * 4);
-  const yTicks = [
-    niceMax,
-    Math.round(niceMax * 0.8),
-    Math.round(niceMax * 0.6),
-    Math.round(niceMax * 0.4),
-    Math.round(niceMax * 0.2),
-    0,
-  ];
-
   // Filtered submissions list for modal
   const filteredSubmissions = useMemo(() => {
     return submissions.filter((sub) => {
@@ -204,227 +169,17 @@ export const CustomerFeedbackOverview: React.FC<CustomerFeedbackOverviewProps> =
   }, [submissions, searchQuery, categoryFilter]);
 
   return (
-    <div className="rounded-[24px] border border-[#E5E7EB] bg-white shadow-[0_10px_24px_rgba(15,23,42,0.04)] overflow-hidden transition-all">
-      {/* Header */}
-      <div className="px-6 pt-6 pb-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h3 className="text-[22px] font-extrabold tracking-[-0.02em] text-[#111827]">
-            Customer Feedback Overview
-          </h3>
-          <p className="text-[13px] font-medium text-[#6B7280] mt-0.5">
-            Summary of customer satisfaction rating
-          </p>
-        </div>
-
-        <div className="flex items-center flex-wrap gap-2.5">
-          {/* Period Filter Dropdown */}
-          <div className="relative">
-            <div className="flex items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-xs font-semibold text-[#374151] shadow-sm hover:border-gray-300 transition-colors">
-              <Calendar className="h-3.5 w-3.5 text-[#6B7280]" />
-              <select
-                value={period}
-                onChange={(e) => onPeriodChange(e.target.value)}
-                className="bg-transparent border-none outline-none text-[#374151] font-semibold text-xs cursor-pointer pr-1"
-              >
-                <option value="all">All Time</option>
-                <option value="year">This Year</option>
-                <option value="month">This Month</option>
-                <option value="week">This Week</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Export Button */}
-          <button
-            onClick={handleExportCsv}
-            title="Export CSV Report"
-            className="flex items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-xs font-semibold text-[#374151] shadow-sm hover:bg-gray-50 hover:border-gray-300 transition-colors"
-          >
-            <Download className="h-3.5 w-3.5 text-[#6B7280]" />
-            Export
-          </button>
-
-          {/* View Feedbacks Button */}
-          <button
-            onClick={handleOpenModal}
-            className="flex items-center gap-2 rounded-xl bg-[#A00000] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#800000] active:scale-[0.98] transition-all"
-          >
-            <MessageSquare className="h-3.5 w-3.5" />
-            View Feedbacks
-          </button>
-        </div>
-      </div>
-
-      {/* KPI Cards Row */}
-      <div className="p-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          {/* Average Rating */}
-          <div className="rounded-[16px] border border-[#E7E5E4] bg-white p-4 flex items-center gap-3.5 shadow-sm hover:shadow-md transition-shadow">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] bg-[#FEF2F2] text-[#DC2626]">
-              <Star className="h-5 w-5 fill-[#DC2626]/20 text-[#DC2626]" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-[12px] font-semibold text-[#6B7280]">Average Rating</div>
-              <div className="mt-0.5 text-[28px] font-extrabold leading-none tracking-[-0.03em] text-[#111827]">
-                {summary.averageRating.toFixed(2)}
-              </div>
-              <div className="mt-1 text-[11px] font-medium text-[#6B7280]">Out of 5</div>
-            </div>
-          </div>
-
-          {/* Total Response */}
-          <div className="rounded-[16px] border border-[#E7E5E4] bg-white p-4 flex items-center gap-3.5 shadow-sm hover:shadow-md transition-shadow">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] bg-[#EFF6FF] text-[#2563EB]">
-              <TrendingUp className="h-5 w-5 text-[#2563EB]" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-[12px] font-semibold text-[#6B7280]">Total Response</div>
-              <div className="mt-0.5 text-[28px] font-extrabold leading-none tracking-[-0.03em] text-[#111827]">
-                {summary.totalResponses.toLocaleString()}
-              </div>
-              <div className="mt-1 text-[11px] font-semibold text-[#16A34A]">
-                {summary.totalResponsesDeltaText || "+2.5% vs last month"}
-              </div>
-            </div>
-          </div>
-
-          {/* Positive Rating */}
-          <div className="rounded-[16px] border border-[#E7E5E4] bg-white p-4 flex items-center gap-3.5 shadow-sm hover:shadow-md transition-shadow">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] bg-[#F0FDF4] text-[#22C55E]">
-              <Smile className="h-5 w-5 text-[#22C55E]" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-[12px] font-semibold text-[#6B7280]">Positive Rating</div>
-              <div className="mt-0.5 text-[28px] font-extrabold leading-none tracking-[-0.03em] text-[#111827]">
-                {summary.positiveRating}%
-              </div>
-              <div className="mt-1 text-[11px] font-medium text-[#6B7280]">Good &amp; Exceptional</div>
-            </div>
-          </div>
-
-          {/* Neutral Rating */}
-          <div className="rounded-[16px] border border-[#E7E5E4] bg-white p-4 flex items-center gap-3.5 shadow-sm hover:shadow-md transition-shadow">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] bg-[#FEFCE8] text-[#EAB308]">
-              <Meh className="h-5 w-5 text-[#EAB308]" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-[12px] font-semibold text-[#6B7280]">Neutral Rating</div>
-              <div className="mt-0.5 text-[28px] font-extrabold leading-none tracking-[-0.03em] text-[#111827]">
-                {summary.neutralRating}%
-              </div>
-              <div className="mt-1 text-[11px] font-medium text-[#6B7280]">Average</div>
-            </div>
-          </div>
-
-          {/* Negative Rating */}
-          <div className="rounded-[16px] border border-[#E7E5E4] bg-white p-4 flex items-center gap-3.5 shadow-sm hover:shadow-md transition-shadow">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] bg-[#FEF2F2] text-[#EF4444]">
-              <Frown className="h-5 w-5 text-[#EF4444]" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-[12px] font-semibold text-[#6B7280]">Negative Rating</div>
-              <div className="mt-0.5 text-[28px] font-extrabold leading-none tracking-[-0.03em] text-[#111827]">
-                {summary.negativeRating}%
-              </div>
-              <div className="mt-1 text-[11px] font-medium text-[#6B7280]">Poor &amp; below average</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Feedback Rating Distribution Chart */}
-        <div className="mt-8 pt-6 border-t border-gray-100">
-          <div className="mb-6 text-[18px] font-extrabold tracking-[-0.02em] text-[#111827]">
-            <span className="text-[#A00000]">Feedback</span> Rating Distribution
-          </div>
-
-          <div className="relative pt-2">
-            {/* Grid Container with Y-Axis */}
-            <div className="flex gap-4">
-              {/* Y-Axis Ticks */}
-              <div className="flex flex-col select-none">
-                <div className="relative h-[220px] w-8 flex flex-col justify-between pr-2 text-right text-[11px] font-medium text-[#6B7280]">
-                  {yTicks.map((tick, idx) => (
-                    <div key={idx} className="h-0 flex items-center justify-end leading-none">
-                      <span>{tick}</span>
-                    </div>
-                  ))}
-                </div>
-                {/* Bottom spacer for X-axis label alignment */}
-                <div className="h-6 mt-3" />
-              </div>
-
-              {/* Chart Main Area */}
-              <div className="flex-1 flex flex-col min-w-0">
-                {/* Plot Area */}
-                <div className="relative h-[220px] w-full">
-                  {/* Horizontal Gridlines */}
-                  <div className="absolute inset-0 flex flex-col justify-between pointer-events-none">
-                    {yTicks.map((_, idx) => (
-                      <div
-                        key={idx}
-                        className={`w-full border-b ${
-                          idx === yTicks.length - 1
-                            ? "border-gray-300"
-                            : "border-dashed border-[#E5E7EB]"
-                        }`}
-                      />
-                    ))}
-                  </div>
-
-                  {/* Bars Container */}
-                  <div className="absolute inset-0 flex items-end justify-around gap-3 px-2 z-10">
-                    {(summary?.distribution ?? []).map((item, index) => {
-                      const heightPercent = item.value === 0 ? 0 : Math.max(2, (item.value / niceMax) * 100);
-                      const gradient = BAR_GRADIENTS[index] || "from-gray-400 to-gray-600";
-                      const responsePercentage = summary.totalResponses > 0
-                        ? ((item.value / (summary.totalResponses * 4 || 1)) * 100).toFixed(1)
-                        : "0";
-
-                      return (
-                        <div
-                          key={item.label}
-                          className="group flex flex-1 flex-col items-center justify-end h-full max-w-[100px] relative cursor-pointer"
-                        >
-                          {/* Hover Tooltip */}
-                          <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-10 z-20 bg-gray-900 text-white text-[11px] font-semibold py-1 px-2.5 rounded-md shadow-lg pointer-events-none whitespace-nowrap">
-                            {item.label}: {item.value} ({responsePercentage}%)
-                          </div>
-
-                          {/* Count Label Above Bar */}
-                          <div className="text-[12px] font-extrabold text-[#111827] mb-1.5 shrink-0 select-none">
-                            {item.value}
-                          </div>
-
-                          {/* Vertical Bar */}
-                          <div
-                            className={`w-full rounded-t-lg bg-gradient-to-t ${gradient} shadow-sm transition-all duration-300 group-hover:brightness-110 group-hover:shadow-md`}
-                            style={{
-                              height: `${heightPercent}%`,
-                              minHeight: item.value > 0 ? 4 : 0,
-                            }}
-                          />
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* X-Axis Labels Row */}
-                <div className="flex justify-around gap-3 px-2 mt-3 select-none">
-                  {(summary?.distribution ?? []).map((item) => (
-                    <div
-                      key={item.label}
-                      className="flex-1 max-w-[100px] text-[12px] font-medium text-[#374151] text-center whitespace-nowrap overflow-hidden text-ellipsis"
-                    >
-                      {item.label}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div>
+      <FeedbackBoard
+        summary={summary}
+        period={period}
+        onPeriodChange={onPeriodChange}
+        onExport={handleExportCsv}
+        onView={(filter) => {
+          setCategoryFilter(filter);
+          handleOpenModal();
+        }}
+      />
 
       {/* Submitted Feedbacks Modal */}
       {isModalOpen && (
