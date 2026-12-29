@@ -1,7 +1,2 @@
-.coin3d { position: absolute; top: .75rem; right: .75rem; width: 3.25rem; height: 3.25rem; perspective: 300px; }
-.coin3d-body { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateY(-38deg) rotateX(8deg); transition: transform .45s cubic-bezier(.34, 1.5, .64, 1); filter: none; }
-.coin3d-rim, .coin3d-face { position: absolute; inset: 0; border-radius: 50%; }
-.coin3d-rim { background: linear-gradient(135deg, #fff, #9ca3af 45%, #f3f4f6 70%, #6b7280); }
-.coin3d-face { display: flex; align-items: center; justify-content: center; color: #fff; border: 4px solid #e5e7eb; background-image: radial-gradient(circle at 35% 28%, rgba(255,255,255,.45), transparent 55%), linear-gradient(160deg, transparent 50%, rgba(0,0,0,.28)); transform: translateZ(1px); }
-a:hover .coin3d-body, a:focus-visible .coin3d-body { transform: translateY(-4px) rotateY(0deg) rotateX(0deg) scale(1.08); }
-@media (prefers-reduced-motion: reduce) { .coin3d-body { transition: none; } }
+.coin3d { position: absolute; top: .25rem; right: .25rem; width: 7.5rem; height: 9.5rem; pointer-events: none; }
+.coin3d-flat { top: .75rem; right: .75rem; width: 3.25rem; height: 3.25rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; }
