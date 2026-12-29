@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { PeelRevealCard } from "../../components/dashboard/PeelRevealCard";
 import { ReorderGateCard } from "../../components/dashboard/ReorderGateCard";
 import { ActivityHeatmapCard } from "../../components/dashboard/ActivityHeatmapCard";
 import { InsightCard } from "../../components/dashboard/InsightCard";
@@ -582,6 +583,36 @@ export const DashboardOverview: React.FC = () => {
         <div className="contents">
 <DashWidget id="heatmap" span={12}>
           <ActivityHeatmapCard />
+</DashWidget>
+<DashWidget id="reveal" span={12}>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {[
+              { theme: "green" as const, brand: "Latest sale", order: data.recentSalesOrders[0] },
+              { theme: "red" as const, brand: "Top recent sale", order: [...data.recentSalesOrders].sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0))[0] },
+            ].map(({ theme, brand, order }) => order && (
+              <PeelRevealCard
+                key={theme}
+                theme={theme}
+                brand={brand}
+                amount={money(order.amount)}
+                label={order.customer || "-"}
+                code={order.po || "-"}
+                href={order.id ? `/sales-orders/edit/${order.id}` : "/sales-orders"}
+                hint="Peel for SO number"
+              />
+            ))}
+            {data.arrivingItems[0] && (
+              <PeelRevealCard
+                theme="blue"
+                brand="Incoming stock"
+                amount={`${(Number(data.arrivingItems[0].qty) || 0).toLocaleString("en-GB")} qty`}
+                label={`${data.arrivingItems[0].vendor} - ${data.arrivingItems[0].item}`}
+                code={data.arrivingItems[0].po || "-"}
+                href={data.arrivingItems[0].poId ? `/purchase-orders/edit/${data.arrivingItems[0].poId}` : "/purchase-orders"}
+                hint="Peel for PO number"
+              />
+            )}
+          </div>
 </DashWidget>
 <DashWidget id="arriving" span={6}>
           <InsightCard

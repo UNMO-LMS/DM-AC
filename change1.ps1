@@ -1,221 +1,292 @@
-# change1.ps1 - Naya "Reorder gate" (rollout control style) card, aur Machine rhythm card remove (sirf frontend)
-# Code2 folder se:  powershell -ExecutionPolicy Bypass -File .\change1.ps1
+# change1.ps1 - Peel to reveal cards on the dashboard (frontend only)
 $ErrorActionPreference = 'Stop'
-$root = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
+$root = $PSScriptRoot
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $dir = Join-Path $root 'frontend/src/components/dashboard'
-$page = Join-Path $root 'frontend/src/pages/dashboard/DashboardOverview.tsx'
-$board = Join-Path $dir 'DashboardBoard.tsx'
-if (-not (Test-Path $page)) { throw 'DashboardOverview.tsx nahi mila. Script Code2 folder mein rakh kar chalayein.' }
+$pagePath = Join-Path $root 'frontend/src/pages/dashboard/DashboardOverview.tsx'
+$boardPath = Join-Path $dir 'DashboardBoard.tsx'
+if (-not (Test-Path $pagePath)) { throw 'change1.ps1 ko Code2 (repo root) mein rakh kar chalayein.' }
 
-function Edit-Once([string]$text, [string]$anchor, [string]$new) {
-    $i = $text.IndexOf($anchor, [StringComparison]::Ordinal)
-    if ($i -lt 0) { throw "Code nahi mila: $anchor (koi file change nahi hui)" }
-    return $text.Remove($i, $anchor.Length).Insert($i, $new)
+function Read-Text($p) { [IO.File]::ReadAllText($p).Replace("`r`n", "`n") }
+function Edit-Once($text, $anchor, $new, $what) {
+  $i = $text.IndexOf($anchor)
+  if ($i -lt 0) { throw "Anchor nahi mila: $what" }
+  return $text.Substring(0, $i) + $new + $text.Substring($i + $anchor.Length)
 }
 
-$css = @'
-.rg-gate,.rg-gate *{box-sizing:border-box}
-.rg-gate{position:relative;isolation:isolate;width:100%;padding:19px 20px 20px;background:radial-gradient(ellipse at 16% -30%,#303333 0%,#1b1d1c 36%,transparent 74%),linear-gradient(160deg,#181919,#0e0f10);box-shadow:inset 0 1px 0 #ffffff25,inset 0 0 0 1px #ffffff08,0 0 0 1px #0d0d0d,0 2px 4px #14161326,0 18px 30px -15px #12151055;border-radius:26px;color:#fafaf9;color-scheme:dark;font:500 13px/1.3 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
-.rg-gate button{font:inherit;letter-spacing:inherit;display:flex;align-items:center;justify-content:center;gap:6px;color:#e4e5e3;background:linear-gradient(#2e3030,#262827);box-shadow:inset 0 0 0 1px #ffffff08,inset 0 1px 0 #ffffff10,0 2px 3px #0003;border:0;cursor:pointer;transition:filter .16s,transform .2s;padding:0;margin:0;white-space:nowrap}
-.rg-gate button:hover{filter:brightness(1.16)}
-.rg-gate button:active{transform:scale(.96)}
-.rg-gate button:disabled{cursor:default;opacity:.65}
-.rg-gate button:focus-visible,.rg-gate .rg-area:has(input:focus-visible){outline:2px solid #abfb98;outline-offset:3px}
-.rg-gate .rg-header,.rg-gate .rg-stats,.rg-gate .rg-footer{display:flex;align-items:center}
-.rg-gate .rg-header{height:28px;gap:9px}
-.rg-gate .rg-header strong{font-size:15px;font-weight:550;letter-spacing:-.035em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rg-gate .rg-icon{display:grid;place-items:center;height:28px;width:28px;flex-shrink:0;border-radius:9px;background:linear-gradient(155deg,#4b573e,#262d22 80%);box-shadow:inset 0 1px 0 #caffac36,inset 0 0 0 1px #b3ed901f,0 2px 3px #1115;color:#b1ff8b}
-.rg-gate .rg-copy,.rg-gate .rg-badge{margin-left:auto;border-radius:20px;font-size:11.5px;padding:0 11px;height:28px;flex-shrink:0;font-weight:500}
-.rg-gate .rg-badge{display:flex;align-items:center;color:#b8ff8d;background:#aeff7212;box-shadow:inset 0 0 0 1px #aeff7217}
-.rg-gate .rg-stats{justify-content:space-between;margin:24px 0 12px;gap:8px}
-.rg-gate .rg-rate{font-size:54px;letter-spacing:-.085em;line-height:1;font-weight:480;font-variant-numeric:proportional-nums;margin-left:-2px}
-.rg-gate .rg-rate span{color:#b1b3af;font-size:.69em;font-weight:450;letter-spacing:-.06em;margin-left:.07em}
-.rg-gate .rg-users{text-align:right;min-width:0;overflow-wrap:anywhere}
-.rg-gate .rg-users span{display:block;font-size:14px;letter-spacing:-.02em}
-.rg-gate .rg-users small{display:block;color:#a3a69f;font-size:12px;margin-top:4px}
-.rg-gate .rg-area{height:50px;position:relative;display:grid;align-items:center;border-radius:4px}
-.rg-gate .rg-meter{height:34px;display:grid;grid-template-columns:repeat(50,minmax(0,1fr));gap:clamp(1.5px,.15vw,2.2px);pointer-events:none}
-.rg-gate .rg-meter i,.rg-gate .rg-meter b{display:block;height:100%;border-radius:4px}
-.rg-gate .rg-meter i{background:linear-gradient(#303331,#292a2a);box-shadow:inset 0 1px 1px #ffffff10,0 1px 1px #0004}
-.rg-gate .rg-meter b{background:linear-gradient(#deffbc 0%,#9eff77 16%,#70f052 76%,#aff782);box-shadow:0 0 7px #7dff5855,0 0 17px #7aff454a;transition:opacity .14s,filter .18s}
-.rg-gate .rg-tick{position:absolute;top:1px;height:48px;width:4px;border-radius:6px;margin-left:-2px;pointer-events:none;background:#fafdf7;box-shadow:0 0 0 1px #22302742,0 0 7px #c9ffb766,0 0 22px #a7ff7f66;transition:transform .2s}
-.rg-gate .rg-area:hover .rg-tick{transform:scale(1.3,1.08)}
-.rg-gate .rg-area input{cursor:ew-resize;position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
-.rg-gate .rg-footer{gap:6px;margin-top:18px}
-.rg-gate .rg-footer button{height:34px;border-radius:10px;flex:1;font-weight:500;font-size:12.5px}
-.rg-gate .rg-footer button[aria-pressed="true"]{color:#b8ff8d;box-shadow:inset 0 0 0 1px #b8ff8d5c;background:#98ff6514}
-.rg-gate .rg-footer .rg-apply{flex:1.8;background:linear-gradient(#c1ff9f,#9cf974);color:#162214;box-shadow:inset 0 1px 0 #ffffff6b,0 1px 5px #0003;font-weight:600}
-.rg-gate .rg-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px;list-style:none;margin:14px 0 0;padding:0}
-.rg-gate .rg-list a{display:flex;justify-content:space-between;gap:10px;padding:8px 11px;border-radius:10px;background:#ffffff08;box-shadow:inset 0 0 0 1px #ffffff0d;color:#e4e5e3;text-decoration:none}
-.rg-gate .rg-list a:hover{background:#ffffff12;color:#fff}
-.rg-gate .rg-list span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px}
-.rg-gate .rg-list small{color:#b8ff8d;flex-shrink:0;font-size:12px}
-@media(prefers-reduced-motion:reduce){.rg-gate *{transition:none!important}}
-'@
-
-$card = @'
-import { useState } from "react";
+$tsx = @'
+import * as React from "react";
 import { Link } from "react-router-dom";
-import { Check, Copy, PackageSearch } from "lucide-react";
-import type { CatalogItem } from "../../types/item.types";
-import "./reorderGate.css";
+import { ArrowUpRight, Check, ChevronsRight, Copy, EyeOff, Package } from "lucide-react";
+import "./peelReveal.css";
 
-// Design: Release Gate / Feature Rollout (21st.dev). Slider = minimum stock ka kitna %
-const KEY = "ampra.dashboard.reorderLevel";
-const clamp = (n: number) => (Number.isFinite(n) ? Math.max(1, Math.min(100, Math.round(n))) : 100);
-const fmt = (n: number) => n.toLocaleString("en-GB");
+type Props = {
+  theme: "green" | "red" | "blue";
+  brand: string;
+  amount: string;
+  label: string;
+  code: string;
+  href: string;
+  hint: string;
+};
 
-const onHandOf = (i: CatalogItem) => Number(i.inventory?.quantityOnHand ?? 0);
-const minOf = (i: CatalogItem) => Number(i.minStockOnHand ?? i.minimum_stock_level ?? 0);
-const nameOf = (i: CatalogItem) => i.itemName || i.itemTitle || i.itemId || "Item";
-
-function savedLevel() {
-  try {
-    return clamp(Number(localStorage.getItem(KEY) ?? 100));
-  } catch {
-    return 100;
+export function PeelRevealCard({ theme, brand, amount, label, code, href, hint }: Props) {
+  const [open, setOpen] = React.useState(false);
+  const [move, slide] = React.useState(0);
+  const [copied, setCopied] = React.useState(false);
+  const [manual, selectCode] = React.useState(false);
+  const start = React.useRef<number | null>(null);
+  const dragged = React.useRef(false);
+  const pos = React.useRef(0);
+  const value = React.useRef<HTMLInputElement>(null);
+  const foil = React.useRef<HTMLButtonElement>(null);
+  const copyButton = React.useRef<HTMLButtonElement>(null);
+  const uid = React.useId().replace(/:/g, "");
+  const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
+  React.useEffect(() => () => clearTimeout(timer.current), []);
+  function reveal() {
+    setOpen(true);
+    slide(0);
+    pos.current = 0;
+    requestAnimationFrame(() =>
+      copyButton.current?.focus({ preventScroll: true }),
+    );
   }
-}
-
-export function ReorderGateCard({ items, failed }: { items: CatalogItem[] | null; failed: boolean }) {
-  const [level, setLevel] = useState(savedLevel);
-  const [draft, setDraft] = useState(level);
-  const [copied, setCopied] = useState(false);
-  const dirty = draft !== level;
-
-  const tracked = (items ?? []).filter((i) => minOf(i) > 0);
-  const matches = tracked
-    .filter((i) => onHandOf(i) <= 0 || onHandOf(i) < (minOf(i) * draft) / 100)
-    .sort((a, b) => onHandOf(a) / minOf(a) - onHandOf(b) / minOf(b) || minOf(b) - minOf(a));
-
-  const preview = (value: number) => {
-    setDraft(value);
-    setCopied(false);
-  };
-  const apply = () => {
-    setLevel(draft);
+  async function copy() {
     try {
-      localStorage.setItem(KEY, String(draft));
+      await navigator.clipboard.writeText(code);
     } catch {
-      /* storage blocked */
+      value.current?.select();
+      selectCode(true);
+      return;
     }
-  };
-  const copy = () =>
-    navigator.clipboard
-      ?.writeText(matches.map((i) => `${i.itemId || ""}\t${nameOf(i)}\t${onHandOf(i)}\t${minOf(i)}`).join("\n"))
-      .then(() => setCopied(true))
-      .catch(() => setCopied(false));
-
+    selectCode(false);
+    setCopied(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopied(false), 1900);
+  }
+  function end(cancel = false) {
+    if (start.current === null) return;
+    start.current = null;
+    if (!cancel && pos.current > 0.44) reveal();
+    else {
+      pos.current = 0;
+      slide(0);
+    }
+  }
   return (
-    <section className="rg-gate" aria-label="Reorder level" aria-busy={!items && !failed}>
-      <div className="rg-header">
-        <span className="rg-icon">
-          <PackageSearch size={16} />
-        </span>
-        <strong>Reorder gate</strong>
-        {dirty ? (
-          <span className="rg-badge">Draft</span>
-        ) : (
-          <button type="button" className="rg-copy" onClick={copy} disabled={!matches.length}>
-            {copied ? <Check size={12} /> : <Copy size={12} />}
-            {copied ? "Copied" : "Copy list"}
-          </button>
-        )}
-      </div>
-
-      <div className="rg-stats" aria-live="polite" aria-atomic="true">
-        <div className="rg-rate">
-          {draft}
-          <span>%</span>
-        </div>
-        <div className="rg-users">
-          <span>{items ? `${fmt(matches.length)} items` : failed ? "Load nahi hua" : "Loading..."}</span>
-          <small>{dirty ? `Saved at ${level}%` : `of ${fmt(tracked.length)} tracked, minimum ke ${draft}% se neeche`}</small>
-        </div>
-      </div>
-
-      <div className="rg-area">
-        <div className="rg-meter" aria-hidden="true">
-          {Array.from({ length: 50 }, (_, n) => (
-            <i key={n}>
-              <b
-                style={{
-                  opacity: Math.max(0, Math.min(1, (draft - n * 2) / 2)),
-                  filter: `hue-rotate(${(n - 20) * -0.64}deg) brightness(${0.73 + Math.min(1, (n * 2 + 2) / draft) * 0.34})`,
-                }}
-              />
-            </i>
+    <div className={"pr-gift pr-" + theme}>
+      <svg className="pr-art" aria-hidden="true" viewBox="-110 -110 220 220">
+        <defs>
+          <linearGradient id={uid + "a"} x1="0%" x2="84%" y1="25%" y2="80%">
+            {[
+              "#7fccaa",
+              "#f9f0cb",
+              "#69b6a7",
+              "#fff9c7",
+              "#c0ead7",
+              "#88c69f",
+            ].map((color, i) => (
+              <stop key={color} offset={i / 5} stopColor={color} />
+            ))}
+          </linearGradient>
+        </defs>
+        <g fill="none" stroke={"url(#" + uid + "a)"}>
+          {Array.from({ length: 60 }, (_, i) => (
+            <ellipse
+              key={i}
+              cx="44"
+              cy="0"
+              rx="58"
+              ry="27"
+              transform={"rotate(" + i * 6 + ")"}
+              strokeWidth=".75"
+            />
           ))}
-        </div>
-        <span className="rg-tick" style={{ left: `${draft}%` }} />
-        <input
-          type="range"
-          aria-label="Percentage of minimum stock"
-          aria-valuetext={`${draft}%, ${matches.length} items`}
-          min={1}
-          max={100}
-          value={draft}
-          onChange={(e) => preview(e.currentTarget.valueAsNumber)}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") preview(level);
-            if (e.key === "Enter" && dirty) apply();
-          }}
+          {Array.from({ length: 9 }, (_, i) => (
+            <circle key={i} r={32 + i * 1.65} strokeWidth=".47" />
+          ))}
+        </g>
+        <path
+          fill={"url(#" + uid + "a)"}
+          d="M0 -28Q0 0 28 0Q0 0 0 28Q0 0 -28 0Q0 0 0 -28"
         />
+      </svg>
+      <div className="pr-brand">
+        {brand}
       </div>
-
-      {dirty ? (
-        <div className="rg-footer">
-          <button type="button" onClick={() => preview(level)}>Reset</button>
-          <button type="button" className="rg-apply" onClick={apply}>Apply {draft}%</button>
-        </div>
-      ) : (
-        <div className="rg-footer" role="group" aria-label="Level presets">
-          {[10, 25, 50, 100].map((value) => (
-            <button type="button" key={value} aria-pressed={value === level} onClick={() => preview(value)}>
-              {value}%
-            </button>
-          ))}
-        </div>
-      )}
-
-      {matches.length > 0 && (
-        <ul className="rg-list">
-          {matches.slice(0, 6).map((i) => (
-            <li key={i.id}>
-              <Link to={`/items/view/${i.id}?from=inventory`}>
-                <span>{nameOf(i)}</span>
-                <small>{fmt(onHandOf(i))} / {fmt(minOf(i))}</small>
+      <div className="pr-amount">{amount}</div>
+      <div className="pr-label">{label}</div>
+      <div className="pr-base">
+        <div className="pr-code">
+          <input
+            ref={value}
+            readOnly
+            aria-label="Order number"
+            tabIndex={open ? 0 : -1}
+            aria-hidden={!open}
+            onFocus={(e) => e.target.select()}
+            value={open || move ? code : ""}
+          />
+          {open && (
+            <>
+              <button
+                type="button"
+                ref={copyButton}
+                title={manual ? "Use your keyboard to copy" : "Copy number"}
+                aria-label={
+                  copied ? "Copied" : manual ? "Number selected" : "Copy number"
+                }
+                onClick={copy}
+              >
+                {copied ? <Check size={16} /> : <Copy size={15} />}
+              </button>
+              <button
+                type="button"
+                aria-label="Cover number"
+                title="Cover number"
+                onClick={() => {
+                  setOpen(false);
+                  setCopied(false);
+                  selectCode(false);
+                  requestAnimationFrame(() =>
+                    foil.current?.focus({ preventScroll: true }),
+                  );
+                }}
+              >
+                <EyeOff size={15} />
+              </button>
+              <Link className="pr-open" to={href} aria-label="Open order" title="Open order">
+                <ArrowUpRight size={16} />
               </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+            </>
+          )}
+        </div>
+        <button
+          ref={foil}
+          className="pr-foil"
+          type="button"
+          aria-label={hint}
+          tabIndex={open ? -1 : 0}
+          aria-hidden={open}
+          style={{
+            transform: "translateX(" + (open ? 105 : move * 100) + "%)",
+            transition: move ? "none" : undefined,
+          }}
+          onPointerDown={(e) => {
+            if (!e.isPrimary || e.button !== 0) return;
+            dragged.current = false;
+            start.current = e.clientX;
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            if (start.current === null || !e.isPrimary) return;
+            const dx = e.clientX - start.current;
+            if (Math.abs(dx) > 5) dragged.current = true;
+            pos.current = Math.max(
+              0,
+              Math.min(1, dx / e.currentTarget.offsetWidth),
+            );
+            slide(pos.current);
+          }}
+          onPointerUp={(e) => {
+            if (e.isPrimary) end();
+          }}
+          onLostPointerCapture={() => end(true)}
+          onPointerCancel={() => end(true)}
+          onClick={(e) => {
+            if (!open && (!dragged.current || !e.detail)) reveal();
+          }}
+        >
+          <ChevronsRight size={17} />
+          <span>{hint}</span>
+          <Package size={15} />
+        </button>
+      </div>
+      <span role="status" className="pr-feedback">
+        {manual ? "Select and copy the number" : copied ? "Copied" : ""}
+      </span>
+    </div>
   );
 }
 '@
 
-$p = [IO.File]::ReadAllText($page, $utf8).Replace("`r`n", "`n")
-$d = [IO.File]::ReadAllText($board, $utf8).Replace("`r`n", "`n")
-if (-not $p.Contains('ReorderGateCard')) {
-    $p = Edit-Once $p 'import React, { useEffect, useMemo, useState } from "react";' "import React, { useEffect, useMemo, useState } from `"react`";`nimport { ReorderGateCard } from `"../../components/dashboard/ReorderGateCard`";"
-    $p = Edit-Once $p '<DashWidget id="revenue" span={6}>' "<DashWidget id=`"gate`" span={12}>`n          <ReorderGateCard items={stockItems} failed={stockFailed} />`n</DashWidget>`n<DashWidget id=`"revenue`" span={6}>"
-}
-if (-not $p.Contains('const [stockItems')) { throw 'Stock health card pehle lagayein (stockItems nahi mila).' }
-if (-not $d.Contains('"gate"')) {
-    $d = Edit-Once $d '"stock", ' '"stock", "gate", '
-}
-# Machine rhythm card hatao
-$p = [regex]::Replace($p, '(?m)^import \{ ShopBeatCard \} from "[^"]+";\n', '')
-$p = [regex]::Replace($p, '<DashWidget id="beat" span=\{12\}>\s*<ShopBeatCard />\s*</DashWidget>\n', '')
-$d = $d.Replace('"beat", ', '')
-if ($p.Contains('ShopBeatCard')) { throw 'Machine rhythm card ka code alag hai (koi file change nahi hui).' }
+$css = @'
+.pr-gift{position:relative;isolation:isolate;width:100%;text-align:left;border-radius:22px;overflow:hidden;padding:21px 22px;color:#fffdee;background:linear-gradient(115deg,#09473b,#12604f 65%,#0d4138);box-shadow:inset 0 0 0 1px #143b2338,inset 0 1px 1px #fff4,0 2px 3px #162f2c29,0 12px 22px -8px #062b2050,0 26px 40px -16px #0b372229;font:500 14px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.02em}
+.pr-gift,.pr-gift *{box-sizing:border-box}
+.pr-gift:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;opacity:.31;background:repeating-radial-gradient(ellipse farthest-corner at 89% 24%,#aed4a1 0 .45px,transparent .65px 3.4px);mask-image:linear-gradient(110deg,#0002,#000)}
+.pr-gift .pr-art{position:absolute;z-index:-1;width:68%;right:-14%;top:-16%;transform:rotate(8deg);filter:drop-shadow(0 1px 1px #19371e);transition:transform 1s cubic-bezier(.21,.69,.26,1)}
+.pr-gift:hover .pr-art{transform:rotate(21deg)}
+.pr-gift .pr-brand{font:normal 26px/1 Georgia,serif;letter-spacing:-.065em;margin-bottom:18px}
+.pr-gift .pr-brand span{font:11px system-ui;vertical-align:top;margin-left:2px}
+.pr-gift .pr-amount{font-size:48px;font-weight:490;letter-spacing:-.075em;line-height:1.06}
+.pr-gift .pr-label{opacity:.84;font-size:13px;font-weight:430;margin-top:4px}
+.pr-gift .pr-base{position:relative;margin-top:20px;height:43px;border-radius:11px;background:#0329207a;overflow:hidden;box-shadow:0 1px 0 #fbffef35,inset 0 1px 4px #03171666}
+.pr-gift .pr-code,.pr-gift .pr-foil{position:absolute;inset:0;display:flex;align-items:center;padding:0 5px 0 13px}
+.pr-gift .pr-code input{min-width:0;flex:1;color:inherit;background:none;font:500 clamp(13px,4.6vw,15px)/1 ui-monospace,monospace;border:none;letter-spacing:.01em;padding:0}
+.pr-gift button{appearance:none;background:none;cursor:pointer;display:grid;place-items:center;padding:0;color:inherit;border:none;font:inherit;letter-spacing:inherit}
+.pr-gift .pr-code button{width:32px;height:32px;border-radius:8px}
+.pr-gift .pr-code button:hover{background:#ffffff21}
+.pr-gift button:focus-visible,.pr-gift input:focus-visible{outline:2px solid #deffa9;outline-offset:-2px}
+.pr-gift .pr-foil{display:flex;cursor:ew-resize;touch-action:pan-y;user-select:none;width:100%;padding:0 13px;justify-content:space-between;transition:transform .55s cubic-bezier(.14,.82,.22,1),background-position 1s;color:#25453d;border-radius:inherit;border:1px solid #ffffffbf;font-size:13px;font-weight:600;background:repeating-linear-gradient(70deg,#fff2 0px,transparent 1px 2px),linear-gradient(110deg,#85c9ae,#f8efd6,#ccebe2,#bfdcd7,#f6ead7,#d4f4eb,#bee1d7,#fff4d4);background-size:auto,185% 100%;box-shadow:-3px 0 6px #0002,inset 5px 0 3px -3px #fffc}
+.pr-gift .pr-foil:hover{background-position:0 0,100% 50%}
+.pr-gift .pr-foil:focus-visible{outline-color:#121e1c}
+.pr-gift .pr-feedback{position:absolute;right:22px;bottom:71px;font-size:11px;text-shadow:0 1px 6px black}
+@media(prefers-reduced-motion:reduce){.pr-gift *{transition:none!important}}
+.pr-gift.pr-red{background:linear-gradient(115deg,#5c0000,#a00000 65%,#4a0505)}
+.pr-gift.pr-blue{background:linear-gradient(115deg,#0b2a5c,#1d4ed8 65%,#0a2350)}
+.pr-gift .pr-amount,.pr-gift .pr-label,.pr-gift .pr-brand{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr-gift .pr-label{padding-bottom:2px}
+.pr-gift .pr-code .pr-open{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:inherit}
+.pr-gift .pr-code .pr-open:hover{background:#ffffff21}
 
-[IO.File]::WriteAllText((Join-Path $dir 'ReorderGateCard.tsx'), $card.Replace("`r`n", "`n") + "`n", $utf8)
-[IO.File]::WriteAllText((Join-Path $dir 'reorderGate.css'), $css.Replace("`r`n", "`n") + "`n", $utf8)
-[IO.File]::WriteAllText($page, $p, $utf8)
-[IO.File]::WriteAllText($board, $d, $utf8)
-$beat = Join-Path $dir 'ShopBeatCard.tsx'
-if (Test-Path $beat) { Remove-Item $beat; Write-Host 'removed: ShopBeatCard.tsx' }
-Write-Host 'Ho gaya. Dashboard refresh karein.' -ForegroundColor Green
+'@
+
+$block = @'
+<DashWidget id="reveal" span={12}>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {[
+              { theme: "green" as const, brand: "Latest sale", order: data.recentSalesOrders[0] },
+              { theme: "red" as const, brand: "Top recent sale", order: [...data.recentSalesOrders].sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0))[0] },
+            ].map(({ theme, brand, order }) => order && (
+              <PeelRevealCard
+                key={theme}
+                theme={theme}
+                brand={brand}
+                amount={money(order.amount)}
+                label={order.customer || "-"}
+                code={order.po || "-"}
+                href={order.id ? `/sales-orders/edit/${order.id}` : "/sales-orders"}
+                hint="Peel for SO number"
+              />
+            ))}
+            {data.arrivingItems[0] && (
+              <PeelRevealCard
+                theme="blue"
+                brand="Incoming stock"
+                amount={`${(Number(data.arrivingItems[0].qty) || 0).toLocaleString("en-GB")} qty`}
+                label={`${data.arrivingItems[0].vendor} - ${data.arrivingItems[0].item}`}
+                code={data.arrivingItems[0].po || "-"}
+                href={data.arrivingItems[0].poId ? `/purchase-orders/edit/${data.arrivingItems[0].poId}` : "/purchase-orders"}
+                hint="Peel for PO number"
+              />
+            )}
+          </div>
+</DashWidget>
+<DashWidget id="arriving" span={6}>
+'@
+
+$page = Read-Text $pagePath
+$board = Read-Text $boardPath
+if (-not $page.Contains('PeelRevealCard')) {
+  $page = Edit-Once $page "import React, { useEffect, useMemo, useState } from `"react`";`n" "import React, { useEffect, useMemo, useState } from `"react`";`nimport { PeelRevealCard } from `"../../components/dashboard/PeelRevealCard`";`n" 'React import'
+  $page = Edit-Once $page '<DashWidget id="arriving" span={6}>' $block.Replace("`r`n", "`n") 'arriving widget'
+}
+if (-not $board.Contains('"reveal"')) {
+  $board = Edit-Once $board '"arriving", ' '"reveal", "arriving", ' 'DEFAULT_ORDER'
+}
+[IO.File]::WriteAllText((Join-Path $dir 'PeelRevealCard.tsx'), $tsx.Replace("`r`n", "`n"), $utf8)
+[IO.File]::WriteAllText((Join-Path $dir 'peelReveal.css'), $css.Replace("`r`n", "`n"), $utf8)
+[IO.File]::WriteAllText($pagePath, $page, $utf8)
+[IO.File]::WriteAllText($boardPath, $board, $utf8)
+Write-Host 'Done: Peel reveal cards add ho gaye.' -ForegroundColor Green
