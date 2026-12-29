@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { AttentionCards } from "../../components/dashboard/AttentionCards";
+import { CurrencyCard } from "../../components/dashboard/CurrencyCard";
+import { StockRingCard } from "../../components/dashboard/StockRingCard";
 import { ShopFloorCard } from "../../components/dashboard/ShopFloorCard";
-import { Coin3D } from "../../components/dashboard/Coin3D";
 import { ListChart } from "../../components/dashboard/ListChart";
 import { ExpandableBox } from "../../components/dashboard/ExpandableBox";
 import { CutReveal, ProximityText } from "../../components/dashboard/GreetingText";
@@ -23,9 +25,7 @@ import {
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { KpiCard, type KpiCardProps } from "../../components/dashboard/KpiCard";
 import { TrendChart } from "../../components/dashboard/TrendChart";
-import { GradientBg } from "../../components/dashboard/GradientBg";
 import { RecentActivity } from "../../components/dashboard/RecentActivity";
-import { motion } from "motion/react";
 import { dashboardService, type DashboardOverview as OverviewData } from "../../api/dashboardService";
 import { workflowService, type WorkflowTask } from "../../api/workflowService";
 import { WorkflowTaskList } from "../../components/workflow/WorkflowTaskList";
@@ -69,15 +69,6 @@ function relativeTime(value: string): string {
   return `${days}d ago`;
 }
 
-const GRADIENTS = [
-  ["#3B82F6", "#60A5FA", "#93C5FD"],
-  ["#60A5FA", "#34D399", "#93C5FD"],
-  ["#F59E0B", "#A78BFA", "#FCD34D"],
-  ["#3B82F6", "#A78BFA", "#FBCFE8"],
-  ["#EC4899", "#F472B6", "#3B82F6"],
-  ["#A00000", "#F472B6", "#FCD34D"],
-];
-
 const formatStatusLabel = (status: string) => {
   if (!status || status === "—") return "—";
   const s = status.replace(/_/g, " ").trim();
@@ -108,6 +99,8 @@ export const DashboardOverview: React.FC = () => {
   const [lateTaskCount, setLateTaskCount] = useState(0);
   const [workflowLoading, setWorkflowLoading] = useState(true);
   const [lowStockItems, setLowStockItems] = useState<CatalogItem[]>([]);
+  const [stockItems, setStockItems] = useState<CatalogItem[] | null>(null);
+  const [stockFailed, setStockFailed] = useState(false);
   const [showLowStockModal, setShowLowStockModal] = useState(false);
   const [taskTab, setTaskTab] = useState<"approvals" | "schedule">("approvals");
   const [poRange, setPoRange] = useState<"week" | "month" | "year">("month");
@@ -269,7 +262,11 @@ export const DashboardOverview: React.FC = () => {
         return minStock > 0 && onHand < minStock;
       });
       setLowStockItems(low);
-    }).catch((err: any) => console.error("Failed to load low stock items for dashboard warning:", err));
+      setStockItems(allItems);
+    }).catch((err: any) => {
+      setStockFailed(true);
+      console.error("Failed to load low stock items for dashboard warning:", err);
+    });
 
     loadWorkflowTasks();
     window.addEventListener("focus", loadWorkflowTasks);
@@ -391,6 +388,12 @@ export const DashboardOverview: React.FC = () => {
 
 </DashWidget>
         <div className="contents">
+<DashWidget id="stock" span={12}>
+          <StockRingCard items={stockItems} failed={stockFailed} />
+</DashWidget>
+<DashWidget id="currency" span={12}>
+          <CurrencyCard />
+</DashWidget>
 <DashWidget id="revenue" span={6}>
           <TrendChart data={data.monthly ?? []} />
 </DashWidget>
@@ -688,34 +691,15 @@ export const DashboardOverview: React.FC = () => {
         {/* Pending pills */}
         <section aria-label="Needs attention">
           <h2 className="mb-2 text-sm font-semibold text-gray-900">Needs attention</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 overflow-hidden rounded-2xl bg-white">
-            {pendingPills.map((p, i) => (
-              <Link
-                key={p.label}
-                to={p.to}
-                onClick={(e) => {
-                  if (p.label === "Low Stock Alert" && lowStockItems.length) {
-                    e.preventDefault();
-                    setShowLowStockModal(true);
-                  }
-                }}
-                className="relative isolate block min-w-0 overflow-hidden no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gray-900"
-              >
-                <GradientBg colors={GRADIENTS[i % GRADIENTS.length]} />
-                <motion.span
-                  className="relative flex h-full flex-col px-4 py-3 text-gray-950"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.4 }}
-                >
-                  <Coin3D icon={p.icon} color={p.color} />
-                  <span className="text-base leading-tight">{p.label}</span>
-                  <span className="mt-2 text-4xl xl:text-5xl font-medium leading-none tabular-nums">{(Number(p.value) || 0).toLocaleString("en-GB")}</span>
-                  <span className="mt-3 text-sm text-gray-700">{p.sub}</span>
-                </motion.span>
-              </Link>
-            ))}
-          </div>
+          <AttentionCards
+            items={pendingPills}
+            onSelect={(p, e) => {
+              if (p.label === "Low Stock Alert" && lowStockItems.length) {
+                e.preventDefault();
+                setShowLowStockModal(true);
+              }
+            }}
+          />
         </section>
 
 </DashWidget>

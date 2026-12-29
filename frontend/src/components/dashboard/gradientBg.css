@@ -1,8 +1,0 @@
-/* change4: reference cards */
-.gradient-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.gradient-bg svg { position: absolute; height: auto; opacity: .3; filter: blur(48px); animation: gradient-drift 30s ease-in-out infinite alternate; }
-@keyframes gradient-drift {
-  from { transform: translate(0, 0); }
-  to { transform: translate(calc(var(--tx-1) * 30%), calc(var(--ty-1) * 30%)); }
-}
-@media (prefers-reduced-motion: reduce) { .gradient-bg svg { animation: none; } }
