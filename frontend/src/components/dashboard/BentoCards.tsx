@@ -380,3 +380,85 @@ export function DueSoonCard() {
     </Card>
   );
 }
+/** Scroll to a board card. Returns false when that card is not on the board. */
+export function jumpTo(id: string | undefined, e: { preventDefault: () => void }) {
+  const el = id ? document.querySelector<HTMLElement>(`[data-wid="${id}"]`) : null;
+  if (!el) return false;
+  e.preventDefault();
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.animate([{ outline: "3px solid #6366f1", outlineOffset: "4px" }, { outline: "3px solid transparent", outlineOffset: "4px" }], { duration: 2000, delay: 400 });
+  return true;
+}
+
+function Mini({ id, to, title, value, children }: { id: string; to: string; title: string; value: string; children: ReactNode }) {
+  return (
+    <Link to={to} onClick={(e) => jumpTo(id, e)} className="dr-mini">
+      <span>{title}</span>
+      <b>{value}</b>
+      {children}
+    </Link>
+  );
+}
+
+export function MiniCharts() {
+  const so = useData(orders);
+  const qu = useData(quotes);
+  const inv = useData(invoices);
+
+  const sales = toSales(so.rows ?? []);
+  const month = between(sales, 30, 0);
+  let running = 0;
+  const run = Array.from({ length: 30 }, (_, i) => (running += sum(between(month, 30 - i, 29 - i))));
+  const revenue = run.map((v, i): [number, number] => [(i / 29) * 200, 46 - (v / Math.max(1, running)) * 42]);
+
+  const year = new Date().getFullYear();
+  const up = perMonth((so.rows ?? []).map((o) => o.created_at), year);
+  const down = perMonth((qu.rows ?? []).map((q) => (q as { created_at?: string }).created_at ?? q.quoted_date), year);
+  const max = Math.max(1, ...up, ...down);
+  const wave = (list: number[], dir: number) => smooth(list.map((v, i): [number, number] => [(i / 11) * 200, 24 + dir * (2 + (v / max) * 20)]));
+
+  const byStatus = new Map<string, number>();
+  (so.rows ?? []).forEach((o) => {
+    const key = String(o.status || "Unknown").toLowerCase();
+    byStatus.set(key, (byStatus.get(key) ?? 0) + 1);
+  });
+  const statuses = [...byStatus].sort((a, b) => b[1] - a[1]).slice(0, 4);
+
+  const today = new Date().toISOString().slice(0, 10);
+  let owed = 0;
+  let late = 0;
+  (inv.rows ?? []).forEach((v) => {
+    const status = String((v as { status?: string }).status ?? "");
+    const due = Number(v.amount_due) || 0;
+    if (/void|cancel|draft|delete/i.test(status) || due <= 0) return;
+    if (v.currency_code && v.currency_code.toUpperCase() !== "GBP") return;
+    owed += due;
+    if (v.due_date && v.due_date.slice(0, 10) < today) late += due;
+  });
+
+  return (
+    <div className="dr-minis">
+      <Mini id="ordervalue" to="/sales-orders" title="Order value, 30 days" value={so.rows ? money(running) : "..."}>
+        <svg viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true">
+          <path d={`${smooth(revenue)}L200,48L0,48Z`} fill="#3BF08C" fillOpacity="0.14" />
+          <path d={smooth(revenue)} fill="none" stroke="#3BF08C" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+        </svg>
+      </Mini>
+      <Mini id="waves" to="/quotations" title="Orders and quotations" value={so.rows && qu.rows ? `${up.reduce((a, b) => a + b, 0)} / ${down.reduce((a, b) => a + b, 0)}` : "..."}>
+        <svg viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true">
+          <path d={wave(up, -1)} fill="none" stroke="#38bdf8" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+          <path d={wave(down, 1)} fill="none" stroke="#FF3DA5" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+        </svg>
+      </Mini>
+      <Mini id="quotes" to="/sales-orders" title="Sales order status" value={so.rows ? `${so.rows.length} orders` : "..."}>
+        <ul className="dr-tiles">
+          {statuses.map(([name, count]) => <li key={name}><strong>{count}</strong>{name}</li>)}
+        </ul>
+      </Mini>
+      <Mini id="invoices" to="/invoices" title="Money owed to you" value={inv.rows ? money(owed) : "..."}>
+        <i className="dr-owed"><i style={{ width: `${owed ? (late / owed) * 100 : 0}%` }} /></i>
+        <small>{money(late)} overdue</small>
+      </Mini>
+    </div>
+  );
+}
