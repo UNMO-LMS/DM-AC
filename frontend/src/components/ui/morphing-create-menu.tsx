@@ -1,7 +1,8 @@
-// qn-launcher:v1 - Outlook style app launcher (frequently used + create new).
-import { useEffect, useRef, useState, type ElementType } from "react";
+// qn-launcher:v2 - Outlook style app launcher (shaded icons, slow shimmer, fade animations).
+import { useEffect, useRef, useState, type CSSProperties, type ElementType } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   BadgeCheck, Boxes, Briefcase, Calendar, CirclePlus, ClipboardList, Clock, FileSignature, FileText,
   Grip, LayoutTemplate, MessageSquare, Package, Plus, ShoppingCart, TrendingUp, Truck, Users, UsersRound,
@@ -64,21 +65,82 @@ function DotsIcon() {
   );
 }
 
-function LaunchTile({ title, icon: Icon, color, onClick }: { title: string; icon: ElementType; color?: string; onClick: () => void }) {
+const CREATE_COLORS: Record<string, string> = {
+  Vendor: "#b45309",
+  Customer: "#db2777",
+  Quotation: "#4f46e5",
+  "Sales Order": "#0891b2",
+  "Purchase Order": "#c2410c",
+  "Contract Review": "#9333ea",
+  Item: "#0f766e",
+  Inventory: "#15803d",
+  Inspection: "#16a34a",
+  Event: "#0284c7",
+};
+
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+// Sirf transform/background-position animate hota hai, aur bohat slow.
+const LAUNCHER_CSS = `
+.qn-panel { scrollbar-width: none; }
+.qn-panel::-webkit-scrollbar { display: none; }
+.qn-icon { position: relative; overflow: hidden; background-size: 220% 220%; animation: qn-shade 12s ease-in-out infinite alternate; }
+.qn-icon::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, var(--qn-shine) 50%, transparent 70%); transform: translateX(-110%); animation: qn-shimmer 7s ease-in-out infinite; animation-delay: var(--qn-delay); pointer-events: none; }
+@keyframes qn-shade { from { background-position: 0% 0%; } to { background-position: 100% 100%; } }
+@keyframes qn-shimmer { 0% { transform: translateX(-110%); } 45%, 100% { transform: translateX(110%); } }
+@media (prefers-reduced-motion: reduce) { .qn-icon, .qn-icon::after { animation: none; } }
+`;
+
+function LaunchTile({
+  title,
+  icon: Icon,
+  color = "#64748b",
+  solid = false,
+  index,
+  onClick,
+}: {
+  title: string;
+  icon: ElementType;
+  color?: string;
+  solid?: boolean;
+  index: number;
+  onClick: () => void;
+}) {
+  const reduced = useReducedMotion();
+  const delay = reduced ? 0 : Math.min(index, 14) * 0.025;
+  const background = solid
+    ? `linear-gradient(135deg, ${color} 0%, ${color}c2 35%, ${color} 65%, ${color}a6 100%)`
+    : `linear-gradient(135deg, ${color}14 0%, ${color}30 35%, ${color}12 65%, ${color}29 100%)`;
+  const style = {
+    backgroundImage: background,
+    color: solid ? "#ffffff" : color,
+    boxShadow: solid ? `0 6px 14px -8px ${color}` : "none",
+    "--qn-shine": solid ? "rgba(255,255,255,0.28)" : "rgba(255,255,255,0.75)",
+    "--qn-delay": `${(index % 5) * 0.35}s`,
+  } as CSSProperties;
+
   return (
-    <button
+    <motion.button
       type="button"
       onClick={onClick}
-      className="flex h-[92px] cursor-pointer flex-col items-center justify-start gap-2 rounded-md px-1 pt-3 text-center hover:bg-[#f3f2f1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0f6cbd]"
+      initial={{ opacity: 0, y: reduced ? 0 : 8 }}
+      animate={{ opacity: 1, y: 0, transition: { duration: 0.32, delay, ease: EASE } }}
+      exit={{ opacity: 0, transition: { duration: 0.18 } }}
+      whileHover={reduced ? undefined : { y: -2, transition: { duration: 0.2, ease: EASE } }}
+      whileTap={reduced ? undefined : { scale: 0.96 }}
+      className="group flex h-[88px] cursor-pointer flex-col items-center justify-start gap-1.5 rounded-xl px-1 pt-2 text-center transition-colors duration-300 hover:bg-[#f6f7f9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0f6cbd]"
     >
-      <span
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px]"
-        style={color ? { background: `linear-gradient(135deg, ${color} 0%, ${color}b3 100%)`, color: "#ffffff" } : { color: "#424242" }}
-      >
-        <Icon className={color ? "h-[22px] w-[22px]" : "h-8 w-8"} strokeWidth={color ? 1.8 : 1.4} />
+      <span className="qn-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px]" style={style}>
+        <Icon className="relative z-10 h-[22px] w-[22px] transition-transform duration-300 group-hover:scale-110" strokeWidth={1.75} />
       </span>
-      <span className="text-[12px] leading-tight text-[#424242]">{title}</span>
-    </button>
+      <motion.span
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1, transition: { duration: 0.45, delay: delay + 0.08 } }}
+        className="text-[12px] leading-tight text-[#424242] transition-colors duration-300 group-hover:text-[#111827]"
+      >
+        {title}
+      </motion.span>
+    </motion.button>
   );
 }
 
@@ -99,6 +161,7 @@ export function MorphingCreateMenu({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const open = rect !== null;
+  const reduced = useReducedMotion();
 
   // Sidebar ya menu se jo page khule, us ki ginti (Frequently used ke liye).
   useEffect(() => {
@@ -175,39 +238,51 @@ export function MorphingCreateMenu({
         <span className="sb-fade ml-4 flex-1 whitespace-nowrap text-left tracking-wide">{triggerLabel}</span>
       </button>
 
-      {rect &&
-        createPortal(
-          <div
-            ref={panelRef}
-            role="dialog"
-            aria-label={triggerLabel}
-            className="fixed z-[600] w-[500px] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-[#e1dfdd] bg-white p-4 shadow-[0_8px_28px_rgba(0,0,0,0.22)]"
-            style={{ left: rect.left, top, maxHeight: `calc(100vh - ${top + 8}px)` }}
-          >
-            <p className="mb-1 px-1 text-[12px] font-semibold text-[#616161]">{hasUsage ? "Frequently used" : "Apps"}</p>
-            <div className="grid grid-cols-5 gap-1">
-              {shownApps.map((app) => (
-                <LaunchTile key={app.url} title={app.title} icon={app.icon} color={app.color} onClick={() => go(app.url)} />
-              ))}
-              {apps.length > 9 && (
-                <LaunchTile title={allApps ? "Show less" : "More apps"} icon={Grip} onClick={() => setAllApps((v) => !v)} />
-              )}
-            </div>
+      {createPortal(
+        <AnimatePresence>
+          {rect && (
+            <motion.div
+              key="qn-panel"
+              ref={panelRef}
+              role="dialog"
+              aria-label={triggerLabel}
+              initial={{ opacity: 0, y: reduced ? 0 : -8, scale: reduced ? 1 : 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.28, ease: EASE } }}
+              exit={{ opacity: 0, y: reduced ? 0 : -6, transition: { duration: 0.2, ease: "easeIn" } }}
+              className="qn-panel fixed z-[600] w-[500px] max-w-[calc(100vw-2rem)] origin-top-left overflow-y-auto rounded-2xl bg-white p-4 shadow-[0_16px_40px_-12px_rgba(15,23,42,0.28)]"
+              style={{ left: rect.left, top, maxHeight: `calc(100vh - ${top + 8}px)` }}
+            >
+              <style>{LAUNCHER_CSS}</style>
+              <p className="mb-1 px-1 text-[12px] font-semibold text-[#616161]">{hasUsage ? "Frequently used" : "Apps"}</p>
+              <div className="grid grid-cols-5 gap-1">
+                <AnimatePresence initial>
+                  {shownApps.map((app, i) => (
+                    <LaunchTile key={app.url} index={i} solid title={app.title} icon={app.icon} color={app.color} onClick={() => go(app.url)} />
+                  ))}
+                  {apps.length > 9 && (
+                    <LaunchTile key="more-apps" index={9} title={allApps ? "Show less" : "More apps"} icon={Grip} onClick={() => setAllApps((v) => !v)} />
+                  )}
+                </AnimatePresence>
+              </div>
 
-            <div className="mx-1 my-3 h-px bg-[#e1dfdd]" />
+              <div className="mx-1 my-2 h-px bg-gradient-to-r from-transparent via-[#e5e7eb] to-transparent" />
 
-            <p className="mb-1 px-1 text-[12px] font-semibold text-[#616161]">Create new</p>
-            <div className="grid grid-cols-5 gap-1">
-              {shownCreate.map((item) => (
-                <LaunchTile key={item.title} title={item.title} icon={item.icon ?? Plus} onClick={() => go(item.url ?? "")} />
-              ))}
-              {createItems.length > 4 && (
-                <LaunchTile title={allCreate ? "Show less" : "Create more"} icon={CirclePlus} onClick={() => setAllCreate((v) => !v)} />
-              )}
-            </div>
-          </div>,
-          document.body,
-        )}
+              <p className="mb-1 px-1 text-[12px] font-semibold text-[#616161]">Create new</p>
+              <div className="grid grid-cols-5 gap-1">
+                <AnimatePresence initial>
+                  {shownCreate.map((item, i) => (
+                    <LaunchTile key={item.title} index={i + 5} title={item.title} icon={item.icon ?? Plus} color={CREATE_COLORS[item.title]} onClick={() => go(item.url ?? "")} />
+                  ))}
+                  {createItems.length > 4 && (
+                    <LaunchTile key="create-more" index={9} title={allCreate ? "Show less" : "Create more"} icon={CirclePlus} onClick={() => setAllCreate((v) => !v)} />
+                  )}
+                </AnimatePresence>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body,
+      )}
     </div>
   );
 }
