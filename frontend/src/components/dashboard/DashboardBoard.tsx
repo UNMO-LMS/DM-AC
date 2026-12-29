@@ -5,7 +5,7 @@ import "./dashboardBoard.css";
 
 const KEY = "ampra.dashboard.layout.v2";
 const DEFAULT_ORDER = ["attention", "kpis", "stock", "currency", "tasks", "activity", "revenue", "po", "machines",
-  "heatmap", "arriving", "sales", "feedback"];
+  "heatmap", "beat", "arriving", "sales", "feedback"];
 
 function loadOrder(): string[] {
   try {

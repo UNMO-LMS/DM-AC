@@ -1,4 +1,4 @@
-# change1.ps1 - Naya "Business activity" heatmap card (sirf frontend)
+# change1.ps1 - Naya "Machine rhythm" (beat machine style schedule) card (sirf frontend)
 # Code2 folder se:  powershell -ExecutionPolicy Bypass -File .\change1.ps1
 $ErrorActionPreference = 'Stop'
 $root = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
@@ -15,210 +15,241 @@ function Edit-Once([string]$text, [string]$anchor, [string]$new) {
 }
 
 $card = @'
-import { useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
-import { motion } from "motion/react";
-import { Activity, CalendarDays, TrendingUp } from "lucide-react";
-import { quotationService } from "../../api/quotationService";
-import { salesOrderService } from "../../api/salesOrderService";
-import { purchaseOrderService } from "../../api/purchaseOrderService";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { schedulingService } from "../../api/schedulingService";
+import { machineService } from "../../api/machineService";
+import type { ScheduleAssignment, ScheduleMachine } from "../../types/scheduling.types";
 
-// Design: Activity Heatmap (21st.dev), data: quotations, sales orders aur purchase orders ki created date
-const WEEKS = 53;
-const LEVELS = ["bg-zinc-100", "bg-emerald-100", "bg-emerald-300", "bg-emerald-500", "bg-emerald-700"];
-const SOURCES = [
-  { key: "quotations", label: "Quotations", load: () => quotationService.getAll() as Promise<unknown[]> },
-  { key: "sales", label: "Sales orders", load: () => salesOrderService.getAll() as Promise<unknown[]> },
-  { key: "purchases", label: "Purchase orders", load: () => purchaseOrderService.getAll() as Promise<unknown[]> },
-] as const;
-type SourceKey = (typeof SOURCES)[number]["key"];
-type Filter = SourceKey | "all";
+// Design: Beat Machine (21st.dev), data: machine schedule. 1 pad = 1 din, 8 ghantay = 1 din
+const DAYS = 16;
+const PER_BANK = 6;
+const DAY_MINUTES = 480;
+const COLORS = { running: "#29c7a5", overdue: "#ff5a1f", scheduled: "#5b7bff", queued: "#ffb21f" } as const;
+const LEGEND: Record<keyof typeof COLORS, string> = { running: "Running", overdue: "Overdue", scheduled: "Scheduled", queued: "Queued (andaza)" };
+type Kind = keyof typeof COLORS;
+type Block = { machine: number; from: number; to: number; kind: Kind; job: string; item: string };
 
-const dateKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const short = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+const addDays = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return d;
+};
 
-function createdDates(records: unknown[]): string[] {
-  return records.flatMap((record) => {
-    const r = record as Record<string, unknown>;
-    const raw = r.createdDate ?? r.created_date ?? r.createdAt ?? r.created_at;
-    const d = raw ? new Date(String(raw)) : null;
-    return d && !Number.isNaN(d.getTime()) ? [dateKey(d)] : [];
-  });
+/** Assignments ko din wale blocks mein badlo (din 0 = aaj) */
+function toBlocks(list: ScheduleAssignment[]): Block[] {
+  const today = startOfDay(new Date());
+  const cursor = new Map<number, number>();
+  return list
+    .filter((a) => a.machine_id && !["completed", "cancelled"].includes(String(a.scheduling_status)))
+    .sort((a, b) => Number(a.queue_position ?? a.sequence_order ?? 0) - Number(b.queue_position ?? b.sequence_order ?? 0))
+    .map((a) => {
+      const minutes = Number(a.setup_time_minutes ?? 0) + Number(a.estimated_runtime_minutes ?? 0);
+      const length = Math.max(1, Math.ceil(minutes / DAY_MINUTES));
+      const start = a.scheduled_start_time ? new Date(a.scheduled_start_time) : null;
+      const running = String(a.scheduling_status) === "running";
+      let from: number;
+      if (start && !Number.isNaN(start.getTime())) from = Math.round((startOfDay(start) - today) / 86400000);
+      else from = running ? 0 : (cursor.get(a.machine_id) ?? 0);
+      let to = from + length - 1;
+      if (running) to = Math.max(to, 0);
+      cursor.set(a.machine_id, Math.max(cursor.get(a.machine_id) ?? 0, to + 1));
+      const kind: Kind = a.is_overdue ? "overdue" : running ? "running" : start ? "scheduled" : "queued";
+      return { machine: a.machine_id, from, to, kind, job: a.job?.job_number || `Job ${a.job_id}`, item: a.item?.item_title || a.operation_name || "" };
+    });
 }
 
-export function ActivityHeatmapCard() {
-  const uid = useId();
-  const today = useMemo(() => {
-    const t = new Date();
-    t.setHours(0, 0, 0, 0);
-    return t;
-  }, []);
-  const thisYear = today.getFullYear();
-  const [year, setYear] = useState(thisYear);
-  const [filter, setFilter] = useState<Filter>("all");
-  const [data, setData] = useState<Partial<Record<SourceKey, string[]>> | null>(null);
-  const [active, setActive] = useState<number | null>(null);
+function Knob({ label, value, min, max, text, onChange }: { label: string; value: number; min: number; max: number; text: string; onChange: (v: number) => void }) {
+  const drag = useRef<{ x: number; y: number; from: number } | null>(null);
+  const clamp = (v: number) => Math.min(max, Math.max(min, v));
+  const angle = -135 + ((value - min) / (max - min)) * 270;
+  return (
+    <div className="flex items-center gap-3">
+      <div
+        role="slider"
+        tabIndex={0}
+        aria-label={label}
+        aria-valuemin={min}
+        aria-valuemax={max}
+        aria-valuenow={value}
+        aria-valuetext={text}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag.current = { x: e.clientX, y: e.clientY, from: value };
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current;
+          if (d) onChange(clamp(Math.round(d.from + ((e.clientX - d.x + d.y - e.clientY) / 130) * (max - min))));
+        }}
+        onPointerUp={() => (drag.current = null)}
+        onPointerCancel={() => (drag.current = null)}
+        onKeyDown={(e) => {
+          const step = e.key === "ArrowUp" || e.key === "ArrowRight" ? 1 : e.key === "ArrowDown" || e.key === "ArrowLeft" ? -1 : 0;
+          if (!step) return;
+          e.preventDefault();
+          onChange(clamp(value + step));
+        }}
+        className="relative size-[46px] cursor-grab touch-none rounded-full bg-[radial-gradient(circle_at_50%_15%,#4a4a50,#1d1d20_70%)] shadow-[inset_0_1px_1px_rgba(255,255,255,0.35),0_0_0_3px_#cfccc5,0_6px_10px_-2px_rgba(60,48,30,0.5)]"
+      >
+        <span aria-hidden="true" className="absolute inset-0" style={{ transform: `rotate(${angle}deg)` }}>
+          <span className="absolute left-1/2 top-[5px] h-[13px] w-[3px] -translate-x-1/2 rounded-full bg-[#ff5a1f]" />
+        </span>
+      </div>
+      <div className="w-20">
+        <p className="m-0 text-xs text-zinc-500">{label}</p>
+        <p className="m-0 text-[15px] font-semibold tabular-nums">{text}</p>
+      </div>
+    </div>
+  );
+}
+
+export function ShopBeatCard() {
+  const [machines, setMachines] = useState<ScheduleMachine[]>([]);
+  const [blocks, setBlocks] = useState<Block[]>([]);
+  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+  const [bank, setBank] = useState(0);
+  const [start, setStart] = useState(0);
+  const [tempo, setTempo] = useState(4);
+  const [playing, setPlaying] = useState(false);
+  const [sound, setSound] = useState(false);
+  const [head, setHead] = useState(-1);
+  const [picked, setPicked] = useState("");
+  const audio = useRef<AudioContext | null>(null);
 
   useEffect(() => {
     let alive = true;
-    Promise.allSettled(SOURCES.map((s) => s.load())).then((results) => {
-      if (!alive) return;
-      const next: Partial<Record<SourceKey, string[]>> = {};
-      results.forEach((res, i) => {
-        if (res.status === "fulfilled") next[SOURCES[i].key] = createdDates(res.value);
-      });
-      setData(next);
-    });
+    Promise.all([machineService.getAll(), schedulingService.getAssignments("machines")])
+      .then(([m, a]) => {
+        if (!alive) return;
+        const next = toBlocks(a);
+        const busy = (id: number) => next.filter((b) => b.machine === id).length;
+        setBlocks(next);
+        setMachines([...m].sort((x, y) => busy(y.id) - busy(x.id)));
+        setState("ready");
+      })
+      .catch(() => alive && setState("failed"));
     return () => {
       alive = false;
     };
   }, []);
 
-  const missing = data ? SOURCES.filter((s) => !data[s.key]).map((s) => s.label) : [];
+  useEffect(() => () => void audio.current?.close(), []);
 
-  const { cells, months, end } = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const s of SOURCES) {
-      if (filter !== "all" && filter !== s.key) continue;
-      for (const key of data?.[s.key] ?? []) counts.set(key, (counts.get(key) ?? 0) + 1);
+  useEffect(() => {
+    if (!playing) {
+      setHead(-1);
+      return;
     }
-    const end = year >= thisYear ? today : new Date(year, 11, 31);
-    const start = new Date(end);
-    start.setDate(end.getDate() + (6 - end.getDay()) - (WEEKS * 7 - 1));
-    const cells = Array.from({ length: WEEKS * 7 }, (_, i) => {
-      const date = new Date(start);
-      date.setDate(start.getDate() + i);
-      const future = date > end;
-      const key = dateKey(date);
-      return { key, date, future, count: future ? 0 : counts.get(key) ?? 0 };
-    });
-    const months: { col: number; label: string }[] = [];
-    for (let col = 0; col < WEEKS; col++) {
-      const first = cells[col * 7].date;
-      if (col > 0 && first.getMonth() === cells[(col - 1) * 7].date.getMonth()) continue;
-      const prev = months[months.length - 1];
-      if (prev && col - prev.col < 3) months.pop();
-      months.push({ col, label: first.toLocaleDateString("en-GB", { month: "short" }) });
-    }
-    return { cells, months, end };
-  }, [data, filter, year, thisYear, today]);
+    setHead(0);
+    const id = window.setInterval(() => setHead((h) => (h + 1) % DAYS), 1000 / tempo);
+    return () => window.clearInterval(id);
+  }, [playing, tempo]);
 
-  const real = cells.filter((c) => !c.future);
-  const total = real.reduce((sum, c) => sum + c.count, 0);
-  const max = Math.max(...real.map((c) => c.count), 1);
-  const level = (n: number) => (n <= 0 ? 0 : Math.min(4, Math.ceil((n / max) * 4)));
-  let longest = 0;
-  let run = 0;
-  for (const c of real) {
-    run = c.count > 0 ? run + 1 : 0;
-    longest = Math.max(longest, run);
-  }
-  const best = real.reduce((b, c) => (c.count > b.count ? c : b), real[0]);
-  const selected = active !== null ? cells[active] : null;
-  const describe = (c: (typeof cells)[number]) => `${c.count || "No"} record${c.count === 1 ? "" : "s"} on ${short(c.date)}`;
+  const banks = Math.max(1, Math.ceil(machines.length / PER_BANK));
+  const rows = machines.slice(bank * PER_BANK, bank * PER_BANK + PER_BANK);
+  const blockAt = (machine: number, day: number) => blocks.find((b) => b.machine === machine && day >= b.from && day <= b.to);
+  const days = useMemo(() => Array.from({ length: DAYS }, (_, i) => addDays(start + i)), [start]);
 
-  const move = (e: KeyboardEvent) => {
-    const step: Record<string, number> = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 };
-    if (!(e.key in step)) return;
-    e.preventDefault();
-    setActive((a) => {
-      const last = real.length - 1;
-      if (a === null) return last;
-      const next = a + step[e.key];
-      return next < 0 || next > last ? a : next;
+  useEffect(() => {
+    const ctx = audio.current;
+    if (!sound || !ctx || head < 0) return;
+    rows.forEach((m, row) => {
+      if (!blockAt(m.id, start + head)) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.value = [196, 247, 294, 392, 494, 587][row];
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.18);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.2);
     });
+  }, [head]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const toggleSound = () => {
+    audio.current ??= new AudioContext();
+    void audio.current.resume();
+    setSound((s) => !s);
   };
-
-  const tabs = (items: { id: string | number; label: string }[], current: string | number, pick: (id: string | number) => void, group: string) => (
-    <div className="flex flex-wrap rounded-xl border border-zinc-200 bg-zinc-100/70 p-0.5">
-      {items.map((t) => (
-        <button key={t.id} type="button" aria-pressed={t.id === current} onClick={() => { pick(t.id); setActive(null); }}
-          className={`relative rounded-[10px] px-2.5 py-1 text-xs font-medium tabular-nums ${t.id === current ? "text-zinc-900" : "text-zinc-500 hover:text-zinc-700"}`}>
-          {t.id === current && (
-            <motion.span layoutId={`${uid}-${group}`} className="absolute inset-0 rounded-[10px] bg-white shadow-sm" transition={{ type: "spring", stiffness: 420, damping: 34 }} />
-          )}
-          <span className="relative">{t.label}</span>
-        </button>
-      ))}
-    </div>
-  );
+  const short = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const columns = { gridTemplateColumns: `repeat(${DAYS}, minmax(0, 1fr))` };
 
   return (
-    <section aria-label="Business activity" className="rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-12px_rgba(0,0,0,0.12)]">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <section aria-label="Machine schedule" className="select-none rounded-[32px] bg-[linear-gradient(180deg,#f0ede8,#dcd8d1)] p-5 text-zinc-800 shadow-[inset_0_1.5px_0_#fff,0_0_0_1px_rgba(60,48,30,0.12),0_34px_60px_-26px_rgba(60,48,30,0.6)]">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-5">
         <div className="flex items-center gap-3">
-          <div className="grid h-10 w-10 place-items-center rounded-xl border border-zinc-200 bg-zinc-50">
-            <Activity className="h-5 w-5 text-zinc-700" />
-          </div>
+          <button type="button" aria-label={playing ? "Stop" : "Play"} onClick={() => setPlaying((p) => !p)}
+            className="grid size-[52px] place-items-center rounded-[17px] bg-[#ff5a1f] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_3px_0_#b83a0c] active:translate-y-[2px]">
+            {playing ? <Pause className="size-5" fill="currentColor" strokeWidth={0} /> : <Play className="ml-0.5 size-5" fill="currentColor" strokeWidth={0} />}
+          </button>
           <div>
-            <p className="m-0 text-[11px] font-medium text-zinc-500">Business activity</p>
-            <p className="m-0 text-lg font-semibold leading-tight text-zinc-900">
-              <span className="tabular-nums">{data ? total.toLocaleString("en-GB") : "..."}</span>
-              <span className="ml-1.5 text-xs font-normal text-zinc-400">records in 53 weeks</span>
-            </p>
+            <h3 className="m-0 text-base font-semibold">Machine rhythm</h3>
+            <div className="mt-1 flex flex-wrap gap-1">
+              {Array.from({ length: banks }, (_, i) => (
+                <button key={i} type="button" aria-pressed={bank === i} aria-label={`Machines group ${i + 1}`} onClick={() => { setBank(i); setPicked(""); }}
+                  className={`h-6 min-w-7 rounded-lg px-2 text-xs font-semibold ${bank === i ? "bg-zinc-900 text-white" : "bg-black/[0.07] text-zinc-600"}`}>
+                  {String.fromCharCode(65 + i)}
+                </button>
+              ))}
+              <button type="button" aria-pressed={sound} aria-label="Sound" onClick={toggleSound} className="grid h-6 w-7 place-items-center rounded-lg text-zinc-600 hover:bg-black/[0.07]">
+                {sound ? <Volume2 className="size-3.5" /> : <VolumeX className="size-3.5" />}
+              </button>
+            </div>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {tabs([{ id: "all", label: "All" }, ...SOURCES.map((s) => ({ id: s.key, label: s.label }))], filter, (id) => setFilter(id as Filter), "type")}
-          {tabs([thisYear - 2, thisYear - 1, thisYear].map((y) => ({ id: y, label: String(y) })), year, (id) => setYear(Number(id)), "year")}
+        <div className="flex gap-6">
+          <Knob label="Speed" value={tempo} min={1} max={10} text={`${tempo}x`} onChange={setTempo} />
+          <Knob label="From" value={start} min={-14} max={30} text={short(days[0])} onChange={setStart} />
         </div>
       </div>
 
-      <p className="m-0 mt-3 text-[11px] text-zinc-400">
-        {short(cells[0].date)} {cells[0].date.getFullYear()} to {short(end)} {end.getFullYear()}
-        {missing.length > 0 && <span className="text-rose-500"> (load nahi hua: {missing.join(", ")})</span>}
-      </p>
-
-      <div className="mt-2 overflow-x-auto pt-7">
-        <div className="min-w-[640px] px-0.5 pb-1">
-          <div className="relative h-4">
-            {months.map((m) => (
-              <span key={m.col} className="absolute top-0 text-[10px] text-zinc-500" style={{ left: `${(m.col / WEEKS) * 100}%` }}>{m.label}</span>
-            ))}
-          </div>
-          <div tabIndex={0} role="group" aria-label="Daily activity. Use arrow keys to explore days." onKeyDown={move}
-            onBlur={() => setActive(null)} onMouseLeave={() => setActive(null)} className="relative mt-1 rounded-md">
-            <div className="grid grid-flow-col gap-[3px]" style={{ gridTemplateColumns: `repeat(${WEEKS}, minmax(0, 1fr))`, gridTemplateRows: "repeat(7, auto)" }}>
-              {cells.map((c, i) => (
-                <div key={c.key} onMouseEnter={() => !c.future && setActive(i)}
-                  className={`aspect-square rounded-[3px] transition-colors duration-300 ${c.future ? "invisible" : LEVELS[level(c.count)]} ${active === i ? "ring-2 ring-zinc-900/70 ring-offset-1" : ""}`} />
+      <div className="mt-5 overflow-x-auto rounded-[22px] bg-[#17171a] p-3 shadow-[inset_0_2px_8px_rgba(0,0,0,0.85)]">
+        <div className="min-w-[560px] space-y-2">
+          <div className="flex items-center gap-2">
+            <span className="w-28 shrink-0" />
+            <div className="grid flex-1 gap-1 text-center text-[10px] text-white/50" style={columns}>
+              {days.map((d, i) => (
+                <span key={i} className={start + i === 0 ? "font-bold text-[#ff5a1f]" : ""}>{d.getDate()}</span>
               ))}
             </div>
-            {selected && active !== null && (
-              <div className="pointer-events-none absolute z-10 whitespace-nowrap rounded-lg bg-zinc-900 px-2 py-1 text-[11px] font-medium text-white shadow-lg"
-                style={{
-                  left: `${((Math.floor(active / 7) + 0.5) / WEEKS) * 100}%`,
-                  top: `${((active % 7) / 7) * 100}%`,
-                  transform: `translate(${active < 42 ? "-10%" : active > (WEEKS - 7) * 7 ? "-90%" : "-50%"}, calc(-100% - 6px))`,
-                }}>
-                {describe(selected)}
-              </div>
-            )}
-            <span className="sr-only" aria-live="polite">{selected ? describe(selected) : ""}</span>
           </div>
+          {rows.map((m) => (
+            <div key={m.id} className="flex items-center gap-2">
+              <span className="w-28 shrink-0 truncate text-xs font-medium text-white/70" title={m.name}>{m.name}</span>
+              <div className="grid flex-1 gap-1" style={columns}>
+                {days.map((d, i) => {
+                  const block = blockAt(m.id, start + i);
+                  const now = head === i;
+                  const info = block ? `${m.name}: ${block.job}${block.item ? ` - ${block.item}` : ""} (${LEGEND[block.kind]}, ${short(d)})` : `${m.name}: ${short(d)} khali`;
+                  return (
+                    <button key={i} type="button" aria-label={info} title={info} onClick={() => setPicked(info)}
+                      className={`h-9 rounded-md transition-transform ${block ? (now ? "scale-110" : "") : now ? "bg-white/25" : i % 8 < 4 ? "bg-white/[0.105]" : "bg-white/[0.06]"}`}
+                      style={block ? { backgroundColor: COLORS[block.kind], boxShadow: now ? `0 0 18px 2px ${COLORS[block.kind]}` : "inset 0 1px 0 rgba(255,255,255,0.45)" } : undefined} />
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+          {state !== "ready" && <p className="m-0 py-10 text-center text-sm text-white/60">{state === "loading" ? "Schedule load ho raha hai..." : "Schedule load nahi hua"}</p>}
+          {state === "ready" && !rows.length && <p className="m-0 py-10 text-center text-sm text-white/60">Koi machine nahi mili</p>}
         </div>
       </div>
 
-      <div className="mt-2 flex items-center justify-end gap-1.5 text-[10px] text-zinc-400">
-        <span>Less</span>
-        {LEVELS.map((l) => <span key={l} className={`h-2.5 w-2.5 rounded-[3px] ${l}`} />)}
-        <span>More</span>
-      </div>
-
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        {[
-          { icon: Activity, label: "Current streak", value: `${run} day${run === 1 ? "" : "s"}`, tone: "text-amber-500" },
-          { icon: CalendarDays, label: "Longest streak", value: `${longest} day${longest === 1 ? "" : "s"}`, tone: "text-violet-500" },
-          { icon: TrendingUp, label: "Best day", value: best.count > 0 ? `${best.count} on ${short(best.date)}` : "-", tone: "text-emerald-500" },
-        ].map(({ icon: Icon, label, value, tone }) => (
-          <div key={label} className="rounded-2xl border border-zinc-200/70 bg-zinc-50/60 px-3 py-2">
-            <span className="flex items-center gap-1 text-[10px] font-medium text-zinc-500">
-              <Icon className={`h-3 w-3 ${tone}`} />
-              <span className="truncate">{label}</span>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
+        <div className="flex flex-wrap gap-3">
+          {(Object.keys(COLORS) as Kind[]).map((k) => (
+            <span key={k} className="flex items-center gap-1.5 text-zinc-600">
+              <span className="size-2.5 rounded-full" style={{ background: COLORS[k] }} />
+              {LEGEND[k]}
             </span>
-            <p className="m-0 mt-0.5 truncate text-[13px] font-semibold tabular-nums text-zinc-900">{value}</p>
-          </div>
-        ))}
+          ))}
+        </div>
+        <Link to="/scheduling" className="font-semibold text-[#A00000] hover:underline">Open scheduling</Link>
       </div>
+      <p aria-live="polite" className="m-0 mt-2 min-h-4 px-1 text-xs font-medium text-zinc-700">{picked || "Kisi pad par click karein to job dikhegi"}</p>
     </section>
   );
 }
@@ -226,14 +257,14 @@ export function ActivityHeatmapCard() {
 
 $p = [IO.File]::ReadAllText($page, $utf8).Replace("`r`n", "`n")
 $d = [IO.File]::ReadAllText($board, $utf8).Replace("`r`n", "`n")
-if (-not $p.Contains('ActivityHeatmapCard')) {
-    $p = Edit-Once $p 'import React, { useEffect, useMemo, useState } from "react";' "import React, { useEffect, useMemo, useState } from `"react`";`nimport { ActivityHeatmapCard } from `"../../components/dashboard/ActivityHeatmapCard`";"
-    $p = Edit-Once $p '<DashWidget id="arriving" span={6}>' "<DashWidget id=`"heatmap`" span={12}>`n          <ActivityHeatmapCard />`n</DashWidget>`n<DashWidget id=`"arriving`" span={6}>"
+if (-not $p.Contains('ShopBeatCard')) {
+    $p = Edit-Once $p 'import React, { useEffect, useMemo, useState } from "react";' "import React, { useEffect, useMemo, useState } from `"react`";`nimport { ShopBeatCard } from `"../../components/dashboard/ShopBeatCard`";"
+    $p = Edit-Once $p '<DashWidget id="arriving" span={6}>' "<DashWidget id=`"beat`" span={12}>`n          <ShopBeatCard />`n</DashWidget>`n<DashWidget id=`"arriving`" span={6}>"
 }
-if (-not $d.Contains('"heatmap"')) {
-    $d = Edit-Once $d '"arriving", ' '"heatmap", "arriving", '
+if (-not $d.Contains('"beat"')) {
+    $d = Edit-Once $d '"arriving", ' '"beat", "arriving", '
 }
-[IO.File]::WriteAllText((Join-Path $dir 'ActivityHeatmapCard.tsx'), $card.Replace("`r`n", "`n") + "`n", $utf8)
+[IO.File]::WriteAllText((Join-Path $dir 'ShopBeatCard.tsx'), $card.Replace("`r`n", "`n") + "`n", $utf8)
 [IO.File]::WriteAllText($page, $p, $utf8)
 [IO.File]::WriteAllText($board, $d, $utf8)
 Write-Host 'Ho gaya. Dashboard refresh karein.' -ForegroundColor Green

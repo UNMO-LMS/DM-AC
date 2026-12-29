@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { ShopBeatCard } from "../../components/dashboard/ShopBeatCard";
 import { ActivityHeatmapCard } from "../../components/dashboard/ActivityHeatmapCard";
 import { InsightCard } from "../../components/dashboard/InsightCard";
 import { AttentionCards } from "../../components/dashboard/AttentionCards";
@@ -578,6 +579,9 @@ export const DashboardOverview: React.FC = () => {
         <div className="contents">
 <DashWidget id="heatmap" span={12}>
           <ActivityHeatmapCard />
+</DashWidget>
+<DashWidget id="beat" span={12}>
+          <ShopBeatCard />
 </DashWidget>
 <DashWidget id="arriving" span={6}>
           <InsightCard
