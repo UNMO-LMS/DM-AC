@@ -115,4 +115,4 @@ button.dx-search.dx-search { border: 1px solid rgba(148, 163, 184, .22); box-sha
 button.dx-search.dx-search:hover { translate: 0 -1px; box-shadow: 0 3px 6px rgba(15, 23, 42, .08), 0 18px 34px -14px rgba(15, 23, 42, .34); }
 .dx-hint { display: block; flex: 1; min-width: 0; overflow: hidden; text-align: left; white-space: nowrap; }
 .dx-hint > span { display: block; }
-.dx-cmd .dx-cmd-shade { background: rgba(15, 23, 42, .18); backdrop-filter: blur(3px); }
+.dx-cmd .dx-cmd-shade { background: rgba(15, 23, 42, .06); backdrop-filter: none; }

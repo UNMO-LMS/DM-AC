@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight, FileText, Loader2, Search } from "lucide-react";
 import { dashboardService, type DashboardSearchGroup } from "../../api/dashboardService";
 
@@ -28,10 +28,7 @@ export function DashboardCommand({ open, onOpenChange }: { open: boolean; onOpen
 
   const [box, setBox] = useState<{ top: number; left: number; width: number; fromLeft: number; fromWidth: number } | null>(null);
   useLayoutEffect(() => {
-    if (!open) {
-      setBox(null);
-      return;
-    }
+    if (!open) return;
     const bar = Array.from(document.querySelectorAll<HTMLElement>(".dx-search")).find((el) => el.offsetWidth > 0);
     const r = bar?.getBoundingClientRect();
     const vw = window.innerWidth;
@@ -110,16 +107,18 @@ export function DashboardCommand({ open, onOpenChange }: { open: boolean; onOpen
     navigate(entry.href);
   };
 
-  if (!open || !box) return null;
-
   return createPortal(
-    <div className="dx-cmd">
-      <button type="button" aria-label="Close search" className="dx-cmd-shade" onClick={() => onOpenChange(false)} />
+    <AnimatePresence onExitComplete={() => setBox(null)}>
+      {open && box && (
+    <motion.div key="cmd" className="dx-cmd" exit={{ pointerEvents: "none" }}>
+      <motion.button type="button" aria-label="Close search" className="dx-cmd-shade" onClick={() => onOpenChange(false)}
+        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} />
       <motion.div
         role="dialog" aria-modal="true" aria-label="Search" className="dx-cmd-panel"
         style={{ position: "absolute", top: box.top }}
         initial={reduce ? false : { left: box.fromLeft, width: box.fromWidth, borderRadius: 28 }}
         animate={{ left: box.left, width: box.width, borderRadius: 20 }}
+        exit={reduce ? { opacity: 0 } : { left: box.fromLeft, width: box.fromWidth, borderRadius: 28, opacity: 0, transition: { duration: 0.28, ease: "easeInOut", opacity: { delay: 0.18, duration: 0.1 } } }}
         transition={{ type: "spring", visualDuration: 0.32, bounce: 0.12 }}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.max(0, Math.min(entries.length - 1, a + 1))); }
@@ -132,7 +131,7 @@ export function DashboardCommand({ open, onOpenChange }: { open: boolean; onOpen
           <input ref={inputRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search SO, quotations, items, inventory..." />
           <kbd>ESC</kbd>
         </div>
-        <motion.div style={{ overflow: "hidden" }} initial={reduce ? false : { height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} transition={{ delay: 0.14, duration: 0.25, ease: "easeOut" }}>
+        <motion.div style={{ overflow: "hidden" }} initial={reduce ? false : { height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0, transition: { duration: reduce ? 0 : 0.2 } }} transition={{ delay: 0.14, duration: 0.25, ease: "easeOut" }}>
         <div ref={listRef} className="dx-cmd-list">
           {entries.length === 0 && <p className="dx-cmd-empty">{busy ? "Searching..." : "No results found."}</p>}
           {entries.map((entry, i) => (
@@ -148,7 +147,9 @@ export function DashboardCommand({ open, onOpenChange }: { open: boolean; onOpen
         </div>
         </motion.div>
       </motion.div>
-    </div>,
+    </motion.div>
+      )}
+    </AnimatePresence>,
     document.body,
   );
 }
