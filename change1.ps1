@@ -1,213 +1,181 @@
-# change5.ps1 - Drift layout: three organised sections, responsive (frontend only)
-# Project root (Code2) se chalayen:  .\change5.ps1
+# change3.ps1 - Balanced Floating ka naya design (frontend only). Pehle change2.ps1 applied ho.
+# .\change3.ps1      wapas:  .\change3.ps1 -Undo
+param([switch]$Undo)
 $ErrorActionPreference = "Stop"
 $root = (Get-Location).Path
 $utf8 = New-Object System.Text.UTF8Encoding($false)
+$dir = Join-Path $root "frontend\src\components\dashboard"
+$backup = Join-Path $root ".backup-change3"
+$files = "BalancedTop.tsx", "balanced.css"
+if (-not (Test-Path (Join-Path $dir "BalancedTop.tsx"))) { throw "Code2 folder se chalayen, aur pehle change2.ps1 apply karein." }
+if ($Undo) {
+    if (-not (Test-Path $backup)) { throw "Backup nahi mila." }
+    foreach ($f in $files) { Copy-Item (Join-Path $backup $f) (Join-Path $dir $f) -Force }
+    Remove-Item $backup -Recurse -Force
+    Write-Host "Undo ho gaya." -ForegroundColor Yellow
+    return
+}
+$tsx = [IO.File]::ReadAllText((Join-Path $dir "BalancedTop.tsx")).Replace("`r`n", "`n")
+if ($tsx.Contains("bl-stage")) { Write-Host "Pehle se applied hai." -ForegroundColor Yellow; return }
 
-function Get-Hash([string]$text) {
-    $sha = [System.Security.Cryptography.SHA256]::Create()
-    $bytes = $utf8.GetBytes($text.Replace("`r`n", "`n"))
-    return ([BitConverter]::ToString($sha.ComputeHash($bytes))).Replace("-", "")
+# ---- Module 1: markup (left panel, center stage, right rail) ----
+$a = $tsx.IndexOf('    <article className="bl">')
+$z = $tsx.IndexOf('export function BalancedSkeleton')
+if ($a -lt 0 -or $z -lt 0) { throw "BalancedTop.tsx expected shakal mein nahi." }
+$body = @'
+    <article className="bl">
+      <div className="bl-side">
+        <header className="bl-head">
+          <div className="bl-hello">{greeting}<p>{today}</p></div>
+          <div className="bl-search">{search}</div>
+          <div className="bl-tools">{tools}</div>
+        </header>
+        <section className="bl-shop" aria-label="Shop floor">
+          <div className="bl-shop-head">
+            <h2>Shop floor</h2>
+            <Link to="/scheduling" className="bl-ring" style={{ background: `conic-gradient(#10b981 ${onTime}%, rgba(148, 163, 184, .25) 0)` }}>
+              <span><b><Count value={onTime} />%</b><small>on time</small></span>
+            </Link>
+          </div>
+          <ul>
+            {stats.map((r) => (
+              <li key={r.text}><Link to={r.to}><b><Count value={r.value} /></b>{r.text}</Link></li>
+            ))}
+          </ul>
+        </section>
+      </div>
+
+      <div className="bl-main">
+        <section className="bl-stage" aria-label="Inventory and workflow">
+          {pill("Low Stock Alert", "bl-stock", "items low on stock")}
+          {pill("Overdue Jobs", "bl-dot bl-late", "jobs overdue")}
+          {pill("Pending Quotations", "bl-dot bl-quotes", "quotations waiting")}
+          {pill("Pending RFQs", "bl-dot bl-rfqs", "RFQs open")}
+          {kpi("Open Jobs", "bl-dot bl-jobs")}
+        </section>
+        <div className="bl-money">
+          {kpi("Inventory Value", "bl-value")}
+          {kpi("Sales Orders", "bl-sales")}
+        </div>
+      </div>
+
+      <div className="bl-rail">
+        {pill("Pending Sales Orders", "bl-big bl-so", "sales orders pending")}
+        {pill("Pending POs", "bl-big bl-pos", "POs pending")}
+        {kpi("Total Customers", "bl-row")}
+        {kpi("Total Quotations", "bl-row")}
+        {kpi("Purchase Orders", "bl-row")}
+      </div>
+    </article>
+  );
 }
 
-$files = @(
-    @{ Path = 'frontend\src\components\dashboard\DriftTop.tsx'; Old = @('4758BEB51300110A7692890238DB5FBD50A4F5E099A498A29D6A943648E39744', 'F3E07DD56C7DB720B6BDFA8537A7677A2C5EAD6E6F0361EBF220FFF7AA03B312'); New = 'FEFFA3527799E9C21BC7334694857EAAA2E2F092CB00B442257F015885540BE2'; Data = @'
-Ly8gIkRyaWZ0Ijoga2h1bGEsIGJlLXRhcnRlZWIgbWFnYXIgc2FhZiB0b3AgZGFzaGJvYXJkLiBDaGhvdGUgcm91bmRlZCBwaWVj
-ZXMsIGt1Y2ggY2FyZCBtZWluLCBrdWNoIGJhaGlyCmltcG9ydCB7IHVzZUVmZmVjdCwgdXNlUmVmLCB1c2VTdGF0ZSwgdHlwZSBS
-ZWFjdE5vZGUgfSBmcm9tICJyZWFjdCI7CmltcG9ydCB7IExpbmsgfSBmcm9tICJyZWFjdC1yb3V0ZXItZG9tIjsKaW1wb3J0IHsg
-YW5pbWF0ZSwgdXNlUmVkdWNlZE1vdGlvbiB9IGZyb20gIm1vdGlvbi9yZWFjdCI7CmltcG9ydCB7IFNrZWxldG9uIH0gZnJvbSAi
-QC9jb21wb25lbnRzL3VpL3Ytc2tlbGV0b24tOC11dGlscy9za2VsZXRvbiI7CmltcG9ydCB0eXBlIHsgUGViYmxlc0RhdGEgfSBm
-cm9tICIuL1BlYmJsZXNUb3AiOwppbXBvcnQgIi4vZHJpZnQuY3NzIjsKCnR5cGUgUHJvcHMgPSBQZWJibGVzRGF0YSAmIHsgZ3Jl
-ZXRpbmc6IFJlYWN0Tm9kZTsgdG9kYXk6IHN0cmluZzsgc2VhcmNoOiBSZWFjdE5vZGU7IHRvb2xzOiBSZWFjdE5vZGUgfTsKCmNv
-bnN0IFBJTEw6IFJlY29yZDxzdHJpbmcsIFtzbG90OiBzdHJpbmcsIHNob3J0OiBzdHJpbmddPiA9IHsKICAiTG93IFN0b2NrIEFs
-ZXJ0IjogWyJzdG9jayIsICJpdGVtcyBsb3cgb24gc3RvY2siXSwKICAiT3ZlcmR1ZSBKb2JzIjogWyJsYXRlIiwgImpvYnMgb3Zl
-cmR1ZSJdLAogICJQZW5kaW5nIFF1b3RhdGlvbnMiOiBbInF1b3RlcyIsICJxdW90YXRpb25zIHdhaXRpbmciXSwKICAiUGVuZGlu
-ZyBTYWxlcyBPcmRlcnMiOiBbInNvIiwgInNhbGVzIG9yZGVycyBwZW5kaW5nIl0sCiAgIlBlbmRpbmcgUE9zIjogWyJwb3MiLCAi
-UE9zIHBlbmRpbmciXSwKICAiUGVuZGluZyBSRlFzIjogWyJyZnFzIiwgIlJGUXMgb3BlbiJdLAp9Owpjb25zdCBLUEk6IFJlY29y
-ZDxzdHJpbmcsIHN0cmluZz4gPSB7CiAgIlRvdGFsIEN1c3RvbWVycyI6ICJjdXN0IiwgIlRvdGFsIFF1b3RhdGlvbnMiOiAicXVv
-dCIsICJJbnZlbnRvcnkgVmFsdWUiOiAidmFsdWUiLAogICJTYWxlcyBPcmRlcnMiOiAic2FsZXMiLCAiUHVyY2hhc2UgT3JkZXJz
-IjogImJ1eSIsICJPcGVuIEpvYnMiOiAiam9icyIsCn07CmNvbnN0IG51bSA9IChuOiBudW1iZXIpID0+IE1hdGgucm91bmQobiku
-dG9Mb2NhbGVTdHJpbmcoImVuLUdCIik7CgovKiogbnVtYmVyIHBlaGxpIGRhZmEgMCBzZSwgYmFhZCBtZWluIHB1cmFuaSB2YWx1
-ZSBzZSBnaW50YSBoYWkgKi8KZnVuY3Rpb24gQ291bnQoeyB2YWx1ZSwgcHJlZml4ID0gIiIgfTogeyB2YWx1ZTogbnVtYmVyOyBw
-cmVmaXg/OiBzdHJpbmcgfSkgewogIGNvbnN0IHN0aWxsID0gdXNlUmVkdWNlZE1vdGlvbigpOwogIGNvbnN0IFtzaG93biwgc2V0
-U2hvd25dID0gdXNlU3RhdGUoMCk7CiAgY29uc3QgbGFzdCA9IHVzZVJlZigwKTsKICB1c2VFZmZlY3QoKCkgPT4gewogICAgaWYg
-KHN0aWxsKSByZXR1cm47CiAgICBjb25zdCBydW4gPSBhbmltYXRlKGxhc3QuY3VycmVudCwgdmFsdWUsIHsKICAgICAgZHVyYXRp
-b246IDAuOSwgZWFzZTogImVhc2VPdXQiLAogICAgICBvblVwZGF0ZTogKHYpID0+IHsgbGFzdC5jdXJyZW50ID0gdjsgc2V0U2hv
-d24odik7IH0sCiAgICB9KTsKICAgIHJldHVybiAoKSA9PiBydW4uc3RvcCgpOwogIH0sIFt2YWx1ZSwgc3RpbGxdKTsKICByZXR1
-cm4gPD57cHJlZml4fXtudW0oc3RpbGwgPyB2YWx1ZSA6IHNob3duKX08Lz47Cn0KCmV4cG9ydCBmdW5jdGlvbiBEcmlmdFRvcCh7
-IGdyZWV0aW5nLCB0b2RheSwgc2VhcmNoLCB0b29scywgcGlsbHMsIG9uUGlsbCwgc2hvcCwga3BpcyB9OiBQcm9wcykgewogIGNv
-bnN0IG9uVGltZSA9IHNob3Aub3BlbkpvYnMgPiAwID8gTWF0aC5yb3VuZCgoTWF0aC5tYXgoc2hvcC5vcGVuSm9icyAtIHNob3Au
-b3ZlcmR1ZUpvYnMsIDApIC8gc2hvcC5vcGVuSm9icykgKiAxMDApIDogMDsKICBjb25zdCBzdGF0cyA9IFsKICAgIHsgdG86ICIv
-am9icyIsIHZhbHVlOiBzaG9wLm92ZXJkdWVKb2JzLCB0ZXh0OiBgb2YgJHtudW0oc2hvcC5vcGVuSm9icyl9IGpvYnMgb3ZlcmR1
-ZWAgfSwKICAgIHsgdG86ICIvc2NoZWR1bGluZyIsIHZhbHVlOiBzaG9wLnJ1bm5pbmcsIHRleHQ6IGBvZiAke251bShzaG9wLm1h
-Y2hpbmVzKX0gbWFjaGluZXMgcnVubmluZ2AgfSwKICAgIHsgdG86ICIvc2NoZWR1bGluZyIsIHZhbHVlOiBNYXRoLm1heChzaG9w
-Lm1hY2hpbmVzIC0gc2hvcC5ydW5uaW5nIC0gc2hvcC5pZGxlLCAwKSwgdGV4dDogIm1hY2hpbmVzIHdpdGhvdXQgYSBqb2IiIH0s
-CiAgXTsKCiAgY29uc3QgcGlsbCA9IChsYWJlbDogc3RyaW5nKSA9PiB7CiAgICBjb25zdCBwID0gcGlsbHMuZmluZCgoeCkgPT4g
-eC5sYWJlbCA9PT0gbGFiZWwpOwogICAgaWYgKCFwKSByZXR1cm4gbnVsbDsKICAgIGNvbnN0IFtzbG90LCBzaG9ydF0gPSBQSUxM
-W3AubGFiZWxdOwogICAgcmV0dXJuICgKICAgICAgPExpbmsgdG89e3AudG99IG9uQ2xpY2s9eyhlKSA9PiBvblBpbGwocCwgZSl9
-IGNsYXNzTmFtZT17YGRyLWl0ZW0gZHItJHtzbG90fWB9IHRpdGxlPXtwLnN1Yn0+CiAgICAgICAgPGI+PENvdW50IHZhbHVlPXtO
-dW1iZXIocC52YWx1ZSkgfHwgMH0gLz48L2I+CiAgICAgICAgPHNwYW4+e3Nob3J0fTwvc3Bhbj4KICAgICAgPC9MaW5rPgogICAg
-KTsKICB9OwogIGNvbnN0IGtwaSA9ICh0aXRsZTogc3RyaW5nKSA9PiB7CiAgICBjb25zdCBrID0ga3Bpcy5maW5kKCh4KSA9PiB4
-LnRpdGxlID09PSB0aXRsZSk7CiAgICBpZiAoIWspIHJldHVybiBudWxsOwogICAgcmV0dXJuICgKICAgICAgPExpbmsgdG89e2su
-aHJlZiA/PyAiIyJ9IGNsYXNzTmFtZT17YGRyLWl0ZW0gZHItJHtLUElbdGl0bGVdfWB9PgogICAgICAgIDxiPjxDb3VudCB2YWx1
-ZT17ay52YWx1ZX0gcHJlZml4PXtrLnByZWZpeH0gLz48L2I+CiAgICAgICAgPHNwYW4+e3RpdGxlLnRvTG93ZXJDYXNlKCl9PC9z
-cGFuPgogICAgICA8L0xpbms+CiAgICApOwogIH07CgogIHJldHVybiAoCiAgICA8YXJ0aWNsZSBjbGFzc05hbWU9ImRyIj4KICAg
-ICAgPGhlYWRlciBjbGFzc05hbWU9ImRyLWhlYWQiPgogICAgICAgIDxkaXYgY2xhc3NOYW1lPSJkci1oZWxsbyI+CiAgICAgICAg
-ICB7Z3JlZXRpbmd9CiAgICAgICAgICA8cD57dG9kYXl9PC9wPgogICAgICAgIDwvZGl2PgogICAgICAgIDxkaXYgY2xhc3NOYW1l
-PSJkci1zZWFyY2giPntzZWFyY2h9PC9kaXY+CiAgICAgICAgPGRpdiBjbGFzc05hbWU9ImRyLXRvb2xzIj57dG9vbHN9PC9kaXY+
-CiAgICAgIDwvaGVhZGVyPgoKICAgICAgPGRpdiBjbGFzc05hbWU9ImRyLWJvZHkiPgogICAgICAgIDxkaXYgY2xhc3NOYW1lPSJk
-ci1jb2wgZHItbGVmdCI+CiAgICAgICAgICA8c2VjdGlvbiBjbGFzc05hbWU9ImRyLXNob3AiIGFyaWEtbGFiZWw9IlNob3AgZmxv
-b3IiPgogICAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0iZHItc2hvcC1oZWFkIj4KICAgICAgICAgICAgICA8aDI+U2hvcCBmbG9v
-cjwvaDI+CiAgICAgICAgICAgICAgPExpbmsgdG89Ii9zY2hlZHVsaW5nIiBjbGFzc05hbWU9ImRyLXNjb3JlIiBzdHlsZT17eyBi
-YWNrZ3JvdW5kOiBgY29uaWMtZ3JhZGllbnQoIzEwYjk4MSAke29uVGltZX0lLCByZ2JhKDE0OCwgMTYzLCAxODQsIC4yNSkgMClg
-IH19PgogICAgICAgICAgICAgICAgPHNwYW4+PGI+PENvdW50IHZhbHVlPXtvblRpbWV9IC8+JTwvYj48c21hbGw+b24gdGltZTwv
-c21hbGw+PC9zcGFuPgogICAgICAgICAgICAgIDwvTGluaz4KICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICAgIDx1bD4KICAg
-ICAgICAgICAgICB7c3RhdHMubWFwKChyKSA9PiAoCiAgICAgICAgICAgICAgICA8bGkga2V5PXtyLnRleHR9PgogICAgICAgICAg
-ICAgICAgICA8TGluayB0bz17ci50b30+PGI+PENvdW50IHZhbHVlPXtyLnZhbHVlfSAvPjwvYj57ci50ZXh0fTwvTGluaz4KICAg
-ICAgICAgICAgICAgIDwvbGk+CiAgICAgICAgICAgICAgKSl9CiAgICAgICAgICAgIDwvdWw+CiAgICAgICAgICA8L3NlY3Rpb24+
-CiAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0iZHItcGFpciI+e2twaSgiVG90YWwgQ3VzdG9tZXJzIil9e2twaSgiVG90YWwgUXVv
-dGF0aW9ucyIpfTwvZGl2PgogICAgICAgIDwvZGl2PgoKICAgICAgICA8ZGl2IGNsYXNzTmFtZT0iZHItY29sIGRyLWNlbnRlciI+
-CiAgICAgICAgICA8c2VjdGlvbiBjbGFzc05hbWU9ImRyLWZsb3ciIGFyaWEtbGFiZWw9IkludmVudG9yeSBhbmQgd29ya2Zsb3ci
-PgogICAgICAgICAgICB7cGlsbCgiTG93IFN0b2NrIEFsZXJ0Iil9CiAgICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJkci1zaWRl
-Ij4KICAgICAgICAgICAgICB7cGlsbCgiT3ZlcmR1ZSBKb2JzIil9CiAgICAgICAgICAgICAgPGRpdiBjbGFzc05hbWU9ImRyLWxp
-bmsiPntwaWxsKCJQZW5kaW5nIFF1b3RhdGlvbnMiKX17cGlsbCgiUGVuZGluZyBSRlFzIil9PC9kaXY+CiAgICAgICAgICAgIDwv
-ZGl2PgogICAgICAgICAgPC9zZWN0aW9uPgogICAgICAgICAgPGRpdiBjbGFzc05hbWU9ImRyLXBhaXIiPntrcGkoIkludmVudG9y
-eSBWYWx1ZSIpfXtrcGkoIlNhbGVzIE9yZGVycyIpfTwvZGl2PgogICAgICAgIDwvZGl2PgoKICAgICAgICA8ZGl2IGNsYXNzTmFt
-ZT0iZHItY29sIGRyLXJpZ2h0Ij4KICAgICAgICAgIDxzZWN0aW9uIGNsYXNzTmFtZT0iZHItb3JkZXJzIiBhcmlhLWxhYmVsPSJP
-cmRlcnMgb3ZlcnZpZXciPgogICAgICAgICAgICB7cGlsbCgiUGVuZGluZyBTYWxlcyBPcmRlcnMiKX0KICAgICAgICAgICAge3Bp
-bGwoIlBlbmRpbmcgUE9zIil9CiAgICAgICAgICA8L3NlY3Rpb24+CiAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0iZHItcGFpciI+
-e2twaSgiUHVyY2hhc2UgT3JkZXJzIil9e2twaSgiT3BlbiBKb2JzIil9PC9kaXY+CiAgICAgICAgPC9kaXY+CiAgICAgIDwvZGl2
-PgogICAgPC9hcnRpY2xlPgogICk7Cn0KCmV4cG9ydCBmdW5jdGlvbiBEcmlmdFNrZWxldG9uKCkgewogIGNvbnN0IGJsb2NrID0g
-KGNsczogc3RyaW5nKSA9PiA8U2tlbGV0b24gY2xhc3NOYW1lPXtjbHN9IC8+OwogIHJldHVybiAoCiAgICA8YXJ0aWNsZSBjbGFz
-c05hbWU9ImRyIiBhcmlhLWhpZGRlbj0idHJ1ZSI+CiAgICAgIDxoZWFkZXIgY2xhc3NOYW1lPSJkci1oZWFkIj4KICAgICAgICA8
-ZGl2IGNsYXNzTmFtZT0iZHItaGVsbG8gc3BhY2UteS0zIj57YmxvY2soImgtOSB3LTUyIG1heC13LWZ1bGwgcm91bmRlZC1mdWxs
-Iil9e2Jsb2NrKCJoLTMgdy00MCIpfTwvZGl2PgogICAgICAgIDxkaXYgY2xhc3NOYW1lPSJkci1zZWFyY2giPntibG9jaygiaC0x
-MSB3LWZ1bGwgcm91bmRlZC1mdWxsIil9PC9kaXY+CiAgICAgICAgPGRpdiBjbGFzc05hbWU9ImRyLXRvb2xzIj57WzAsIDEsIDJd
-Lm1hcCgoaSkgPT4gPFNrZWxldG9uIGtleT17aX0gY2xhc3NOYW1lPSJzaXplLTEwIHJvdW5kZWQtZnVsbCIgLz4pfTwvZGl2Pgog
-ICAgICA8L2hlYWRlcj4KICAgICAgPGRpdiBjbGFzc05hbWU9ImRyLWJvZHkiPgogICAgICAgIHtbImRyLWxlZnQiLCAiZHItY2Vu
-dGVyIiwgImRyLXJpZ2h0Il0ubWFwKChjKSA9PiAoCiAgICAgICAgICA8ZGl2IGtleT17Y30gY2xhc3NOYW1lPXtgZHItY29sICR7
-Y31gfT4KICAgICAgICAgICAge2Jsb2NrKCJoLTQ4IHctZnVsbCByb3VuZGVkLVsyLjI1cmVtXSIpfQogICAgICAgICAgICA8ZGl2
-IGNsYXNzTmFtZT0iZHItcGFpciI+e2Jsb2NrKCJoLVs5MnB4XSB3LWZ1bGwgcm91bmRlZC1bMnJlbV0iKX17YmxvY2soImgtWzky
-cHhdIHctZnVsbCByb3VuZGVkLVsycmVtXSIpfTwvZGl2PgogICAgICAgICAgPC9kaXY+CiAgICAgICAgKSl9CiAgICAgIDwvZGl2
-PgogICAgPC9hcnRpY2xlPgogICk7Cn0K
-'@ },
-    @{ Path = 'frontend\src\components\dashboard\drift.css'; Old = @('C16221DCABAC56EE37FF984181B3AF16DD7355298C97A16D3AA4A31A9F121CA7', '93AB93AFC0A1082B93047D9E8AEFC61E4983D96FBB29BD7F9BBBD2788924755E', '4DB13FDBF04A8F543480C28ACE293A906DCF7A2E909AD6C4C4A65AE607D3A301'); New = 'DE008BAA7CBAE0848C513DA99AE984B90BCB34CBCCCA9B24F68FC12C4E62AD60'; Data = @'
-LmRyIHsgLS1zb2Z0OiAwIDFweCAycHggcmdiYSgxNSwgMjMsIDQyLCAuMDI1KSwgMCAxNHB4IDMycHggLTI2cHggcmdiYSgxNSwg
-MjMsIDQyLCAuMjUpOyAtLWluazogIzE3MjAzYTsgLS1tdXRlZDogIzY0NzQ4YjsgY29udGFpbmVyLXR5cGU6IGlubGluZS1zaXpl
-OyBwYWRkaW5nLWJvdHRvbTogMS41cmVtOyBjb2xvcjogdmFyKC0taW5rKTsgZm9udC1mYW1pbHk6IEludGVyLCBzeXN0ZW0tdWks
-IHNhbnMtc2VyaWY7IH0KLmRyIGEgeyB0ZXh0LWRlY29yYXRpb246IG5vbmU7IGNvbG9yOiBpbmhlcml0OyB9Ci5kciBhOmZvY3Vz
-LXZpc2libGUgeyBvdXRsaW5lOiAycHggc29saWQgIzYzNjZmMTsgb3V0bGluZS1vZmZzZXQ6IDJweDsgfQoKLyogaGVhZGVyOiBt
-b2JpbGUgcGFyIGVrIGtlIG5lZWNoZSBlayAqLwouZHItaGVhZCB7IGRpc3BsYXk6IGdyaWQ7IGdyaWQtdGVtcGxhdGUtY29sdW1u
-czogbWlubWF4KDAsIDFmcik7IGFsaWduLWl0ZW1zOiBzdGFydDsgZ2FwOiAxcmVtOyBtYXJnaW4tYm90dG9tOiAyLjVyZW07IH0K
-LmRyLWhlbGxvIGgxIHsgbWFyZ2luOiAwOyBmb250LXNpemU6IDM2cHg7IGxpbmUtaGVpZ2h0OiAxLjE1OyBmb250LXdlaWdodDog
-NzAwOyBsZXR0ZXItc3BhY2luZzogLS4wMzVlbTsgY29sb3I6IGluaGVyaXQ7IH0KLmRyLWhlbGxvIHAgeyBtYXJnaW4tdG9wOiA2
-cHg7IGZvbnQtc2l6ZTogMTNweDsgbGluZS1oZWlnaHQ6IDEuNDsgY29sb3I6IHZhcigtLW11dGVkKTsgfQouZHItc2VhcmNoIC5k
-eC1zZWFyY2ggeyBkaXNwbGF5OiBpbmxpbmUtZmxleDsgd2lkdGg6IDEwMCU7IGhlaWdodDogMi43NXJlbTsgYm9yZGVyLWNvbG9y
-OiB0cmFuc3BhcmVudDsgYm94LXNoYWRvdzogdmFyKC0tc29mdCk7IGZvbnQtc2l6ZTogMTNweDsgZm9udC13ZWlnaHQ6IDUwMDsg
-fQouZHItdG9vbHMgeyBkaXNwbGF5OiBmbGV4OyBhbGlnbi1pdGVtczogY2VudGVyOyBnYXA6IC41cmVtOyB9Ci5kci10b29scyAu
-ZHgtYWN0aW9uIHsgbWluLXdpZHRoOiAwOyB3aWR0aDogMi41cmVtOyBoZWlnaHQ6IDIuNXJlbTsgcGFkZGluZzogMDsgfQouZHIt
-dG9vbHMgLmR4LWFjdGlvbiBzcGFuIHsgZm9udC1zaXplOiAwOyBnYXA6IDA7IH0KCi8qIHRlZW4gc2VjdGlvbnMsIGhhciBlayBr
-ZSBuZWVjaGUgdXNrYSBib3R0b20gZ3JvdXAgKi8KLmRyLWJvZHkgeyBkaXNwbGF5OiBmbGV4OyBmbGV4LWRpcmVjdGlvbjogY29s
-dW1uOyBhbGlnbi1pdGVtczogY2VudGVyOyBnYXA6IDNyZW07IH0KLmRyLWNvbCB7IGRpc3BsYXk6IGZsZXg7IGZsZXgtZGlyZWN0
-aW9uOiBjb2x1bW47IGdhcDogMi43NXJlbTsgd2lkdGg6IDEwMCU7IG1heC13aWR0aDogMjJyZW07IG1pbi13aWR0aDogMDsgfQou
-ZHItcGFpciB7IGRpc3BsYXk6IGdyaWQ7IGdyaWQtdGVtcGxhdGUtY29sdW1uczogcmVwZWF0KDIsIG1pbm1heCgwLCAxZnIpKTsg
-Z2FwOiAuNjI1cmVtOyB9CgouZHItaXRlbSB7IGRpc3BsYXk6IGZsZXg7IGZsZXgtZGlyZWN0aW9uOiBjb2x1bW47IGFsaWduLWl0
-ZW1zOiBjZW50ZXI7IGp1c3RpZnktY29udGVudDogY2VudGVyOyBnYXA6IDhweDsgbWluLXdpZHRoOiAwOyBwYWRkaW5nOiAuNzVy
-ZW07IHRleHQtYWxpZ246IGNlbnRlcjsgYm9yZGVyLXJhZGl1czogMnJlbTsgYmFja2dyb3VuZDogI2ZmZjsgYm94LXNoYWRvdzog
-dmFyKC0tc29mdCk7IHRyYW5zaXRpb246IHRyYW5zbGF0ZSAuMjVzIGVhc2UsIGJveC1zaGFkb3cgLjI1cyBlYXNlOyB9Ci5kci1p
-dGVtOmhvdmVyIHsgdHJhbnNsYXRlOiAwIC0zcHg7IGJveC1zaGFkb3c6IDAgMnB4IDRweCByZ2JhKDE1LCAyMywgNDIsIC4wMyks
-IDAgMjBweCAzNHB4IC0yNHB4IHJnYmEoMTUsIDIzLCA0MiwgLjM1KTsgfQouZHItaXRlbSBiIHsgZm9udC1zaXplOiAyOHB4OyBs
-aW5lLWhlaWdodDogMTsgZm9udC13ZWlnaHQ6IDcwMDsgbGV0dGVyLXNwYWNpbmc6IC0uMDNlbTsgZm9udC12YXJpYW50LW51bWVy
-aWM6IHRhYnVsYXItbnVtczsgfQouZHItaXRlbSBzcGFuIHsgZm9udC1zaXplOiAxM3B4OyBsaW5lLWhlaWdodDogMS4yNTsgZm9u
-dC13ZWlnaHQ6IDUwMDsgY29sb3I6IHZhcigtLW11dGVkKTsgfQoKLyogMS4gc2hvcCBmbG9vciAqLwouZHItc2hvcCB7IGRpc3Bs
-YXk6IGZsZXg7IGZsZXgtZGlyZWN0aW9uOiBjb2x1bW47IGp1c3RpZnktY29udGVudDogY2VudGVyOyBnYXA6IC43NXJlbTsgbWlu
-LWhlaWdodDogMTJyZW07IHBhZGRpbmc6IDFyZW0gMS4yNXJlbTsgYm9yZGVyLXJhZGl1czogMi4yNXJlbSAxcmVtIDIuMjVyZW0g
-MXJlbTsgYmFja2dyb3VuZDogdmFyKC0tY2FyZCk7IGJveC1zaGFkb3c6IHZhcigtLXNvZnQpOyB9Ci5kci1zaG9wLWhlYWQgeyBk
-aXNwbGF5OiBmbGV4OyBhbGlnbi1pdGVtczogY2VudGVyOyBqdXN0aWZ5LWNvbnRlbnQ6IHNwYWNlLWJldHdlZW47IGdhcDogMXJl
-bTsgfQouZHItc2hvcCBoMiB7IG1hcmdpbjogMDsgZm9udC1zaXplOiAxOHB4OyBsaW5lLWhlaWdodDogMS4yOyBmb250LXdlaWdo
-dDogNzAwOyBjb2xvcjogaW5oZXJpdDsgfQouZHItc2NvcmUgeyBmbGV4OiBub25lOyBkaXNwbGF5OiBncmlkOyBwbGFjZS1pdGVt
-czogY2VudGVyOyB3aWR0aDogNHJlbTsgaGVpZ2h0OiA0cmVtOyBib3JkZXItcmFkaXVzOiA1MCU7IH0KLmRyLXNjb3JlID4gc3Bh
-biB7IGRpc3BsYXk6IGZsZXg7IGZsZXgtZGlyZWN0aW9uOiBjb2x1bW47IGFsaWduLWl0ZW1zOiBjZW50ZXI7IGp1c3RpZnktY29u
-dGVudDogY2VudGVyOyBnYXA6IDJweDsgd2lkdGg6IDMuMzc1cmVtOyBoZWlnaHQ6IDMuMzc1cmVtOyBib3JkZXItcmFkaXVzOiA1
-MCU7IGJhY2tncm91bmQ6ICNmZmY7IGNvbG9yOiB2YXIoLS1pbmspOyB9Ci5kci1zY29yZSBiIHsgZm9udC1zaXplOiAxNXB4OyBs
-aW5lLWhlaWdodDogMTsgZm9udC13ZWlnaHQ6IDcwMDsgfQouZHItc2NvcmUgc21hbGwgeyBmb250LXNpemU6IDlweDsgbGluZS1o
-ZWlnaHQ6IDE7IGZvbnQtd2VpZ2h0OiA1MDA7IGNvbG9yOiB2YXIoLS1tdXRlZCk7IH0KLmRyLXNob3AgdWwgeyBkaXNwbGF5OiBm
-bGV4OyBmbGV4LWRpcmVjdGlvbjogY29sdW1uOyBnYXA6IC41cmVtOyBtYXJnaW46IDA7IHBhZGRpbmc6IDA7IGxpc3Qtc3R5bGU6
-IG5vbmU7IH0KLmRyLXNob3AgbGkgYSB7IGRpc3BsYXk6IGZsZXg7IGFsaWduLWl0ZW1zOiBiYXNlbGluZTsgZ2FwOiAuNXJlbTsg
-Zm9udC1zaXplOiAxM3B4OyBsaW5lLWhlaWdodDogMS4zOyBmb250LXdlaWdodDogNTAwOyB9Ci5kci1zaG9wIGxpIGE6aG92ZXIg
-eyB0ZXh0LWRlY29yYXRpb246IHVuZGVybGluZTsgfQouZHItc2hvcCBsaSBiIHsgZmxleDogbm9uZTsgbWluLXdpZHRoOiAxLjVy
-ZW07IHRleHQtYWxpZ246IHJpZ2h0OyBmb250LXNpemU6IDE2cHg7IGZvbnQtd2VpZ2h0OiA3MDA7IGZvbnQtdmFyaWFudC1udW1l
-cmljOiB0YWJ1bGFyLW51bXM7IH0KCi8qIDIuIGludmVudG9yeSBhdXIgd29ya2Zsb3cgKi8KLmRyLWZsb3cgeyBkaXNwbGF5OiBn
-cmlkOyBncmlkLXRlbXBsYXRlLWNvbHVtbnM6IG1pbm1heCg4Ljc1cmVtLCAxMC43NXJlbSkgbWlubWF4KDAsIDFmcik7IGFsaWdu
-LWl0ZW1zOiBjZW50ZXI7IGdhcDogLjc1cmVtOyBtaW4taGVpZ2h0OiAxMnJlbTsgfQouZHItaXRlbS5kci1zdG9jayB7IHdpZHRo
-OiAxMDAlOyBhc3BlY3QtcmF0aW86IDE7IGJvcmRlci1yYWRpdXM6IDUwJTsgYmFja2dyb3VuZDogdmFyKC0tdDIpOyB9Ci5kci1p
-dGVtLmRyLXN0b2NrIGIgeyBmb250LXNpemU6IDQ0cHg7IGZvbnQtd2VpZ2h0OiA4MDA7IH0KLmRyLXNpZGUgeyBkaXNwbGF5OiBm
-bGV4OyBmbGV4LWRpcmVjdGlvbjogY29sdW1uOyBnYXA6IC41cmVtOyBtaW4td2lkdGg6IDA7IGhlaWdodDogMTJyZW07IH0KLmRy
-LWl0ZW0uZHItbGF0ZSB7IGZsZXgtZGlyZWN0aW9uOiByb3c7IGdhcDogLjVyZW07IGhlaWdodDogM3JlbTsgcGFkZGluZzogMCAu
-NzVyZW07IGJvcmRlci1yYWRpdXM6IDk5OXB4OyBiYWNrZ3JvdW5kOiAjZmZmMWYzOyB9Ci5kci1sYXRlIGIgeyBjb2xvcjogI2Jl
-MTIzYzsgfQovKiBxdW90YXRpb25zICsgUkZRczogZWsgaGkganVyYSBodXdhIGNhcmQgKi8KLmRyLWxpbmsgeyBmbGV4OiAxOyBk
-aXNwbGF5OiBmbGV4OyBmbGV4LWRpcmVjdGlvbjogY29sdW1uOyBvdmVyZmxvdzogaGlkZGVuOyBib3JkZXItcmFkaXVzOiAxLjc1
-cmVtOyBiYWNrZ3JvdW5kOiAjZmZmOyBib3gtc2hhZG93OiB2YXIoLS1zb2Z0KTsgfQouZHItbGluayAuZHItaXRlbSB7IGJvcmRl
-ci1yYWRpdXM6IDA7IGJveC1zaGFkb3c6IG5vbmU7IH0KLmRyLWxpbmsgLmRyLWl0ZW06aG92ZXIgeyB0cmFuc2xhdGU6IG5vbmU7
-IGJhY2tncm91bmQ6ICNmOGZhZmM7IH0KLmRyLWxpbmsgLmRyLXF1b3RlcyB7IGZsZXg6IDE7IGdhcDogNnB4OyBwYWRkaW5nOiAu
-NXJlbTsgfQouZHItbGluayAuZHItcmZxcywgLmRyLWxpbmsgLmRyLXJmcXM6aG92ZXIgeyBmbGV4LWRpcmVjdGlvbjogcm93OyBn
-YXA6IC41cmVtOyBoZWlnaHQ6IDNyZW07IHBhZGRpbmc6IDAgLjc1cmVtOyBiYWNrZ3JvdW5kOiB2YXIoLS10MCk7IH0KCi8qIDMu
-IG9yZGVyczogZG9ubyBjYXJkcyBiaWxrdWwgYmFyYWJhciAqLwouZHItb3JkZXJzIHsgZGlzcGxheTogZ3JpZDsgZ3JpZC10ZW1w
-bGF0ZS1yb3dzOiByZXBlYXQoMiwgbWlubWF4KDAsIDFmcikpOyBnYXA6IC43NXJlbTsgaGVpZ2h0OiAxMnJlbTsgfQouZHItc28g
-eyBiYWNrZ3JvdW5kOiB2YXIoLS10MSk7IGJvcmRlci1yYWRpdXM6IDIuMjVyZW0gMi4yNXJlbSAxcmVtIDFyZW07IH0KLmRyLXBv
-cyB7IGJhY2tncm91bmQ6IHZhcigtLXQzKTsgYm9yZGVyLXJhZGl1czogMXJlbSAxcmVtIDIuMjVyZW0gMi4yNXJlbTsgfQoKLyog
-Ym90dG9tIGdyb3VwczogZWsgaGkgaGVpZ2h0LCBpcyBsaXllIGVrIGhpIGJhc2VsaW5lICovCi5kci1wYWlyIC5kci1pdGVtIHsg
-aGVpZ2h0OiA1Ljc1cmVtOyBwYWRkaW5nOiAuNXJlbTsgfQouZHItY3VzdCB7IGJhY2tncm91bmQ6IHZhcigtLXQwKTsgfQouZHIt
-Y2VudGVyIC5kci1wYWlyIHsgZ3JpZC10ZW1wbGF0ZS1jb2x1bW5zOiBtaW5tYXgoMCwgM2ZyKSBtaW5tYXgoMCwgMmZyKTsgfQou
-ZHItaXRlbS5kci1zYWxlcyB7IGJhY2tncm91bmQ6IHZhcigtLWluayk7IH0KLmRyIGEuZHItc2FsZXMgeyBjb2xvcjogI2ZmZjsg
-fQouZHItc2FsZXMgc3BhbiB7IGNvbG9yOiAjY2JkNWUxOyB9Ci5kci1yaWdodCAuZHItcGFpciB7IGRpc3BsYXk6IGZsZXg7IGp1
-c3RpZnktY29udGVudDogY2VudGVyOyB9Ci5kci1yaWdodCAuZHItcGFpciAuZHItaXRlbSB7IHdpZHRoOiA1Ljc1cmVtOyBmbGV4
-OiBub25lOyBib3JkZXItcmFkaXVzOiA1MCU7IGxpbmUtaGVpZ2h0OiAxLjI7IH0KLmRyLXJpZ2h0IC5kci1wYWlyIGIgeyBmb250
-LXNpemU6IDI2cHg7IH0KLmRyLWpvYnMgeyBib3JkZXI6IDFweCBkYXNoZWQgdmFyKC0tYWNjZW50KTsgfQoKLyogbG9hZCBwYXIg
-aGFsa2Egc2EgZmFkZSBhdXIgdXBhciAqLwouZHItaGVhZCA+IDpub3QoLmRyLXRvb2xzKSwgLmRyLWNvbCB7IGFuaW1hdGlvbjog
-ZHItcmlzZSAuNXMgZWFzZS1vdXQgYmFja3dhcmRzOyB9Ci5kci1jZW50ZXIgeyBhbmltYXRpb24tZGVsYXk6IC4wOHMgIWltcG9y
-dGFudDsgfQouZHItcmlnaHQgeyBhbmltYXRpb24tZGVsYXk6IC4xNnMgIWltcG9ydGFudDsgfQpAa2V5ZnJhbWVzIGRyLXJpc2Ug
-eyBmcm9tIHsgb3BhY2l0eTogMDsgdHJhbnNmb3JtOiB0cmFuc2xhdGVZKDEwcHgpOyB9IH0KCi8qIHRhYmxldDogZG8gc2VjdGlv
-bnMgdXBhciwgdGVlc3JhIG5lZWNoZSBiZWVjaCBtZWluICovCkBjb250YWluZXIgKG1pbi13aWR0aDogNDByZW0pIHsKICAuZHIt
-aGVhZCB7IGdyaWQtdGVtcGxhdGUtY29sdW1uczogbWlubWF4KDAsIDFmcikgYXV0bzsgfQogIC5kci1zZWFyY2ggeyBncmlkLWFy
-ZWE6IDIgLyAxIC8gMyAvIDM7IH0KICAuZHItYm9keSB7IGZsZXgtZGlyZWN0aW9uOiByb3c7IGZsZXgtd3JhcDogd3JhcDsganVz
-dGlmeS1jb250ZW50OiBjZW50ZXI7IGFsaWduLWl0ZW1zOiBmbGV4LXN0YXJ0OyBjb2x1bW4tZ2FwOiAxLjVyZW07IH0KICAuZHIt
-bGVmdCB7IHdpZHRoOiAxNnJlbTsgfQogIC5kci1jZW50ZXIgeyB3aWR0aDogMjJyZW07IH0KICAuZHItcmlnaHQgeyB3aWR0aDog
-MTZyZW07IH0KICAuZHItcmlnaHQgLmRyLXBhaXIgeyBnYXA6IC42MjVyZW07IH0KfQoKLyogZGVza3RvcDogdGVlbm8gc2VjdGlv
-bnMgZWsgbGluZSBtZWluLCBraHVsaSBqYWdhaCBrZSBzYWF0aCAqLwpAY29udGFpbmVyIChtaW4td2lkdGg6IDU0cmVtKSB7CiAg
-LmRyLWhlYWQgeyBncmlkLXRlbXBsYXRlLWNvbHVtbnM6IDE2cmVtIDIycmVtIDEycmVtOyBqdXN0aWZ5LWNvbnRlbnQ6IHNwYWNl
-LWJldHdlZW47IGNvbHVtbi1nYXA6IDJyZW07IH0KICAuZHItc2VhcmNoIHsgZ3JpZC1hcmVhOiBhdXRvOyBtYXJnaW4tdG9wOiAy
-cHg7IH0KICAuZHItdG9vbHMgeyBqdXN0aWZ5LXNlbGY6IGVuZDsgfQogIC5kci1ib2R5IHsgZmxleC13cmFwOiBub3dyYXA7IGp1
-c3RpZnktY29udGVudDogc3BhY2UtYmV0d2VlbjsgY29sdW1uLWdhcDogMnJlbTsgfQogIC5kci1yaWdodCB7IHdpZHRoOiAxMnJl
-bTsgfQp9CgovKiBzb2xpZCAqLwouZGFzaC13aWRnZXRbZGF0YS10b25lPSJzb2xpZCJdIC5kciA6aXMoLmRyLXN0b2NrLCAuZHIt
-c28sIC5kci1wb3MsIC5kci1zaG9wKSB7IGJhY2tncm91bmQ6IHZhcigtLXNvbGlkKTsgY29sb3I6ICNmZmY7IH0KLmRhc2gtd2lk
-Z2V0W2RhdGEtdG9uZT0ic29saWQiXSAuZHIgOmlzKC5kci1zdG9jaywgLmRyLXNvLCAuZHItcG9zKSBzcGFuIHsgY29sb3I6ICNl
-MmU4ZjA7IH0KCkBtZWRpYSAocHJlZmVycy1yZWR1Y2VkLW1vdGlvbjogcmVkdWNlKSB7IC5kciAqIHsgdHJhbnNpdGlvbjogbm9u
-ZSAhaW1wb3J0YW50OyBhbmltYXRpb246IG5vbmUgIWltcG9ydGFudDsgfSB9Cg==
-'@ }
-)
+'@
+$skeleton = @'
+export function BalancedSkeleton() {
+  return (
+    <article className="bl" aria-hidden="true">
+      <div className="bl-side"><Skeleton className="h-9 w-52 rounded-full" /><Skeleton className="h-12 w-full rounded-full" /><Skeleton className="h-64 w-full rounded-[24px]" /></div>
+      <div className="bl-main"><Skeleton className="mx-auto size-72 rounded-full" /><Skeleton className="h-32 w-full rounded-[24px]" /></div>
+      <div className="bl-rail">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-16 w-full rounded-[20px]" />)}</div>
+    </article>
+  );
+}
+'@
 
-# Step 1: pehle sab files check, koi masla ho to kuch bhi change nahi hoga
-$todo = @()
-foreach ($f in $files) {
-    $full = Join-Path $root $f.Path
-    if (-not (Test-Path -LiteralPath $full)) {
-        if ($f.Old.Count -gt 0) { throw "File nahi mili: $($f.Path). Script project root (Code2) se chalayen." }
-        $todo += @{ Full = $full; Path = $f.Path; Data = $f.Data; Crlf = $false }
-        continue
-    }
-    $text = [System.IO.File]::ReadAllText($full)
-    $hash = Get-Hash $text
-    if ($hash -eq $f.New) { Write-Host "Pehle se updated: $($f.Path)" -ForegroundColor Yellow; continue }
-    if ($f.Old -notcontains $hash) { throw "File GitHub wale version se mukhtalif hai: $($f.Path). Kuch bhi change nahi kiya." }
-    $todo += @{ Full = $full; Path = $f.Path; Data = $f.Data; Crlf = $text.Contains("`r`n") }
+# ---- Module 2: styling ----
+$css = @'
+.bl { --soft: 0 1px 2px rgba(15, 23, 42, .03), 0 18px 36px -24px rgba(15, 23, 42, .24); --ink: #17203a; --muted: #64748b; container-type: inline-size; padding-bottom: 24px; color: var(--ink); font-family: Inter, system-ui, sans-serif; }
+.bl a { text-decoration: none; color: inherit; }
+.bl a:focus-visible { outline: 2px solid #6366f1; outline-offset: 2px; }
+.bl > div { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+/* left: greeting, search, buttons */
+.bl-head { display: flex; flex-direction: column; gap: 16px; }
+.bl-hello h1 { margin: 0; font-size: 36px; line-height: 40px; font-weight: 700; letter-spacing: -.03em; color: inherit; }
+.bl-hello p { margin-top: 4px; font-size: 13px; color: var(--muted); }
+.bl-search .dx-search { display: inline-flex; width: 100%; height: 48px; border-color: transparent; box-shadow: var(--soft); font-size: 14px; }
+.bl-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.bl-tools .dx-action { min-width: 0; width: 40px; height: 40px; padding: 0; }
+.bl-tools .dx-action span { font-size: 0; gap: 0; }
+.bl-tools .dx-profile .top-full { left: 0; right: auto; }
+
+.bl-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; padding: 8px 16px; text-align: center; border-radius: 24px; background: #fff; box-shadow: var(--soft); transition: translate .2s ease; }
+.bl-card:hover { translate: 0 -2px; }
+.bl-card b { font-size: 32px; line-height: 1; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.bl-card span { font-size: 13px; line-height: 16px; font-weight: 500; color: var(--muted); }
+
+.bl-shop { display: flex; flex-direction: column; gap: 24px; padding: 24px; border-radius: 24px; background: var(--card); box-shadow: var(--soft); }
+.bl-shop-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.bl-shop h2 { margin: 0; font-size: 20px; font-weight: 700; color: inherit; }
+.bl-ring { display: grid; place-items: center; flex: none; width: 88px; height: 88px; border-radius: 50%; }
+.bl-ring > span { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 72px; height: 72px; border-radius: 50%; background: #fff; color: var(--ink); }
+.bl-ring b { font-size: 20px; line-height: 24px; }
+.bl-ring small { font-size: 11px; color: var(--muted); }
+.bl-shop ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.bl-shop li a { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: baseline; column-gap: 8px; font-size: 13px; line-height: 24px; font-weight: 500; }
+.bl-shop li b { text-align: right; font-size: 18px; }
+
+/* center stage: bara circle, ird gird chhote alag circles */
+.bl-stage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; align-items: center; gap: 16px; }
+.bl-card.bl-stock { grid-column: 1 / -1; width: min(100%, 288px); aspect-ratio: 1; border-radius: 50%; background: var(--t2); }
+.bl-stock b { font-size: 60px !important; font-weight: 800 !important; }
+.bl-stock span { font-size: 15px !important; }
+.bl-card.bl-dot { width: 120px; height: 120px; padding: 12px; border-radius: 50%; }
+.bl-card.bl-late { background: #fff1f3; }
+.bl-late b { color: #be123c; }
+.bl-card.bl-rfqs { width: 104px; height: 104px; background: var(--t0); }
+.bl-card.bl-jobs { width: 104px; height: 104px; border: 1px dashed var(--accent); }
+.bl-money { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.bl > div.bl-money { display: grid; }
+.bl-card.bl-value, .bl-card.bl-sales { height: 128px; }
+.bl-card.bl-value { background: var(--ink); color: #fff; }
+.bl-value b { font-size: 44px; }
+.bl .bl-value span { color: #cbd5e1; }
+.bl-sales { background: var(--t0); }
+
+/* right rail: do bare pastel, teen patli rows */
+.bl-card.bl-big { height: 128px; }
+.bl-big b { font-size: 44px; }
+.bl-so { background: var(--t1); }
+.bl-pos { background: var(--t3); }
+.bl-card.bl-row { flex-direction: row; justify-content: flex-start; gap: 16px; height: 64px; padding: 0 24px; border-radius: 20px; text-align: left; }
+.bl-row b { min-width: 56px; font-size: 28px; }
+
+@container (min-width: 40rem) {
+  .bl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 24px; }
+  .bl-side { grid-column: 1; grid-row: 1 / 3; }
+  .bl-main { grid-column: 2; }
+  .bl-rail { grid-column: 2; }
 }
 
-# Step 2: likhna
-foreach ($t in $todo) {
-    $new = $utf8.GetString([Convert]::FromBase64String(($t.Data -replace '\s', '')))
-    if ($t.Crlf) { $new = $new.Replace("`r`n", "`n").Replace("`n", "`r`n") }
-    [System.IO.File]::WriteAllText($t.Full, $new, $utf8)
-    Write-Host "Updated: $($t.Path)" -ForegroundColor Green
+@container (min-width: 72rem) {
+  .bl { grid-template-columns: 17rem minmax(0, 36rem) 15rem; justify-content: space-between; column-gap: 32px; }
+  .bl-side { grid-column: 1; grid-row: auto; gap: 32px; }
+  .bl-main { grid-column: 2; gap: 32px !important; }
+  .bl-rail { grid-column: 3; }
+  .bl-stage { grid-template-columns: 1fr 288px 1fr; grid-template-rows: repeat(2, 144px); gap: 0 16px; }
+  .bl-card.bl-stock { grid-column: 2; grid-row: 1 / 3; width: 288px; }
+  .bl-late { grid-area: 1 / 1; justify-self: end; }
+  .bl-rfqs { grid-area: 2 / 1; justify-self: center; }
+  .bl-quotes { grid-area: 1 / 3; justify-self: start; }
+  .bl-jobs { grid-area: 2 / 3; justify-self: center; }
+  .bl > div.bl-money { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 }
-Write-Host "Done. Browser mein Ctrl+F5 karein." -ForegroundColor Cyan
+
+.dash-widget[data-tone="solid"] .bl :is(.bl-stock, .bl-so, .bl-pos, .bl-shop) { background: var(--solid); color: #fff; }
+.dash-widget[data-tone="solid"] .bl :is(.bl-stock, .bl-so, .bl-pos) span { color: #e2e8f0; }
+.dx-thumb-balanced > span i { border-radius: 4px; }
+.dx-thumb-balanced > span i:nth-child(1) { grid-column: 1 / 4 !important; height: 1rem; }
+.dx-thumb-balanced > span i:nth-child(2) { grid-column: 5 / 10 !important; height: 1rem; border-radius: 999px; }
+.dx-thumb-balanced > span i:nth-child(3) { grid-column: 11 / 13 !important; height: 1rem; }
+.dx-thumb-balanced > span i:nth-child(4) { grid-column: 5 / 10 !important; height: .35rem; }
+@media (prefers-reduced-motion: reduce) { .bl * { transition: none !important; } }
+'@
+
+New-Item -ItemType Directory -Force $backup | Out-Null
+foreach ($f in $files) { Copy-Item (Join-Path $dir $f) (Join-Path $backup $f) -Force }
+$new = $tsx.Substring(0, $a) + $body.Replace("`r`n", "`n") + "`n" + $skeleton.Replace("`r`n", "`n") + "`n"
+[IO.File]::WriteAllText((Join-Path $dir "BalancedTop.tsx"), $new, $utf8)
+[IO.File]::WriteAllText((Join-Path $dir "balanced.css"), $css, $utf8)
+Write-Host "Done. Browser refresh karein." -ForegroundColor Green

@@ -23,7 +23,7 @@ const KPI: Record<string, string> = {
 const num = (n: number) => Math.round(n).toLocaleString("en-GB");
 
 /** number pehli dafa 0 se, baad mein purani value se ginta hai */
-function Count({ value, prefix = "" }: { value: number; prefix?: string }) {
+export function Count({ value, prefix = "" }: { value: number; prefix?: string }) {
   const still = useReducedMotion();
   const [shown, setShown] = useState(0);
   const last = useRef(0);
