@@ -6,6 +6,7 @@ import "./softTheme.css";
 import "./boardThemes.css";
 import "./dashboardPresets.css";
 import { CardSkeleton } from "./CardSkeleton";
+import { PebblesSkeleton } from "./PebblesTop";
 
 const KEY = "ampra.dashboard.zones.v2";
 const NAMES: Record<string, string> = {
@@ -41,6 +42,9 @@ type Template = {
 
 const top = (id: string, name: string, tone: Tone, palette: number, radius: string, fixed: Item[], extra: Record<string, Extra> = {}): Template =>
   ({ id, name, tone, palette, radius, fixed, extra, rows: [[6, 6]], wide: ["attention", "kpis"], first: [] });
+// Free-form layout: saari cheezein "hello" widget ke andar bikhri hoti hain
+const FREE = "pebbles";
+const inFree = (saved: Saved, id: string) => saved.top.template === FREE && id !== "hello" && saved.top.items.some(([x]) => x === id);
 const BIG = ["attention", "kpis", "gate", "stock", "heatmap", "reveal", "feedback", "hello"];
 
 // Top dashboard ke tayyar layouts: admin ko khud set nahi karna parta
@@ -56,6 +60,7 @@ const TEMPLATES: Record<Zone, Template[]> = {
     top("crimson", "Crimson", "solid", 6, "1.25rem", [["hello", 5], ["kpis", 7], ["shop", 5], ["attention", 12]], { kpis: { rows: 2 } }),
     top("collage", "Collage", "solid", 4, "1.75rem", [["hello", 7], ["shop", 5], ["attention", 6], ["kpis", 6]],
       { hello: { tilt: -0.6 }, shop: { drop: 2.5, tilt: 1 }, attention: { tilt: 0.5 }, kpis: { drop: 3, tilt: -0.8 } }),
+    top(FREE, "Pebbles", "light", 5, "2rem", [["hello", 12], ["shop", 12], ["attention", 12], ["kpis", 12]]),
   ],
   bottom: [
     { id: "classic", name: "Classic", palette: 6, rows: [[6, 6]], wide: [...BIG, "currency", "flow"], first: [] },
@@ -164,7 +169,7 @@ export function DashboardBoard({ children }: { children: React.ReactNode }) {
             <div className="dash-row">
               <b>Layout</b>
               {TEMPLATES[zone].map((t) => (
-                <button key={t.id} type="button" className={t.fixed ? "dx-thumb" : undefined} aria-pressed={t === template}
+                <button key={t.id} type="button" className={t.fixed ? (t.id === FREE ? "dx-thumb dx-thumb-free" : "dx-thumb") : undefined} aria-pressed={t === template}
                   onClick={() => change(zone, { template: t.id, items: pack(mine, t), palette: t.palette, tone: t.tone ?? "light", mode: "auto", cards: {} })}>
                   {t.fixed && (
                     <span aria-hidden="true">
@@ -269,11 +274,13 @@ export function DashboardBoardSkeleton() {
             <div className="dash-zone-head"><span>{zone === "top" ? "Top dashboard" : "Bottom dashboard"}</span></div>
           </div>
           {saved[zone].items.map(([id, span], index) => {
+            if (inFree(saved, id)) return null;
+            const isFree = id === "hello" && zone === "top" && saved.top.template === FREE;
             const look = widgetLook(zone, saved[zone], id, index);
             return (
-              <div key={id} {...look.data} className={`dash-widget span-${span}`} style={look.style as React.CSSProperties}>
+              <div key={id} {...look.data} className={`dash-widget span-${isFree ? 12 : span}`} style={look.style as React.CSSProperties}>
                 <div className="dash-widget-drag">
-                  <div className="dash-widget-body"><CardSkeleton id={id} /></div>
+                  <div className="dash-widget-body">{isFree ? <PebblesSkeleton /> : <CardSkeleton id={id} />}</div>
                 </div>
               </div>
             );
@@ -284,14 +291,15 @@ export function DashboardBoardSkeleton() {
   );
 }
 
-export function DashWidget({ id, children }: { id: string; span: 3 | 4 | 6 | 12; children: React.ReactNode }) {
+export function DashWidget({ id, children, free }: { id: string; span: 3 | 4 | 6 | 12; children: React.ReactNode; free?: React.ReactNode }) {
   const board = useContext(BoardContext);
   const [over, setOver] = useState(false);
   const [dragging, setDragging] = useState(false);
   if (!board) return <>{children}</>;
   const { saved, swap, change } = board;
   const zone: Zone | null = saved.top.items.some(([x]) => x === id) ? "top" : saved.bottom.items.some(([x]) => x === id) ? "bottom" : null;
-  if (!zone) return null;
+  if (!zone || inFree(saved, id)) return null;
+  const isFree = id === "hello" && saved.top.template === FREE && zone === "top";
   const config = saved[zone];
   const items = config.items;
   const index = items.findIndex(([x]) => x === id);
@@ -315,7 +323,7 @@ export function DashWidget({ id, children }: { id: string; span: 3 | 4 | 6 | 12;
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: "spring", visualDuration: 0.35, bounce: 0.12 }}
       {...look.data}
-      className={`dash-widget span-${items[index][1]}${editing ? " is-edit" : ""}${over ? " is-over" : ""}${dragging ? " is-dragging" : ""}`}
+      className={`dash-widget span-${isFree ? 12 : items[index][1]}${editing ? " is-edit" : ""}${over ? " is-over" : ""}${dragging ? " is-dragging" : ""}`}
       style={look.style}
     >
       <div
@@ -336,7 +344,7 @@ export function DashWidget({ id, children }: { id: string; span: 3 | 4 | 6 | 12;
             {id !== "hello" && <button type="button" aria-label="Hide card" title="Hide card" onClick={() => change(zone, { items: items.filter(([x]) => x !== id) })}><EyeOff size={14} /></button>}
           </div>
         )}
-        <div className="dash-widget-body" inert={editing}>{children}</div>
+        <div className="dash-widget-body" inert={editing}>{isFree && free ? free : children}</div>
       </div>
     </motion.div>
   );

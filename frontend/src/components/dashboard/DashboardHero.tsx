@@ -12,6 +12,7 @@ import { DashboardReportDownloadButton } from "../reports/DashboardReportDownloa
 import { CutReveal, ProximityText } from "./GreetingText";
 import { DashboardCommand } from "./DashboardCommand";
 import { ProgressAction, type ProgressActionState } from "./ProgressAction";
+import { PebblesTop, type PebblesData } from "./PebblesTop";
 
 type Props = {
   name: string;
@@ -20,6 +21,8 @@ type Props = {
   refreshState: ProgressActionState;
   onRefresh: () => void;
   onRefreshReset: () => void;
+  /** diya ho to "Pebbles" free layout banta hai */
+  pebbles?: PebblesData;
 };
 
 function Bellbox() {
@@ -88,22 +91,17 @@ function Bellbox() {
   );
 }
 
-export function DashboardHero({ name, today, updatedAt, refreshState, onRefresh, onRefreshReset }: Props) {
+export function DashboardHero({ name, today, updatedAt, refreshState, onRefresh, onRefreshReset, pebbles }: Props) {
   const [searching, setSearching] = useState(false);
   const time = updatedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  return (
-    <header className="dx-hero">
-      <div className="dx-hero-text">
-        <p className="dx-crumb">System / Dashboard</p>
-        <h1><CutReveal text={`Hello ${name || "there"}`} /></h1>
-        <p><ProximityText text="Here's what's happening across your portfolio today." /></p>
-        <p className="dx-date">{today}</p>
-      </div>
-
-      <div className="dx-hero-actions">
+  const greeting = <h1><CutReveal text={`Hello ${name || "there"}`} /></h1>;
+  const search = (
         <button type="button" className="dx-search" onClick={() => setSearching(true)}>
           <Search className="h-4 w-4" /> <span>Search anything...</span> <kbd>Ctrl K</kbd>
         </button>
+  );
+  const tools = (
+    <>
         <ProgressAction
           state={refreshState}
           onClick={onRefresh}
@@ -126,9 +124,34 @@ export function DashboardHero({ name, today, updatedAt, refreshState, onRefresh,
         </div>
         <div className="dx-desktop"><Bellbox /></div>
         <div className="dx-desktop dx-profile"><ProfileDropdown /></div>
+    </>
+  );
+  const command = <DashboardCommand open={searching} onOpenChange={setSearching} />;
+
+  if (pebbles) {
+    return (
+      <>
+        <PebblesTop {...pebbles} greeting={greeting} today={today} search={search} tools={tools} />
+        {command}
+      </>
+    );
+  }
+
+  return (
+    <header className="dx-hero">
+      <div className="dx-hero-text">
+        <p className="dx-crumb">System / Dashboard</p>
+        {greeting}
+        <p><ProximityText text="Here's what's happening across your portfolio today." /></p>
+        <p className="dx-date">{today}</p>
       </div>
 
-      <DashboardCommand open={searching} onOpenChange={setSearching} />
+      <div className="dx-hero-actions">
+        {search}
+        {tools}
+      </div>
+
+      {command}
     </header>
   );
 }

@@ -337,12 +337,42 @@ export const DashboardOverview: React.FC = () => {
     { value: data.pending.overdueJobs, label: "Overdue Jobs", sub: "Past Deadline", to: "/jobs", color: "#A00000", icon: Clock },
   ];
 
+  const openLowStock = (p: { label: string }, e: React.MouseEvent) => {
+    if (p.label === "Low Stock Alert" && lowStockItems.length) {
+      e.preventDefault();
+      setShowLowStockModal(true);
+    }
+  };
+
   return (
     <DashboardLayout showHeader hideHeaderDesktop>
       <div className="dash-page-root dash-soft p-4 sm:p-6 max-w-[1600px] mx-auto space-y-6">
         {/* Greeting */}
         <DashboardBoard>
-<DashWidget id="hello" span={12}>
+<DashWidget id="hello" span={12}
+  free={
+        <DashboardHero
+          name={userName}
+          today={today}
+          updatedAt={updatedAt}
+          refreshState={refreshState}
+          onRefresh={refreshDashboard}
+          onRefreshReset={resetRefresh}
+          pebbles={{
+            pills: pendingPills,
+            onPill: openLowStock,
+            shop: {
+              openJobs: data.kpis.activeJobs,
+              overdueJobs: data.pending.overdueJobs,
+              machines: data.machineStatus.total || 0,
+              running: data.machineStatus.runningCount ?? 0,
+              idle: data.machineStatus.idleCount ?? 0,
+            },
+            kpis: kpiCards,
+          }}
+        />
+  }
+>
         <DashboardHero
           name={userName}
           today={today}
@@ -710,12 +740,7 @@ export const DashboardOverview: React.FC = () => {
           <h2 className="mb-2 text-sm font-semibold text-gray-900">Needs attention</h2>
           <AttentionCards
             items={pendingPills}
-            onSelect={(p, e) => {
-              if (p.label === "Low Stock Alert" && lowStockItems.length) {
-                e.preventDefault();
-                setShowLowStockModal(true);
-              }
-            }}
+            onSelect={openLowStock}
           />
         </section>
 
