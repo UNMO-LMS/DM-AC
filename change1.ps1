@@ -1,9 +1,9 @@
-# change7.ps1 - mini previews in Drift + click scrolls to the matching bottom card. Needs change6. Run from Code2.
+# change9.ps1 - searchable time zone picker with Save (frontend only). Needs change8. Run from Code2.
 $ErrorActionPreference = "Stop"
 $dir = Join-Path (Get-Location).Path "frontend\src\components\dashboard"
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $files = @{}
-foreach ($n in "DriftTop.tsx", "drift.css", "BentoCards.tsx") {
+foreach ($n in "DriftTop.tsx", "drift.css") {
   $p = Join-Path $dir $n
   if (-not (Test-Path $p)) { throw "$n not found. Run this from the Code2 folder." }
   $files[$n] = [IO.File]::ReadAllText($p).Replace("`r`n", "`n")
@@ -11,195 +11,123 @@ foreach ($n in "DriftTop.tsx", "drift.css", "BentoCards.tsx") {
 function Swap($name, $old, $new) {
   $old = $old.Replace("`r`n", "`n"); $new = $new.Replace("`r`n", "`n")
   if ($files[$name].Contains($new)) { return }
-  if (-not $files[$name].Contains($old)) { throw "Anchor not found in $name (run change6.ps1 first). No file was changed." }
+  if (-not $files[$name].Contains($old)) { throw "Anchor not found in $name (run change8.ps1 first). No file was changed." }
   $files[$name] = $files[$name].Replace($old, $new)
 }
 
-# ---------- mini previews, same data as the bottom cards ----------
-if (-not $files["BentoCards.tsx"].Contains("function MiniCharts")) {
-  $files["BentoCards.tsx"] += @'
+Swap "DriftTop.tsx" @'
+        <select aria-label="Time zone" value={zone} onChange={(e) => pick(e.target.value)}>
+          {options.map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")}</option>)}
+        </select>
+'@ @'
+        <ZonePicker zone={zone} zones={options} onSave={pick} />
+'@
 
-/** Scroll to a board card. Returns false when that card is not on the board. */
-export function jumpTo(id: string | undefined, e: { preventDefault: () => void }) {
-  const el = id ? document.querySelector<HTMLElement>(`[data-wid="${id}"]`) : null;
-  if (!el) return false;
-  e.preventDefault();
-  el.scrollIntoView({ behavior: "smooth", block: "center" });
-  el.animate([{ outline: "3px solid #6366f1", outlineOffset: "4px" }, { outline: "3px solid transparent", outlineOffset: "4px" }], { duration: 2000, delay: 400 });
-  return true;
+if (-not $files["DriftTop.tsx"].Contains("function ZonePicker")) {
+  Swap "DriftTop.tsx" @'
+function Clock() {
+'@ @'
+const SHORT_NAMES: Record<string, string> = { GB: "uk britain england scotland wales", US: "usa america", AE: "uae emirates", SA: "ksa", KR: "korea" };
+
+/** zone -> text to search: zone name plus the countries that use it */
+function searchIndex(zones: string[]) {
+  const text = new Map(zones.map((z) => [z, z.replace(/_/g, " ").toLowerCase()]));
+  try {
+    const names = new Intl.DisplayNames(["en"], { type: "region", fallback: "none" });
+    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    for (const a of letters) {
+      for (const b of letters) {
+        const code = a + b;
+        const country = names.of(code);
+        if (!country) continue;
+        const locale = new Intl.Locale(`und-${code}`) as unknown as { getTimeZones?: () => string[]; timeZones?: string[] };
+        for (const z of locale.getTimeZones?.() ?? locale.timeZones ?? []) {
+          const have = text.get(z);
+          if (have !== undefined) text.set(z, `${have} ${country.toLowerCase()} ${SHORT_NAMES[code] ?? ""}`);
+        }
+      }
+    }
+  } catch { /* older browser: search by zone name only */ }
+  const london = text.get("Europe/London");
+  if (london) text.set("Europe/London", `${london} uk united kingdom britain england`);
+  return text;
 }
 
-function Mini({ id, to, title, value, children }: { id: string; to: string; title: string; value: string; children: ReactNode }) {
+function ZonePicker({ zone, zones, onSave }: { zone: string; zones: string[]; onSave: (z: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [draft, setDraft] = useState(zone);
+  const [index, setIndex] = useState<Map<string, string>>(new Map());
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
+  const toggle = () => {
+    if (!open) {
+      setDraft(zone);
+      setQuery("");
+      if (!index.size) setIndex(searchIndex(zones));
+    }
+    setOpen(!open);
+  };
+  const save = () => {
+    onSave(draft);
+    setOpen(false);
+  };
+  const q = query.trim().toLowerCase();
+  // short words like "uk" must match a whole word, not the middle of "Ukraine"
+  const hit = (text: string) => (q.length <= 3 ? ` ${text.replace(/\//g, " ")} `.includes(` ${q} `) : text.includes(q));
+  const exact = q ? zones.filter((z) => hit(index.get(z) ?? "")) : zones;
+  const found = q && !exact.length ? zones.filter((z) => (index.get(z) ?? "").includes(q)) : exact;
   return (
-    <Link to={to} onClick={(e) => jumpTo(id, e)} className="dr-mini">
-      <span>{title}</span>
-      <b>{value}</b>
-      {children}
-    </Link>
-  );
-}
-
-export function MiniCharts() {
-  const so = useData(orders);
-  const qu = useData(quotes);
-  const inv = useData(invoices);
-
-  const sales = toSales(so.rows ?? []);
-  const month = between(sales, 30, 0);
-  let running = 0;
-  const run = Array.from({ length: 30 }, (_, i) => (running += sum(between(month, 30 - i, 29 - i))));
-  const revenue = run.map((v, i): [number, number] => [(i / 29) * 200, 46 - (v / Math.max(1, running)) * 42]);
-
-  const year = new Date().getFullYear();
-  const up = perMonth((so.rows ?? []).map((o) => o.created_at), year);
-  const down = perMonth((qu.rows ?? []).map((q) => (q as { created_at?: string }).created_at ?? q.quoted_date), year);
-  const max = Math.max(1, ...up, ...down);
-  const wave = (list: number[], dir: number) => smooth(list.map((v, i): [number, number] => [(i / 11) * 200, 24 + dir * (2 + (v / max) * 20)]));
-
-  const byStatus = new Map<string, number>();
-  (so.rows ?? []).forEach((o) => {
-    const key = String(o.status || "Unknown").toLowerCase();
-    byStatus.set(key, (byStatus.get(key) ?? 0) + 1);
-  });
-  const statuses = [...byStatus].sort((a, b) => b[1] - a[1]).slice(0, 4);
-
-  const today = new Date().toISOString().slice(0, 10);
-  let owed = 0;
-  let late = 0;
-  (inv.rows ?? []).forEach((v) => {
-    const status = String((v as { status?: string }).status ?? "");
-    const due = Number(v.amount_due) || 0;
-    if (/void|cancel|draft|delete/i.test(status) || due <= 0) return;
-    if (v.currency_code && v.currency_code.toUpperCase() !== "GBP") return;
-    owed += due;
-    if (v.due_date && v.due_date.slice(0, 10) < today) late += due;
-  });
-
-  return (
-    <div className="dr-minis">
-      <Mini id="ordervalue" to="/sales-orders" title="Order value, 30 days" value={so.rows ? money(running) : "..."}>
-        <svg viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true">
-          <path d={`${smooth(revenue)}L200,48L0,48Z`} fill="#3BF08C" fillOpacity="0.14" />
-          <path d={smooth(revenue)} fill="none" stroke="#3BF08C" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-        </svg>
-      </Mini>
-      <Mini id="waves" to="/quotations" title="Orders and quotations" value={so.rows && qu.rows ? `${up.reduce((a, b) => a + b, 0)} / ${down.reduce((a, b) => a + b, 0)}` : "..."}>
-        <svg viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true">
-          <path d={wave(up, -1)} fill="none" stroke="#38bdf8" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-          <path d={wave(down, 1)} fill="none" stroke="#FF3DA5" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-        </svg>
-      </Mini>
-      <Mini id="quotes" to="/sales-orders" title="Sales order status" value={so.rows ? `${so.rows.length} orders` : "..."}>
-        <ul className="dr-tiles">
-          {statuses.map(([name, count]) => <li key={name}><strong>{count}</strong>{name}</li>)}
-        </ul>
-      </Mini>
-      <Mini id="invoices" to="/invoices" title="Money owed to you" value={inv.rows ? money(owed) : "..."}>
-        <i className="dr-owed"><i style={{ width: `${owed ? (late / owed) * 100 : 0}%` }} /></i>
-        <small>{money(late)} overdue</small>
-      </Mini>
+    <div className="dr-zone" ref={root} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
+      <button type="button" className="dr-zone-btn" aria-expanded={open} aria-label={`Time zone: ${zone}`} onClick={toggle}>
+        <span>{zone.split("/").pop()?.replace(/_/g, " ")}</span> &#9662;
+      </button>
+      {open && (
+        <div className="dr-zone-pop">
+          <input autoFocus aria-label="Search time zone" placeholder="Search city or country" value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && found.length) { onSave(found.includes(draft) ? draft : found[0]); setOpen(false); } }} />
+          <ul>
+            {found.map((z) => (
+              <li key={z}><button type="button" aria-pressed={z === draft} onClick={() => setDraft(z)}>{z.replace(/_/g, " ")}</button></li>
+            ))}
+            {!found.length && <li className="dr-zone-none">No match</li>}
+          </ul>
+          <button type="button" className="dr-zone-save" onClick={save}>Save {draft.split("/").pop()?.replace(/_/g, " ")}</button>
+        </div>
+      )}
     </div>
   );
 }
-'@.Replace("`r`n", "`n")
+
+function Clock() {
+'@
 }
 
-# ---------- Drift: previews, destinations, scroll on click ----------
-Swap "DriftTop.tsx" @'
-import "./drift.css";
-'@ @'
-import "./drift.css";
-import { AlertTriangle, ClipboardList, Clock3, FileQuestion, FileText, ShoppingCart } from "lucide-react";
-import { MiniCharts, jumpTo } from "./BentoCards";
-
-/** pending card -> bottom card id, its name, icon */
-const TARGET: Record<string, { id?: string; name: string; Icon: typeof Clock3 }> = {
-  "Low Stock Alert": { id: "gate", name: "Stock", Icon: AlertTriangle },
-  "Pending POs": { id: "po", name: "PO review", Icon: ClipboardList },
-  "Pending Sales Orders": { id: "sales", name: "Sale orders", Icon: ShoppingCart },
-  "Overdue Jobs": { id: "jobs", name: "Jobs", Icon: Clock3 },
-  "Pending Quotations": { id: "quotes", name: "Status", Icon: FileText },
-  "Pending RFQs": { name: "RFQs", Icon: FileQuestion },
-};
-const KPI_TARGET: Record<string, string> = {
-  "Inventory Value": "stock",
-  "Sales Orders": "waves",
-  "Purchase Orders": "po",
-  "Open Jobs": "jobs",
-  "Total Customers": "customers",
-  "Total Quotations": "waves",
-};
-'@
-
-Swap "DriftTop.tsx" @'
-            const b = boxes[i];
-            return (
-'@ @'
-            const b = boxes[i];
-            const target = TARGET[p.label];
-            return (
-'@
-
-Swap "DriftTop.tsx" @'
-onClick={(e) => onPill(p, e)}
-'@ @'
-onClick={(e) => { if (!jumpTo(target.id, e)) onPill(p, e); }}
-'@
-
-Swap "DriftTop.tsx" @'
-                <i className="dr-share"><i style={{ width: `${(value / waiting) * 100}%` }} /></i>
-'@ @'
-                <span className="dr-go"><target.Icon size={12} aria-hidden="true" />{target.name}</span>
-'@
-
-Swap "DriftTop.tsx" @'
-<Link to="/scheduling" className="dr-score"
-'@ @'
-<Link to="/scheduling" onClick={(e) => jumpTo("machines", e)} className="dr-score"
-'@
-
-Swap "DriftTop.tsx" @'
-<li key={r.text}><Link to={r.to}>
-'@ @'
-<li key={r.text}><Link to={r.to} onClick={(e) => jumpTo(r.to === "/jobs" ? "jobs" : "machines", e)}>
-'@
-
-Swap "DriftTop.tsx" @'
-          <Link key={k.title} to={k.href ?? "#"}>
-'@ @'
-          <Link key={k.title} to={k.href ?? "#"} onClick={(e) => jumpTo(KPI_TARGET[k.title], e)}>
-'@
-
-Swap "DriftTop.tsx" @'
-      </nav>
-    </article>
-'@ @'
-      </nav>
-
-      <MiniCharts />
-    </article>
-'@
-
-if (-not $files["drift.css"].Contains("/* change7 */")) {
+if (-not $files["drift.css"].Contains("/* change9 */")) {
   $files["drift.css"] += @'
 
-/* change7 */
-.dr-go { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; }
-.dr .dr-cell .dr-go { font-size: 10px; font-weight: 600; color: var(--ink); }
-.dr-minis { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .75rem; margin-top: .75rem; }
-.dr-mini { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 1rem 1.125rem; border-radius: 1.5rem; background: #fff; box-shadow: var(--soft); transition: translate .2s ease; }
-.dr-mini:hover { translate: 0 -2px; }
-.dr-mini > span { font-size: 12px; font-weight: 600; color: var(--muted); }
-.dr-mini b { font-size: 22px; line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-.dr-mini svg { width: 100%; height: 48px; margin-top: auto; }
-.dr-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin: auto 0 0; padding: 0; list-style: none; }
-.dr-tiles li { overflow: hidden; padding: 3px 8px; border-radius: 8px; background: var(--t0); font-size: 11px; text-transform: capitalize; white-space: nowrap; text-overflow: ellipsis; }
-.dr-tiles strong { margin-right: 6px; }
-.dr-owed { display: block; height: 10px; margin-top: auto; overflow: hidden; border-radius: 10px; background: #34d399; }
-.dr-owed i { display: block; height: 100%; background: #fb7185; }
-.dr-mini small { font-size: 11px; color: #be123c; }
+/* change9 */
+.dr .dr-clock { position: relative; z-index: 5; }
+.dr-zone { position: relative; min-width: 0; }
+.dr .dr-zone button { border: 0; cursor: pointer; font-family: inherit; }
+.dr .dr-zone .dr-zone-btn { display: flex; align-items: center; gap: 4px; max-width: 8rem; padding: .3rem .6rem; border: 1px solid rgba(148, 163, 184, .35); border-radius: .75rem; background: #f8fafc; color: var(--ink); font-size: 11px; }
+.dr-zone-btn span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dr-zone-pop { position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; width: 15rem; padding: .5rem; border: 1px solid rgba(148, 163, 184, .3); border-radius: 1rem; background: #fff; box-shadow: 0 18px 40px -16px rgba(15, 23, 42, .35); }
+.dr-zone-pop input { width: 100%; box-sizing: border-box; padding: .45rem .65rem; border: 1px solid rgba(148, 163, 184, .4); border-radius: .65rem; font-size: 12px; color: var(--ink); }
+.dr-zone-pop ul { max-height: 12rem; overflow-y: auto; margin: .375rem 0; padding: 0; list-style: none; }
+.dr .dr-zone-pop li button { width: 100%; padding: .4rem .5rem; border-radius: .5rem; background: none; color: var(--ink); text-align: left; font-size: 12px; }
+.dr .dr-zone-pop li button:hover { background: var(--t0); }
+.dr .dr-zone-pop li button[aria-pressed="true"] { background: var(--t0); font-weight: 700; }
+.dr-zone-none { padding: .5rem; font-size: 12px; color: var(--muted); }
+.dr .dr-zone .dr-zone-save { width: 100%; padding: .5rem; border-radius: .65rem; background: #17203a; color: #fff; font-size: 12px; font-weight: 600; }
 '@.Replace("`r`n", "`n")
 }
 
 foreach ($n in $files.Keys) { [IO.File]::WriteAllText((Join-Path $dir $n), $files[$n], $utf8) }
-Write-Host "Done: previews and scroll-to-card applied." -ForegroundColor Green
+Write-Host "Done: searchable time zone picker applied." -ForegroundColor Green

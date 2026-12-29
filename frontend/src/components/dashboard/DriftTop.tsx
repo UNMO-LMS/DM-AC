@@ -95,6 +95,117 @@ function allZones(): string[] {
   return intl.supportedValuesOf?.("timeZone") ?? [localZone()];
 }
 
+function Calendar({ today }: { today: string }) {
+  const [y, m] = today.split("-").map(Number);
+  const [shift, setShift] = useState(0);
+  const [picked, setPicked] = useState("");
+  const first = new Date(Date.UTC(y, m - 1 + shift, 1));
+  const year = first.getUTCFullYear();
+  const month = first.getUTCMonth();
+  const blanks = (first.getUTCDay() + 6) % 7;
+  const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const title = first.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  return (
+    <div className="dr-cal">
+      <div className="dr-cal-head">
+        <button type="button" aria-label="Previous month" onClick={() => setShift((s) => s - 1)}>&lsaquo;</button>
+        <Link to="/calendar">{title}</Link>
+        <button type="button" aria-label="Next month" onClick={() => setShift((s) => s + 1)}>&rsaquo;</button>
+      </div>
+      <div className="dr-cal-grid">
+        {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((d) => <abbr key={d}>{d}</abbr>)}
+        {Array.from({ length: blanks }, (_, i) => <span key={`b${i}`} />)}
+        {Array.from({ length: days }, (_, i) => {
+          const key = `${year}-${String(month + 1).padStart(2, "0")}-${String(i + 1).padStart(2, "0")}`;
+          return (
+            <button key={key} type="button" aria-pressed={picked === key} aria-current={key === today ? "date" : undefined} onClick={() => setPicked(key)}>
+              {i + 1}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+const SHORT_NAMES: Record<string, string> = { GB: "uk britain england scotland wales", US: "usa america", AE: "uae emirates", SA: "ksa", KR: "korea" };
+
+/** zone -> text to search: zone name plus the countries that use it */
+function searchIndex(zones: string[]) {
+  const text = new Map(zones.map((z) => [z, z.replace(/_/g, " ").toLowerCase()]));
+  try {
+    const names = new Intl.DisplayNames(["en"], { type: "region", fallback: "none" });
+    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    for (const a of letters) {
+      for (const b of letters) {
+        const code = a + b;
+        const country = names.of(code);
+        if (!country) continue;
+        const locale = new Intl.Locale(`und-${code}`) as unknown as { getTimeZones?: () => string[]; timeZones?: string[] };
+        for (const z of locale.getTimeZones?.() ?? locale.timeZones ?? []) {
+          const have = text.get(z);
+          if (have !== undefined) text.set(z, `${have} ${country.toLowerCase()} ${SHORT_NAMES[code] ?? ""}`);
+        }
+      }
+    }
+  } catch { /* older browser: search by zone name only */ }
+  const london = text.get("Europe/London");
+  if (london) text.set("Europe/London", `${london} uk united kingdom britain england`);
+  return text;
+}
+
+function ZonePicker({ zone, zones, onSave }: { zone: string; zones: string[]; onSave: (z: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [draft, setDraft] = useState(zone);
+  const [index, setIndex] = useState<Map<string, string>>(new Map());
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
+  const toggle = () => {
+    if (!open) {
+      setDraft(zone);
+      setQuery("");
+      if (!index.size) setIndex(searchIndex(zones));
+    }
+    setOpen(!open);
+  };
+  const save = () => {
+    onSave(draft);
+    setOpen(false);
+  };
+  const q = query.trim().toLowerCase();
+  // short words like "uk" must match a whole word, not the middle of "Ukraine"
+  const hit = (text: string) => (q.length <= 3 ? ` ${text.replace(/\//g, " ")} `.includes(` ${q} `) : text.includes(q));
+  const exact = q ? zones.filter((z) => hit(index.get(z) ?? "")) : zones;
+  const found = q && !exact.length ? zones.filter((z) => (index.get(z) ?? "").includes(q)) : exact;
+  return (
+    <div className="dr-zone" ref={root} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
+      <button type="button" className="dr-zone-btn" aria-expanded={open} aria-label={`Time zone: ${zone}`} onClick={toggle}>
+        <span>{zone.split("/").pop()?.replace(/_/g, " ")}</span> &#9662;
+      </button>
+      {open && (
+        <div className="dr-zone-pop">
+          <input autoFocus aria-label="Search time zone" placeholder="Search city or country" value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && found.length) { onSave(found.includes(draft) ? draft : found[0]); setOpen(false); } }} />
+          <ul>
+            {found.map((z) => (
+              <li key={z}><button type="button" aria-pressed={z === draft} onClick={() => setDraft(z)}>{z.replace(/_/g, " ")}</button></li>
+            ))}
+            {!found.length && <li className="dr-zone-none">No match</li>}
+          </ul>
+          <button type="button" className="dr-zone-save" onClick={save}>Save {draft.split("/").pop()?.replace(/_/g, " ")}</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Clock() {
   const [now, setNow] = useState(() => new Date());
   const [zones] = useState(allZones);
@@ -116,32 +227,16 @@ function Clock() {
     setZone(next);
     try { localStorage.setItem(TZ_KEY, next); } catch { /* storage blocked */ }
   };
-  const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { timeZone: zone, ...o }).format(now);
+  const time = new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now);
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
   const options = zones.includes(zone) ? zones : [zone, ...zones];
-  const offset = fmt({ timeZoneName: "shortOffset" } as unknown as Intl.DateTimeFormatOptions).split(" ").pop();
-  const [y, m, d] = new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(now).split("-").map(Number);
-  const dayOfYear = (Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 1)) / 86400000 + 1;
-  const thursday = new Date(Date.UTC(y, m - 1, d));
-  thursday.setUTCDate(thursday.getUTCDate() + 4 - (thursday.getUTCDay() || 7));
-  const week = Math.ceil(((thursday.getTime() - Date.UTC(thursday.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
-  const dayDone = Math.round(((Number(fmt({ hour: "2-digit", hourCycle: "h23" })) * 60 + Number(fmt({ minute: "2-digit" }))) / 1440) * 100);
   return (
-    <section className="dr-clock" aria-label="Current time">
-      <time dateTime={now.toISOString()}>
-        {fmt({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
-        <small>{fmt({ second: "2-digit" }).padStart(2, "0")}</small>
-      </time>
-      <p>{fmt({ weekday: "long", day: "numeric", month: "long" })}</p>
-      <select aria-label="Time zone" value={zone} onChange={(e) => pick(e.target.value)}>
-        {options.map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")}</option>)}
-      </select>
-      <dl className="dr-facts">
-        <div><dt>Offset</dt><dd>{offset}</dd></div>
-        <div><dt>Week</dt><dd>{week}</dd></div>
-        <div><dt>Day of year</dt><dd>{dayOfYear}</dd></div>
-      </dl>
-      <div className="dr-day"><i style={{ width: `${dayDone}%` }} /></div>
-      <p className="dr-daytext">{dayDone}% of the day gone</p>
+    <section className="dr-clock" aria-label="Time and calendar">
+      <div className="dr-now">
+        <time dateTime={now.toISOString()}>{time}</time>
+        <ZonePicker zone={zone} zones={options} onSave={pick} />
+      </div>
+      <Calendar today={today} />
     </section>
   );
 }
