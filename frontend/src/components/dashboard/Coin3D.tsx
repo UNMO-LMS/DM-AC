@@ -5,7 +5,7 @@ import "./coin3d.css";
 
 type Props = { icon: React.ElementType; color: string };
 
-/** Coin Rack Selector wala 3D coin: chrome rim, glossy face, slot block. Card hover par coin slot se uthta hai */
+/** Coin Rack Selector wala 3D coin: chrome rim, glossy face. Card hover par coin saamne ghoom kar uthta hai */
 export function Coin3D({ icon: Icon, color }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);

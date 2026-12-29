@@ -6,13 +6,12 @@ import * as THREE from "three";
 const R = 0.95;
 const RI = 0.715;
 const HALF_T = 0.19;
-const SINK = 0.36;
-const REST_Y = R - SINK;
-const LIFT = 0.72;
+const REST_Y = 0.72;
+const LIFT = 0.16;
 const PHI_REST = (40 * Math.PI) / 180;
 const PHI_UP = (10 * Math.PI) / 180;
-const WIDTH = 240; // 2x of css 120px
-const HEIGHT = 304;
+const WIDTH = 256; // 2x of css 128px
+const HEIGHT = 256;
 
 export type CoinPainter = { setRaised: (raised: boolean) => void; dispose: () => void };
 
@@ -67,26 +66,6 @@ function makeRim() {
   return new THREE.LatheGeometry(points, 96).rotateX(Math.PI / 2);
 }
 
-function makeBlock() {
-  const bevel = 0.05;
-  const w = 1.6;
-  const d = 0.9;
-  const shape = new THREE.Shape();
-  shape.moveTo(-w / 2, -d / 2);
-  shape.lineTo(w / 2, -d / 2);
-  shape.lineTo(w / 2, d / 2);
-  shape.lineTo(-w / 2, d / 2);
-  shape.closePath();
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.5,
-    bevelEnabled: true,
-    bevelSize: bevel,
-    bevelThickness: bevel,
-    bevelSegments: 4,
-  });
-  return geo.rotateX(Math.PI / 2).translate(0, -bevel, 0); // top face y = 0
-}
-
 function makeStage() {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setSize(WIDTH, HEIGHT, false);
@@ -97,17 +76,13 @@ function makeStage() {
   scene.environment = env.texture;
 
   const camera = new THREE.PerspectiveCamera(24, WIDTH / HEIGHT, 0.1, 100);
-  camera.position.set(0.48, 2.8, 8);
-  camera.lookAt(0, 0.77, 0);
+  camera.position.set(0.35, 1.9, 6);
+  camera.lookAt(0, 0.8, 0);
 
   const rimGeo = makeRim();
   const faceGeo = new THREE.CircleGeometry(RI + 0.03, 72);
-  const blockGeo = makeBlock();
-  const slotGeo = new THREE.PlaneGeometry(1.3, HALF_T * 2 + 0.03).rotateX(-Math.PI / 2);
 
   const chrome = new THREE.MeshStandardMaterial({ color: 0xf2f3f5, metalness: 1, roughness: 0.07, envMapIntensity: 1.15 });
-  const blockMat = new THREE.MeshStandardMaterial({ color: 0xc4c8ce, metalness: 0.62, roughness: 0.38 });
-  const slotMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
   const faceMat = new THREE.MeshPhysicalMaterial({
     roughness: 0.34,
     metalness: 0.25,
@@ -118,22 +93,18 @@ function makeStage() {
     emissiveIntensity: 0.14,
   });
 
-  const block = new THREE.Mesh(blockGeo, blockMat);
-  const slot = new THREE.Mesh(slotGeo, slotMat);
-  slot.position.y = 0.004;
-  slot.rotation.y = PHI_REST;
   const pivot = new THREE.Group();
   const face = new THREE.Mesh(faceGeo, faceMat);
   face.position.z = HALF_T * 0.7;
   pivot.add(new THREE.Mesh(rimGeo, chrome), face);
-  scene.add(block, slot, pivot);
+  scene.add(pivot);
 
   const dispose = () => {
-    [rimGeo, faceGeo, blockGeo, slotGeo, chrome, blockMat, slotMat, faceMat, env].forEach((x) => x.dispose());
+    [rimGeo, faceGeo, chrome, faceMat, env].forEach((x) => x.dispose());
     renderer.dispose();
     renderer.forceContextLoss();
   };
-  return { renderer, scene, camera, pivot, faceMat, slotMat, dispose };
+  return { renderer, scene, camera, pivot, faceMat, dispose };
 }
 
 /** Coin face: rang, halki roshni, do ring aur beech mein icon */
@@ -192,7 +163,6 @@ export function createCoinPainter(target: HTMLCanvasElement, color: string, icon
   const draw = () => {
     s.faceMat.map = texture;
     s.faceMat.emissiveMap = texture;
-    s.slotMat.color.set(color).lerp(new THREE.Color(0xffffff), 0.35);
     s.pivot.position.set(0, REST_Y + LIFT * lift, 0.25 * lift);
     s.pivot.rotation.y = PHI_REST + (PHI_UP - PHI_REST) * lift;
     s.pivot.scale.setScalar(1 + 0.05 * lift);
