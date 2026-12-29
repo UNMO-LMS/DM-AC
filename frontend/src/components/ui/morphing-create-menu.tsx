@@ -1,200 +1,213 @@
-import { useEffect, useRef, useState, type ElementType, type KeyboardEvent as ReactKeyboardEvent } from "react";
+// qn-launcher:v1 - Outlook style app launcher (frequently used + create new).
+import { useEffect, useRef, useState, type ElementType } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate } from "react-router-dom";
-import { AnimatePresence, motion, useMotionTemplate, useMotionValue, useReducedMotion } from "framer-motion";
-import { Plus, X } from "lucide-react";
-import Orb from "@/components/ui/orb";
+import { useLocation, useNavigate } from "react-router-dom";
+import {
+  BadgeCheck, Boxes, Briefcase, Calendar, CirclePlus, ClipboardList, Clock, FileSignature, FileText,
+  Grip, LayoutTemplate, MessageSquare, Package, Plus, ShoppingCart, TrendingUp, Truck, Users, UsersRound,
+} from "lucide-react";
 
 export type CreateMenuItem = { title: string; url?: string; icon?: ElementType };
+type Tile = { title: string; url: string; icon: ElementType; color: string };
 
-const PILL_BG = "linear-gradient(180deg, #3e3f49 0%, #363740 100%)";
-const EDGE = "inset 0 1px 0 rgba(255,255,255,0.14), inset 0 0 0 1px rgba(255,255,255,0.05)";
+const APPS: Tile[] = [
+  { title: "Dashboard", url: "/dashboard", icon: LayoutTemplate, color: "#2563eb" },
+  { title: "Quotations", url: "/quotations", icon: FileText, color: "#4f46e5" },
+  { title: "Sales Orders", url: "/sales-orders", icon: ShoppingCart, color: "#0891b2" },
+  { title: "Purchase Orders", url: "/purchase-orders", icon: ClipboardList, color: "#c2410c" },
+  { title: "Jobs", url: "/jobs", icon: Briefcase, color: "#7c3aed" },
+  { title: "Items", url: "/items", icon: Boxes, color: "#0f766e" },
+  { title: "Inventory", url: "/inventory", icon: Package, color: "#15803d" },
+  { title: "Customers", url: "/customers", icon: Users, color: "#db2777" },
+  { title: "Calendar", url: "/calendar", icon: Calendar, color: "#0284c7" },
+  { title: "Vendors", url: "/vendors", icon: Truck, color: "#b45309" },
+  { title: "Contracts", url: "/contracts", icon: FileSignature, color: "#9333ea" },
+  { title: "Invoices", url: "/invoices", icon: FileText, color: "#047857" },
+  { title: "Estimation", url: "/estimation", icon: TrendingUp, color: "#0369a1" },
+  { title: "RFQs", url: "/rfqs", icon: FileText, color: "#be123c" },
+  { title: "Quality", url: "/quality-control", icon: BadgeCheck, color: "#16a34a" },
+  { title: "Chat", url: "/chat", icon: MessageSquare, color: "#059669" },
+  { title: "Employees", url: "/employees", icon: UsersRound, color: "#475569" },
+  { title: "Clock-In", url: "/clock-in", icon: Clock, color: "#dc2626" },
+];
 
-export function MorphingCreateMenu({ items, triggerLabel = "Quick Navigation" }: { items: CreateMenuItem[]; triggerLabel?: string }) {
+const USAGE_KEY = "mrp:qn-usage";
+const trimPath = (url: string) => url.replace(/\/+$/, "");
+
+function readUsage(): Record<string, number> {
+  try {
+    return JSON.parse(window.localStorage.getItem(USAGE_KEY) || "{}") || {};
+  } catch {
+    return {};
+  }
+}
+
+function recordUse(url: string) {
+  try {
+    const usage = readUsage();
+    usage[url] = (usage[url] || 0) + 1;
+    window.localStorage.setItem(USAGE_KEY, JSON.stringify(usage));
+  } catch {
+    /* storage band ho to usage yaad nahi rahega */
+  }
+}
+
+// Har page apna Sidebar mount karta hai, is liye aakhri path yahan yaad rakhte hain.
+let lastPath = "";
+
+/** 3x3 static white circles (no animation). */
+function DotsIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true">
+      {[4, 12, 20].flatMap((cy) => [4, 12, 20].map((cx) => <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="2.6" />))}
+    </svg>
+  );
+}
+
+function LaunchTile({ title, icon: Icon, color, onClick }: { title: string; icon: ElementType; color?: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex h-[92px] cursor-pointer flex-col items-center justify-start gap-2 rounded-md px-1 pt-3 text-center hover:bg-[#f3f2f1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0f6cbd]"
+    >
+      <span
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px]"
+        style={color ? { background: `linear-gradient(135deg, ${color} 0%, ${color}b3 100%)`, color: "#ffffff" } : { color: "#424242" }}
+      >
+        <Icon className={color ? "h-[22px] w-[22px]" : "h-8 w-8"} strokeWidth={color ? 1.8 : 1.4} />
+      </span>
+      <span className="text-[12px] leading-tight text-[#424242]">{title}</span>
+    </button>
+  );
+}
+
+export function MorphingCreateMenu({
+  items,
+  allowedUrls,
+  triggerLabel = "Quick Navigation",
+}: {
+  items: CreateMenuItem[];
+  allowedUrls: string[];
+  triggerLabel?: string;
+}) {
   const navigate = useNavigate();
-  const reduced = useReducedMotion();
+  const { pathname } = useLocation();
   const [rect, setRect] = useState<DOMRect | null>(null);
-  const [open, setOpen] = useState(false);
-  const [activeUrl, setActiveUrl] = useState<string | null>(null);
-  const [hovered, setHovered] = useState(false);
+  const [allApps, setAllApps] = useState(false);
+  const [allCreate, setAllCreate] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const cardRef = useRef<HTMLDivElement>(null);
-  const tileRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const sheen = useMotionTemplate`radial-gradient(180px circle at ${x}px ${y}px, rgba(255,255,255,0.08), transparent 72%)`;
+  const panelRef = useRef<HTMLDivElement>(null);
+  const open = rect !== null;
 
-  const morph = reduced ? { duration: 0.01 } : { type: "spring" as const, stiffness: 360, damping: 25, mass: 0.88 };
-  const glide = reduced ? { duration: 0.01 } : { type: "spring" as const, stiffness: 460, damping: 34, mass: 0.72 };
-  const rows = Math.max(1, Math.ceil(items.length / 3));
-  const cardHeight = 52 + 24 + 24 + rows * 80 + (rows - 1) * 6;
-  const pill = { width: rect?.width ?? 184, height: rect?.height ?? 48, borderRadius: 12 };
-
-  const close = () => {
-    setOpen(false);
-    setActiveUrl(null);
-    setHovered(false);
-  };
+  // Sidebar ya menu se jo page khule, us ki ginti (Frequently used ke liye).
+  useEffect(() => {
+    const path = trimPath(pathname);
+    if (path === lastPath) return;
+    lastPath = path;
+    const known = [...APPS.map((a) => a.url), ...items.map((i) => i.url ?? "")];
+    if (known.includes(path)) recordUse(path);
+  }, [pathname, items]);
 
   useEffect(() => {
     if (!open) return;
+    const close = () => setRect(null);
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       close();
       triggerRef.current?.focus();
     };
     const onDown = (e: PointerEvent) => {
-      if (!cardRef.current?.contains(e.target as Node)) close();
+      const target = e.target as Node;
+      if (!panelRef.current?.contains(target) && !triggerRef.current?.contains(target)) close();
     };
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onDown);
+    window.addEventListener("resize", close);
     return () => {
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("resize", close);
     };
   }, [open]);
 
-  const onTileKey = (e: ReactKeyboardEvent, i: number) => {
-    const step = ({ ArrowRight: 1, ArrowLeft: -1, ArrowDown: 3, ArrowUp: -3 } as Record<string, number>)[e.key];
-    if (!step) return;
-    e.preventDefault();
-    tileRefs.current[(i + step + items.length) % items.length]?.focus();
-  };
-
   if (items.length === 0) return null;
+
+  const usage = open ? readUsage() : {};
+  const byUse = <T extends { url?: string }>(list: T[]) =>
+    [...list].sort((a, b) => (usage[b.url ?? ""] || 0) - (usage[a.url ?? ""] || 0));
+  const apps = byUse(APPS.filter((a) => allowedUrls.some((u) => trimPath(u) === a.url)));
+  const createItems = byUse(items);
+  const shownApps = allApps ? apps : apps.slice(0, 9);
+  const shownCreate = allCreate ? createItems : createItems.slice(0, 4);
+  const hasUsage = apps.some((a) => usage[a.url]);
+  const top = rect ? rect.bottom + 6 : 0;
+
+  const go = (url: string) => {
+    setRect(null);
+    if (url.includes("?")) recordUse(url);
+    if (url.startsWith("/calendar?") && window.location.pathname.endsWith("/calendar")) {
+      window.dispatchEvent(new CustomEvent("mrp:open-create-event"));
+    } else {
+      navigate(url);
+    }
+  };
 
   return (
     <div className="sb-item relative px-4">
-      <motion.button
+      <button
         ref={triggerRef}
         type="button"
         aria-expanded={open}
+        aria-haspopup="dialog"
         aria-label={triggerLabel}
-        whileTap={reduced ? undefined : { scale: 0.97 }}
+        title={triggerLabel}
         onClick={() => {
-          setRect(triggerRef.current?.getBoundingClientRect() ?? null);
-          setOpen(true);
+          setAllApps(false);
+          setAllCreate(false);
+          setRect(open ? null : triggerRef.current?.getBoundingClientRect() ?? null);
         }}
-        className="sb-content flex w-full items-center rounded-[7px] border border-transparent px-4 py-[3px] text-[15px] font-medium text-white"
-        style={{ opacity: open ? 0 : 1, transition: open ? "none" : "opacity 0.3s ease 0.3s" }}
+        className={`sb-content flex w-full cursor-pointer items-center rounded-[7px] border border-transparent px-4 py-[7px] text-[15px] font-medium text-white ${open ? "bg-white/15" : ""}`}
       >
-        <span className="-mx-1.5 flex h-9 w-9 shrink-0 items-center justify-center">
-          <Orb variant="pulse" size={32} color="#ffffff" />
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center">
+          <DotsIcon />
         </span>
         <span className="sb-fade ml-4 flex-1 whitespace-nowrap text-left tracking-wide">{triggerLabel}</span>
-      </motion.button>
+      </button>
 
-      {createPortal(
-        <AnimatePresence>
-          {open && rect && (
-            <motion.div
-              ref={cardRef}
-              initial={pill}
-              animate={{ width: 360, height: cardHeight, borderRadius: 22 }}
-              exit={{ ...pill, opacity: 0, transition: { duration: reduced ? 0 : 0.6, ease: "easeInOut" } }}
-              transition={morph}
-              className="fixed z-[600] flex max-w-[calc(100vw-2rem)] select-none flex-col overflow-hidden text-[#f5f5f8]"
-              style={{
-                left: rect.left,
-                top: Math.max(8, Math.min(rect.top, window.innerHeight - cardHeight - 8)),
-                background: PILL_BG,
-                boxShadow: `${EDGE}, 0 18px 40px -14px rgba(18,19,28,0.42), 0 6px 16px -6px rgba(18,19,28,0.24)`,
-              }}
-            >
-              <div className="flex h-[52px] shrink-0 items-center justify-between pl-5 pr-4">
-                <span className="inline-flex items-center gap-2 whitespace-nowrap text-[17px] font-medium tracking-[-0.015em]">
-                  <Plus className="h-[17px] w-[17px]" strokeWidth={1.85} />
-                  {triggerLabel}
-                </span>
-                <motion.button
-                  type="button"
-                  aria-label="Close quick navigation"
-                  onClick={close}
-                  initial={{ opacity: 0, scale: 0.72 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  whileTap={{ scale: 0.88 }}
-                  className="group flex h-7 w-7 items-center justify-center rounded-full bg-[#4d4d5a] text-[#d6d6e2] hover:bg-[#5c5c6b] hover:text-white"
-                >
-                  <X className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-90" />
-                </motion.button>
-              </div>
+      {rect &&
+        createPortal(
+          <div
+            ref={panelRef}
+            role="dialog"
+            aria-label={triggerLabel}
+            className="fixed z-[600] w-[500px] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-[#e1dfdd] bg-white p-4 shadow-[0_8px_28px_rgba(0,0,0,0.22)]"
+            style={{ left: rect.left, top, maxHeight: `calc(100vh - ${top + 8}px)` }}
+          >
+            <p className="mb-1 px-1 text-[12px] font-semibold text-[#616161]">{hasUsage ? "Frequently used" : "Apps"}</p>
+            <div className="grid grid-cols-5 gap-1">
+              {shownApps.map((app) => (
+                <LaunchTile key={app.url} title={app.title} icon={app.icon} color={app.color} onClick={() => go(app.url)} />
+              ))}
+              {apps.length > 9 && (
+                <LaunchTile title={allApps ? "Show less" : "More apps"} icon={Grip} onClick={() => setAllApps((v) => !v)} />
+              )}
+            </div>
 
-              <motion.div
-                initial={{ opacity: 0, y: reduced ? 0 : 12, scale: reduced ? 1 : 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={morph}
-                onPointerEnter={() => setHovered(true)}
-                onPointerLeave={() => {
-                  setHovered(false);
-                  setActiveUrl(null);
-                }}
-                onPointerMove={(e) => {
-                  const box = e.currentTarget.getBoundingClientRect();
-                  x.set(e.clientX - box.left);
-                  y.set(e.clientY - box.top);
-                }}
-                className="relative flex-1 overflow-hidden rounded-[22px] p-3 text-[#e4e4ee]"
-                style={{
-                  background: "linear-gradient(180deg, #50505d 0%, #484854 100%)",
-                  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.14), 0 -4px 14px -6px rgba(10,11,16,0.36)",
-                }}
-              >
-                <motion.div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0"
-                  style={{ background: sheen }}
-                  animate={{ opacity: hovered && !reduced ? 1 : 0 }}
-                />
-                <p className="relative mb-2 h-4 px-1 text-[12px] leading-4 text-white/60">Create new</p>
-                <div role="menu" aria-label="Create new" className="relative grid grid-cols-3 gap-1.5">
-                  {items.map((item, i) => {
-                    const Icon = item.icon ?? Plus;
-                    const url = item.url ?? "";
-                    return (
-                      <motion.button
-                        key={item.title}
-                        ref={(el: HTMLButtonElement | null) => {
-                          tileRefs.current[i] = el;
-                        }}
-                        type="button"
-                        role="menuitem"
-                        initial={{ opacity: 0, y: reduced ? 0 : 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.2, delay: reduced ? 0 : 0.03 + i * 0.022 }}
-                        whileTap={{ scale: 0.95 }}
-                        onPointerEnter={() => setActiveUrl(url)}
-                        onFocus={() => setActiveUrl(url)}
-                        onKeyDown={(e) => onTileKey(e, i)}
-                        onClick={() => {
-                          close();
-                          if (url.startsWith("/calendar") && window.location.pathname.endsWith("/calendar")) {
-                            window.dispatchEvent(new CustomEvent("mrp:open-create-event"));
-                          } else {
-                            navigate(url);
-                          }
-                        }}
-                        className="relative flex h-20 [&:last-child:nth-child(3n+1)]:col-start-2 cursor-pointer flex-col items-center justify-center gap-2 rounded-[14px] px-1 text-center"
-                      >
-                        {activeUrl === url && (
-                          <motion.span
-                            layoutId="quick-action-tile"
-                            transition={glide}
-                            className="pointer-events-none absolute inset-0 rounded-[14px] bg-[#3f404c]"
-                            style={{ boxShadow: "inset 0 1px 2px rgba(0,0,0,0.22), inset 0 -1px 0 rgba(255,255,255,0.06)" }}
-                          />
-                        )}
-                        <Icon className="relative h-[23px] w-[23px]" strokeWidth={1.65} />
-                        <span className="relative text-[12px] leading-tight">{item.title}</span>
-                      </motion.button>
-                    );
-                  })}
-                </div>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>,
-        document.body,
-      )}
+            <div className="mx-1 my-3 h-px bg-[#e1dfdd]" />
+
+            <p className="mb-1 px-1 text-[12px] font-semibold text-[#616161]">Create new</p>
+            <div className="grid grid-cols-5 gap-1">
+              {shownCreate.map((item) => (
+                <LaunchTile key={item.title} title={item.title} icon={item.icon ?? Plus} onClick={() => go(item.url ?? "")} />
+              ))}
+              {createItems.length > 4 && (
+                <LaunchTile title={allCreate ? "Show less" : "Create more"} icon={CirclePlus} onClick={() => setAllCreate((v) => !v)} />
+              )}
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

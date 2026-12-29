@@ -1147,7 +1147,7 @@ const SidebarBase: React.FC<SidebarProps> = () => {
               aria-hidden="true"
               className="pointer-events-none absolute left-0 top-0 h-5 w-[3px] rounded-r-full bg-white opacity-0"
             />
-            <MorphingCreateMenu items={visibleMenu.find((m) => m.title === 'Quick Navigation')?.submenu ?? []} />
+            <MorphingCreateMenu items={visibleMenu.find((m) => m.title === 'Quick Navigation')?.submenu ?? []} allowedUrls={visibleMenu.flatMap((m) => [m.url, ...(m.submenu ?? []).flatMap((s) => [s.url, ...(s.subsubmenu ?? []).map((ss) => ss.url)])]).filter((u): u is string => !!u)} />
             {sbMenu.map((item, idx) => {
               if (item.title === 'Quick Navigation') return null;
               if (item.onShowAll) {
