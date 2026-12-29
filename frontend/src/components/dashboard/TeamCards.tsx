@@ -1,12 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { jobService } from "../../api/jobService";
 import { employeeService } from "../../api/employeeService";
 import { machineChatService } from "../../api/machineChatService";
 import { clockService } from "../../api/clockService";
 import { ListBones } from "./CardSkeleton";
 
-const DONE = /complete|shipped|closed|cancel/i;
 const ONLINE_MS = 5 * 60 * 1000;
 
 function useLoad<T>(load: () => Promise<T[]>) {
@@ -29,7 +27,6 @@ const day = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
-const loadJobs = () => jobService.getAll();
 const loadTeam = () => employeeService.getAll();
 const loadRooms = () => machineChatService.getRooms();
 const loadClock = () => clockService.getRecords({ from: day(new Date()), to: day(new Date()) });
@@ -74,25 +71,7 @@ function Row({ to, lead, title, sub, end }: { to: string; lead: string; title: s
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
 
-export function JobsCard() {
-  const state = useLoad(loadJobs);
-  const today = day(new Date());
-  const open = (state.rows ?? []).filter((j) => !DONE.test(j.status ?? ""));
-  const late = (due?: string | null) => Boolean(due && due.slice(0, 10) < today);
-  const sorted = [...open].sort((a, b) => (a.due_date || "9999").localeCompare(b.due_date || "9999"));
-  return (
-    <Shell title="Jobs" to="/jobs" state={{ ...state, rows: state.rows && open }} empty="No open jobs."
-      note={`${open.length} open, ${open.filter((j) => late(j.due_date)).length} overdue`}>
-      {sorted.slice(0, 5).map((j) => {
-        const done = j.ordered_qty ? Math.min(100, Math.round(((j.produced_qty ?? 0) / j.ordered_qty) * 100)) : 0;
-        return (
-          <Row key={j.id} to={`/jobs/edit/${j.id}`} lead={`${done}%`} title={j.job_number || `Job ${j.id}`} sub={j.status || "No status"}
-            end={j.due_date ? <span className={late(j.due_date) ? "font-semibold text-red-700" : ""}>{late(j.due_date) ? "Late " : "Due "}{shortDate(j.due_date)}</span> : "No due date"} />
-        );
-      })}
-    </Shell>
-  );
-}
+export { JobsCard } from "./JobsCard";
 
 export function EmployeesCard() {
   const state = useLoad(loadTeam);
