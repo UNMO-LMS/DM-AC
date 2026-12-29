@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { ActivityHeatmapCard } from "../../components/dashboard/ActivityHeatmapCard";
+import { InsightCard } from "../../components/dashboard/InsightCard";
 import { AttentionCards } from "../../components/dashboard/AttentionCards";
 import { CurrencyCard } from "../../components/dashboard/CurrencyCard";
 import { StockRingCard } from "../../components/dashboard/StockRingCard";
 import { ShopFloorCard } from "../../components/dashboard/ShopFloorCard";
-import { ListChart } from "../../components/dashboard/ListChart";
 import { ExpandableBox } from "../../components/dashboard/ExpandableBox";
 import { CutReveal, ProximityText } from "../../components/dashboard/GreetingText";
 import { SegmentBreakdown } from "../../components/dashboard/SegmentBreakdown";
@@ -68,26 +69,6 @@ function relativeTime(value: string): string {
   const days = Math.round(hrs / 24);
   return `${days}d ago`;
 }
-
-const formatStatusLabel = (status: string) => {
-  if (!status || status === "—") return "—";
-  const s = status.replace(/_/g, " ").trim();
-  return s.charAt(0).toUpperCase() + s.slice(1);
-};
-
-const statusColor = (status: string) => {
-  const s = (status || "").toLowerCase();
-  if (s.includes("active") || s.includes("complet") || s.includes("receiv") || s.includes("approv") || s.includes("passed")) {
-    return "text-[#059669]";
-  }
-  if (s.includes("pending") || s.includes("draft") || s.includes("sent") || s.includes("progress") || s.includes("ordered")) {
-    return "text-[#D97706]";
-  }
-  if (s.includes("cancel") || s.includes("inactive")) {
-    return "text-gray-400";
-  }
-  return "text-gray-600";
-};
 
 export const DashboardOverview: React.FC = () => {
   const navigate = useNavigate();
@@ -595,84 +576,49 @@ export const DashboardOverview: React.FC = () => {
 
         {/* Row 3: Items Arriving to Warehouse + Recent Sale Orders (50% / 50% split) */}
         <div className="contents">
+<DashWidget id="heatmap" span={12}>
+          <ActivityHeatmapCard />
+</DashWidget>
 <DashWidget id="arriving" span={6}>
-          <TableCard
+          <InsightCard
             title="Items Arriving to Warehouse"
-            subtitle="Expected inbound shipments"
             viewAll="/goods-received"
-            isEmpty={data.arrivingItems.length === 0}
+            unit="qty"
             emptyMessage="No upcoming shipments"
-          >
-            <ListChart
-              nameLabel="Vendor"
-              valueLabel="Quantity"
-              format={(n) => n.toLocaleString("en-GB")}
-              rows={data.arrivingItems.map((r) => ({ date: r.date, name: r.vendor, value: Number(r.qty) || 0 }))}
-            />
-            <MiniTable
-              head={["Item", "Vendor", "PO", "Date", "QTY", "Status"]}
-              rows={data.arrivingItems.map((r) => {
-                const itemHref = r.itemId ? `/items/view/${r.itemId}` : (r.item && r.item !== "—") ? `/items?search=${encodeURIComponent(r.item)}` : undefined;
-                const poHref = r.poId ? `/purchase-orders/edit/${r.poId}` : (r.po && r.po !== "—") ? `/purchase-orders?search=${encodeURIComponent(r.po)}` : undefined;
-
-                return {
-                  cells: [
-                    { text: r.item || "—", href: itemHref, className: "font-semibold text-gray-900 hover:text-[#A00000] hover:underline whitespace-nowrap truncate max-w-[150px] lg:max-w-[200px] inline-block align-middle" },
-                    {
-                      text: r.vendor || "—",
-                      onClick: () => handleOpenVendorPreview(r.vendorId, r.vendor),
-                      className: "font-medium text-gray-800 hover:text-[#A00000] hover:underline cursor-pointer whitespace-nowrap truncate max-w-[140px] lg:max-w-[180px] inline-block align-middle",
-                    },
-                    { text: r.po || "—", href: poHref, className: "font-bold text-[#A00000] hover:underline whitespace-nowrap" },
-                    { text: r.date || "—", className: "text-gray-500 font-medium whitespace-nowrap" },
-                    { text: String(r.qty ?? "—"), className: "text-gray-700 font-semibold whitespace-nowrap" },
-                    { text: r.status || "—", href: poHref || "/goods-received" },
-                  ],
-                };
-              })}
-            />
-          </TableCard>
+            format={(n) => n.toLocaleString("en-GB")}
+            rows={data.arrivingItems.map((r, i) => ({
+              key: `${r.poId ?? r.po}-${r.itemId ?? r.item}-${i}`,
+              name: r.vendor || "-",
+              onNameClick: () => handleOpenVendorPreview(r.vendorId, r.vendor),
+              detail: r.item,
+              detailHref: r.itemId ? `/items/view/${r.itemId}` : `/items?search=${encodeURIComponent(r.item)}`,
+              refNo: r.po || "-",
+              refHref: r.poId ? `/purchase-orders/edit/${r.poId}` : `/purchase-orders?search=${encodeURIComponent(r.po)}`,
+              date: r.date || "-",
+              value: Number(r.qty) || 0,
+              status: r.status || "-",
+            }))}
+          />
 
 </DashWidget>
 <DashWidget id="sales" span={6}>
-          <TableCard
+          <InsightCard
             title="Recent Sale Orders"
-            subtitle="Latest confirmed & in-progress"
             viewAll="/sales-orders"
-            isEmpty={data.recentSalesOrders.length === 0}
+            unit=""
             emptyMessage="No sales orders yet"
-          >
-            <ListChart
-              nameLabel="Customer"
-              valueLabel="Order value"
-              format={(n) => money(n)}
-              rows={[...data.recentSalesOrders].reverse().map((r) => ({
-                date: r.date,
-                name: r.customer,
-                value: Number(String(r.amount).replace(/[^0-9.-]/g, "")) || 0,
-              }))}
-            />
-            <MiniTable
-              head={["PO", "Customer", "Date", "Amount", "Status"]}
-              rows={data.recentSalesOrders.map((r) => {
-                const soHref = r.id ? `/sales-orders/edit/${r.id}` : (r.po && r.po !== "—") ? `/sales-orders?search=${encodeURIComponent(r.po)}` : undefined;
-
-                return {
-                  cells: [
-                    { text: r.po || "—", href: soHref, className: "font-bold text-[#A00000] hover:underline whitespace-nowrap" },
-                    {
-                      text: r.customer || "—",
-                      onClick: () => handleOpenCustomerPreview(r.customerId, r.customer),
-                      className: "font-medium text-gray-900 hover:text-[#A00000] hover:underline cursor-pointer whitespace-nowrap truncate max-w-[150px] lg:max-w-[200px] inline-block align-middle",
-                    },
-                    { text: r.date || "—", className: "text-gray-500 font-medium whitespace-nowrap" },
-                    { text: money(r.amount), className: "font-bold text-gray-900 whitespace-nowrap" },
-                    { text: r.status || "—", href: soHref || "/sales-orders" },
-                  ],
-                };
-              })}
-            />
-          </TableCard>
+            format={(n) => money(n)}
+            rows={data.recentSalesOrders.map((r, i) => ({
+              key: `${r.id ?? r.po}-${i}`,
+              name: r.customer || "-",
+              onNameClick: () => handleOpenCustomerPreview(r.customerId, r.customer),
+              refNo: r.po || "-",
+              refHref: r.id ? `/sales-orders/edit/${r.id}` : `/sales-orders?search=${encodeURIComponent(r.po)}`,
+              date: r.date || "-",
+              value: Number(String(r.amount).replace(/[^0-9.-]/g, "")) || 0,
+              status: r.status || "-",
+            }))}
+          />
 </DashWidget>
         </div>
 
@@ -818,129 +764,3 @@ export const DashboardOverview: React.FC = () => {
 };
 
 /* ------------------------------- helpers ------------------------------- */
-
-
-const TableCard: React.FC<{
-  title: string;
-  subtitle: string;
-  viewAll: string;
-  isEmpty?: boolean;
-  emptyMessage?: string;
-  emptySubtext?: string;
-  children: React.ReactNode;
-}> = ({ title, subtitle, viewAll, isEmpty = false, emptyMessage, emptySubtext, children }) => (
-  <DashboardCard
-    title={title}
-    subtitle={subtitle}
-    action={
-      <Link to={viewAll} className="text-xs font-semibold text-[#A00000] hover:underline">
-        View All
-      </Link>
-    }
-    isEmpty={isEmpty}
-    emptyState={<EmptyState message={emptyMessage || "No data"} subtext={emptySubtext} />}
-    bodyClassName="!items-stretch !justify-start"
-  >
-    {children}
-  </DashboardCard>
-);
-
-export interface MiniTableCellDef {
-  text: string;
-  href?: string;
-  onClick?: (e: React.MouseEvent) => void;
-  className?: string;
-}
-
-export interface MiniTableRowDef {
-  cells: (string | MiniTableCellDef)[];
-  href?: string;
-}
-
-const MiniTable: React.FC<{
-  head: string[];
-  rows: MiniTableRowDef[];
-}> = ({ head, rows }) => {
-  if (rows.length === 0) return null;
-  return (
-    <div className="w-full border border-gray-100 rounded-xl bg-white shadow-2xs overflow-hidden">
-      <div className="max-h-[300px] overflow-y-auto overflow-x-auto custom-scrollbar">
-        <table className="w-full text-left border-collapse min-w-full">
-          <thead className="sticky top-0 z-10 bg-[#F8FAFC]">
-            <tr className="text-[11px] font-semibold text-gray-500 uppercase tracking-wide border-b border-gray-200">
-              {head.map((h, idx) => (
-                <th
-                  key={h}
-                  className={`py-3 px-3.5 whitespace-nowrap bg-[#F8FAFC] ${
-                    idx === head.length - 1 ? "text-right pr-4" : ""
-                  }`}
-                >
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {rows.map((r, i) => (
-              <tr
-                key={i}
-                className="text-[13px] text-gray-700 hover:bg-gray-50/70 transition-colors"
-              >
-                {r.cells.map((cell, j) => {
-                  const isStatus = j === r.cells.length - 1;
-                  const cellObj: MiniTableCellDef = typeof cell === "string" ? { text: cell } : cell;
-                  const rawText = cellObj.text || "—";
-                  const text = isStatus ? formatStatusLabel(rawText) : rawText;
-
-                  return (
-                    <td
-                      key={j}
-                      className={`py-3 px-3.5 whitespace-nowrap align-middle ${
-                        isStatus ? `text-right pr-4 font-semibold ${statusColor(rawText)}` : ""
-                      }`}
-                    >
-                      {cellObj.onClick ? (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            cellObj.onClick!(e);
-                          }}
-                          className={`text-left transition-colors cursor-pointer outline-none whitespace-nowrap truncate max-w-[130px] inline-block align-middle ${
-                            cellObj.className || "font-medium text-gray-900 hover:text-[#A00000] hover:underline"
-                          }`}
-                          title={rawText}
-                        >
-                          {text}
-                        </button>
-                      ) : cellObj.href ? (
-                        <Link
-                          to={cellObj.href}
-                          className={`inline-block transition-colors whitespace-nowrap ${
-                            cellObj.className ||
-                            (j === 0
-                              ? "font-bold text-[#A00000] hover:underline"
-                              : isStatus
-                                ? `font-semibold ${statusColor(rawText)} hover:underline`
-                                : "font-medium text-gray-900 hover:text-[#A00000] hover:underline")
-                          }`}
-                          title={rawText}
-                        >
-                          {text}
-                        </Link>
-                      ) : (
-                        <span className={`whitespace-nowrap ${cellObj.className || "text-gray-700"}`}>
-                          {text}
-                        </span>
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-};
