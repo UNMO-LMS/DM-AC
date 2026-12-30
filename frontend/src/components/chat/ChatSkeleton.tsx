@@ -31,7 +31,7 @@ const ROWS = [
 ];
 
 export const SidebarSkeleton: React.FC = () => (
-  <div {...busy} className="w-full h-full flex flex-col min-h-0 overflow-hidden bg-[var(--tc-surface)]">
+  <div {...busy} className="w-full h-full flex flex-col min-h-0 overflow-hidden bg-[var(--tc-list-bg)]">
     <Flex align="center" gap={8} className="h-[52px] shrink-0 px-[11px] border-b border-[var(--tc-divider)]">
       <Stretch h={29} r={9} />
       <Bone w={32} h={32} r={9} />
@@ -67,7 +67,7 @@ const BUBBLES = [
 ];
 
 export const MessagesSkeleton: React.FC = () => (
-  <div {...busy} className="flex-1 min-h-0 overflow-hidden px-3 lg:px-[18px] pt-4 bg-[var(--tc-canvas)]">
+  <div {...busy} className="flex-1 min-h-0 overflow-hidden px-3 lg:px-[18px] pt-4">
     <Flex justify="center" className="mb-[15px]">
       <Bone w={52} h={21} r={12} />
     </Flex>
@@ -98,7 +98,7 @@ export const MessagesSkeleton: React.FC = () => (
 );
 
 export const ThreadSkeleton: React.FC = () => (
-  <div className="flex-1 flex flex-col min-w-0 min-h-0 h-full bg-[var(--tc-canvas)]">
+  <div className="flex-1 flex flex-col min-w-0 min-h-0 h-full">
     <Flex align="center" justify="space-between" className="h-[52px] shrink-0 px-4 bg-[var(--tc-header-bg)] border-b border-[var(--tc-header-border)]">
       <Flex align="center" gap={10}>
         <Dot size={34} />
@@ -126,7 +126,7 @@ export const ThreadSkeleton: React.FC = () => (
 
 /** Matches the "Select a conversation" screen. */
 export const EmptyStateSkeleton: React.FC = () => (
-  <Flex {...busy} vertical align="center" justify="center" className="flex-1 min-h-0 p-8 bg-[var(--tc-canvas)]">
+  <Flex {...busy} vertical align="center" justify="center" className="flex-1 min-h-0 p-8">
     <Bone w={64} h={64} r={16} />
     <Flex vertical align="center" gap={10} className="mt-5 mb-6">
       <Bone w={180} h={16} />

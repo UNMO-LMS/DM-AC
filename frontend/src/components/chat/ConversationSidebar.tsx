@@ -55,7 +55,7 @@ export const ConversationSidebar: React.FC = () => {
   if (loading) return <SidebarSkeleton />;
 
   return (
-    <div className="w-full h-full flex flex-col min-h-0 bg-white">
+    <div className="tc-list w-full h-full flex flex-col min-h-0">
       <div className="h-[52px] shrink-0 px-[11px] flex items-center gap-2 border-b border-[var(--tc-divider)]">
           <Input
             allowClear

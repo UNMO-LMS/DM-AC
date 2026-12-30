@@ -69,7 +69,7 @@ export const MessageList: React.FC<{ query?: string }> = ({ query = "" }) => {
   return (
     <div
       ref={containerRef}
-      className="flex-1 overflow-y-auto px-3 lg:px-[18px] pt-4 pb-10 relative bg-[var(--tc-canvas)] tc-scroll"
+      className="flex-1 overflow-y-auto px-3 lg:px-[18px] pt-4 pb-10 relative tc-scroll"
     >
       {needle && visible.length === 0 ? (
         <div className="h-full flex items-center justify-center text-[length:var(--tc-text-body)] text-[var(--tc-muted)]">No matching messages</div>

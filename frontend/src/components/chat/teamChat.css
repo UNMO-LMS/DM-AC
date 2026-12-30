@@ -46,3 +46,15 @@
   .tc-open, .tc-close, .tc-fade, .tc-widget-in, .tc-widget-out, .tc-stagger > *, .tc-menu * { animation-duration: 1ms !important; animation-delay: 0ms !important; }
   .tc-item { transition: none; transform: none !important; }
 }
+
+/* Conversation list has its own tint, so rows and controls sit on white */
+.tc-list { background: var(--tc-list-bg); --tc-hover: var(--tc-surface); --tc-input: var(--tc-surface); --tc-chip: var(--tc-surface); }
+
+/* Open chat: the dashboard artwork, held still while messages scroll over it */
+.tc-wall { background: var(--tc-canvas) var(--tc-wall) center / cover no-repeat; }
+
+/* Resizable divider */
+.tc-split .ant-splitter-panel { padding: 0; overflow: hidden; }
+.tc-split .ant-splitter-bar-dragger::before { background: var(--tc-splitter) !important; transition: background-color var(--tc-fast); }
+.tc-split .ant-splitter-bar-dragger:hover::before, .tc-split .ant-splitter-bar-dragger-active::before { background: var(--tc-primary) !important; }
+.tc-split-narrow .ant-splitter-bar { display: none; }

@@ -11,6 +11,8 @@ import { NewChatModal, NewGroupModal } from "./NewGroupModal";
 import { ChatTheme } from "./chatTheme";
 import { ContactPanel } from "./ContactPanel";
 import { EmptyStateSkeleton, ThreadSkeleton } from "./ChatSkeleton";
+import { ChatSplit } from "./ChatSplit";
+import { DASHBOARD_BG_URL } from "../../lib/dashboardBg";
 import "./teamChat.css";
 import ampracoreLogo from "../../assets/ampra-white.png";
 
@@ -64,14 +66,8 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
 
   return (
     <ChatTheme>
-      <div className={outerClass}>
+      <div className={outerClass} style={{ "--tc-wall": `url(${DASHBOARD_BG_URL})` } as React.CSSProperties}>
         <div className="relative flex flex-1 min-h-0">
-          {!isFloating && (
-            <div className={`w-full md:w-[250px] ${isDirect ? "lg:w-[242px]" : "lg:w-[295px]"} shrink-0 flex-col min-h-0 h-full bg-white border-r border-[var(--tc-divider)] ${activeConversationId ? 'hidden md:flex' : 'flex'}`}>
-              <ConversationSidebar />
-            </div>
-          )}
-
           {showFloatingList && (
             <div className="w-full flex flex-col min-h-0">
               <div className="bg-gradient-to-r from-[var(--tc-primary)] to-[var(--tc-primary-hover)] text-white px-5 py-4 flex items-center justify-between shrink-0 shadow-md">
@@ -89,7 +85,8 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
           )}
 
           {!isFloating && (
-            <div className={`flex-1 flex-col min-w-0 min-h-0 bg-[var(--tc-canvas)] ${!activeConversationId ? 'hidden md:flex' : 'flex'}`}>
+            <ChatSplit list={<ConversationSidebar />} threadOpen={Boolean(activeConversationId)}>
+            <div className="tc-wall flex-1 flex flex-col min-w-0 min-h-0">
               {loading ? (
                 activeConversationId ? <ThreadSkeleton /> : <EmptyStateSkeleton />
               ) : activeConversationId ? (
@@ -107,7 +104,7 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
                   <MessageComposer fullPage={!showPanel} />
                 </div>
               ) : (
-                <div className="flex-1 flex flex-col items-center justify-center text-center p-8 bg-[var(--tc-canvas)]">
+                <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
                   <div className="tc-stagger max-w-sm flex flex-col items-center">
                     <div className="w-16 h-16 rounded-2xl bg-[color-mix(in_srgb,var(--tc-primary)_10%,transparent)] border border-[color-mix(in_srgb,var(--tc-primary)_15%,transparent)] flex items-center justify-center mb-5 shadow-xs">
                       <MessageCircle className="w-8 h-8 text-[var(--tc-primary)]" />
@@ -138,12 +135,12 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
                 </div>
               )}
             </div>
+            {showPanel && <ContactPanel onClose={() => setPanelOpen(false)} />}
+            </ChatSplit>
           )}
 
-          {showPanel && <ContactPanel onClose={() => setPanelOpen(false)} />}
-
           {showFloatingThread && (
-            <div className="flex-1 flex flex-col min-h-0 w-full h-full">
+            <div className="tc-wall flex-1 flex flex-col min-h-0 w-full h-full">
               <ChatHeader compact onBack={handleBack} onCloseFloating={onCloseFloating} />
               <MessageList />
               <MessageComposer />

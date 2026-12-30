@@ -34,6 +34,8 @@ export const chatTokens = {
   textSmall: "10px",
   textMeta: "9px",
   headerBg: "#EEF0F5",
+  listBg: "#F3F5F9",
+  splitter: "#DDE1E9",
   headerBorder: "#DDE1E9",
   hover: "#F4F5F8",
   shade: "rgba(15,23,42,0.06)",
@@ -64,6 +66,7 @@ const antdTheme = {
     fontSize: 11,
   },
   components: {
+    Splitter: { splitBarSize: 2, splitTriggerSize: 10 },
     Skeleton: { gradientFromColor: chatTokens.shimmerBase, gradientToColor: chatTokens.shimmerLight },
   },
 };
