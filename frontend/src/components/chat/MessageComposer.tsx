@@ -6,6 +6,7 @@ import { AttachmentPreview } from "./AttachmentPreview";
 import { EmojiPicker } from "./EmojiPicker";
 import { MentionDropdown } from "./MentionDropdown";
 import { MentionToolbar } from "./MentionToolbar";
+import { uniquePeople } from "./uniquePeople";
 import { ReplyPreviewStrip } from "./ReplyPreviewStrip";
 import type { ChatParticipant, MentionResult } from "../../types/chat.types";
 
@@ -13,6 +14,7 @@ export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) 
   const {
     sendMessage,
     addAttachment,
+    activeConversation,
     activeConversationId,
     participants,
     pendingAttachments,
@@ -93,7 +95,8 @@ export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) 
     });
   };
 
-  const others = participants.filter((p) => p.userId !== currentUserId);
+  const others = uniquePeople(participants).filter((p) => p.userId !== currentUserId);
+  const isDirect = activeConversation?.type === "direct";
 
   const toggleChip = (people: ChatParticipant[], label: string) => {
     const tag = `@${label}`;
@@ -155,12 +158,12 @@ export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) 
   if (!activeConversationId) return null;
 
   return (
-    <div className="shrink-0 bg-white border-t border-[#E9EBEF] relative">
-      <MentionToolbar people={others} text={text} onToggle={toggleChip} />
+    <div className={`shrink-0 bg-white border-t border-[#E9EBEF] relative ${fullPage ? "md:pr-[92px]" : ""}`}>
+      {!isDirect && <MentionToolbar people={others} text={text} onToggle={toggleChip} />}
       <ReplyPreviewStrip />
       <AttachmentPreview />
 
-      <div className={`min-h-[44px] flex items-end gap-2.5 pl-3 lg:pl-[17px] py-[7px] ${fullPage ? "pr-3 md:pr-[104px]" : "pr-3"}`}>
+      <div className={`min-h-[44px] flex items-end gap-2.5 pl-3 lg:pl-[17px] py-[7px] pr-3 lg:pr-[17px]`}>
           <input
             ref={fileRef}
             type="file"
@@ -213,7 +216,13 @@ export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) 
               value={text}
               onChange={(e) => handleChange(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder={others[0] ? `Hey @${others[0].fullName.split(" ")[0]}` : "Write a message..."}
+              placeholder={
+                isDirect
+                  ? `Message ${activeConversation!.displayName}...`
+                  : others[0]
+                    ? `Hey @${others[0].fullName.split(" ")[0]}`
+                    : "Write a message..."
+              }
               rows={1}
               className="block w-full min-h-[30px] max-h-24 resize-none rounded-[18px] border border-[#E9ECF0] bg-[#F3F5F7] px-[13px] py-[6px] text-[11px] leading-4 text-[#303640] placeholder:text-[#697386] outline-none transition-[border-color,box-shadow,background-color] duration-150 focus:bg-white focus:border-[#D6DCE5] focus:shadow-[0_0_0_2px_rgba(169,27,39,0.05)]"
             />

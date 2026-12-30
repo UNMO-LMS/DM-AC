@@ -6,6 +6,7 @@ import { Popover } from "@base-ui/react/popover";
 import { useChat } from "../../contexts/ChatContext";
 import { formatChatTime } from "../../lib/chatUtils";
 import { ChatAvatar } from "./ChatAvatar";
+import { VoiceMessage } from "./VoiceMessage";
 import { api } from "../../lib/api";
 import type { ChatMessage } from "../../types/chat.types";
 
@@ -172,7 +173,9 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
 
             {message.attachments.map((a, i) => (
               <div key={i} className="mt-2 w-full min-w-[220px]">
-                {a.url.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
+                {a.url.match(/\.(mp3|m4a|wav|ogg|aac|opus)$/i) ? (
+                  <VoiceMessage src={a.url.startsWith("/") ? a.url : `/${a.url}`} name={a.fileName} />
+                ) : a.url.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
                   <a href={a.url.startsWith("/") ? a.url : `/${a.url}`} target="_blank" rel="noreferrer">
                     <img
                       src={a.url.startsWith("/") ? a.url : `/${a.url}`}
@@ -185,7 +188,7 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
                     href={a.url.startsWith("/") ? a.url : `/${a.url}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="h-[42px] flex items-center gap-2 px-2 rounded-[10px] bg-[#FAFAFA] border border-[#EEEEF0] hover:bg-white hover:border-[#D6DCE5] transition-colors duration-150"
+                    className={`h-[43px] flex items-center gap-2 px-2 rounded-[9px] ${isOwn ? "bg-white" : "bg-[#FAFAFA]"} border border-[#ECEDEF] hover:bg-white hover:border-[#D6DCE5] transition-colors duration-150`}
                   >
                     <span className="w-[25px] h-[25px] shrink-0 rounded-md bg-[#FCE9E8] text-[#A91B27] flex items-center justify-center">
                       <FileText className="w-3.5 h-3.5" strokeWidth={1.8} />

@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Info, MoreVertical, Pencil, Trash2, UserPlus, X, Search } from "lucide-react";
+import { Info, MoreVertical, PanelRight, Phone, Pencil, Trash2, UserPlus, X, Search } from "lucide-react";
 import { Menu } from "@base-ui/react/menu";
 import { Dialog } from "@base-ui/react/dialog";
 import { useChat } from "../../contexts/ChatContext";
 import { formatLastSeen, isUserOnline } from "../../lib/chatUtils";
 import { ChatAvatar } from "./ChatAvatar";
 import { ConversationAvatar } from "./ConversationAvatar";
+import { uniquePeople } from "./uniquePeople";
 import { EmployeeAvatar } from "../shared/EmployeeAvatar";
 import { machineChatService } from "../../api/machineChatService";
 import type { ChatUser } from "../../types/chat.types";
@@ -15,11 +16,14 @@ interface Props {
   compact?: boolean;
   onBack?: () => void;
   onCloseFloating?: () => void;
+  panelOpen?: boolean;
+  onTogglePanel?: () => void;
 }
 
-export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating }) => {
+export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating, panelOpen, onTogglePanel }) => {
   const navigate = useNavigate();
-  const { activeConversation, participants, updateRoomName, refreshConversations, leaveRoom } = useChat();
+  const { activeConversation, participants: rawParticipants, updateRoomName, refreshConversations, leaveRoom } = useChat();
+  const participants = uniquePeople(rawParticipants);
   const [hovered, setHovered] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameValue, setRenameValue] = useState("");
@@ -114,13 +118,14 @@ export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating }
 
   const other = activeConversation.otherParticipants[0];
   const isGroup = activeConversation.type === "group";
+  const members = uniquePeople(activeConversation.otherParticipants);
   const presenceText = isGroup
-    ? `${activeConversation.otherParticipants.length + 1} members`
+    ? `${members.length + 1} members`
     : isUserOnline(other?.lastSeenAt)
-      ? "Active now"
+      ? "Online"
       : formatLastSeen(other?.lastSeenAt);
   const subtitle = isGroup
-    ? [...activeConversation.otherParticipants.map((p) => p.fullName.split(" ")[0]), "You"].join(", ")
+    ? [...members.map((p) => p.fullName.split(" ")[0]), "You"].join(", ")
     : presenceText;
 
   return (
@@ -136,12 +141,12 @@ export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating }
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
       >
-        <ConversationAvatar conversation={activeConversation} size={34} />
+        <ConversationAvatar conversation={activeConversation} size={isGroup ? 34 : 32} />
         <div className="min-w-0 flex flex-col gap-0.5">
           <div className="text-[13px] leading-[17px] font-bold tracking-[-0.2px] text-[#20242D] truncate">
             {activeConversation.displayName}
           </div>
-          <div className="text-[9.5px] leading-[13px] text-[#777E89] truncate" title={presenceText}>
+          <div className={`text-[9.5px] leading-[13px] truncate ${!isGroup && presenceText === "Online" ? "text-[#32965B]" : "text-[#777E89]"}`} title={presenceText}>
             {subtitle}
           </div>
         </div>
@@ -183,6 +188,37 @@ export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating }
       </div>
 
       <div className="flex items-center gap-[3px] shrink-0">
+        {!isGroup && (
+          <>
+            {[
+              { Icon: Phone, label: "Calls are not available yet" },
+              { Icon: Search, label: "Search in chat is not available yet" },
+            ].map(({ Icon, label }) => (
+              <button
+                key={label}
+                type="button"
+                disabled
+                title={label}
+                aria-label={label}
+                className="w-7 h-7 flex items-center justify-center text-[#586273] opacity-40 cursor-not-allowed"
+              >
+                <Icon className="w-[15px] h-[15px]" strokeWidth={1.8} />
+              </button>
+            ))}
+            {onTogglePanel && (
+              <button
+                type="button"
+                onClick={onTogglePanel}
+                aria-pressed={panelOpen}
+                title="Contact information"
+                aria-label="Contact information"
+                className={`w-7 h-7 rounded-[7px] flex items-center justify-center text-[#586273] hover:bg-[#F3F4F6] ${panelOpen ? "bg-[#F3F4F6]" : ""}`}
+              >
+                <PanelRight className="w-[15px] h-[15px]" strokeWidth={1.8} />
+              </button>
+            )}
+          </>
+        )}
         {isGroup && (
           <button
             type="button"

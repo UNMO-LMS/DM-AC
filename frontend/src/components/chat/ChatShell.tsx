@@ -8,6 +8,7 @@ import { ForwardModal } from "./ForwardModal";
 import { MessageComposer } from "./MessageComposer";
 import { MessageList } from "./MessageList";
 import { NewChatModal, NewGroupModal } from "./NewGroupModal";
+import { ContactPanel } from "./ContactPanel";
 import "./teamChat.css";
 import ampracoreLogo from "../../assets/ampra-white.png";
 
@@ -18,10 +19,13 @@ interface Props {
 }
 
 export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloatingView = "list" }) => {
-  const { activeConversationId, selectConversation, newChatOpen, setNewChatOpen, setNewGroupOpen } = useChat();
+  const { activeConversation, activeConversationId, selectConversation, newChatOpen, setNewChatOpen, setNewGroupOpen } = useChat();
   const [floatingView, setFloatingView] = useState<"list" | "thread">(initialFloatingView);
 
   const isFloating = mode === "floating";
+  const [panelOpen, setPanelOpen] = useState(() => window.innerWidth >= 1200);
+  const isDirect = activeConversation?.type === "direct";
+  const showPanel = !isFloating && isDirect && panelOpen;
 
   useEffect(() => {
     if (isFloating && activeConversationId) {
@@ -44,9 +48,9 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
   return (
     <>
       <div className={outerClass}>
-        <div className="flex flex-1 min-h-0">
+        <div className="relative flex flex-1 min-h-0">
           {!isFloating && (
-            <div className={`w-full md:w-[250px] lg:w-[295px] shrink-0 flex-col min-h-0 h-full bg-white border-r border-[#EEEEEE] ${activeConversationId ? 'hidden md:flex' : 'flex'}`}>
+            <div className={`w-full md:w-[250px] ${isDirect ? "lg:w-[240px]" : "lg:w-[295px]"} shrink-0 flex-col min-h-0 h-full bg-white border-r border-[#EEEEEE] ${activeConversationId ? 'hidden md:flex' : 'flex'}`}>
               <ConversationSidebar />
             </div>
           )}
@@ -71,9 +75,12 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
             <div className={`flex-1 flex-col min-w-0 min-h-0 bg-[#FAFAFA] ${!activeConversationId ? 'hidden md:flex' : 'flex'}`}>
               {activeConversationId ? (
                 <>
-                  <ChatHeader />
+                  <ChatHeader
+                    panelOpen={panelOpen}
+                    onTogglePanel={isDirect ? () => setPanelOpen((v) => !v) : undefined}
+                  />
                   <MessageList />
-                  <MessageComposer fullPage />
+                  <MessageComposer fullPage={!showPanel} />
                 </>
               ) : (
                 <div className="flex-1 flex flex-col items-center justify-center text-center p-8 bg-[#FAFAFA]">
@@ -119,6 +126,8 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
               )}
             </div>
           )}
+
+          {showPanel && <ContactPanel onClose={() => setPanelOpen(false)} />}
 
           {showFloatingThread && (
             <div className="flex-1 flex flex-col min-h-0 w-full h-full">

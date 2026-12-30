@@ -58,7 +58,11 @@ export const ConversationSidebar: React.FC = () => {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search jobs, people, or @mentions..."
+              placeholder={
+                conversations.find((c) => c.id === activeConversationId)?.type === "direct"
+                  ? "Search direct or group..."
+                  : "Search jobs, people, or @mentions..."
+              }
               aria-label="Search conversations"
               className={`w-full h-[29px] pl-[29px] text-ellipsis ${search ? "pr-7" : "pr-2"} rounded-lg bg-[#F5F6F8] border border-[#E9EBEF] text-[11px] text-[#374151] outline-none transition-colors focus:bg-white focus:border-[#D6DCE5]`}
             />

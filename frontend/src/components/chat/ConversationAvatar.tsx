@@ -5,7 +5,7 @@ import type { Conversation } from "../../types/chat.types";
 
 interface Props {
   conversation: Conversation;
-  size?: 30 | 34;
+  size?: 30 | 32 | 34;
 }
 
 export const ConversationAvatar: React.FC<Props> = ({ conversation, size = 30 }) => {
@@ -31,6 +31,8 @@ export const ConversationAvatar: React.FC<Props> = ({ conversation, size = 30 })
       className={
         size === 34
           ? "[&>:first-child]:!w-[34px] [&>:first-child]:!h-[34px]"
+          : size === 32
+          ? "[&>:first-child]:!w-8 [&>:first-child]:!h-8"
           : "[&>:first-child]:!w-[30px] [&>:first-child]:!h-[30px]"
       }
     />
