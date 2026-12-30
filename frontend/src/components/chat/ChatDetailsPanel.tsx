@@ -26,11 +26,11 @@ export const ChatDetailsPanel: React.FC = () => {
         />
         <h3 className="mt-3 font-semibold text-[#1A1A1A]">{activeConversation.displayName}</h3>
         {activeConversation.type === "group" && (
-          <p className="text-xs text-[#6B7280] mt-1">{allParticipants.length} members</p>
+          <p className="text-[length:var(--tc-text-body)] text-[#6B7280] mt-1">{allParticipants.length} members</p>
         )}
       </div>
       <div className="flex-1 overflow-y-auto p-4">
-        <h4 className="text-xs font-semibold text-[#6B7280] uppercase tracking-wide mb-3">
+        <h4 className="text-[length:var(--tc-text-body)] font-semibold text-[#6B7280] uppercase tracking-wide mb-3">
           Participants
         </h4>
         <ul className="space-y-2">
@@ -47,8 +47,8 @@ export const ChatDetailsPanel: React.FC = () => {
                 lastSeenAt={presenceAt}
               />
               <div className="min-w-0">
-                <div className="text-sm font-medium text-[#1A1A1A] truncate">{p.fullName}</div>
-                <div className="text-xs text-[#6B7280]">
+                <div className="text-[length:var(--tc-text-title)] font-medium text-[#1A1A1A] truncate">{p.fullName}</div>
+                <div className="text-[length:var(--tc-text-body)] text-[#6B7280]">
                   {isUserOnline(presenceAt) ? "Active now" : formatLastSeen(presenceAt)}
                 </div>
               </div>

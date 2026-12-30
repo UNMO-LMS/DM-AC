@@ -15,13 +15,14 @@ interface Props {
   compact?: boolean;
   onBack?: () => void;
   onCloseFloating?: () => void;
+  onClose?: () => void;
   panelOpen?: boolean;
   onTogglePanel?: () => void;
   query?: string | null;
   onQueryChange?: (query: string | null) => void;
 }
 
-export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating, panelOpen, onTogglePanel, query = null, onQueryChange }) => {
+export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating, onClose, panelOpen, onTogglePanel, query = null, onQueryChange }) => {
   const navigate = useNavigate();
   const { activeConversation, participants: rawParticipants, updateRoomName, refreshConversations, leaveRoom } = useChat();
   const participants = uniquePeople(rawParticipants);
@@ -114,11 +115,11 @@ export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating, 
       <div className="flex items-center justify-between gap-3 px-4 py-3 bg-white border-b border-[var(--tc-divider)] shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           {compact && onBack && (
-            <button type="button" onClick={onBack} className="text-sm font-semibold text-[var(--tc-primary)] shrink-0">
+            <button type="button" onClick={onBack} className="text-[length:var(--tc-text-title)] font-semibold text-[var(--tc-primary)] shrink-0">
               Back
             </button>
           )}
-          <span className="text-sm font-semibold text-[var(--tc-heading)]">Loading Conversation...</span>
+          <span className="text-[length:var(--tc-text-title)] font-semibold text-[var(--tc-heading)]">Loading Conversation...</span>
         </div>
       </div>
     );
@@ -138,9 +139,9 @@ export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating, 
 
   return (
     <>
-    <div className="h-[52px] flex items-center justify-between gap-3 px-3 lg:px-[18px] bg-white border-b border-[var(--tc-border)] shrink-0 relative">
+    <div className="tc-header h-[52px] flex items-center justify-between gap-3 px-3 lg:px-[18px] shrink-0">
       {onBack && (
-        <button type="button" onClick={onBack} className="text-sm font-bold text-[var(--tc-primary)] shrink-0 mr-1 px-2.5 py-1 bg-red-50 hover:bg-red-100 rounded-lg border border-red-100 transition-colors">
+        <button type="button" onClick={onBack} className="text-[length:var(--tc-text-title)] font-bold text-[var(--tc-primary)] shrink-0 mr-1 px-2.5 py-1 bg-red-50 hover:bg-red-100 rounded-lg border border-red-100 transition-colors">
           Back
         </button>
       )}
@@ -151,22 +152,22 @@ export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating, 
       >
         <ConversationAvatar conversation={activeConversation} size={isGroup ? 34 : 32} />
         <div className="min-w-0 flex flex-col gap-0.5">
-          <div className="text-[13px] leading-[17px] font-bold tracking-[-0.2px] text-[var(--tc-heading)] truncate">
+          <div className="text-[length:var(--tc-text-title)] leading-[17px] font-bold tracking-[-0.2px] text-[var(--tc-heading)] truncate">
             {activeConversation.displayName}
           </div>
-          <div className={`text-[9.5px] leading-[13px] truncate ${!isGroup && presenceText === "Online" ? "text-[var(--tc-online)]" : "text-[var(--tc-muted)]"}`} title={presenceText}>
+          <div className={`text-[length:var(--tc-text-small)] leading-[13px] truncate ${!isGroup && presenceText === "Online" ? "text-[var(--tc-online)]" : "text-[var(--tc-muted)]"}`} title={presenceText}>
             {subtitle}
           </div>
         </div>
 
         {/* Hover members dropdown list (Only for Group conversations) */}
         {hovered && isGroup && participants && participants.length > 0 && (
-          <div className="absolute top-[100%] left-0 pt-2 z-[999]">
+          <div className="tc-pop absolute top-[100%] left-0 pt-2 z-[999]">
             <div className="w-64 bg-white border border-[var(--tc-divider)] rounded-2xl shadow-[0_10px_25px_-5px_rgba(0,0,0,0.1),0_8px_10px_-6px_rgba(0,0,0,0.1)] p-3.5 max-h-[290px] overflow-y-auto">
-              <p className="text-[10px] font-bold text-[var(--tc-muted)] tracking-wider mb-2 px-1 select-none">
+              <p className="text-[length:var(--tc-text-small)] font-bold text-[var(--tc-muted)] tracking-wider mb-2 px-1 select-none">
                 MEMBERS ({participants.length})
               </p>
-              <div className="space-y-1">
+              <div className="divide-y divide-[var(--tc-divider)]">
                 {participants.map((p) => (
                   <div
                     key={p.userId}
@@ -174,7 +175,7 @@ export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating, 
                       e.stopPropagation();
                       navigate(`/employees/${p.userId}`);
                     }}
-                    className="flex items-center gap-2.5 px-2 py-1.5 hover:bg-[var(--tc-chip)] rounded-xl transition-colors cursor-pointer"
+                    className="flex items-center gap-2.5 px-2 py-1.5 hover:bg-[var(--tc-hover)] rounded-lg transition-colors cursor-pointer"
                   >
                     <EmployeeAvatar
                       name={p.fullName}
@@ -184,8 +185,8 @@ export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating, 
                       className="shrink-0"
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-semibold text-gray-800 truncate">{p.fullName}</p>
-                      <p className="text-[10px] text-gray-500 capitalize truncate">{p.role || "member"}</p>
+                      <p className="text-[length:var(--tc-text-body)] font-semibold text-[var(--tc-heading)] truncate">{p.fullName}</p>
+                      <p className="text-[length:var(--tc-text-small)] text-[var(--tc-muted)] capitalize truncate">{p.role || "member"}</p>
                     </div>
                   </div>
                 ))}
@@ -217,11 +218,13 @@ export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating, 
         <Dropdown
           trigger={["click"]}
           placement="bottomRight"
+          classNames={{ root: "tc-menu" }}
           menu={{
             items: [
               ...(isGroup
                 ? [{ key: "rename", label: "Rename Group", icon: <Pencil className="w-3.5 h-3.5" />, onClick: openRenameDialog }]
                 : []),
+              ...(isGroup ? [{ type: "divider" as const }] : []),
               {
                 key: "leave",
                 danger: true,
@@ -242,7 +245,7 @@ export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating, 
         >
           <Button type="text" size="small" aria-label="Conversation options" icon={<MoreVertical {...glyph} />} />
         </Dropdown>
-        {onCloseFloating && action("Close chat", <X {...glyph} />, onCloseFloating)}
+        {(onCloseFloating || onClose) && action("Close chat", <X {...glyph} />, onCloseFloating ?? onClose)}
       </div>
     </div>
     {modalHolder}
@@ -299,7 +302,7 @@ export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating, 
               {/* Current group members */}
               {currentMembers.length > 0 && (
                 <div className="mb-1">
-                  <p className="text-[10px] font-bold text-[var(--tc-muted)] tracking-wider px-3 py-1.5 uppercase">
+                  <p className="text-[length:var(--tc-text-small)] font-bold text-[var(--tc-muted)] tracking-wider px-3 py-1.5 uppercase">
                     Already in group ({currentMembers.length})
                   </p>
                   {currentMembers.map((u) => (
@@ -309,10 +312,10 @@ export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating, 
                     >
                       <ChatAvatar name={u.fullName} src={u.profileImage} avatarPresetId={(u as any).avatarPresetId} size="sm" />
                       <div className="text-left flex-1">
-                        <div className="text-sm font-medium">{u.fullName}</div>
-                        {u.role && <div className="text-xs text-[var(--tc-muted)] capitalize">{u.role}</div>}
+                        <div className="text-[length:var(--tc-text-title)] font-medium">{u.fullName}</div>
+                        {u.role && <div className="text-[length:var(--tc-text-body)] text-[var(--tc-muted)] capitalize">{u.role}</div>}
                       </div>
-                      <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">Member</span>
+                      <span className="text-[length:var(--tc-text-small)] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">Member</span>
                     </div>
                   ))}
                 </div>
@@ -321,7 +324,7 @@ export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating, 
               {nonMembers.length > 0 && (
                 <div>
                   {currentMembers.length > 0 && (
-                    <p className="text-[10px] font-bold text-[var(--tc-muted)] tracking-wider px-3 py-1.5 uppercase">
+                    <p className="text-[length:var(--tc-text-small)] font-bold text-[var(--tc-muted)] tracking-wider px-3 py-1.5 uppercase">
                       Add to group ({nonMembers.length})
                     </p>
                   )}
@@ -336,18 +339,18 @@ export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating, 
                     >
                       <ChatAvatar name={u.fullName} src={u.profileImage} avatarPresetId={(u as any).avatarPresetId} size="sm" />
                       <div className="text-left flex-1">
-                        <div className="text-sm font-medium">{u.fullName}</div>
-                        {u.role && <div className="text-xs text-[var(--tc-muted)] capitalize">{u.role}</div>}
+                        <div className="text-[length:var(--tc-text-title)] font-medium">{u.fullName}</div>
+                        {u.role && <div className="text-[length:var(--tc-text-body)] text-[var(--tc-muted)] capitalize">{u.role}</div>}
                       </div>
                       {selectedToAdd.includes(u.id) && (
-                        <span className="text-[var(--tc-primary)] text-xs font-bold">&#10003;</span>
+                        <span className="text-[var(--tc-primary)] text-[length:var(--tc-text-body)] font-bold">&#10003;</span>
                       )}
                     </button>
                   ))}
                 </div>
               )}
               {displayList.length === 0 && (
-                <p className="text-sm text-[var(--tc-muted)] text-center py-6">No results found</p>
+                <p className="text-[length:var(--tc-text-title)] text-[var(--tc-muted)] text-center py-6">No results found</p>
               )}
             </div>
         </Modal>

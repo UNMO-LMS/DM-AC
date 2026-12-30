@@ -56,7 +56,7 @@ export const VoiceMessage: React.FC<{ src: string; name: string }> = ({ src, nam
           />
         ))}
       </span>
-      <span className="shrink-0 text-[9px] text-[var(--tc-primary)]">{clock(Number.isFinite(duration) ? duration : elapsed)}</span>
+      <span className="shrink-0 text-[length:var(--tc-text-meta)] text-[var(--tc-primary)]">{clock(Number.isFinite(duration) ? duration : elapsed)}</span>
     </div>
   );
 };

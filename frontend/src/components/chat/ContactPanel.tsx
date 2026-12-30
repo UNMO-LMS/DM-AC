@@ -7,7 +7,7 @@ import { ConversationAvatar } from "./ConversationAvatar";
 import { fileUrl } from "./attachments";
 import { uniquePeople } from "./uniquePeople";
 
-const heading = "flex items-center justify-between mb-2 text-[9px] font-medium uppercase text-[var(--tc-muted)]";
+const heading = "flex items-center justify-between mb-2 text-[length:var(--tc-text-meta)] font-medium uppercase text-[var(--tc-muted)]";
 
 export const ContactPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const { activeConversation, conversations, messages, participants, selectConversation } = useChat();
@@ -40,8 +40,8 @@ export const ContactPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => 
           avatarPresetId={contact.avatarPresetId}
           className="[&>:first-child]:!w-16 [&>:first-child]:!h-16"
         />
-        <div className="mt-2 text-[13px] font-bold text-[var(--tc-heading)] text-center">{activeConversation.displayName}</div>
-        {role && <div className="text-[10px] capitalize text-[var(--tc-muted)]">{role}</div>}
+        <div className="mt-2 text-[length:var(--tc-text-title)] font-bold text-[var(--tc-heading)] text-center">{activeConversation.displayName}</div>
+        {role && <div className="text-[length:var(--tc-text-small)] capitalize text-[var(--tc-muted)]">{role}</div>}
         <div className="mt-2.5 flex gap-1.5">
           <Button size="small" disabled title="Mute is not available yet" icon={<BellOff className="w-2.5 h-2.5" />}>
             Mute
@@ -57,7 +57,7 @@ export const ContactPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => 
           <span>Shared Files</span>
           <span className="font-semibold">{files.length}</span>
         </div>
-        {files.length === 0 && <p className="m-0 text-[9.5px] text-[var(--tc-subtle)]">No files shared yet</p>}
+        {files.length === 0 && <p className="m-0 text-[length:var(--tc-text-small)] text-[var(--tc-subtle)]">No files shared yet</p>}
         <div className="flex flex-col gap-[5px]">
           {files.map((f) => (
             <a
@@ -69,9 +69,9 @@ export const ContactPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => 
             >
               <FileText className="w-[13px] h-[13px] shrink-0 text-[var(--tc-primary)]" />
               <span className="min-w-0">
-                <span className="block truncate text-[8.5px] font-semibold text-[var(--tc-text)]">{f.fileName}</span>
+                <span className="block truncate text-[length:var(--tc-text-meta)] font-semibold text-[var(--tc-text)]">{f.fileName}</span>
                 {f.size ? (
-                  <span className="block text-[8px] text-[var(--tc-muted)]">{(f.size / 1024).toFixed(0)} KB</span>
+                  <span className="block text-[length:var(--tc-text-meta)] text-[var(--tc-muted)]">{(f.size / 1024).toFixed(0)} KB</span>
                 ) : null}
               </span>
             </a>
@@ -84,7 +84,7 @@ export const ContactPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => 
           <span>Groups in Common</span>
           <span className="font-semibold">{groups.length}</span>
         </div>
-        {groups.length === 0 && <p className="m-0 text-[9.5px] text-[var(--tc-subtle)]">No groups in common</p>}
+        {groups.length === 0 && <p className="m-0 text-[length:var(--tc-text-small)] text-[var(--tc-subtle)]">No groups in common</p>}
         {groups.map((g) => (
           <button
             key={g.id}
@@ -94,8 +94,8 @@ export const ContactPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => 
           >
             <ConversationAvatar conversation={g} />
             <span className="min-w-0">
-              <span className="block truncate text-[9.5px] font-semibold text-[var(--tc-text)]">{g.displayName}</span>
-              <span className="block text-[8px] text-[var(--tc-muted)]">
+              <span className="block truncate text-[length:var(--tc-text-small)] font-semibold text-[var(--tc-text)]">{g.displayName}</span>
+              <span className="block text-[length:var(--tc-text-meta)] text-[var(--tc-muted)]">
                 {uniquePeople(g.otherParticipants).length + 1} members
               </span>
             </span>

@@ -9,7 +9,7 @@ export const AttachmentPreview: React.FC = () => {
   return (
     <div className="flex flex-wrap gap-2 px-3 lg:px-[17px] pt-[7px]">
       {pendingAttachments.map((a, i) => (
-        <div key={i} className="relative flex items-center gap-2 bg-[var(--tc-canvas)] border border-[var(--tc-border)] rounded-[10px] px-2 py-1.5 text-[10px] font-semibold">
+        <div key={i} className="relative flex items-center gap-2 bg-[var(--tc-canvas)] border border-[var(--tc-border)] rounded-[10px] px-2 py-1.5 text-[length:var(--tc-text-small)] font-semibold">
           {a.previewUrl ? (
             <img src={a.previewUrl} alt="" className="w-[25px] h-[25px] rounded-md object-cover" />
           ) : (

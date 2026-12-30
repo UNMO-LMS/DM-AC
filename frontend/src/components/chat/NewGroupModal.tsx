@@ -16,8 +16,8 @@ const UserRow: React.FC<{ user: ChatUser; selected?: boolean; onClick: () => voi
   >
     <ChatAvatar name={user.fullName} src={user.profileImage} size="sm" />
     <span className="flex-1 min-w-0">
-      <span className="block truncate text-[11.5px] font-semibold">{user.fullName}</span>
-      {user.role && <span className="block text-[9.5px] capitalize text-[var(--tc-muted)]">{user.role}</span>}
+      <span className="block truncate text-[length:var(--tc-text-title)] font-semibold">{user.fullName}</span>
+      {user.role && <span className="block text-[length:var(--tc-text-small)] capitalize text-[var(--tc-muted)]">{user.role}</span>}
     </span>
     {selected && <Check className="w-3.5 h-3.5 text-[var(--tc-primary)]" />}
   </button>
@@ -82,7 +82,7 @@ export const NewGroupModal: React.FC<{ inline?: boolean }> = ({ inline }) => {
           placeholder="Add participants..."
         />
         {selected.length > 0 && (
-          <p className="m-0 text-[10px] text-[var(--tc-muted)]">
+          <p className="m-0 text-[length:var(--tc-text-small)] text-[var(--tc-muted)]">
             {selected.length} selected{selected.length < 2 ? " (select at least 2 members)" : ""}
           </p>
         )}

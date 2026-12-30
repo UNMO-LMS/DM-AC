@@ -48,20 +48,20 @@ export const ConversationListItem: React.FC<Props> = ({ conversation, active, on
       type="button"
       onClick={onClick}
       data-active={active}
-      className="w-full h-14 flex items-center gap-2.5 px-3 py-2 rounded-[9px] cursor-pointer transition-colors duration-150 text-left hover:bg-[var(--tc-chip)] data-[active=true]:bg-[var(--tc-selected)]"
+      className="tc-item w-full h-14 flex items-center gap-2.5 px-3 py-2 rounded-[9px] cursor-pointer transition-colors duration-150 text-left hover:bg-[var(--tc-chip)] data-[active=true]:bg-[var(--tc-selected)]"
     >
       <ConversationAvatar conversation={conversation} />
       <div className="flex-1 min-w-0 flex flex-col gap-[3px]">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11.5px] leading-[15px] font-semibold text-[var(--tc-heading)] truncate">
+          <span className="text-[length:var(--tc-text-title)] leading-[15px] font-semibold text-[var(--tc-heading)] truncate">
             {conversation.displayName}
             {conversation.mentionCount > 0 && <span className="ml-1 text-[var(--tc-primary)] font-bold">@</span>}
           </span>
-          {time && <span className="text-[8px] leading-[11px] shrink-0 text-[var(--tc-muted)]">{time}</span>}
+          {time && <span className="text-[length:var(--tc-text-meta)] leading-[11px] shrink-0 text-[var(--tc-muted)]">{time}</span>}
         </div>
 
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[9.5px] leading-[13px] text-[var(--tc-muted)] truncate flex items-center gap-1 flex-1 m-0">
+          <p className="text-[length:var(--tc-text-small)] leading-[13px] text-[var(--tc-muted)] truncate flex items-center gap-1 flex-1 m-0">
             {isMine && (
               <span className="shrink-0">
                 {status === "sent" && <Check className="w-3 h-3 text-[var(--tc-subtle)]" />}
@@ -69,7 +69,7 @@ export const ConversationListItem: React.FC<Props> = ({ conversation, active, on
                 {status === "read" && <CheckCheck className="w-3 h-3 text-[var(--tc-read)]" />}
               </span>
             )}
-            <span className="truncate">
+            <span key={preview} className="tc-fade truncate">
               {conversation.type === "group" && conversation.lastMessage?.senderName && !isMine
                 ? `${conversation.lastMessage.senderName.split(" ")[0]}: ${preview}`
                 : preview}
@@ -77,7 +77,7 @@ export const ConversationListItem: React.FC<Props> = ({ conversation, active, on
           </p>
 
           {conversation.unreadCount > 0 && (
-            <span className="min-w-[14px] h-[14px] px-1 flex items-center justify-center rounded-full bg-[var(--tc-primary)] text-white text-[8px] font-bold shrink-0">
+            <span className="min-w-[14px] h-[14px] px-1 flex items-center justify-center rounded-full bg-[var(--tc-primary)] text-white text-[length:var(--tc-text-meta)] font-bold shrink-0">
               {conversation.unreadCount > 99 ? "99+" : conversation.unreadCount}
             </span>
           )}

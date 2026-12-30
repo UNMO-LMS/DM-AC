@@ -26,7 +26,7 @@ export const MessageActions: React.FC<{ message: ChatMessage; isOwn: boolean }> 
         void reactToMessage(message.id, emoji);
         setMoreOpen(false);
       }}
-      className={`w-[21px] h-[21px] rounded-full flex items-center justify-center text-[12px] hover:bg-[var(--tc-input)] ${
+      className={`w-[21px] h-[21px] rounded-full flex items-center justify-center text-[length:var(--tc-text-title)] hover:bg-[var(--tc-input)] ${
         message.myReactions?.includes(emoji) ? "bg-[var(--tc-primary-soft)]" : ""
       }`}
     >
@@ -63,6 +63,7 @@ export const MessageActions: React.FC<{ message: ChatMessage; isOwn: boolean }> 
           open={menuOpen}
           onOpenChange={setMenuOpen}
           trigger={["click"]}
+          classNames={{ root: "tc-menu" }}
           menu={{
             items: [
               {

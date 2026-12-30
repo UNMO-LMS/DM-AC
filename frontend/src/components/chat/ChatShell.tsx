@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Lock, MessageCircle, Plus, Users } from "lucide-react";
 import { useChat } from "../../contexts/ChatContext";
 import { Button } from "antd";
@@ -29,6 +29,18 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
   const [query, setQuery] = useState<string | null>(null);
 
   useEffect(() => setQuery(null), [activeConversationId]);
+
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef<number | undefined>(undefined);
+  // Picking another chat while one is closing cancels the close.
+  useEffect(() => {
+    setClosing(false);
+    return () => window.clearTimeout(closeTimer.current);
+  }, [activeConversationId]);
+  const closeChat = () => {
+    setClosing(true);
+    closeTimer.current = window.setTimeout(() => selectConversation(null), 180);
+  };
   const isDirect = activeConversation?.type === "direct";
   const showPanel = !isFloating && isDirect && panelOpen;
 
@@ -44,8 +56,8 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
   };
 
   const outerClass = isFloating
-    ? "tc-floating flex flex-col h-full bg-white overflow-hidden"
-    : "flex flex-col flex-1 min-h-0 h-full w-full bg-white overflow-hidden";
+    ? "tc-root tc-floating flex flex-col h-full bg-white overflow-hidden"
+    : "tc-root flex flex-col flex-1 min-h-0 h-full w-full bg-white overflow-hidden";
 
   const showFloatingList = isFloating && floatingView === "list";
   const showFloatingThread = isFloating && floatingView === "thread" && activeConversationId;
@@ -81,19 +93,22 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
               {loading ? (
                 activeConversationId ? <ThreadSkeleton /> : <EmptyStateSkeleton />
               ) : activeConversationId ? (
-                <>
-                  <ChatHeader
-                    panelOpen={panelOpen}
-                    onTogglePanel={isDirect ? () => setPanelOpen((v) => !v) : undefined}
-                    query={query}
-                    onQueryChange={setQuery}
-                  />
-                  <MessageList query={query ?? ""} />
+                <div className={`flex-1 min-h-0 flex flex-col ${closing ? "tc-close" : ""}`}>
+                  <div key={activeConversationId} className="tc-open flex-1 min-h-0 flex flex-col">
+                    <ChatHeader
+                      panelOpen={panelOpen}
+                      onTogglePanel={isDirect ? () => setPanelOpen((v) => !v) : undefined}
+                      query={query}
+                      onQueryChange={setQuery}
+                      onClose={closeChat}
+                    />
+                    <MessageList query={query ?? ""} />
+                  </div>
                   <MessageComposer fullPage={!showPanel} />
-                </>
+                </div>
               ) : (
                 <div className="flex-1 flex flex-col items-center justify-center text-center p-8 bg-[var(--tc-canvas)]">
-                  <div className="max-w-sm flex flex-col items-center">
+                  <div className="tc-stagger max-w-sm flex flex-col items-center">
                     <div className="w-16 h-16 rounded-2xl bg-[color-mix(in_srgb,var(--tc-primary)_10%,transparent)] border border-[color-mix(in_srgb,var(--tc-primary)_15%,transparent)] flex items-center justify-center mb-5 shadow-xs">
                       <MessageCircle className="w-8 h-8 text-[var(--tc-primary)]" />
                     </div>
@@ -102,7 +117,7 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
                       Ampracore Team Chat
                     </h2>
                     
-                    <p className="text-[13px] text-slate-500 mb-6 leading-relaxed">
+                    <p className="text-[length:var(--tc-text-title)] text-slate-500 mb-6 leading-relaxed">
                       Select a conversation from the sidebar or start a new chat with your team.
                     </p>
 
@@ -115,7 +130,7 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
                       </Button>
                     </div>
 
-                    <div className="mt-12 flex items-center gap-1.5 text-[11px] text-slate-400">
+                    <div className="mt-12 flex items-center gap-1.5 text-[length:var(--tc-text-body)] text-slate-400">
                       <Lock className="w-3 h-3" />
                       <span>Secure Internal Network</span>
                     </div>

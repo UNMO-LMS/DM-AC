@@ -81,7 +81,7 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
     // split() with two groups yields [text, space, mention, text, ...]
     return text.split(mention).map((piece, i) =>
       i % 3 === 2 ? (
-        <span key={i} className="inline-block text-[10px] leading-[14px] font-bold text-[var(--tc-primary)] bg-[var(--tc-primary-soft)] rounded-[3px] px-1">
+        <span key={i} className="inline-block text-[length:var(--tc-text-small)] leading-[14px] font-bold text-[var(--tc-primary)] bg-[var(--tc-primary-soft)] rounded-[3px] px-1">
           {piece}
         </span>
       ) : (
@@ -127,13 +127,13 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
           src={message.senderAvatarUrl}
           avatarPresetId={message.senderAvatarPresetId}
           size="sm"
-          className="h-fit [&>:first-child]:!w-[22px] [&>:first-child]:!h-[22px] [&>:first-child]:!text-[9px]"
+          className="h-fit [&>:first-child]:!w-[22px] [&>:first-child]:!h-[22px] [&>:first-child]:!text-[length:var(--tc-text-meta)]"
         />
       )}
       {!isOwn && !showHeader && <div className="w-[22px] shrink-0" />}
 
       <div className={`relative max-w-[88%] md:max-w-[85%] lg:max-w-[75%] ${isOwn ? "ml-auto" : ""}`}>
-        {isForwarded && <p className="text-[9px] italic text-[var(--tc-muted)] mb-0.5 ml-1">Forwarded</p>}
+        {isForwarded && <p className="text-[length:var(--tc-text-meta)] italic text-[var(--tc-muted)] mb-0.5 ml-1">Forwarded</p>}
 
         <div tabIndex={0} className={`group relative flex outline-none ${isOwn ? "justify-end" : "justify-start"}`}>
           {message.isDeleted ? (
@@ -153,8 +153,8 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
           >
             {showHeader && !isOwn && (
               <div className="flex items-baseline gap-1.5 mb-0.5">
-                <span className="text-[10.5px] leading-[14px] font-bold text-[var(--tc-sender)]">{message.senderName}</span>
-                {senderRole && <span className="text-[9px] leading-3 capitalize text-[var(--tc-muted)]">{senderRole}</span>}
+                <span className="text-[length:var(--tc-text-body)] leading-[14px] font-bold text-[var(--tc-sender)]">{message.senderName}</span>
+                {senderRole && <span className="text-[length:var(--tc-text-meta)] leading-3 capitalize text-[var(--tc-muted)]">{senderRole}</span>}
               </div>
             )}
 
@@ -164,12 +164,12 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
                 onClick={() => onJumpTo?.(message.replyToMessageId!)}
                 className="mt-[5px] mb-[7px] w-full block text-left px-[7px] py-[5px] rounded-[3px] border-l-[3px] border-[var(--tc-primary)] bg-[var(--tc-input)] hover:bg-[var(--tc-border)] transition-colors"
               >
-                <span className="block text-[9px] font-bold text-[var(--tc-primary)]">{message.replyToMessageSenderName || target?.senderName}</span>
-                <span className="block text-[9.5px] text-[var(--tc-muted)] truncate">{quoted}</span>
+                <span className="block text-[length:var(--tc-text-meta)] font-bold text-[var(--tc-primary)]">{message.replyToMessageSenderName || target?.senderName}</span>
+                <span className="block text-[length:var(--tc-text-small)] text-[var(--tc-muted)] truncate">{quoted}</span>
               </button>
             )}
 
-            <div className="text-[10.5px] leading-4 text-[var(--tc-text)] whitespace-pre-wrap break-words">
+            <div className="text-[length:var(--tc-text-body)] leading-4 text-[var(--tc-text)] whitespace-pre-wrap break-words">
               {renderContent(isForwarded ? message.content.replace(/^Forwarded:\s*/, "") : message.content)}
             </div>
 
@@ -196,8 +196,8 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
                       <FileText className="w-3.5 h-3.5" strokeWidth={1.8} />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[10px] leading-[13px] font-semibold text-[var(--tc-text)]">{a.fileName}</span>
-                      <span className="block text-[8px] leading-[10px] text-[var(--tc-muted)]">
+                      <span className="block truncate text-[length:var(--tc-text-small)] leading-[13px] font-semibold text-[var(--tc-text)]">{a.fileName}</span>
+                      <span className="block text-[length:var(--tc-text-meta)] leading-[10px] text-[var(--tc-muted)]">
                         {a.size ? `${(a.size / 1048576).toFixed(1)} MB \u00b7 ` : ""}
                         {a.fileName.includes(".") ? a.fileName.split(".").pop()!.toUpperCase() : "FILE"}
                       </span>
@@ -211,7 +211,7 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
             ))}
 
             <div className="flex items-center justify-end gap-1 mt-0.5 select-none">
-              <span className="text-[8px] leading-[11px] text-[var(--tc-muted)]">
+              <span className="text-[length:var(--tc-text-meta)] leading-[11px] text-[var(--tc-muted)]">
                 {formatChatTime(message.createdAt)}
               </span>
               {isOwn && <ReadReceipt status={message.status} />}
@@ -230,7 +230,7 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
                 key={r.emoji}
                 type="button"
                 onClick={() => reactToMessage(message.id, r.emoji)}
-                className={`h-[18px] flex items-center gap-1 text-[9px] px-1.5 rounded-[10px] border transition-colors duration-150 ${
+                className={`h-[18px] flex items-center gap-1 text-[length:var(--tc-text-meta)] px-1.5 rounded-[10px] border transition-colors duration-150 ${
                   message.myReactions?.includes(r.emoji)
                     ? "border-[color-mix(in_srgb,var(--tc-primary)_30%,transparent)] bg-[color-mix(in_srgb,var(--tc-primary)_10%,transparent)] text-[var(--tc-primary)]"
                     : "border-[var(--tc-border)] bg-[var(--tc-chip)] text-[var(--tc-text)]"

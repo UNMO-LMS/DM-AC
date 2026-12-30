@@ -37,7 +37,7 @@ export const MentionDropdown: React.FC<Props> = ({
     >
       {groups.map((g) => (
         <div key={g.type}>
-          <div className="px-2.5 py-1 text-[8px] font-semibold text-[var(--tc-muted)] uppercase">
+          <div className="px-2.5 py-1 text-[length:var(--tc-text-meta)] font-semibold text-[var(--tc-muted)] uppercase">
             {sectionLabel(g.type)}
           </div>
           {g.items.map((item) => {
@@ -58,21 +58,21 @@ export const MentionDropdown: React.FC<Props> = ({
                     name={item.label}
                     src={item.avatarUrl}
                     size="sm"
-                    className="[&>:first-child]:!w-[22px] [&>:first-child]:!h-[22px] [&>:first-child]:!text-[9px]"
+                    className="[&>:first-child]:!w-[22px] [&>:first-child]:!h-[22px] [&>:first-child]:!text-[length:var(--tc-text-meta)]"
                   />
                 ) : (
-                  <span className="w-[22px] h-[22px] shrink-0 rounded-full bg-[var(--tc-input)] flex items-center justify-center text-[9px] font-bold text-[var(--tc-primary)]">
+                  <span className="w-[22px] h-[22px] shrink-0 rounded-full bg-[var(--tc-input)] flex items-center justify-center text-[length:var(--tc-text-meta)] font-bold text-[var(--tc-primary)]">
                     {item.type === "purchase_order" ? "PO" : item.type === "sales_order" ? "SO" : item.type === "job" ? "J" : "Q"}
                   </span>
                 )}
                 <div className="min-w-0 flex-1">
-                  <div className="text-[10px] leading-[13px] font-semibold text-[var(--tc-text)] truncate">{item.label}</div>
+                  <div className="text-[length:var(--tc-text-small)] leading-[13px] font-semibold text-[var(--tc-text)] truncate">{item.label}</div>
                   {item.sublabel && (
-                    <div className="text-[8px] leading-[10px] text-[var(--tc-muted)] truncate">{item.sublabel}</div>
+                    <div className="text-[length:var(--tc-text-meta)] leading-[10px] text-[var(--tc-muted)] truncate">{item.sublabel}</div>
                   )}
                 </div>
                 {item.type === "user" && (
-                  <span className="ml-auto shrink-0 text-[9px] font-medium text-[var(--tc-primary)]">@{item.label.split(" ")[0]}</span>
+                  <span className="ml-auto shrink-0 text-[length:var(--tc-text-meta)] font-medium text-[var(--tc-primary)]">@{item.label.split(" ")[0]}</span>
                 )}
               </button>
             );

@@ -9,7 +9,7 @@ interface Props {
   onToggle: (people: ChatParticipant[], label: string) => void;
 }
 
-const chip = "h-[25px] shrink-0 flex items-center gap-1.5 rounded-full pl-1 pr-2.5 text-[10px] font-medium border transition-colors duration-150";
+const chip = "h-[25px] shrink-0 flex items-center gap-1.5 rounded-full pl-1 pr-2.5 text-[length:var(--tc-text-small)] font-medium border transition-colors duration-150";
 const idle = "bg-white border-[var(--tc-border)] text-[var(--tc-text)] hover:bg-[var(--tc-input)]";
 const picked = "bg-[var(--tc-primary-soft)] border-[var(--tc-outgoing-border)] text-[var(--tc-primary)] font-semibold";
 
@@ -44,7 +44,7 @@ export const MentionToolbar: React.FC<Props> = ({ people, text, onToggle }) => p
             src={p.profileImage}
             avatarPresetId={p.avatarPresetId}
             size="sm"
-            className="[&>:first-child]:!w-[18px] [&>:first-child]:!h-[18px] [&>:first-child]:!text-[8px]"
+            className="[&>:first-child]:!w-[18px] [&>:first-child]:!h-[18px] [&>:first-child]:!text-[length:var(--tc-text-meta)]"
           />
           @{p.fullName.split(" ")[0]}
         </button>

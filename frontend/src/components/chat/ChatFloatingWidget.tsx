@@ -17,6 +17,16 @@ export const ChatFloatingWidget: React.FC = () => {
   const { totalUnreadCount, activeConversationId, setChatExpanded } = useChat();
   const [expanded, setExpanded] = useState(false);
   const [pulse, setPulse] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const closePanel = useCallback(() => setClosing(true), []);
+  useEffect(() => {
+    if (!closing) return;
+    const t = window.setTimeout(() => {
+      setExpanded(false);
+      setClosing(false);
+    }, 180);
+    return () => window.clearTimeout(t);
+  }, [closing]);
   const prevUnread = React.useRef(totalUnreadCount);
   const panelRef = useRef<HTMLDivElement>(null);
   const fabRef = useRef<HTMLButtonElement>(null);
@@ -55,11 +65,11 @@ export const ChatFloatingWidget: React.FC = () => {
       const target = event.target as Node;
       if (panelRef.current?.contains(target)) return;
       if (fabRef.current?.contains(target)) return;
-      setExpanded(false);
+      closePanel();
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [expanded]);
+  }, [expanded, closePanel]);
 
   useEffect(() => {
     if (totalUnreadCount > prevUnread.current) {
@@ -121,7 +131,7 @@ export const ChatFloatingWidget: React.FC = () => {
       >
         <MessageCircle className="w-[26px] h-[26px] text-white pointer-events-none" />
         {totalUnreadCount > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 min-w-[22px] h-[22px] px-1.5 flex items-center justify-center rounded-full bg-[#00a884] text-white text-[11px] font-bold border-2 border-white shadow-md animate-pulse pointer-events-none">
+          <span className="absolute -top-1.5 -right-1.5 min-w-[22px] h-[22px] px-1.5 flex items-center justify-center rounded-full bg-[#00a884] text-white text-[length:var(--tc-text-body)] font-bold border-2 border-white shadow-md animate-pulse pointer-events-none">
             {totalUnreadCount > 99 ? "99+" : totalUnreadCount}
           </span>
         )}
@@ -132,14 +142,13 @@ export const ChatFloatingWidget: React.FC = () => {
   return (
     <div
       ref={panelRef}
-      className="fixed right-4 sm:right-6 z-[60] w-[calc(100vw-2rem)] sm:w-[380px] h-[min(600px,calc(100vh-5rem))] max-h-[calc(100vh-3rem)]
-        bg-white rounded-[20px] shadow-[0_12px_40px_rgba(0,0,0,0.16)] border border-[#E9EDEF] flex flex-col overflow-hidden
-        animate-in slide-in-from-bottom-6 fade-in duration-300"
+      className={`${closing ? "tc-widget-out" : "tc-widget-in"} fixed right-4 sm:right-6 z-[60] w-[calc(100vw-2rem)] sm:w-[380px] h-[min(600px,calc(100vh-5rem))] max-h-[calc(100vh-3rem)]
+        bg-white rounded-[20px] shadow-[0_12px_40px_rgba(0,0,0,0.16)] border border-[#E9EDEF] flex flex-col overflow-hidden`}
       style={{ top: Math.max(16, Math.min(top, window.innerHeight - 620)), bottom: "auto" }}
     >
       <ChatShell
         mode="floating"
-        onCloseFloating={() => setExpanded(false)}
+        onCloseFloating={closePanel}
         initialFloatingView={activeConversationId ? "thread" : "list"}
       />
     </div>

@@ -3,3 +3,46 @@
 .tc-pop { animation: tc-rise 160ms ease-out; }
 @keyframes tc-rise { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .tc-msg, .tc-pop, .ant-skeleton-active * { animation: none !important; } }
+
+.tc-root, .tc-root :is(h1, h2, h3, p, span, div, button, input, textarea), .tc-menu { font-family: var(--tc-font); }
+
+/* Conversation list: divider with a faint shade, hover lift, active accent */
+.tc-item { position: relative; margin-bottom: 3px; transition: background-color var(--tc-fast), box-shadow var(--tc-fast), transform var(--tc-fast); }
+.tc-item::after { content: ""; position: absolute; left: 54px; right: 8px; bottom: -2px; height: 1px; background: var(--tc-border); box-shadow: 0 1px 2px var(--tc-shade-strong); }
+.tc-item:not([data-active="true"]):hover { background: var(--tc-hover); box-shadow: 0 3px 10px var(--tc-shade); transform: translateY(-1px); }
+.tc-item[data-active="true"] { box-shadow: inset 3px 0 0 var(--tc-primary), 0 2px 8px var(--tc-shade); }
+.tc-item:focus-visible { outline: 2px solid var(--tc-primary); outline-offset: -2px; }
+
+/* Header strip of the open chat */
+.tc-header { position: relative; z-index: 5; background: var(--tc-header-bg); border-bottom: 1px solid var(--tc-header-border); box-shadow: 0 2px 6px var(--tc-shade); }
+
+/* Open, close and fade */
+.tc-open { animation: tc-open var(--tc-smooth) ease-out backwards; }
+.tc-close { animation: tc-close var(--tc-fast) ease-in forwards; }
+.tc-fade { animation: tc-fade var(--tc-smooth) ease-out backwards; }
+.tc-widget-in { animation: tc-widget var(--tc-smooth) cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.tc-widget-out { animation: tc-widget var(--tc-fast) ease-in reverse forwards; pointer-events: none; }
+.tc-stagger > * { animation: tc-rise 320ms ease-out backwards; }
+.tc-stagger > :nth-child(2) { animation-delay: 60ms; }
+.tc-stagger > :nth-child(3) { animation-delay: 120ms; }
+.tc-stagger > :nth-child(4) { animation-delay: 180ms; }
+.tc-stagger > :nth-child(5) { animation-delay: 240ms; }
+
+/* Drop-down menus */
+.tc-menu .ant-dropdown-menu { transform-origin: top right; animation: tc-drop var(--tc-fast) ease-out; box-shadow: 0 10px 28px var(--tc-shade-strong); }
+.tc-menu .ant-dropdown-menu-item { animation: tc-slide var(--tc-smooth) ease-out backwards; }
+.tc-menu .ant-dropdown-menu-item:nth-child(2) { animation-delay: 40ms; }
+.tc-menu .ant-dropdown-menu-item:nth-child(3) { animation-delay: 80ms; }
+.tc-menu .ant-dropdown-menu-item:nth-child(4) { animation-delay: 120ms; }
+
+@keyframes tc-open { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+@keyframes tc-close { to { opacity: 0; transform: translateX(14px); } }
+@keyframes tc-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tc-widget { from { opacity: 0; transform: translateY(18px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes tc-drop { from { opacity: 0; transform: translateY(-6px) scale(0.95); } to { opacity: 1; transform: none; } }
+@keyframes tc-slide { from { opacity: 0; transform: translateX(6px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-open, .tc-close, .tc-fade, .tc-widget-in, .tc-widget-out, .tc-stagger > *, .tc-menu * { animation-duration: 1ms !important; animation-delay: 0ms !important; }
+  .tc-item { transition: none; transform: none !important; }
+}

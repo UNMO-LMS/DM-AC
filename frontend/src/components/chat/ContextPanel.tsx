@@ -87,7 +87,7 @@ export const ContextPanel: React.FC = () => {
         <div className="flex items-center justify-between mb-3">
           <p className="font-semibold text-[#1A1A1A]">Members ({members.length})</p>
           {activeConversation.type === "group" && (
-            <p className="text-xs text-[#6B7280]">{onlineCount} online</p>
+            <p className="text-[length:var(--tc-text-body)] text-[#6B7280]">{onlineCount} online</p>
           )}
         </div>
         <div className="space-y-3">
@@ -95,8 +95,8 @@ export const ContextPanel: React.FC = () => {
             <div key={m.userId} className="flex items-center gap-3">
               <EmployeeAvatar avatarUrl={m.profileImage} name={m.fullName} size="sm" className="ring-0" />
               <div className="min-w-0">
-                <p className="text-sm font-medium text-[#1A1A1A] truncate">{m.fullName}</p>
-                <p className="text-xs text-[#6B7280] truncate">{m.role || ""}</p>
+                <p className="text-[length:var(--tc-text-title)] font-medium text-[#1A1A1A] truncate">{m.fullName}</p>
+                <p className="text-[length:var(--tc-text-body)] text-[#6B7280] truncate">{m.role || ""}</p>
               </div>
             </div>
           ))}
@@ -105,7 +105,7 @@ export const ContextPanel: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowAllMembers(!showAllMembers)}
-            className="text-sm text-[#A00000] font-semibold mt-3 hover:underline"
+            className="text-[length:var(--tc-text-title)] text-[#A00000] font-semibold mt-3 hover:underline"
           >
             {showAllMembers ? "Show Less" : "View All"}
           </button>
@@ -115,7 +115,7 @@ export const ContextPanel: React.FC = () => {
       <div className="rounded-2xl border border-[#EEEEEF] p-4">
         <p className="font-semibold text-[#1A1A1A] mb-3">Documents</p>
         {files.length === 0 ? (
-          <div className="text-sm text-[#9CA3AF]">No shared files yet</div>
+          <div className="text-[length:var(--tc-text-title)] text-[#9CA3AF]">No shared files yet</div>
         ) : (
           <div className="space-y-2">
             {displayedFiles.map((f) => (
@@ -128,8 +128,8 @@ export const ContextPanel: React.FC = () => {
               >
                 <FileText size={18} className="text-gray-400" />
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-[#1A1A1A] truncate">{f.name}</p>
-                  <p className="text-xs text-[#6B7280]">{f.sizeLabel}</p>
+                  <p className="text-[length:var(--tc-text-title)] font-medium text-[#1A1A1A] truncate">{f.name}</p>
+                  <p className="text-[length:var(--tc-text-body)] text-[#6B7280]">{f.sizeLabel}</p>
                 </div>
               </a>
             ))}
@@ -139,7 +139,7 @@ export const ContextPanel: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowAllFiles(!showAllFiles)}
-            className="text-sm text-[#A00000] font-semibold mt-3 hover:underline"
+            className="text-[length:var(--tc-text-title)] text-[#A00000] font-semibold mt-3 hover:underline"
           >
             {showAllFiles ? "Show Less" : "View All"}
           </button>

@@ -72,9 +72,9 @@ export const MessageList: React.FC<{ query?: string }> = ({ query = "" }) => {
       className="flex-1 overflow-y-auto px-3 lg:px-[18px] pt-4 pb-10 relative bg-[var(--tc-canvas)] tc-scroll"
     >
       {needle && visible.length === 0 ? (
-        <div className="h-full flex items-center justify-center text-xs text-[var(--tc-muted)]">No matching messages</div>
+        <div className="h-full flex items-center justify-center text-[length:var(--tc-text-body)] text-[var(--tc-muted)]">No matching messages</div>
       ) : messages.length === 0 ? (
-        <div className="h-full flex items-center justify-center text-xs text-slate-500">
+        <div className="h-full flex items-center justify-center text-[length:var(--tc-text-body)] text-slate-500">
           No messages yet. Say hello!
         </div>
       ) : (
@@ -93,13 +93,13 @@ export const MessageList: React.FC<{ query?: string }> = ({ query = "" }) => {
               <React.Fragment key={msg.id}>
                 {showDate && (
                   <div className="flex justify-center mb-[15px] first:mt-0 mt-3">
-                    <span className="h-[21px] flex items-center text-[9px] font-medium text-[var(--tc-muted)] uppercase bg-white px-2.5 rounded-xl border border-[var(--tc-divider)]">
+                    <span className="h-[21px] flex items-center text-[length:var(--tc-text-meta)] font-medium text-[var(--tc-muted)] uppercase bg-white px-2.5 rounded-xl border border-[var(--tc-divider)]">
                       {dateSeparatorLabel(msg.createdAt)}
                     </span>
                   </div>
                 )}
                 <div className="flex justify-center my-2.5">
-                  <span className="text-[9px] text-[var(--tc-muted)] bg-white px-2.5 py-1 rounded-xl border border-[var(--tc-divider)] max-w-[85%] text-center leading-snug">
+                  <span className="text-[length:var(--tc-text-meta)] text-[var(--tc-muted)] bg-white px-2.5 py-1 rounded-xl border border-[var(--tc-divider)] max-w-[85%] text-center leading-snug">
                     {msg.content}
                   </span>
                 </div>
@@ -112,7 +112,7 @@ export const MessageList: React.FC<{ query?: string }> = ({ query = "" }) => {
             <React.Fragment key={msg.id}>
               {showDate && (
                 <div className="flex justify-center mb-[15px] first:mt-0 mt-3">
-                  <span className="h-[21px] flex items-center text-[9px] font-medium text-[var(--tc-muted)] uppercase bg-white px-2.5 rounded-xl border border-[var(--tc-divider)]">
+                  <span className="h-[21px] flex items-center text-[length:var(--tc-text-meta)] font-medium text-[var(--tc-muted)] uppercase bg-white px-2.5 rounded-xl border border-[var(--tc-divider)]">
                     {dateSeparatorLabel(msg.createdAt)}
                   </span>
                 </div>

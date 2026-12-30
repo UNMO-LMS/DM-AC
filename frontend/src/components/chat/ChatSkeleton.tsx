@@ -99,7 +99,7 @@ export const MessagesSkeleton: React.FC = () => (
 
 export const ThreadSkeleton: React.FC = () => (
   <div className="flex-1 flex flex-col min-w-0 min-h-0 h-full bg-[var(--tc-canvas)]">
-    <Flex align="center" justify="space-between" className="h-[52px] shrink-0 px-4 bg-[var(--tc-surface)] border-b border-[var(--tc-divider)]">
+    <Flex align="center" justify="space-between" className="h-[52px] shrink-0 px-4 bg-[var(--tc-header-bg)] border-b border-[var(--tc-header-border)]">
       <Flex align="center" gap={10}>
         <Dot size={34} />
         <Flex vertical gap={7}>

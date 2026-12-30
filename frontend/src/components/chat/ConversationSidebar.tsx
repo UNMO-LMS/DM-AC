@@ -74,6 +74,7 @@ export const ConversationSidebar: React.FC = () => {
           <Dropdown
             trigger={["click"]}
             placement="bottomRight"
+            classNames={{ root: "tc-menu" }}
             menu={{
               items: [
                 { key: "chat", label: "New chat", icon: <MessageCircle className="w-3.5 h-3.5" />, onClick: () => setNewChatOpen(true) },
@@ -91,14 +92,14 @@ export const ConversationSidebar: React.FC = () => {
             key={tab}
             checked={activeTab === tab}
             onChange={() => setActiveTab(tab)}
-            className={`!m-0 !rounded-[14px] !h-[21px] !flex items-center gap-1 capitalize !text-[10px] !px-2.5 ${
+            className={`!m-0 !rounded-[14px] !h-[21px] !flex items-center gap-1 capitalize !text-[length:var(--tc-text-small)] !px-2.5 ${
               activeTab === tab
                 ? "!bg-[var(--tc-dark)] !text-[var(--tc-surface)] font-semibold"
                 : "!bg-[var(--tc-chip)] !text-[var(--tc-muted)] font-medium"
             }`}
           >
             {tab}
-            {tab === "unread" && unreadCountTotal > 0 && <span className="ml-1 text-[9px]">{unreadCountTotal}</span>}
+            {tab === "unread" && unreadCountTotal > 0 && <span className="ml-1 text-[length:var(--tc-text-meta)]">{unreadCountTotal}</span>}
           </Tag.CheckableTag>
         ))}
       </div>
@@ -109,7 +110,7 @@ export const ConversationSidebar: React.FC = () => {
         </span>
 
         {filtered.length === 0 ? (
-          <div className="px-3 py-10 text-center text-xs text-slate-400">
+          <div className="px-3 py-10 text-center text-[length:var(--tc-text-body)] text-slate-400">
             {activeTab === "unread"
               ? "No unread conversations"
               : activeTab === "direct"
@@ -119,7 +120,7 @@ export const ConversationSidebar: React.FC = () => {
                   : "No conversations yet"}
           </div>
         ) : (
-          <div>
+          <div key={activeTab} className="tc-fade">
             {filtered.map((c) => (
               <ConversationListItem
                 key={c.id}
