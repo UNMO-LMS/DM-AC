@@ -1,4 +1,5 @@
 import { api } from "../lib/api";
+import { shareInFlight } from "../lib/shareInFlight";
 
 export type CocEligibleShipment = {
   despatchNoteId: number;
@@ -65,7 +66,9 @@ export const certificateOfConformityService = {
     eligible: CocEligibleShipment[];
     approver: CocApprover;
   }> {
-    const res = await api.get(`/api/sales-orders/${salesOrderId}/certificates`);
+    const res = await shareInFlight(`certificates:${salesOrderId}`, () =>
+      api.get(`/api/sales-orders/${salesOrderId}/certificates`).then((r) => ({ data: r.data }))
+    );
     return {
       certificates: res.data?.certificates || [],
       eligible: res.data?.eligible || [],

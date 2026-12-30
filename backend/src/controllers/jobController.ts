@@ -4954,21 +4954,30 @@ export const jobController = {
               console.warn("[JobController] Reserve notification failed:", notifyErr);
             }
           } else {
+            const jobLabel = freshJob.job_number || freshJob.id;
             if (!useFromStock && !finishedGoodsAlreadyPosted) {
-              await InventoryService.postFinishedGoodsToGeneralPool(manager, catalogItemId, qty);
-            } else if (finishedGoodsAlreadyPosted && catalogItemId) {
-              // Recovery: inventory_posted_at was set without on-hand stock.
-              const inv = await manager.getRepository(ItemInventory).findOne({
-                where: { itemId: catalogItemId, locationId: IsNull() },
-                lock: { mode: "pessimistic_write" },
+              await InventoryService.postFinishedGoodsToGeneralPool(manager, catalogItemId, qty, {
+                sourceType: "JobFinishedGoods",
+                sourceId: freshJob.id,
+                notes: `Released ${qty} from job ${jobLabel} into warehouse stock`,
               });
-              const onHand = Number(inv?.quantityOnHand || 0);
-              if (onHand < qty) {
-                await InventoryService.postFinishedGoodsToGeneralPool(
-                  manager,
-                  catalogItemId,
-                  qty - onHand
-                );
+              freshJob.job_notes = `${freshJob.job_notes || ""}\n${InventoryService.FINISHED_GOODS_POSTED_NOTE} ${qty} finished unit(s) to general unreserved stock (warehouse release).`;
+            } else if (finishedGoodsAlreadyPosted && catalogItemId && !useFromStock) {
+              // Recovery: inventory_posted_at was set but fewer units were really posted.
+              // Compare with what this job posted (its notes), not the item's total on-hand,
+              // which includes stock from other jobs and GRNs.
+              const {
+                getFinishedGoodsPostedQtyFromNotes,
+              } = require("../services/jobFinishedGoodsReservation") as typeof import("../services/jobFinishedGoodsReservation");
+              const postedByJob = getFinishedGoodsPostedQtyFromNotes(freshJob.job_notes);
+              const missing = Math.max(0, Number(qty) - postedByJob);
+              if (missing > 0) {
+                await InventoryService.postFinishedGoodsToGeneralPool(manager, catalogItemId, missing, {
+                  sourceType: "JobFinishedGoods",
+                  sourceId: freshJob.id,
+                  notes: `Released ${missing} from job ${jobLabel} into warehouse stock`,
+                });
+                freshJob.job_notes = `${freshJob.job_notes || ""}\n${InventoryService.FINISHED_GOODS_POSTED_NOTE} ${missing} finished unit(s) to general unreserved stock (warehouse release).`;
               }
             }
 

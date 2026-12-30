@@ -1,6 +1,7 @@
 import { EntityManager, In, IsNull } from "typeorm";
 import { AppDataSource } from "../config/data-source";
 import { ItemInventory } from "../entity/ItemInventory";
+import { ItemTransaction } from "../entity/ItemTransaction";
 import { ItemTag } from "../entity/ItemTag";
 import { SalesOrder } from "../entity/SalesOrder";
 import { SalesOrderItemJob } from "../entity/SalesOrderItemJob";
@@ -30,10 +31,16 @@ export class InventoryService {
     /**
      * Add finished goods to the default (null-location) warehouse pool without reserving them.
      */
+    /**
+     * Adds finished units to the item's general (unreserved) stock.
+     * Pass `ledger` to also write an ItemTransaction row, so the post shows in the item's
+     * transaction history (Inventory V2 ledger).
+     */
     static async postFinishedGoodsToGeneralPool(
         manager: EntityManager,
         catalogItemId: number,
-        qty: number
+        qty: number,
+        ledger?: { sourceType: string; sourceId: number | null; notes: string }
     ): Promise<void> {
         const postQty = Number(qty);
         if (!catalogItemId || !(postQty > 0)) return;
@@ -63,6 +70,22 @@ export class InventoryService {
         );
         inventory.lastTransactionDate = new Date();
         await manager.save(inventory);
+
+        if (ledger) {
+            await manager.save(
+                manager.create(ItemTransaction, {
+                    itemId: catalogItemId,
+                    transactionType: "made",
+                    quantityChange: Math.round(postQty),
+                    sourceType: ledger.sourceType,
+                    sourceId: ledger.sourceId,
+                    locationId: null,
+                    transactionDate: new Date(),
+                    notes: ledger.notes,
+                    createdBy: null,
+                })
+            );
+        }
     }
 
     /**
@@ -795,6 +818,20 @@ export class InventoryService {
             inventory.lastTransactionDate = new Date();
             await manager.save(inventory);
 
+            // Ledger row so Inventory V2 shows where the stock came from.
+            await manager.save(ItemTransaction, manager.create(ItemTransaction, {
+                itemId: catalogItemId,
+                transactionType: delta > 0 ? "received" : "adjusted",
+                quantityChange: delta,
+                sourceType: "GoodsReceipt",
+                sourceId: Number((grnItem as any)?.id || 0) || null,
+                locationId: null,
+                transactionDate: new Date(),
+                notes: delta > 0
+                    ? `Received ${delta} from PO #${poId} (GRN)`
+                    : `GRN correction ${delta} on PO #${poId}`,
+            } as any));
+
             // Update specific batch tracking if item exists
             if (grnItem && (grnItem as any).id) {
                 const { GoodsReceiptItem } = require("../entity/GoodsReceiptItem");
@@ -1155,8 +1192,38 @@ export class InventoryService {
                 select: ["id", "remainingQty"],
             } as any) as any[];
             const grnTotal = batches.reduce((s: number, b: any) => s + Number(b.remainingQty || 0), 0);
-            return Math.max(0, Math.round((available - grnTotal) * 10000) / 10000);
+            // Customer free-issue pieces stay in on-hand after allocation while their
+            // GRN remainingQty drops — subtract them so they never surface as general warehouse stock.
+            const customerOwnedAllocated = await InventoryService.getCustomerOwnedAllocatedQty(manager, itemId);
+            return Math.max(0, Math.round((available - grnTotal - customerOwnedAllocated) * 10000) / 10000);
         }
+    }
+
+    /** Qty currently allocated to jobs from customer free-issue GRN lines (still counted in on-hand). */
+    static async getCustomerOwnedAllocatedQty(manager: EntityManager, itemId: number): Promise<number> {
+        const { JobMaterialAllocation } = require("../entity/JobMaterialAllocation");
+        const { GoodsReceiptItem } = require("../entity/GoodsReceiptItem");
+        const { PurchaseOrder } = require("../entity/PurchaseOrder");
+        const row = await manager
+            .createQueryBuilder(JobMaterialAllocation, "allocation")
+            .innerJoin(GoodsReceiptItem, "gri", "gri.id = allocation.grn_item_id")
+            .innerJoin("gri.goodsReceipt", "gr")
+            .leftJoin(PurchaseOrder, "po", "po.id = gr.po_id")
+            .select("COALESCE(SUM(allocation.quantity_allocated), 0)", "qty")
+            .where("allocation.item_id = :itemId", { itemId })
+            .andWhere("allocation.quantity_allocated > 0")
+            // Same rule as the item Pieces Breakdown. Blank-PO receipts are excluded: they are
+            // already detached from on-hand (detachBlankPoReceiptsFromWarehouse).
+            .andWhere(`(
+                gri.ownership_source = 'customer_free_issue'
+                OR (
+                    gr.grn_number LIKE 'GRN-FREE-%'
+                    AND COALESCE(gri.ownership_source, '') != 'blank_po_replacement'
+                    AND (po.id IS NULL OR po.vendor_id IS NOT NULL OR po.customer_id IS NULL)
+                )
+            )`)
+            .getRawOne();
+        return Math.max(0, Number(row?.qty || 0));
     }
 
     /**

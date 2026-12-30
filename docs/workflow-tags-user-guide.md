@@ -35,7 +35,7 @@ The page has three tabs.
 One person can belong to several tags.
 
 ### 3.2 Screens
-1. Pick a screen from the top bar. Quotation is live; screens marked *Coming next* only show their layout.
+1. Pick a screen from the top bar. Quotation, Sale Order, Purchase Order and Contract Review are live; screens marked *Coming next* only show their layout.
 2. The setup page looks like the real screen, with the same cards in the same places.
 3. Click a card, a field, the **Summary** (line items), **BOM & Routing**, or **Email to customer**, and choose:
    - **Which tag(s)** own it.
@@ -64,7 +64,24 @@ This is a log of every edit made by someone outside the tag: who made it, on whi
 - **What does not count:** opening or closing a card, switching tabs, following a link, and opening the BOM & Routing screen just to look.
 - **Line items and BOM & Routing.** Clicking a line item opens its details. Those details belong to the **Summary** tag. The BOM & Routing screen has its own tag and asks separately.
 
-### 4.1 Details copied from the customer
+### 4.1 Work the app tracks itself (Sales Order, Purchase Order, Contract Review)
+Some parts are not a set of fields. The task closes on its own when the real work is done:
+
+| Screen | Part | Task starts | Task closes when |
+|---|---|---|---|
+| Sale Order | **Jobs** | The order has lines | Every line has a job, or is fully covered from finished-goods stock |
+| Sale Order | **Despatch Notes** | The order has lines | The whole order has shipped |
+| Sale Order | **Certificates of Conformity** | The first despatch note exists | Every despatch note has its CoC |
+| Purchase Order | **Status** | PO is Draft / Pending | Status moves to Ordered or later |
+| Purchase Order | **Goods Receive (GRN)** | PO is Ordered | Every line is received |
+| Contract Review | **Commercial / Production / Quality / Supply Chain** | The review exists | Every checklist question is answered and the review is accepted |
+| Contract Review | **Final Approval** | The review exists | Approval date and approver are set |
+
+- The task's "missing" line says exactly what is left, e.g. *Line 2: Bracket*, *CoC for DN-SO-11122-1*, *Nothing received yet: create a GRN*, *Accept the review*.
+- Actions count as edits of their part: creating or changing a job, reserving stock, creating a despatch note or CoC, creating or editing a GRN. Outsiders are asked first (Warn) or stopped (Lock), and the tag is told.
+- Changing a Purchase Order's status counts as editing **Status**, even though it sits inside the Details card.
+
+### 4.2 Details copied from the customer
 When anyone selects a customer, the customer's saved details (phone, email, contact, payment terms, billing address, shipping method, currency) always fill in, even if those fields belong to another tag.
 
 - Those fields show an amber **From customer** badge.

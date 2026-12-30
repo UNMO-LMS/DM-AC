@@ -54,13 +54,20 @@ export function openPlanningPurchaseOrderDraft(line: DemandLine): void {
       requiredQty: so.requiredQty,
     })),
   };
-  sessionStorage.setItem(PLANNING_PO_DRAFT_KEY, JSON.stringify(draft));
+  // localStorage, not sessionStorage: the PO opens in a new tab with noopener, and browsers
+  // do not copy sessionStorage into such a tab, so the draft would be lost.
+  try {
+    localStorage.setItem(PLANNING_PO_DRAFT_KEY, JSON.stringify(draft));
+  } catch {
+    /* storage blocked: the PO form falls back to the URL parameters */
+  }
   window.open(buildPlanningPurchaseOrderUrl(line), "_blank", "noopener,noreferrer");
 }
 
 export function readPlanningPoDraft(): PlanningPoDraft | null {
   try {
-    const raw = sessionStorage.getItem(PLANNING_PO_DRAFT_KEY);
+    const raw =
+      localStorage.getItem(PLANNING_PO_DRAFT_KEY) ?? sessionStorage.getItem(PLANNING_PO_DRAFT_KEY);
     if (!raw) return null;
     return JSON.parse(raw) as PlanningPoDraft;
   } catch {
@@ -69,7 +76,12 @@ export function readPlanningPoDraft(): PlanningPoDraft | null {
 }
 
 export function clearPlanningPoDraft(): void {
-  sessionStorage.removeItem(PLANNING_PO_DRAFT_KEY);
+  try {
+    localStorage.removeItem(PLANNING_PO_DRAFT_KEY);
+    sessionStorage.removeItem(PLANNING_PO_DRAFT_KEY);
+  } catch {
+    /* ignore */
+  }
 }
 
 export function buildPlanningPoNote(line: DemandLine): string {

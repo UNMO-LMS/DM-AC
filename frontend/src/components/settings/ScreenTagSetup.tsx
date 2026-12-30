@@ -26,12 +26,14 @@ import {
 import { EmployeeAvatar } from "../shared/EmployeeAvatar";
 import type { SetupApi } from "../workflow/TagGate";
 import { QuotationSetupMirror } from "./QuotationSetupMirror";
+import { PurchaseOrderSetupMirror } from "./PurchaseOrderSetupMirror";
 import { SalesOrderSetupMirror } from "./SalesOrderSetupMirror";
 
 /** Screens whose setup page is the real screen with sample data. */
 const MIRRORS: Record<string, ComponentType<{ setup: SetupApi }>> = {
   quotation: QuotationSetupMirror,
   sales_order: SalesOrderSetupMirror,
+  purchase_order: PurchaseOrderSetupMirror,
 };
 
 const PAGE_KEY = "_full_page";
@@ -217,7 +219,9 @@ export function ScreenTagSetup({ tags }: Props) {
         <div className="p-3 space-y-1.5">
           {(s.fields || []).length === 0 ? (
             <p className="text-[11px] text-gray-400 px-1 py-2">
-              {s.key.includes("send")
+              {s.finishedWhen
+                ? `Finished when: ${s.finishedWhen}`
+                : s.key.includes("send")
                 ? "Composing and sending the quotation email."
                 : s.key.includes("bom")
                   ? "Bill of materials and routing for each line item."

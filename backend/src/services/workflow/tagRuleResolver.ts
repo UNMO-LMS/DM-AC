@@ -157,6 +157,8 @@ export function findEditProblems(params: {
     for (const key of changedKeys) {
       const field = fieldForSnapshotKey(def, key);
       if (field) check(def.key, field.key);
+      // A key the section owns without a field of its own (PO status on the Status step).
+      else if (def.fields.includes(key)) check(def.key, "");
     }
   }
   for (const sectionKey of params.touchedSections || []) check(sectionKey, "");

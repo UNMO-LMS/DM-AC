@@ -376,12 +376,23 @@ async function processAfterGrnSave(
         relations: ["item", "item.salesOrder"],
       });
 
-      const isSubcontract =
+      const poIsSubcontractType =
+        String(po.poType || (po as any).po_type || "").toLowerCase().includes("subcontract") ||
+        String(po.notesToVendor || (po as any).notes_to_vendor || "").toLowerCase().includes("subcontract");
+      // A material PO raised for the job (Purchase Planning / BOM shortage) buys components, not the
+      // job's finished item. Receiving it must never mark the job produced, even on a hybrid /
+      // subcontracted job — only a PO that buys the job's own product counts as the vendor return.
+      const jobProductItemId = Number(job?.item?.itemId || (job as any)?.catalogItemId || 0);
+      const poLines = await tx.getRepository(PurchaseOrderItem).find({ where: { poId: po.id } as any });
+      const poBuysJobProduct =
+        poLines.length === 0 ||
+        poLines.some((line: any) => !line.itemId || (jobProductItemId > 0 && Number(line.itemId) === jobProductItemId));
+      const jobLooksSubcontracted =
         !!job?.is_fully_subcontracted ||
         !!job?.item?.is_subcontracted ||
-        String(po.poType || (po as any).po_type || "").toLowerCase().includes("subcontract") ||
         String(job?.status || "").toLowerCase().includes("subcontract") ||
         String(job?.job_notes || "").toLowerCase().includes("subcontract");
+      const isSubcontract = poIsSubcontractType || (jobLooksSubcontracted && poBuysJobProduct);
 
       if (job && isSubcontract) {
         const finalProducedQty = totalAcceptedFromItems;
@@ -647,6 +658,43 @@ const validateGrnItems = (items: ReturnType<typeof normalizeItems>): string | nu
     }
     if (item.receivedQty > 0 && item.acceptedQty + item.rejectedQty !== item.receivedQty) {
       return `Accepted quantity (${item.acceptedQty}) plus rejected quantity (${item.rejectedQty}) must equal received quantity (${item.receivedQty}).`;
+    }
+  }
+  return null;
+};
+
+/**
+ * Server-side guard: across ALL GRNs on the PO, accepted-so-far plus this receipt per PO line must
+ * not exceed the ordered qty. The GRN screen caps this too, but two users / tabs receiving at once could not.
+ */
+const validateCumulativeReceipt = async (
+  poId: number,
+  items: ReturnType<typeof normalizeItems>,
+  excludeGrnId?: number | null
+): Promise<string | null> => {
+  const lineIds = items.map((i) => i.poItemId).filter((id): id is number => id != null);
+  if (!lineIds.length) return null;
+  const poLines = await AppDataSource.getRepository(PurchaseOrderItem).find({ where: { poId } as any });
+  const orderedById = new Map(poLines.map((l: any) => [Number(l.id), Number(l.orderQuantity || 0)]));
+  const qb = AppDataSource.getRepository(GoodsReceiptItem)
+    .createQueryBuilder("gri")
+    .innerJoin("gri.goodsReceipt", "gr")
+    .select("gri.poItemId", "poItemId")
+    // Accepted (not received): rejected pieces can be replaced by the vendor on a later GRN.
+    .addSelect("COALESCE(SUM(gri.acceptedQty), 0)", "qty")
+    .where("gr.poId = :poId", { poId })
+    .andWhere("gri.poItemId IN (:...lineIds)", { lineIds });
+  if (excludeGrnId) qb.andWhere("gr.id != :excludeGrnId", { excludeGrnId });
+  const rows = await qb.groupBy("gri.poItemId").getRawMany();
+  const priorById = new Map(rows.map((r: any) => [Number(r.poItemId), Number(r.qty || 0)]));
+  for (const item of items) {
+    if (item.poItemId == null) continue;
+    const ordered = orderedById.get(item.poItemId);
+    if (!ordered || ordered <= 0) continue;
+    const prior = priorById.get(item.poItemId) || 0;
+    if (prior + item.receivedQty > ordered + 1e-9) {
+      const open = Math.max(0, ordered - prior);
+      return `Received quantity (${item.receivedQty}) is more than the ${open} still open on this PO line (ordered ${ordered}, already accepted ${prior}).`;
     }
   }
   return null;
@@ -1058,6 +1106,10 @@ export const goodsReceiptController = {
       if (validationError) {
         return res.status(400).json({ ok: false, message: validationError });
       }
+      const cumulativeError = await validateCumulativeReceipt(poId, items);
+      if (cumulativeError) {
+        return res.status(400).json({ ok: false, message: cumulativeError });
+      }
       const totals = computeTotals(items);
 
       let grnNumber = "";
@@ -1222,6 +1274,10 @@ export const goodsReceiptController = {
       const validationError = validateGrnItems(items);
       if (validationError) {
         return res.status(400).json({ ok: false, message: validationError });
+      }
+      const cumulativeUpdateError = await validateCumulativeReceipt(poId, items, grn.id);
+      if (cumulativeUpdateError) {
+        return res.status(400).json({ ok: false, message: cumulativeUpdateError });
       }
       // We'll compute totals after we merge into existing GRN items (since we may keep
       // allocation-referenced rows that the UI didn't include).

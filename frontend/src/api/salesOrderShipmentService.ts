@@ -2,6 +2,7 @@ import { api } from "../lib/api";
 import type { DespatchNoteData } from "./despatchNoteService";
 import type { Invoice } from "../types/invoice.types";
 import type { ShipmentSignaturePayload } from "./signatureTemplateService";
+import { shareInFlight } from "../lib/shareInFlight";
 
 export type ShippableLine = {
   salesOrderItemId: number;
@@ -80,8 +81,10 @@ export type DespatchInvoiceChargesPreview = {
 
 export const salesOrderShipmentService = {
   async getContext(salesOrderId: number): Promise<ShipmentContext> {
-    const res = await api.get(`/api/sales-orders/${salesOrderId}/shipment-context`);
-    return res.data;
+    return shareInFlight(`shipment-context:${salesOrderId}`, async () => {
+      const res = await api.get(`/api/sales-orders/${salesOrderId}/shipment-context`);
+      return res.data;
+    });
   },
 
   async createShipment(

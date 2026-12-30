@@ -27,6 +27,24 @@ function isTerminalStatus(status: string | null | undefined): boolean {
   );
 }
 
+async function isHybridSubcontractJob(
+  job: SalesOrderItemJob,
+  item: SalesOrderItem,
+  catalogItemType: string | null,
+  jobRepo: ReturnType<typeof AppDataSource.getRepository<SalesOrderItemJob>>
+): Promise<boolean> {
+  const mode = String((item as any).pricing_mode || "").toLowerCase();
+  if (mode === "subcon") return false;
+  if (String(catalogItemType || "") === "Buy/Outsource (Subcontract)") return false;
+  const productionJobId = job.parentJobId || job.id;
+  const ops = await jobRepo.find({ where: { parentJobId: productionJobId } });
+  return ops.some((op) => {
+    const status = String(op.status || "").toLowerCase();
+    if (status.includes("cancel") || status.includes("subcontract")) return false;
+    return !op.is_fully_subcontracted;
+  });
+}
+
 /**
  * Heal jobs created before subcontract flag sync: SO line is subcon but job still
  * has standard_manufacture UI (allocation, BOM, routing ops, etc.).
@@ -63,6 +81,11 @@ export async function healSubcontractJobIfNeeded(
   });
 
   if (!lineSubcontracted) return false;
+
+  // Hybrid routing (some operations in-house, some outsourced): subcontracting one operation
+  // flags the SO line is_subcontracted without pricing_mode "subcon". That is NOT a full
+  // subcontract — never convert the job, cancel its in-house operations or re-price the line.
+  if (await isHybridSubcontractJob(job, item, catalogItemType, jobRepo)) return false;
 
   let changed = false;
 
@@ -303,6 +326,13 @@ export function resolveEffectiveJobSourceType(job: SalesOrderItemJob): ReturnTyp
     Number(job.produced_qty || 0),
     Number((job as any).in_house_produced_qty || 0)
   );
+
+  // Persisted full-subcontract flags win: on a full subcontract, produced_qty is the VENDOR's
+  // output (set when the subcontract GRN is received), not in-house work. The heal service
+  // clears both flags for genuine partial/hybrid jobs, so they are reliable here.
+  if (job.is_fully_subcontracted && job.sourceType === "subcontract_full") {
+    return "subcontract_full";
+  }
 
   // If in-house units were completed, this is a partial/hybrid subcontract, not subcontract_full
   if (inHouseProduced > 0) {

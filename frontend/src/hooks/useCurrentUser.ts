@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { listenToAuthLogout, listenToProfileUpdates } from "../lib/profileSync";
+import { shareInFlight } from "../lib/shareInFlight";
 
 export type CurrentUserRole = "director" | "admin" | "accountant" | "machinist";
 
@@ -36,7 +37,10 @@ export function useCurrentUser() {
     if (!opts?.silent) setLoading(true);
     setError(null);
     try {
-      const res = await api.get("/api/auth/me");
+      // Many components mount useCurrentUser together — share one request between them.
+      const res = await shareInFlight("auth/me", () =>
+        api.get("/api/auth/me").then((r) => ({ data: r.data }))
+      );
       if (!res.data?.ok || !res.data.user) {
         setUser(null);
         setError("Not signed in");

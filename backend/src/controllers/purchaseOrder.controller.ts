@@ -1,3 +1,4 @@
+import { afterPurchaseOrderSave, checkPurchaseOrderSave } from "../services/workflow/purchaseOrderTagCheck";
 import { Request, Response } from "express";
 import fs from "fs";
 import path from "path";
@@ -706,6 +707,13 @@ export const purchaseOrderController = {
         }
       }
 
+      if (po?.id || poId) {
+        await afterPurchaseOrderSave({
+          id: Number(po?.id || poId),
+          label: `Purchase Order ${po?.poNumber || finalPoNumber}`,
+          userId: actorUserId,
+        });
+      }
       return res.json({
         success: true,
         message: "Purchase order created",
@@ -900,6 +908,7 @@ export const purchaseOrderController = {
 
       if (newPoId) {
         scheduleAccountingPurchaseOrderPush(newPoId);
+        await afterPurchaseOrderSave({ id: Number(newPoId), label: `Purchase Order ${finalPoNumber}`, userId: actorUserId });
       }
 
       return res.json({
@@ -971,6 +980,11 @@ export const purchaseOrderController = {
       }
 
       const historyDiffs: PurchaseOrderHistoryFieldDiff[] = [];
+
+      const tagCheck = await checkPurchaseOrderSave(poId, body, actorUserId);
+      if (tagCheck.lock) {
+        return res.status(403).json({ success: false, ok: false, code: "TAG_LOCKED", message: tagCheck.lock });
+      }
 
       await AppDataSource.manager.transaction(async (transactionalEntityManager) => {
         const repo = transactionalEntityManager.getRepository(PurchaseOrder);
@@ -1622,7 +1636,16 @@ export const purchaseOrderController = {
           });
         }
       }
-      return res.json({ success: true, message: "Purchase order updated", data: updatedPo });
+      const tagNotices = updatedPo?.id
+        ? await afterPurchaseOrderSave({
+            id: updatedPo.id,
+            label: `Purchase Order ${updatedPo.poNumber || updatedPo.id}`,
+            userId: actorUserId,
+            userRole: (req as any).userRole,
+            check: tagCheck,
+          })
+        : [];
+      return res.json({ success: true, message: "Purchase order updated", data: updatedPo, tagNotices });
     } catch (err: any) {
       const status =
         err.message === "PO not found"
@@ -1755,6 +1778,12 @@ export const purchaseOrderController = {
         });
         await repo.delete(poId);
       });
+      try {
+        const { deleteRecordTasks } = await import("../services/workflow/workflowTaskEngine");
+        await deleteRecordTasks("purchase_order", poId);
+      } catch (wfErr) {
+        console.warn("[PurchaseOrder] workflow task cleanup failed", wfErr);
+      }
 
       // Trigger MRP recalculation
       try {

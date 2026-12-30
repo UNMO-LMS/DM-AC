@@ -4,8 +4,10 @@ import fs from "fs";
 import path from "path";
 import { goodsReceiptController } from "../controllers/goodsReceiptController";
 import { getUploadsRoot } from "../utils/uploadsPath";
+import { fromParam, guardTagAction } from "../services/workflow/tagActionGuard";
 
 const router = Router({ mergeParams: true });
+const grnWork = guardTagAction("purchase_order", "po_receiving", fromParam("id"));
 
 const storage = multer.diskStorage({
   destination: (req, _file, cb) => {
@@ -33,10 +35,10 @@ router.get("/", goodsReceiptController.getByPurchaseOrder);
 router.get("/list", goodsReceiptController.listByPurchaseOrder);
 router.get("/pending", goodsReceiptController.getPendingItems);
 router.get("/by-item/:itemId", goodsReceiptController.listByItem);
-router.post("/", goodsReceiptController.create);
-router.put("/", goodsReceiptController.update);
-router.patch("/:grnId/items/:itemId/expected-date", goodsReceiptController.patchItemExpectedDate);
+router.post("/", grnWork, goodsReceiptController.create);
+router.put("/", grnWork, goodsReceiptController.update);
+router.patch("/:grnId/items/:itemId/expected-date", grnWork, goodsReceiptController.patchItemExpectedDate);
 router.get("/attachments/serve", goodsReceiptController.serveAttachment);
-router.post("/attachments", upload.single("file"), goodsReceiptController.uploadAttachment);
+router.post("/attachments", grnWork, upload.single("file"), goodsReceiptController.uploadAttachment);
 
 export default router;

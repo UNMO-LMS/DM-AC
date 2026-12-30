@@ -6,15 +6,20 @@ import type {
   GrnPendingItem,
   GrnReceivingLine,
 } from "../types/goodsReceipt.types";
+import { shareInFlight } from "../lib/shareInFlight";
 
 export const goodsReceiptService = {
   getAll: async (): Promise<GoodsReceipt[]> => {
-    const res = await api.get("/api/goods-receipts");
+    const res = await shareInFlight("goods-receipts", () =>
+      api.get("/api/goods-receipts").then((r) => ({ data: r.data }))
+    );
     return res.data?.data ?? [];
   },
 
   getSummary: async (): Promise<GoodsReceiptSummary> => {
-    const res = await api.get("/api/goods-receipts/summary");
+    const res = await shareInFlight("goods-receipts/summary", () =>
+      api.get("/api/goods-receipts/summary").then((r) => ({ data: r.data }))
+    );
     return res.data?.summary ?? { total: 0, totalReceivedQty: 0, totalAcceptedQty: 0, totalRejectedQty: 0 };
   },
 
@@ -37,7 +42,9 @@ export const goodsReceiptService = {
   },
 
   listByPurchaseOrder: async (poId: number | string): Promise<GoodsReceipt[]> => {
-    const res = await api.get(`/api/purchase-orders/${poId}/grn/list`);
+    const res = await shareInFlight(`grn-list:${poId}`, () =>
+      api.get(`/api/purchase-orders/${poId}/grn/list`).then((r) => ({ data: r.data }))
+    );
     return res.data?.data ?? [];
   },
 

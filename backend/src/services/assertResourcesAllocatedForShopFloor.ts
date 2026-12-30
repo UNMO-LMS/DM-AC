@@ -6,10 +6,12 @@ import { resolveMaterialJobIdForAssignment } from "./freeIssueMaterialService";
 
 function isWarehouseReservedJob(job: SalesOrderItemJob): boolean {
   if (job.sourceType === "reserved") return true;
+  // Partial reserve still makes the remainder, so it needs its materials allocated.
+  if (job.sourceType === "reserved_partial") return false;
   const notes = String(job.job_notes || "").toLowerCase();
   return (
     notes.includes("allocated from warehouse stock") ||
-    notes.includes("reserved from warehouse") ||
+    notes.includes("job completed — reserved from warehouse") ||
     notes.includes("fulfilled using warehouse stock")
   );
 }

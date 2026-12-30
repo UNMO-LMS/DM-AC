@@ -9,6 +9,7 @@ import type {
   QuotationHeaderPayload,
   QuotationItemDto,
 } from "../types/quotation.types";
+import { shareInFlight } from "../lib/shareInFlight";
 
 export const quotationService = {
   getNextNumber: async (): Promise<string> => {
@@ -25,7 +26,9 @@ export const quotationService = {
   },
 
   getAll: async (): Promise<Quotation[]> => {
-    const res = await api.get("/api/quotations/all");
+    const res = await shareInFlight("quotations/all", () =>
+      api.get("/api/quotations/all").then((r) => ({ data: r.data }))
+    );
     return res.data.quotations ?? [];
   },
 

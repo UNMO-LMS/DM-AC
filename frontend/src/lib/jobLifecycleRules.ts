@@ -178,6 +178,13 @@ export function resolveJobSourceType(job: {
     return "reserved";
   }
 
+  // Persisted full-subcontract flags win: on a full subcontract, produced_qty is the VENDOR's
+  // output (set when the subcontract GRN is received), not in-house work. The heal service
+  // clears both flags for genuine partial/hybrid jobs, so they are reliable here.
+  if (job.is_fully_subcontracted && job.sourceType === "subcontract_full") {
+    return "subcontract_full";
+  }
+
   // If in-house units were already produced, this job cannot be fully subcontracted.
   if (inHouseProduced > 0) {
     if (job.sourceType && job.sourceType !== "subcontract_full") {

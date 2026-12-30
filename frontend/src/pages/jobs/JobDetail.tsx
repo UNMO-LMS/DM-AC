@@ -2217,7 +2217,9 @@ export const JobDetail: React.FC = () => {
 
                   jobStatus={job.status}
                   freeIssue={!!(job.job_notes?.includes("Free Issue") || job.status === "Waiting for Free Issue Material")}
-                  orderedQty={Number(job.item_quantity ?? job.ordered_qty ?? 1) || 1}
+                  // Operations run for the units this job makes. On a partial warehouse
+                  // reserve that is ordered_qty (the remainder), not the full sales order line.
+                  orderedQty={Number(job.ordered_qty ?? job.item_quantity ?? 1)}
                   itemTitle={job.item_title}
                   vendorId={job.vendor_id}
                   onJobsRefresh={load}

@@ -7,6 +7,7 @@ import {
   sendRfqEmail,
 } from "../controllers/purchaseOrderEmailController";
 import { getPurchaseOrderReportPdf } from "../controllers/purchaseOrder.controller";
+import { fromParam, guardTagAction } from "../services/workflow/tagActionGuard";
 
 const router = Router();
 const emailUpload = multer({ storage: multer.memoryStorage() });
@@ -32,7 +33,7 @@ router.post("/subcontractor", purchaseOrderController.createSubcontractorPO);
 router.get("/:id/item-edit-history", purchaseOrderController.getItemEditHistory);
 router.post("/:id/item-edit-history/restore", purchaseOrderController.restoreItemEditHistory);
 router.post("/:id/item-edit-history/mark-restored", purchaseOrderController.markItemEditHistoryRestored);
-router.patch("/:id/items/:itemId/notes", purchaseOrderController.updatePurchaseOrderItemNotes);
+router.patch("/:id/items/:itemId/notes", guardTagAction("purchase_order", "po_items", fromParam("id")), purchaseOrderController.updatePurchaseOrderItemNotes);
 router.get("/:id", purchaseOrderController.getSinglePurchaseOrder);
 router.put("/:id", purchaseOrderController.updatePurchaseOrder);
 router.patch("/:id", purchaseOrderController.updatePurchaseOrder);

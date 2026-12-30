@@ -12,9 +12,12 @@ export type WarehouseAllocationContext = {
 function lineIsSubcontracted(job: SalesOrderItemJob): boolean {
   const item = job.item as any;
   if (!item) return false;
-  if (item.is_subcontracted) return true;
   const mode = String(item.pricing_mode || item.pricingMode || "").toLowerCase();
-  return mode === "subcon";
+  if (mode === "subcon") return true;
+  // is_subcontracted with a non-subcon pricing mode (calculator/manual/temporary) is the marker a
+  // hybrid routing leaves when one operation is outsourced — the job itself is still made in-house.
+  // Only treat the flag as a full line subcontract for legacy lines with no pricing mode.
+  return !!item.is_subcontracted && !mode;
 }
 
 export function isSubcontractedJob(job: SalesOrderItemJob): boolean {

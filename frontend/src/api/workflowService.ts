@@ -139,6 +139,8 @@ export type TagSupport = "full" | "sections" | "planned";
 
 export type ScreenSection = SectionCatalogItem & {
   layout?: { tab: string; column: "left" | "right" | "full" };
+  /** What finishes the work, for sections the app tracks itself (jobs, GRNs, reviews). */
+  finishedWhen?: string;
 };
 
 export type ScreenCatalog = {

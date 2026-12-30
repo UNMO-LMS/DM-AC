@@ -227,7 +227,14 @@ export const schedulingController = {
         }
       }
 
-      const assignments = Array.from(deduplicatedMap.values());
+      // scope=active: the live machine board never renders completed cards (they live in the
+      // "Completed only" archive, which loads without this flag). Skipping them cuts the payload
+      // and the per-row work below. Subcontract board is small and keeps its display rules.
+      const activeOnly =
+        String(req.query.scope || "").toLowerCase() === "active" && !isSubcontractBoard && !bothBoards;
+      const assignments = Array.from(deduplicatedMap.values()).filter(
+        (a) => !activeOnly || String(a.schedulingStatus || "").toLowerCase() !== "completed"
+      );
 
       console.log(`[Scheduling] listAll: After filtering & deduplication, ${assignments.length} assignments remain`);
 

@@ -3,9 +3,14 @@ import type { ScheduleAssignment, UnassignedJob } from "../types/scheduling.type
 import { logSchedulingReorder } from "../utils/schedulingReorderDebug";
 
 export const schedulingService = {
-  getAssignments: async (board?: "machines" | "subcontractors"): Promise<ScheduleAssignment[]> => {
+  getAssignments: async (
+    board?: "machines" | "subcontractors",
+    opts?: { activeOnly?: boolean }
+  ): Promise<ScheduleAssignment[]> => {
     const params = new URLSearchParams();
     if (board) params.set("board", board);
+    // Live board only: server skips completed cards (Completed archive loads without this).
+    if (opts?.activeOnly) params.set("scope", "active");
     params.set("_t", String(Date.now()));
     const res = await api.get(`/api/scheduling/assignments/all?${params.toString()}`, {
       headers: { "Cache-Control": "no-cache" },

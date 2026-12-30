@@ -221,6 +221,9 @@ type GateProps = {
   recordOnAcknowledge?: boolean;
   /** Where the chips sit. */
   chipPlacement?: "card" | "field" | "none";
+  /** Kept on the wrapper so in-page section links (?section=, tutorials) still find the card. */
+  id?: string;
+  "data-tutorial"?: string;
 };
 
 export function TagGate({
@@ -231,6 +234,8 @@ export function TagGate({
   className = "",
   recordOnAcknowledge = false,
   chipPlacement,
+  id,
+  "data-tutorial": dataTutorial,
 }: GateProps) {
   const ctx = useContext(TagGateContext);
   const mapped = ctx?.mapTarget ? ctx.mapTarget(rawSectionKey, rawFieldKey) : [rawSectionKey, rawFieldKey];
@@ -260,7 +265,17 @@ export function TagGate({
     };
   }, [ctx?.entityId, sectionKey, fieldKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (notHere) return <>{children}</>;
+  // With nothing to show, a gate that carries an anchor still renders it.
+  const bare = () =>
+    id || dataTutorial ? (
+      <div id={id} data-tutorial={dataTutorial} className={className}>
+        {children}
+      </div>
+    ) : (
+      <>{children}</>
+    );
+
+  if (notHere) return bare();
 
   if (ctx?.setup) {
     return (
@@ -272,7 +287,7 @@ export function TagGate({
 
   // Outside the quotation form (shared cards on sales orders), or nothing tagged: no wrapper at all.
   if (!ctx || (state === "none" && !fieldKey && !highlight)) {
-    return <>{children}</>;
+    return bare();
   }
   const fromCustomer = fieldKey ? ctx.access?.fromCustomer?.[`${sectionKey}.${fieldKey}`] : undefined;
   const customerBadge = fromCustomer ? <FromCustomerBadge tags={fromCustomer} /> : null;
@@ -348,8 +363,10 @@ export function TagGate({
   return (
     <div
       ref={wrapRef}
+      id={id}
+      data-tutorial={dataTutorial}
       data-workflow-section={fieldKey ? undefined : sectionKey}
-      data-tag-own={fieldKey ? "" : undefined}
+      data-tag-own={fieldKey || placement === "field" ? "" : undefined}
       className={`relative ${highlight ? "rounded-[24px] ring-2 ring-[#A00000] ring-offset-2 transition-shadow" : ""} ${className}`}
       onPointerDownCapture={intercept}
       onMouseDownCapture={intercept}

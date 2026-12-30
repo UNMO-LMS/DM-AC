@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { AlertTriangle, Pencil } from "lucide-react";
 import toast from "react-hot-toast";
@@ -69,7 +69,12 @@ export const JobList: React.FC = () => {
     }
   }, [searchParams, navigate]);
 
+  // Refresh when coming back to /jobs (e.g. after closing a job). useJobs already loads on mount,
+  // so skip the first run — otherwise every visit downloads the full job list twice.
+  const lastJobsPathRef = useRef(location.pathname);
   useEffect(() => {
+    if (lastJobsPathRef.current === location.pathname) return;
+    lastJobsPathRef.current = location.pathname;
     if (location.pathname === "/jobs" || location.pathname === "/jobs/") {
       refetch();
     }

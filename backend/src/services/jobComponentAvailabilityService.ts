@@ -90,12 +90,20 @@ export class JobComponentAvailabilityService {
         throw new Error(`Job ${jobId} not found`);
       }
 
+      // Partial reserve (part from stock, rest made) still needs its BOM for the remainder.
+      // Its note ("N units reserved from warehouse. M units to be produced…") must not be read
+      // as a full stock reservation, or the BOM shows the whole order as already allocated.
+      const isPartialReserve =
+        job.sourceType === "reserved_partial" ||
+        (String((job.item as any)?.fulfillment_mode || "").toUpperCase() === "PARTIAL_STOCK" &&
+          Number(job.ordered_qty || 0) > 0);
       const isStockReserved =
-        job.sourceType === "reserved" ||
-        String((job.item as any)?.fulfillment_mode || "").toUpperCase() === "STOCK_RESERVED" ||
-        String(job.job_notes || "").includes("allocated from warehouse stock") ||
-        String(job.job_notes || "").includes("reserved from warehouse") ||
-        String(job.job_notes || "").includes("Fulfilled using Warehouse Stock");
+        !isPartialReserve &&
+        (job.sourceType === "reserved" ||
+          String((job.item as any)?.fulfillment_mode || "").toUpperCase() === "STOCK_RESERVED" ||
+          String(job.job_notes || "").includes("allocated from warehouse stock") ||
+          String(job.job_notes || "").includes("Job completed — reserved from warehouse") ||
+          String(job.job_notes || "").includes("Fulfilled using Warehouse Stock"));
 
       if (isStockReserved) {
         let reservedCatalogItemId = await resolveJobCatalogItemId(job, jobId);

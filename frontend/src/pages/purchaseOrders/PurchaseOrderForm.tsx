@@ -14,8 +14,8 @@ import { QuotationInternalNoteCard } from "../../components/quotations/Quotation
 import { QuotationFileAttachmentsCard } from "../../components/quotations/QuotationFileAttachmentsCard";
 import { QuotationDesignProvider } from "../../components/quotations/design/QuotationDesignProvider";
 import { QuotationFormSkeleton } from "../../components/quotations/design/QuotationFormSkeleton";
-import { WorkflowPageTagsBanner } from "../../components/shared/WorkflowPageTagsBanner";
-import { TagGatedSection } from "../../components/shared/TagGatedSection"; /* po-change1: tags banner */
+import { TagGate, TagGateProvider } from "../../components/workflow/TagGate";
+import { refreshScreenAccess } from "../../hooks/useScreenAccess";
 import { QuotationDesignContext } from "../../components/quotations/design/designContext";
 import {
   PurchaseOrderCreateInventoryItemCard,
@@ -896,6 +896,9 @@ const PurchaseOrderFormScreen: React.FC = () => {
         const isSubcontractPo =
           searchParams.get("subcontract") === "1" ||
           poTypeParam?.toLowerCase() === "subcontractor";
+        // Purchase Planning links buy BOM material for the job — never a subcontract production PO,
+        // even when the linked job is hybrid / has a vendor (else the GRN skips stock posting).
+        const isPlanningMaterialPo = searchParams.get("planning") === "1" && !isSubcontractPo;
         const operationNameParam = searchParams.get("operation_name");
         const operationSequenceParam = searchParams.get("operation_sequence");
         const parentJobIdParam = searchParams.get("parent_job_id");
@@ -998,6 +1001,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
 
               isDetectedSubcontract =
                 !isFreeIssueParam &&
+                !isPlanningMaterialPo &&
                 (isSubcontractPo ||
                   Boolean(linkedJob.is_fully_subcontracted) ||
                   (linkedJob as any).sourceType === "subcontract_full" ||
@@ -1048,6 +1052,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
 
         const isSubcontractNote =
           !isFreeIssueParam &&
+          !isPlanningMaterialPo &&
           (isDetectedSubcontract ||
             (componentNameParam && resolvedParentItemTitle && componentNameParam.trim().toLowerCase() === resolvedParentItemTitle.trim().toLowerCase()));
 
@@ -1076,8 +1081,14 @@ const PurchaseOrderFormScreen: React.FC = () => {
         }
 
         const shortageDraft = readJobShortagePoDraft();
-        const planningDraft =
+        // The draft is shared across tabs, so only use it for the item this link is for.
+        const storedPlanningDraft =
           searchParams.get("planning") === "1" ? readPlanningPoDraft() : null;
+        const planningDraft =
+          storedPlanningDraft &&
+          String(storedPlanningDraft.itemId) === String(searchParams.get("item_id") ?? storedPlanningDraft.itemId)
+            ? storedPlanningDraft
+            : null;
         const draftLines =
           shortageDraft && String(shortageDraft.jobId) === String(qJobId)
             ? shortageDraft.lines
@@ -1179,7 +1190,11 @@ const PurchaseOrderFormScreen: React.FC = () => {
           const subtotal = unitPrice * quantity;
           let catalogItemId: number | null = null;
           let itemNumber = "";
-          const catalogItemIdParam = searchParams.get("catalog_item_id");
+          // Purchase planning links pass the catalog item as item_id. Without it the PO line
+          // has no catalog item, so it never counts as Incoming and its GRN posts no stock.
+          const catalogItemIdParam =
+            searchParams.get("catalog_item_id") ||
+            (searchParams.get("planning") === "1" ? searchParams.get("item_id") : null);
           let itemDescription = itemTitle;
           if (catalogItemIdParam && /^\d+$/.test(catalogItemIdParam)) {
             catalogItemId = Number(catalogItemIdParam);
@@ -1737,6 +1752,10 @@ const PurchaseOrderFormScreen: React.FC = () => {
 
       if (targetId) {
         const updated = await purchaseOrderService.update(targetId, payload);
+        for (const notice of ((updated as any)?.tagNotices as string[] | undefined) || []) {
+          toast(notice, { icon: "🏷️", id: notice });
+        }
+        void refreshScreenAccess("purchase_order", targetId);
         const updatedItems = (updated as any)?.items;
         if (Array.isArray(updatedItems) && updatedItems.length) {
           const byId = new Map(
@@ -2187,6 +2206,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
   }
 
   return (
+    <TagGateProvider entityType="purchase_order" entityId={isEdit && id ? Number(id) : null}>
     <DashboardLayout hideHeader>
       <TutorialChoicePopup stepCount={stepCount} entityLabel="creating a purchase order" />
       <UnsavedChangesGuard isDirty={formHasUnsavedChanges} isDirtyRef={isDirtyRef} />
@@ -2237,7 +2257,6 @@ const PurchaseOrderFormScreen: React.FC = () => {
             disabled={isPoLocked || poVendorNdaBlocked}
           />
 
-          <WorkflowPageTagsBanner entityType="purchase_order" />
 
           {isEdit && id && xeroPoId ? (
             <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -2323,7 +2342,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start w-full max-w-full">
                 <div className="q-left-col min-w-0 space-y-6" id="posec-vendor" data-tutorial="posec-vendor">
-                  <TagGatedSection entityType="purchase_order" sectionKey="po_information" entityId={id ? Number(id) : null}>
+                  <TagGate sectionKey="po_information" label="Details">
                   <PurchaseOrderDetailsCard
                     vendorName={isFreeIssuePo ? (customerName || vendorName) : vendorName}
                     showVendorSearch={!isEdit && !isFreeIssuePo}
@@ -2361,7 +2380,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
                     onVendorSpecialtyChange={(val) => { setVendorSpecialty(val); markDirty(); }}
                     vendorNdaMessage={vendorNdaMessage}
                   />
-                  </TagGatedSection>
+                  </TagGate>
 
                   {freeIssueBlocksPoProgress ? (
                     <p className="text-[12px] font-medium text-rose-700 flex items-start gap-1 m-0">
@@ -2373,7 +2392,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
                     </p>
                   ) : null}
 
-                  <div id="posec-items" data-tutorial="posec-items">
+                  <TagGate sectionKey="po_items" label="Summary" id="posec-items" data-tutorial="posec-items">
                     <PurchaseOrderSummaryCard
                       items={items}
                       currencyCode={currencyCode || "GBP"}
@@ -2444,26 +2463,29 @@ const PurchaseOrderFormScreen: React.FC = () => {
                         markDirty();
                       }}
                     />
-                  </div>
+                  </TagGate>
 
-                  <div id="posec-required-docs" data-tutorial="posec-required-docs">
+                  <TagGate sectionKey="po_required_docs" label="Required Documentation" id="posec-required-docs" data-tutorial="posec-required-docs">
                     <PurchaseOrderRequiredDocsCard
                       defaultCollapsed={false}
                       requiredDocumentation={requiredDocumentation}
                       readOnly={isPoLocked}
                       onChange={(next) => { setRequiredDocumentation(next); markDirty(); }}
                     />
-                  </div>
+                  </TagGate>
                 </div>
 
                 <div className="min-w-0 q-quotation-right-rail space-y-4">
                   {showRightItemCard && !itemsLockedAfterReceive ? (
+                    <TagGate sectionKey="po_items" label="Line item" chipPlacement="none">
                     <PurchaseOrderCreateInventoryItemCard
                       currencyCode={currencyCode || "GBP"}
                       onClose={() => setShowRightItemCard(false)}
                       onAdd={(payload) => appendPoLineFromCreatePayload(payload)}
                     />
+                    </TagGate>
                   ) : showRightInspector && selectedItem ? (
+                    <TagGate sectionKey="po_items" label="Line item" chipPlacement="none">
                     <PurchaseOrderLineInspector
                       item={selectedItem}
                       currencyCode={currencyCode || "GBP"}
@@ -2521,8 +2543,10 @@ const PurchaseOrderFormScreen: React.FC = () => {
                         }
                       }}
                     />
+                    </TagGate>
                   ) : (
                     <>
+                      <TagGate sectionKey="po_billing" label="Billing Info">
                       <PurchaseOrderBillingInfoCard
                         paymentTerms={paymentTerms}
                         shippingMethod={shippingMethod}
@@ -2541,8 +2565,10 @@ const PurchaseOrderFormScreen: React.FC = () => {
                         onShipToChange={(val) => { setShipTo(val); markDirty(); }}
                         onBillToChange={(val) => { setBillTo(val); markDirty(); }}
                       />
+                      </TagGate>
 
                       {isEdit && id && isReceivedOrPartial ? (
+                        <TagGate sectionKey="po_receiving" label="Goods Receive">
                         <PurchaseOrderGoodsReceiveCard
                           poId={Number(id)}
                           poNumber={poNumber}
@@ -2572,9 +2598,10 @@ const PurchaseOrderFormScreen: React.FC = () => {
                           }}
                           onCreateGrn={() => openGrnModal(hasAnyGrn ? "new" : "first")}
                         />
+                        </TagGate>
                       ) : null}
 
-                      <div id="posec-docs" data-tutorial="posec-docs" className="scroll-mt-24">
+                      <TagGate sectionKey="po_attachments" label="File Attachments" id="posec-docs" data-tutorial="posec-docs" className="scroll-mt-24">
                         <QuotationFileAttachmentsCard
                           files={files}
                           readOnly={isPoLocked}
@@ -2585,9 +2612,9 @@ const PurchaseOrderFormScreen: React.FC = () => {
                             markDirty();
                           }}
                         />
-                      </div>
+                      </TagGate>
 
-                      <div id="posec-internal-note" className="scroll-mt-24">
+                      <TagGate sectionKey="po_notes" label="Internal Note" id="posec-internal-note" className="scroll-mt-24">
                         <QuotationInternalNoteCard
                           note={notesToVendor}
                           readOnly={isPoLocked}
@@ -2597,7 +2624,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
                             markDirty();
                           }}
                         />
-                      </div>
+                      </TagGate>
 
                       <PurchaseOrderInternalNotesCard
                         ref={commentPanelRef}
@@ -2670,6 +2697,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
         )}
       </form>
     </DashboardLayout>
+    </TagGateProvider>
   );
 };
 

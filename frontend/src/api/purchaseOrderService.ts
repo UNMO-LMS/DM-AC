@@ -37,7 +37,12 @@ export const purchaseOrderService = {
 
   update: async (id: number | string, payload: Partial<PurchaseOrderHeaderPayload>): Promise<PurchaseOrder> => {
     const res = await api.put(`/api/purchase-order/${id}`, payload);
-    return res.data?.data ?? res.data?.purchaseOrder;
+    const po = res.data?.data ?? res.data?.purchaseOrder;
+    // Workflow tag notices ride along without becoming part of the PO data.
+    if (po && typeof po === "object") {
+      Object.defineProperty(po, "tagNotices", { value: res.data?.tagNotices || [], enumerable: false });
+    }
+    return po;
   },
 
   getItemEditHistory: async (id: number | string) => {

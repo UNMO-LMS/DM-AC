@@ -86,6 +86,8 @@ function CompletedOnlyToggle({
 export const Scheduling: React.FC<{ variant?: SchedulingPageVariant }> = ({ variant = "default" }) => {
   const isLiveBoard = variant === "live";
   const navigate = useNavigate();
+  // Completed archive needs completed cards; the live board loads active ones only.
+  const [showCompleted, setShowCompleted] = useState(false);
   const {
     loading,
     error,
@@ -99,9 +101,8 @@ export const Scheduling: React.FC<{ variant?: SchedulingPageVariant }> = ({ vari
     optimisticReorder,
     optimisticMoveToMachine,
     optimisticUnassign,
-  } = useScheduling();
+  } = useScheduling(showCompleted);
   const [category, setCategory] = useState<SchedulingCategory>("machine");
-  const [showCompleted, setShowCompleted] = useState(false);
   const [search, setSearch] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);

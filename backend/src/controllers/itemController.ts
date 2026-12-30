@@ -881,6 +881,16 @@ export const getAllItems = async (req: Request, res: Response) => {
           quantityIncoming: 0,
           quantityDemand: 0,
         }),
+        // Customer-owned free-issue stock is never general "available" stock.
+        quantityAvailable: Math.max(
+          0,
+          Math.min(
+            Number(inventory?.quantityAvailable || 0) -
+              ownership.freeIssueAvailable -
+              ownership.freeIssueAllocated,
+            ownership.warehouseAvailable
+          )
+        ),
         quantityIncoming: incomingPO,
         quantityDemand: demandTotal,
         totalPieces: ownership.totalPieces,
@@ -2624,10 +2634,22 @@ export const getItemInventory = async (req: Request, res: Response) => {
     const ownership = ownershipBreakdownMap.get(itemId);
     const freeIssueGrns = await getFreeIssueGrnDetails(itemId);
 
+    // Customer-owned free-issue stock sits in on-hand but is never free for general use.
+    // "Available" must only count our own warehouse stock (as the Pieces Breakdown does).
+    const freeIssueTotal = (ownership?.freeIssueAvailable ?? 0) + (ownership?.freeIssueAllocated ?? 0);
+    const generalAvailable = Math.max(
+      0,
+      Math.min(
+        Number(inventory.quantityAvailable || 0) - freeIssueTotal,
+        ownership?.warehouseAvailable ?? Number(inventory.quantityAvailable || 0)
+      )
+    );
+
     res.json({
       ok: true,
       inventory: {
         ...inventory,
+        quantityAvailable: generalAvailable,
         reorderLevel: catalogItem.minimum_stock_level ?? 0,
         restockLevel: catalogItem.maximum_stock_level ?? 0,
         totalPieces: ownership?.totalPieces ?? 0,

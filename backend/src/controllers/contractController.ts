@@ -10,6 +10,8 @@ import { User } from "../entity/User";
 import { NewTaskNotificationService } from "../services/newTaskNotificationService";
 import { logRecordHistory, broadcastDeletionNotification } from "../services/recordHistoryService";
 import { changedKeys, runWorkflowAfterSave } from "../services/workflow/runWorkflowAfterSave";
+import { afterContractSave, checkContractSave } from "../services/workflow/contractTagCheck";
+import { usesTaskEngine } from "../services/workflow/sectionCatalog";
 import {
   contractWorkflowFieldSnapshot,
   loadWorkflowEntity,
@@ -330,14 +332,20 @@ export const createContract = async (req: Request, res: Response) => {
     let workflowViolations: string[] = [];
     let workflowTransitions: string[] = [];
     try {
-      const loaded = await loadWorkflowEntity("contract", contractId);
-      const wf = await runWorkflowAfterSave({
-        entityType: "contract",
-        entityId: contractId,
-        changedFields: changedKeys(null, contractWorkflowFieldSnapshot(loaded || {})),
-        userId,
-        userRole: (req as any).userRole,
-      });
+      const wf = usesTaskEngine("contract")
+        ? await afterContractSave({
+            id: contractId,
+            label: `Contract Review ${newContract.contractNo || contractId}`,
+            userId,
+            userRole: (req as any).userRole,
+          })
+        : await runWorkflowAfterSave({
+            entityType: "contract",
+            entityId: contractId,
+            changedFields: changedKeys(null, contractWorkflowFieldSnapshot((await loadWorkflowEntity("contract", contractId)) || {})),
+            userId,
+            userRole: (req as any).userRole,
+          });
       workflowViolations = wf.violations;
       workflowTransitions = wf.transitions || [];
     } catch (wfErr) {
@@ -650,6 +658,11 @@ export const updateContract = async (req: Request, res: Response) => {
       (await loadWorkflowEntity("contract", id)) || {}
     );
 
+    const tagCheck = await checkContractSave(id, req.body || {}, (req as any).userId || null);
+    if (tagCheck.lock) {
+      return res.status(403).json({ ok: false, code: "TAG_LOCKED", message: tagCheck.lock });
+    }
+
     const schemaForApproval =
       req.body.cr_custom_schema !== undefined ? req.body.cr_custom_schema : contract.cr_custom_schema;
 
@@ -765,14 +778,21 @@ export const updateContract = async (req: Request, res: Response) => {
     let workflowViolations: string[] = [];
     let workflowTransitions: string[] = [];
     try {
-      const loaded = await loadWorkflowEntity("contract", id);
-      const wf = await runWorkflowAfterSave({
-        entityType: "contract",
-        entityId: id,
-        changedFields: changedKeys(workflowBefore, contractWorkflowFieldSnapshot(loaded || {})),
-        userId,
-        userRole: (req as any).userRole,
-      });
+      const wf = usesTaskEngine("contract")
+        ? await afterContractSave({
+            id,
+            label: `Contract Review ${contract.contractNo || id}`,
+            userId,
+            userRole: (req as any).userRole,
+            check: tagCheck,
+          })
+        : await runWorkflowAfterSave({
+            entityType: "contract",
+            entityId: id,
+            changedFields: changedKeys(workflowBefore, contractWorkflowFieldSnapshot((await loadWorkflowEntity("contract", id)) || {})),
+            userId,
+            userRole: (req as any).userRole,
+          });
       workflowViolations = wf.violations;
       workflowTransitions = wf.transitions || [];
     } catch (wfErr) {
@@ -818,6 +838,12 @@ export const deleteContract = async (req: Request, res: Response) => {
     // ON DELETE CASCADE in your SQL will automatically delete all review tables.
     // We only need to delete the main contract.
     await contractRepo.remove(contract);
+    try {
+      const { deleteRecordTasks } = await import("../services/workflow/workflowTaskEngine");
+      await deleteRecordTasks("contract", id);
+    } catch (wfErr) {
+      console.warn("[Contract] workflow task cleanup failed", wfErr);
+    }
 
     const userId = (req as any).userId || null;
     await broadcastContractNotification(contract, "deleted", userId);

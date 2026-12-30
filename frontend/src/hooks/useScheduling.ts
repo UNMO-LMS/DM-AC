@@ -3,7 +3,8 @@ import { machineService } from "../api/machineService";
 import { schedulingService } from "../api/schedulingService";
 import type { ScheduleAssignment, ScheduleMachine, SchedulingStats, UnassignedJob } from "../types/scheduling.types";
 
-export function useScheduling() {
+/** @param includeCompleted load completed cards too (Completed archive); live board skips them. */
+export function useScheduling(includeCompleted = false) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [machines, setMachines] = useState<ScheduleMachine[]>([]);
@@ -17,7 +18,7 @@ export function useScheduling() {
     try {
       const [m, a, sub, u] = await Promise.all([
         machineService.getAll(),
-        schedulingService.getAssignments("machines"),
+        schedulingService.getAssignments("machines", { activeOnly: !includeCompleted }),
         schedulingService.getAssignments("subcontractors"),
         schedulingService.getUnassignedJobs(),
       ]);
@@ -36,7 +37,7 @@ export function useScheduling() {
     } finally {
       if (!opts?.quiet) setLoading(false);
     }
-  }, []);
+  }, [includeCompleted]);
 
   useEffect(() => {
     void refetch();

@@ -127,8 +127,13 @@ export function parsePrimaryAttachmentRef(raw: unknown): PrimaryAttachmentRef | 
  * Job / machinist attachments for a sales-order line: catalog item documents + STEP only.
  * Sales-order line uploads are also supported as fallback when catalog has none.
  */
+/**
+ * Builds the unified attachment list for a job. `salesOrderItemId` is null for stock jobs,
+ * which have no sales order line: their files come from the catalog item (`catalogItemId`)
+ * and the job's dimensional reports.
+ */
 export async function buildUnifiedAttachmentsForSalesOrderItem(
-  salesOrderItemId: number,
+  salesOrderItemId: number | null,
   opts?: {
     catalogItemId?: number | null;
     assignmentIdForRaw?: number | null;
@@ -138,7 +143,7 @@ export async function buildUnifiedAttachmentsForSalesOrderItem(
   attachments: UnifiedAttachment[];
   primaryKey: string | null;
   primaryRef: PrimaryAttachmentRef | null;
-  salesOrderItemId: number;
+  salesOrderItemId: number | null;
   catalogItemId: number | null;
 }> {
   if (!AppDataSource.isInitialized) {
@@ -152,8 +157,8 @@ export async function buildUnifiedAttachmentsForSalesOrderItem(
   }
 
   const soiRepo = AppDataSource.getRepository(SalesOrderItem);
-  const soi = await soiRepo.findOne({ where: { id: salesOrderItemId } });
-  if (!soi) {
+  const soi = salesOrderItemId ? await soiRepo.findOne({ where: { id: salesOrderItemId } }) : null;
+  if (!soi && !opts?.catalogItemId && !opts?.jobId) {
     return {
       attachments: [],
       primaryKey: null,
@@ -163,8 +168,8 @@ export async function buildUnifiedAttachmentsForSalesOrderItem(
     };
   }
 
-  let catalogItemId = opts?.catalogItemId ?? soi.itemId ?? null;
-  if (!catalogItemId && soi.itemTitle) {
+  let catalogItemId = opts?.catalogItemId ?? soi?.itemId ?? null;
+  if (!catalogItemId && soi?.itemTitle) {
     try {
       const cleanTitle = String(soi.itemTitle).trim();
       const match = await AppDataSource.getRepository(Item)
@@ -179,7 +184,7 @@ export async function buildUnifiedAttachmentsForSalesOrderItem(
     }
   }
 
-  const primaryRef = parsePrimaryAttachmentRef((soi as any).primaryAttachmentRef);
+  const primaryRef = soi ? parsePrimaryAttachmentRef((soi as any).primaryAttachmentRef) : null;
   const list: UnifiedAttachment[] = [];
   const seenPaths = new Set<string>();
 
@@ -244,7 +249,7 @@ export async function buildUnifiedAttachmentsForSalesOrderItem(
   }
 
   // Fallback: If sales order line has direct documents/images attached
-  if (Array.isArray(soi.documents)) {
+  if (soi && Array.isArray(soi.documents)) {
     for (const doc of soi.documents) {
       const rawPath = typeof doc === "string" ? doc : (doc as any)?.path || (doc as any)?.filePath || "";
       const norm = normalizePath(rawPath);

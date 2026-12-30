@@ -1,6 +1,7 @@
 import { api } from "../lib/api";
 import { downloadBlobFromApi } from "../lib/downloadBlob";
 import type { Employee, EmployeeRole } from "../types/employee.types";
+import { shareInFlight } from "../lib/shareInFlight";
 
 export type EmployeeSession = {
   id: string;
@@ -17,7 +18,9 @@ export type EmployeeSession = {
 export const employeeService = {
   getAll: async (): Promise<Employee[]> => {
     try {
-      const res = await api.get("/api/users/employees");
+      const res = await shareInFlight("users/employees", () =>
+        api.get("/api/users/employees").then((r) => ({ data: r.data }))
+      );
       return res.data?.employees ?? [];
     } catch {
       // Fallback for non-director roles (and legacy compatibility)

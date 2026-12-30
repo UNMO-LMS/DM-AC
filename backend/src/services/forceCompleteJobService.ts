@@ -21,7 +21,7 @@ function isOperationJob(j: SalesOrderItemJob, parentId: number): boolean {
   return (
     j.id !== parentId &&
     (j.job_type === "Scheduling" ||
-      !!(j as any).parent_job_id ||
+      !!j.parentJobId ||
       String(j.job_notes || "").includes("Operation:"))
   );
 }
@@ -30,7 +30,8 @@ async function resolveCatalogItemId(
   manager: EntityManager,
   job: SalesOrderItemJob
 ): Promise<number | null> {
-  let catalogItemId = job.item?.itemId || null;
+  // Stock jobs have no sales order line; their catalog item is on the job itself.
+  let catalogItemId = job.catalogItemId || job.item?.itemId || null;
   if (!catalogItemId && job.item?.itemTitle) {
     const matchedItem = await manager.getRepository(Item).findOne({
       where: [
@@ -57,14 +58,13 @@ async function cascadeSkipOperations(
   manager: EntityManager,
   parentJob: SalesOrderItemJob
 ): Promise<void> {
-  if (!parentJob.item?.id) return;
-
   const jobRepo = manager.getRepository(SalesOrderItemJob);
   const assignmentRepo = manager.getRepository(JobScheduleAssignment);
 
-  const allJobs = await jobRepo.find({
-    where: { item: { id: parentJob.item.id } },
-  });
+  // Sales order jobs: operations share the line. Stock jobs: operations hang off the parent job.
+  const allJobs = parentJob.item?.id
+    ? await jobRepo.find({ where: { item: { id: parentJob.item.id } } })
+    : await jobRepo.find({ where: { parentJobId: parentJob.id } });
   const opJobs = allJobs.filter((j) => isOperationJob(j, parentJob.id));
 
   for (const op of opJobs) {
@@ -115,8 +115,7 @@ export async function forceCompleteJobWithSkippedOperations(jobId: number): Prom
       throw new Error("Job not found");
     }
 
-    const isProduction =
-      job.job_type === "Production" || !(job as any).parent_job_id;
+    const isProduction = job.job_type === "Production" || !job.parentJobId;
     if (!isProduction) {
       throw new Error("Only production jobs can be force-completed from the job screen.");
     }
@@ -141,9 +140,6 @@ export async function forceCompleteJobWithSkippedOperations(jobId: number): Prom
 
     job.resourcesAllocated = true;
     job.status = "Completed";
-    if (!job.inventory_posted_at) {
-      job.inventory_posted_at = new Date();
-    }
 
     const historyNote = `\n${SKIP_OPERATIONS_NOTE_MARKER} Remaining routing operations were skipped; finished goods posted to inventory. Reserve for the sales order when ready.`;
     if (!String(job.job_notes || "").includes(SKIP_OPERATIONS_NOTE_MARKER)) {
@@ -159,7 +155,13 @@ export async function forceCompleteJobWithSkippedOperations(jobId: number): Prom
 
     const catalogItemId = await resolveCatalogItemId(manager, job);
     if (catalogItemId) {
-      await InventoryService.postFinishedGoodsToGeneralPool(manager, catalogItemId, qty);
+      await InventoryService.postFinishedGoodsToGeneralPool(manager, catalogItemId, qty, {
+        sourceType: "JobFinishedGoods",
+        sourceId: job.id,
+        notes: `Posted ${qty} from job ${job.job_number || job.id} (operations skipped)`,
+      });
+      // Only mark as posted when stock really went in, so a later release can't skip it.
+      if (!job.inventory_posted_at) job.inventory_posted_at = new Date();
       const poolNote = `\n${InventoryService.FINISHED_GOODS_POSTED_NOTE} ${qty} finished unit(s) to general unreserved stock (skip-operations completion).`;
       job.job_notes = `${job.job_notes || ""}${poolNote}`;
     }

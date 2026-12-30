@@ -114,11 +114,14 @@ export async function resolveJobDrawingAttachment(
     where: { id: salesOrderItemJobId },
     relations: ["item"],
   });
-  if (!job?.item?.id) {
+  if (!job || (!job.item?.id && !job.catalogItemId)) {
     throw new DimensionalInspectionError("Job not found", 404, "JOB_NOT_FOUND");
   }
 
-  const unified = await buildUnifiedAttachmentsForSalesOrderItem(job.item.id);
+  // Stock jobs have no sales order line: their drawings come from the catalog item.
+  const unified = job.item?.id
+    ? await buildUnifiedAttachmentsForSalesOrderItem(job.item.id)
+    : await buildUnifiedAttachmentsForSalesOrderItem(null, { catalogItemId: job.catalogItemId });
   const match = unified.attachments.find((a) => attachmentMatchesRef(a, ref));
   if (!match) {
     throw new DimensionalInspectionError(

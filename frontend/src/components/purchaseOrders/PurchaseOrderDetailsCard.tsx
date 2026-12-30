@@ -5,6 +5,7 @@ import type { Vendor } from "../../types/vendor.types";
 import { PO_STATUSES, PO_TYPES } from "../../types/purchaseOrder.types";
 import { QuotationFieldSelect } from "../quotations/QuotationFieldSelect";
 import { QuotationTextField } from "../quotations/design/QuotationTextField";
+import { TagGate } from "../workflow/TagGate";
 
 const CURRENCIES = ["GBP", "USD", "EUR", "AED"];
 const PRIORITIES = ["Low", "Medium", "High", "Urgent"];
@@ -184,6 +185,7 @@ export const PurchaseOrderDetailsCard: React.FC<Props> = ({
               </div>
 
               <div className="space-y-[9px]">
+                <TagGate sectionKey="po_status" label="Status" chipPlacement="field">
                 <QuotationFieldSelect
                   label="Status"
                   value={status}
@@ -193,6 +195,7 @@ export const PurchaseOrderDetailsCard: React.FC<Props> = ({
                   disabled={readOnly}
                   statusField
                 />
+                </TagGate>
 
                 <QuotationTextField id="po-details-number" label="PO Number" value={poNumber} locked />
 

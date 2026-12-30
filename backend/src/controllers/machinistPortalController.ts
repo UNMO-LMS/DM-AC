@@ -200,8 +200,18 @@ async function assertMachinistAssignmentAccess(userId: number, assignmentId: num
       return { ok: false as const, status: 403, message: "Forbidden" };
     }
   }
-  const catalogItemId = assignment.job?.item?.itemId ?? null;
-  return { ok: true as const, assignment, catalogItemId };
+  // Stock jobs (and their operation jobs) have no SO line — fall back to the job's catalog item,
+  // then the parent stock job's, so drawings / CAD previews work on the shop floor too.
+  let catalogItemId: number | null =
+    assignment.job?.item?.itemId ?? (assignment.job as any)?.catalogItemId ?? null;
+  if (!catalogItemId && assignment.job?.parentJobId) {
+    const parent = await AppDataSource.getRepository(SalesOrderItemJob).findOne({
+      where: { id: assignment.job.parentJobId },
+      relations: ["item"],
+    });
+    catalogItemId = parent?.item?.itemId ?? (parent as any)?.catalogItemId ?? null;
+  }
+  return { ok: true as const, assignment, catalogItemId: catalogItemId ? Number(catalogItemId) : null };
 }
 
 function parseCatalogAttachmentPaths(raw: unknown): string[] {
@@ -1661,8 +1671,9 @@ export const machinistPortalController = {
       }> = [];
       let primaryAttachmentKey: string | null = null;
       try {
-        const itemId = assignment.job?.item?.id;
-        if (itemId) {
+        const itemId = assignment.job?.item?.id ?? null;
+        // Stock jobs have no sales order line, so fall back to the catalog item's files.
+        if (itemId || resolvedCatalogItemId) {
           const {
             buildUnifiedAttachmentsForSalesOrderItem,
           } = await import("../services/jobAttachmentUnity");

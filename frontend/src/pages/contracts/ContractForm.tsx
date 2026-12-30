@@ -21,9 +21,7 @@ import { DEFAULT_CONTRACT_REVIEW_TEMPLATE } from "../../lib/defaultContractRevie
 import { ContractSchemaEditorModal } from "../../components/modals/ContractSchemaEditorModal";
 import { DynamicReviewSection } from "../../components/reviews/DynamicReviewSection";
 import { FormSection } from "../../components/forms/FormSection";
-import { TagGatedSection } from "../../components/shared/TagGatedSection";
-import { WorkflowPageTagsBanner } from "../../components/shared/WorkflowPageTagsBanner";
-import { DocumentWorkflowTagsPanel } from "../../components/shared/DocumentWorkflowTagsPanel";
+import { TagGate, TagGateProvider } from "../../components/workflow/TagGate";
 import { ReviewGrid, TextAreaField, TextField } from "../../components/reviews/ReviewFields";
 import {
   emptyCommercialReview,
@@ -692,7 +690,10 @@ export const ContractForm: React.FC = () => {
     try {
       const payload = buildPayload();
       if (isEdit && id) {
-        await contractService.update(id, payload);
+        const saved = await contractService.update(id, payload);
+        for (const notice of (saved?.workflowViolations as string[] | undefined) || []) {
+          toast(notice, { icon: "🏷️", id: notice });
+        }
         setIsDirty(false);
         isDirtyRef.current = false;
         showSuccessToast("Contract review updated");
@@ -743,6 +744,7 @@ export const ContractForm: React.FC = () => {
   }
 
   return (
+    <TagGateProvider entityType="contract" entityId={contractId}>
     <DashboardLayout hideHeader>
       <UnsavedChangesGuard isDirty={isDirty} isDirtyRef={isDirtyRef} />
       <form onSubmit={handleSubmit} onChangeCapture={() => {
@@ -817,16 +819,7 @@ export const ContractForm: React.FC = () => {
             </div>
           )}
           <fieldset disabled={fieldsReadOnly} className="min-w-0 border-0 p-0 m-0 disabled:opacity-100">
-          <WorkflowPageTagsBanner entityType="contract" />
-          {isEdit && id ? (
-            <DocumentWorkflowTagsPanel entityType="contract" entityId={Number(id)} />
-          ) : null}
-          <TagGatedSection
-            entityType="contract"
-            sectionKey="contract_information"
-            entityId={contractId}
-            className={showCustomerSuggestions ? "z-[100]" : undefined}
-          >
+          <TagGate sectionKey="contract_information" label="Contract Details" className={showCustomerSuggestions ? "z-[100]" : undefined}>
             <FormSection
               id="section-details"
               icon={
@@ -955,13 +948,9 @@ export const ContractForm: React.FC = () => {
               </div>
               </div>
             </FormSection>
-          </TagGatedSection>
+          </TagGate>
 
-          <TagGatedSection
-            entityType="contract"
-            sectionKey="contract_commercial"
-            entityId={contractId}
-          >
+          <TagGate sectionKey="contract_commercial" label="Commercial Review">
             <FormSection
               id="section-commercial"
               className={sectionCardClass(commercial, undefined, "commercial")}
@@ -986,13 +975,9 @@ export const ContractForm: React.FC = () => {
                 readOnly={fieldsReadOnly}
               />
             </FormSection>
-          </TagGatedSection>
+          </TagGate>
 
-          <TagGatedSection
-            entityType="contract"
-            sectionKey="contract_production"
-            entityId={contractId}
-          >
+          <TagGate sectionKey="contract_production" label="Production Review">
             <FormSection
               id="section-production"
               className={sectionCardClass(production, undefined, "production")}
@@ -1017,13 +1002,9 @@ export const ContractForm: React.FC = () => {
                 readOnly={fieldsReadOnly}
               />
             </FormSection>
-          </TagGatedSection>
+          </TagGate>
 
-          <TagGatedSection
-            entityType="contract"
-            sectionKey="contract_quality"
-            entityId={contractId}
-          >
+          <TagGate sectionKey="contract_quality" label="Quality Review">
             <FormSection
               id="section-quality"
               className={sectionCardClass(quality, undefined, "quality")}
@@ -1048,13 +1029,9 @@ export const ContractForm: React.FC = () => {
                 readOnly={fieldsReadOnly}
               />
             </FormSection>
-          </TagGatedSection>
+          </TagGate>
 
-          <TagGatedSection
-            entityType="contract"
-            sectionKey="contract_supply_chain"
-            entityId={contractId}
-          >
+          <TagGate sectionKey="contract_supply_chain" label="Supply Chain Review">
             <FormSection
               id="section-supply"
               className={sectionCardClass(supplyChain, undefined, "supply_chain")}
@@ -1079,13 +1056,9 @@ export const ContractForm: React.FC = () => {
                 readOnly={fieldsReadOnly}
               />
             </FormSection>
-          </TagGatedSection>
+          </TagGate>
 
-          <TagGatedSection
-            entityType="contract"
-            sectionKey="contract_attachments"
-            entityId={contractId}
-          >
+          <TagGate sectionKey="contract_attachments" label="Attachments">
             <FormSection
               id="section-attachments"
               className={sectionCardClass(undefined, attachmentsSectionDone)}
@@ -1099,13 +1072,9 @@ export const ContractForm: React.FC = () => {
                 <QuotationDocuments files={attachments} onChange={setAttachments} />
               </div>
             </FormSection>
-          </TagGatedSection>
+          </TagGate>
 
-          <TagGatedSection
-            entityType="contract"
-            sectionKey="contract_final_approval"
-            entityId={contractId}
-          >
+          <TagGate sectionKey="contract_final_approval" label="Final Approval">
             <FormSection
               id="section-final"
               className={sectionCardClass(undefined, finalSectionDone)}
@@ -1124,7 +1093,7 @@ export const ContractForm: React.FC = () => {
                 <TextField label="Final Approval Date" type="date" value={finalApprovalDate} onChange={setFinalApprovalDate} />
               </ReviewGrid>
             </FormSection>
-          </TagGatedSection>
+          </TagGate>
 
           </fieldset>
 
@@ -1147,5 +1116,6 @@ export const ContractForm: React.FC = () => {
         initialSchema={templateSchema}
       />
     </DashboardLayout>
+    </TagGateProvider>
   );
 };

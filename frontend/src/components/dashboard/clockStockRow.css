@@ -1,0 +1,5 @@
+.dr.dr-shared { display: flex; flex-wrap: wrap; align-items: stretch; gap: .75rem; width: 100%; padding: 0; }
+.dr-shared > .dr-clock { flex: 1 1 15rem; }
+.dr-shared > .dr-map { flex: 3 1 20rem; height: auto; min-height: 21rem; }
+/* above the cards below it, so the city list can open over them */
+.dash-below { position: relative; z-index: 20; }

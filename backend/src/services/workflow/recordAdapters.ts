@@ -14,6 +14,12 @@ import { DespatchNote } from "../../entity/DespatchNote";
 import { CertificateOfConformity } from "../../entity/CertificateOfConformity";
 import { quotationWorkflowFieldSnapshot } from "./quotationWorkflowFields";
 import { salesOrderWorkflowFieldSnapshot } from "./salesOrderWorkflowFields";
+import { PurchaseOrder } from "../../entity/PurchaseOrder";
+import { PurchaseOrderItem } from "../../entity/PurchaseOrderItem";
+import { purchaseOrderWorkflowFieldSnapshot } from "./purchaseOrderWorkflowFields";
+import { Contract } from "../../entity/Contract";
+import { loadWorkflowEntity } from "./entityWorkflowLoader";
+import { CONTRACT_REVIEWS, contractReviewStep, contractTagSnapshot } from "./contractWorkflowFields";
 import type { RecordState, StepState } from "./tagRuleResolver";
 
 export type LoadedRecord = {
@@ -219,11 +225,135 @@ const salesOrderAdapter: RecordAdapter = {
   },
 };
 
+/* ------------------------------- purchase order ------------------------------- */
+
+const PO_NOT_PLACED = new Set(["draft", "pending"]);
+const PO_CANCELLED = new Set(["cancelled", "canceled"]);
+
+const poStatusLabel = (po: PurchaseOrder) => {
+  const st = String(po.status || "").trim() || "Draft";
+  return st.charAt(0).toUpperCase() + st.slice(1);
+};
+
+/** Placed with the vendor: moved past Draft / Pending. */
+function poStatusStep(po: PurchaseOrder): StepState | null {
+  const st = norm(po.status);
+  if (PO_CANCELLED.has(st)) return null;
+  if (!st || PO_NOT_PLACED.has(st)) return { done: false, missing: [`Still ${poStatusLabel(po)}: set to Ordered`] };
+  return { done: true, missing: [] };
+}
+
+/** Every line received. No task until the PO is placed. */
+function poReceivingStep(po: PurchaseOrder): StepState | null {
+  const st = norm(po.status);
+  const recv = norm(po.receivingStatus);
+  if (!st || PO_NOT_PLACED.has(st) || PO_CANCELLED.has(st)) return null;
+  if (st === "received" || recv === "received") return { done: true, missing: [] };
+  const partly = st === "partiallyreceived" || recv === "partiallyreceived";
+  return { done: false, missing: [partly ? "Partly received: GRN the rest" : "Nothing received yet: create a GRN"] };
+}
+
+async function countPurchaseOrderLines(ids: number[]): Promise<Map<number, number>> {
+  if (!ids.length) return new Map();
+  const rows: Array<{ id: number; n: string }> = await AppDataSource.getRepository(PurchaseOrderItem)
+    .createQueryBuilder("i")
+    .select("i.po_id", "id")
+    .addSelect("COUNT(*)", "n")
+    .where("i.po_id IN (:...ids)", { ids })
+    .groupBy("i.po_id")
+    .getRawMany();
+  return new Map(rows.map((r) => [Number(r.id), Number(r.n)]));
+}
+
+function describePurchaseOrder(po: PurchaseOrder, lineCount: number): LoadedRecord {
+  const party = (po.vendor as any)?.vendorName || (po.customer as any)?.customerName || null;
+  return {
+    label: `Purchase Order ${po.poNumber || `#${po.id}`}`,
+    subtitle: party,
+    closed: PO_CANCELLED.has(norm(po.status)),
+    state: {
+      values: { ...purchaseOrderWorkflowFieldSnapshot(po), items: lineCount },
+      sent: false,
+      steps: { po_status: poStatusStep(po), po_receiving: poReceivingStep(po) },
+    },
+  };
+}
+
+const purchaseOrderAdapter: RecordAdapter = {
+  async loadOne(id) {
+    const po = await AppDataSource.getRepository(PurchaseOrder).findOne({
+      where: { id },
+      relations: ["vendor", "customer"],
+    });
+    if (!po) return null;
+    const counts = await countPurchaseOrderLines([id]);
+    return describePurchaseOrder(po, counts.get(id) || 0);
+  },
+  async loadOpen() {
+    const list = await AppDataSource.getRepository(PurchaseOrder)
+      .createQueryBuilder("po")
+      .leftJoinAndSelect("po.vendor", "vendor")
+      .leftJoinAndSelect("po.customer", "customer")
+      .where("LOWER(COALESCE(po.status, '')) NOT IN (:...done)", { done: ["cancelled", "canceled", "received"] })
+      .andWhere("LOWER(COALESCE(po.receiving_status, '')) <> 'received'")
+      .getMany();
+    const counts = await countPurchaseOrderLines(list.map((p) => p.id));
+    return list.map((po) => ({ id: po.id, record: describePurchaseOrder(po, counts.get(po.id) || 0) }));
+  },
+  url(id, sectionKey) {
+    return withSection(`/purchase-orders/edit/${id}`, sectionKey);
+  },
+};
+
+/* ------------------------------- contract review ------------------------------- */
+
+function contractClosed(c: Record<string, any>): boolean {
+  const st = norm(c.status);
+  return st === "approved" || st === "rejected" || st === "cancelled" || norm(c.cancellation) === "yes";
+}
+
+function describeContract(c: Record<string, any>): LoadedRecord {
+  const steps: Record<string, StepState | null> = {};
+  for (const r of CONTRACT_REVIEWS) steps[r.section] = contractReviewStep(c, r);
+  return {
+    label: `Contract Review ${c.contractNo || `#${c.id}`}`,
+    subtitle: c.customerName || null,
+    closed: contractClosed(c),
+    state: { values: contractTagSnapshot(c), sent: false, steps },
+  };
+}
+
+const contractAdapter: RecordAdapter = {
+  async loadOne(id) {
+    const c = await loadWorkflowEntity("contract", id);
+    return c ? describeContract(c) : null;
+  },
+  async loadOpen() {
+    const ids = await AppDataSource.getRepository(Contract)
+      .createQueryBuilder("c")
+      .select("c.id", "id")
+      .where("LOWER(COALESCE(c.status, '')) NOT IN (:...closed)", { closed: ["approved", "rejected", "cancelled"] })
+      .andWhere("LOWER(COALESCE(c.cancellation, '')) <> 'yes'")
+      .getRawMany<{ id: number }>();
+    const out: Array<{ id: number; record: LoadedRecord }> = [];
+    for (const { id } of ids) {
+      const c = await loadWorkflowEntity("contract", Number(id));
+      if (c) out.push({ id: Number(id), record: describeContract(c) });
+    }
+    return out;
+  },
+  url(id, sectionKey) {
+    return withSection(`/contracts/edit/${id}`, sectionKey);
+  },
+};
+
 /* ------------------------------- registry ------------------------------- */
 
 const ADAPTERS: Record<string, RecordAdapter> = {
   quotation: quotationAdapter,
   sales_order: salesOrderAdapter,
+  purchase_order: purchaseOrderAdapter,
+  contract: contractAdapter,
 };
 
 export function recordAdapter(entityType: string): RecordAdapter | null {

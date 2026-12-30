@@ -1,3 +1,4 @@
+import { CONTRACT_REVIEWS, contractAfterUpdate, contractReviewStep, contractTagSnapshot } from "../services/workflow/contractWorkflowFields";
 import {
   canonicalValue,
   changedSnapshotKeys,
@@ -217,5 +218,43 @@ describe("step sections (jobs, despatch, CoC)", () => {
       steps: { sales_order_jobs: { done: false, missing: [] } },
     });
     expect(p).toEqual({ complete: false, missing: ["Not finished"] });
+  });
+});
+
+describe("keys owned by a step section", () => {
+  it("a PO status change is an edit of the Status step", () => {
+    const poTargets = groupTargets([{ sectionKey: "po_status", requiredTagId: 1, requiredTag: { name: "Sales" } }]);
+    const found = findEditProblems({
+      entityType: "purchase_order",
+      targets: poTargets,
+      changedKeys: ["status"],
+      userId: 9,
+      userTagIds: new Set([2]),
+      openTasks: new Map(),
+    });
+    expect(found.map((f) => [f.kind, f.sectionKey])).toEqual([["no_tag", "po_status"]]);
+  });
+});
+
+describe("contract review", () => {
+  const commercial = CONTRACT_REVIEWS[0];
+  const schema = { commercial: { fields: [{ id: "drawingSupplied", type: "yes_no", label: "Drawing?" }] } };
+  it("a review is filled in once every question is answered and it is accepted", () => {
+    const base = { cr_custom_schema: schema, commercial_dynamic_responses: {}, commercial: { isCompleted: "No" } };
+    expect(contractReviewStep(base, commercial)).toEqual({ done: false, missing: ["Checklist questions", "Accept the review"] });
+    const answered = { ...base, commercial_dynamic_responses: { drawingSupplied: "Yes" } };
+    expect(contractReviewStep(answered, commercial).missing).toEqual(["Accept the review"]);
+    expect(contractReviewStep({ ...answered, commercial: { isCompleted: "Yes" } }, commercial).done).toBe(true);
+  });
+  it("saving the review unchanged is not an edit (timestamps, blanks and number formats ignored)", () => {
+    const saved = {
+      customerName: "ABBON",
+      commercial: { id: 4, contractId: 2, reviewedBy: "Admin", partsInStockQuantity: 5, notes: null, updatedAt: new Date() },
+      commercial_dynamic_responses: "{}",
+    };
+    const body = { customerName: "ABBON", commercial: { reviewedBy: "Admin", partsInStockQuantity: "5", notes: "" }, commercial_dynamic_responses: {} };
+    expect(changedSnapshotKeys(contractTagSnapshot(saved), contractAfterUpdate(saved, body))).toEqual([]);
+    const edited = { ...body, commercial_dynamic_responses: { drawingSupplied: "No" } };
+    expect(changedSnapshotKeys(contractTagSnapshot(saved), contractAfterUpdate(saved, edited))).toEqual(["commercial_dynamic_responses"]);
   });
 });
