@@ -303,7 +303,7 @@ export function DashboardBoardSkeleton() {
   );
 }
 
-export function DashWidget({ id, children, free }: { id: string; span: 3 | 4 | 6 | 12; children: React.ReactNode; free?: React.ReactNode }) {
+export function DashWidget({ id, children, free, below }: { id: string; span: 3 | 4 | 6 | 12; children: React.ReactNode; free?: React.ReactNode; below?: React.ReactNode }) {
   const board = useContext(BoardContext);
   const [over, setOver] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -329,6 +329,7 @@ export function DashWidget({ id, children, free }: { id: string; span: 3 | 4 | 6
   };
 
   return (
+    <>
     <motion.div
       layout="position"
       initial={{ opacity: 0, y: 10 }}
@@ -359,5 +360,9 @@ export function DashWidget({ id, children, free }: { id: string; span: 3 | 4 | 6
         <div className="dash-widget-body" inert={editing}>{isFree && free ? <FreeLayout.Provider value={saved.top.template}>{free}</FreeLayout.Provider> : children}</div>
       </div>
     </motion.div>
+    {below && zone === "top" && ["command"].includes(config.template) && (
+      <div className="dash-widget span-12 dash-below" style={look.style as React.CSSProperties}>{below}</div>
+    )}
+    </>
   );
 }

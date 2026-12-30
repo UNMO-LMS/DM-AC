@@ -13,11 +13,8 @@ export default function MorphingPageDots({ total, page, onChange }: Props) {
       <div className="ls-dots">
         {Array.from({ length: total }, (_, i) => (
           <motion.button key={i} type="button" className="ls-dot" aria-label={`Slide ${i + 1}`} aria-current={i === page}
-            onClick={() => onChange(i)} initial={false} animate={{ width: i === page ? 26 : 9 }}
-            transition={{ type: "spring", stiffness: 300, damping: 24 }}>
-            {i === page && (
-              <motion.span className="ls-ripple" initial={{ scale: 0.8, opacity: 0.6 }} animate={{ scale: 1.7, opacity: 0 }} transition={{ duration: 0.6 }} />
-            )}
+            onClick={() => onChange(i)} initial={false} animate={{ width: i === page ? 22 : 9 }}
+            transition={{ duration: 0.9, ease: "easeInOut" }}>
           </motion.button>
         ))}
       </div>

@@ -42,7 +42,7 @@ function Spark({ points }: { points: number[] }) {
 type Kpi = PebblesData["kpis"][number] & { delta?: string; note?: string; trend?: { value: number }[] };
 type Props = Omit<PebblesData, "kpis"> & { kpis: Kpi[]; greeting: ReactNode; today: string; search: ReactNode; tools: ReactNode };
 
-const SHORT: Record<string, string> = {
+export const SHORT: Record<string, string> = {
   "Low Stock Alert": "items low on stock",
   "Overdue Jobs": "jobs overdue",
   "Pending Quotations": "quotations waiting",
@@ -55,18 +55,18 @@ const TZ_KEY = "ampra.dashboard.timezone";
 const CITY_KEY = "ampra.dashboard.city";
 const num = (n: number) => Math.round(n).toLocaleString("en-GB");
 
-export function Count({ value, prefix = "" }: { value: number; prefix?: string }) {
+export function Count({ value, prefix = "", duration = 0.9 }: { value: number; prefix?: string; duration?: number }) {
   const still = useReducedMotion();
   const [shown, setShown] = useState(0);
   const last = useRef(0);
   useEffect(() => {
     if (still) return;
     const run = animate(last.current, value, {
-      duration: 0.9, ease: "easeOut",
+      duration, ease: "easeOut",
       onUpdate: (v) => { last.current = v; setShown(v); },
     });
     return () => run.stop();
-  }, [value, still]);
+  }, [value, still, duration]);
   return <>{prefix}{num(still ? value : shown)}</>;
 }
 
@@ -109,7 +109,7 @@ function Calendar({ today }: { today: string }) {
   );
 }
 
-function Clock() {
+export function Clock() {
   const [now, setNow] = useState(() => new Date());
   const [zones] = useState(allZones);
   const [zone, setZone] = useState(() => {

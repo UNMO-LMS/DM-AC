@@ -12,4 +12,5 @@
 .dr .ls-arrow:hover { background: rgba(255, 255, 255, .8); color: #17203a; }
 .dr .ls-dot { position: relative; height: 9px; border-radius: 999px; background: rgba(100, 116, 139, .4); }
 .dr .ls-dot[aria-current="true"] { background: #17203a; }
-.ls-ripple { position: absolute; inset: 0; border-radius: 999px; background: rgba(23, 32, 58, .3); pointer-events: none; }
+.ls-slide { display: flex; flex: 1; flex-direction: column; gap: 4px; min-height: 0; }
+.dr .ls-dot { transition: background-color .9s ease; }

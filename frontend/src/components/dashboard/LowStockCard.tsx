@@ -1,13 +1,13 @@
 import { useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import { itemService } from "../../api/itemService";
 import { Count } from "./DriftTop";
 import MorphingPageDots from "./MorphingPageDots";
 import "./lowStockCard.css";
 
-const EVERY_MS = 3000;
+const EVERY_MS = 7000;
 const COLOR = "#8b5cf6";
 
 type Low = { name: string; category: string; have: number; min: number };
@@ -110,19 +110,19 @@ function Chart({ slide }: { slide: Slide }) {
       {slide.chart === "line" ? (
         <AreaChart data={slide.data} margin={margin}>
           {grid}{axis}{tip}
-          <Area type="monotone" dataKey="value" stroke={COLOR} strokeWidth={2.5} fill={COLOR} fillOpacity={0.12} dot={{ r: 3, fill: COLOR }} animationDuration={900} />
+          <Area type="monotone" dataKey="value" stroke={COLOR} strokeWidth={2.5} fill={COLOR} fillOpacity={0.12} dot={{ r: 3, fill: COLOR }} animationDuration={2200} animationEasing="ease-in-out" />
         </AreaChart>
       ) : (
         <BarChart data={slide.data} margin={margin}>
           {grid}{axis}{tip}
-          <Bar dataKey="value" fill={COLOR} radius={[6, 6, 0, 0]} maxBarSize={36} animationDuration={900} />
+          <Bar dataKey="value" fill={COLOR} radius={[6, 6, 0, 0]} maxBarSize={36} animationDuration={2200} animationEasing="ease-in-out" />
         </BarChart>
       )}
     </ResponsiveContainer>
   );
 }
 
-const rise = (delay: number) => ({ initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, transition: { delay, duration: 0.35 } });
+const soft = { duration: 0.9, ease: "easeInOut" as const };
 
 type Props = {
   value: number; percent: number; note: string; to: string; className: string; style: CSSProperties;
@@ -154,14 +154,18 @@ export function LowStockCard({ value, percent, note, to, className, style, pills
     <div className={`${className} ls-card`} style={style}>
       {!slide.link && <em>{percent}%</em>}
       <Link to={slide.link?.to ?? to} onClick={slide.link ? undefined : onOpen} className="ls-body">
-        <div className="ls-chart" key={`chart-${current}`} onPointerEnter={(e) => { if (e.pointerType === "mouse") setPaused(true); }} onPointerLeave={() => setPaused(false)}>
-          {slide.data.length > 0 ? <Chart slide={slide} /> : <p>Loading chart...</p>}
-        </div>
-        <div className="ls-text" key={`text-${current}`}>
-          <motion.b {...rise(0)}><Count value={slide.value} /></motion.b>
-          <motion.span {...rise(0.08)}>{slide.title}</motion.span>
-          <motion.small {...rise(0.16)}>{slide.note}</motion.small>
-        </div>
+        <AnimatePresence mode="wait">
+          <motion.div className="ls-slide" key={current} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={soft}>
+            <div className="ls-chart" onPointerEnter={(e) => { if (e.pointerType === "mouse") setPaused(true); }} onPointerLeave={() => setPaused(false)}>
+              {slide.data.length > 0 ? <Chart slide={slide} /> : <p>Loading chart...</p>}
+            </div>
+            <div className="ls-text">
+              <b><Count value={slide.value} duration={2.2} /></b>
+              <span>{slide.title}</span>
+              <small>{slide.note}</small>
+            </div>
+          </motion.div>
+        </AnimatePresence>
         <span className="dr-go">{slide.link?.name ?? go}</span>
       </Link>
       {count > 1 && <MorphingPageDots total={count} page={current} onChange={setPage} />}
