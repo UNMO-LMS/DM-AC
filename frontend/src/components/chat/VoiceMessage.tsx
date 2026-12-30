@@ -14,6 +14,7 @@ export const VoiceMessage: React.FC<{ src: string; name: string }> = ({ src, nam
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(NaN);
+  const [elapsed, setElapsed] = useState(0);
 
   const toggle = () => {
     const el = audio.current;
@@ -31,14 +32,18 @@ export const VoiceMessage: React.FC<{ src: string; name: string }> = ({ src, nam
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
-        onTimeUpdate={(e) => setProgress(e.currentTarget.currentTime / (e.currentTarget.duration || 1))}
+        onDurationChange={(e) => setDuration(e.currentTarget.duration)}
+        onTimeUpdate={(e) => {
+          setElapsed(e.currentTarget.currentTime);
+          setProgress(e.currentTarget.currentTime / (e.currentTarget.duration || 1));
+        }}
         onEnded={() => setProgress(0)}
       />
       <button
         type="button"
         onClick={toggle}
         aria-label={playing ? "Pause voice message" : "Play voice message"}
-        className="w-7 h-7 shrink-0 rounded-full bg-[#A8101B] hover:bg-[#8F0E18] text-white flex items-center justify-center"
+        className="w-7 h-7 shrink-0 rounded-full bg-[var(--tc-primary)] hover:bg-[var(--tc-primary-hover)] text-white flex items-center justify-center"
       >
         {playing ? <Pause className="w-[13px] h-[13px]" /> : <Play className="w-[13px] h-[13px] ml-px" />}
       </button>
@@ -46,12 +51,12 @@ export const VoiceMessage: React.FC<{ src: string; name: string }> = ({ src, nam
         {BARS.map((height, i) => (
           <span
             key={i}
-            className={`w-[3px] rounded-full ${i / BARS.length < progress ? "bg-[#A8101B]" : "bg-[#D7DEE7]"}`}
+            className={`w-[3px] rounded-full ${i / BARS.length < progress ? "bg-[var(--tc-primary)]" : "bg-[var(--tc-wave)]"}`}
             style={{ height }}
           />
         ))}
       </span>
-      <span className="shrink-0 text-[9px] text-[#A8101B]">{clock(duration)}</span>
+      <span className="shrink-0 text-[9px] text-[var(--tc-primary)]">{clock(Number.isFinite(duration) ? duration : elapsed)}</span>
     </div>
   );
 };

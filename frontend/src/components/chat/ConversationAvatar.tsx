@@ -14,7 +14,7 @@ export const ConversationAvatar: React.FC<Props> = ({ conversation, size = 30 })
   if (conversation.type === "group") {
     const Icon = /^job\b/i.test(conversation.displayName) ? BriefcaseBusiness : Users;
     return (
-      <span className={`${box} shrink-0 rounded-full bg-[#A8101B] text-white flex items-center justify-center`}>
+      <span className={`${box} shrink-0 rounded-full bg-[var(--tc-primary)] text-white flex items-center justify-center`}>
         <Icon className="w-[15px] h-[15px]" strokeWidth={1.8} />
       </span>
     );

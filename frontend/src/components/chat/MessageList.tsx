@@ -15,7 +15,7 @@ function isSystemMessage(content: string): boolean {
   );
 }
 
-export const MessageList: React.FC = () => {
+export const MessageList: React.FC<{ query?: string }> = ({ query = "" }) => {
   const { messages, messagesLoading, currentUserId } = useChat();
   const bottomRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -56,25 +56,32 @@ export const MessageList: React.FC = () => {
   if (messagesLoading && messages.length === 0) {
     return (
       <div className="flex-1 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-[#A00000] animate-spin" />
+        <Loader2 className="w-8 h-8 text-[var(--tc-primary)] animate-spin" />
       </div>
     );
   }
+
+  const needle = query.trim().toLowerCase();
+  const visible = needle
+    ? messages.filter((m) => [m.content, ...m.attachments.map((a) => a.fileName)].join(" ").toLowerCase().includes(needle))
+    : messages;
 
   let lastDate = "";
 
   return (
     <div
       ref={containerRef}
-      className="flex-1 overflow-y-auto px-3 lg:px-[18px] py-4 relative bg-[#FAFAFA] tc-scroll"
+      className="flex-1 overflow-y-auto px-3 lg:px-[18px] pt-4 pb-10 relative bg-[var(--tc-canvas)] tc-scroll"
     >
-      {messages.length === 0 ? (
+      {needle && visible.length === 0 ? (
+        <div className="h-full flex items-center justify-center text-xs text-[var(--tc-muted)]">No matching messages</div>
+      ) : messages.length === 0 ? (
         <div className="h-full flex items-center justify-center text-xs text-slate-500">
           No messages yet. Say hello!
         </div>
       ) : (
-        messages.map((msg, idx) => {
-          const prev = idx > 0 ? messages[idx - 1] : null;
+        visible.map((msg, idx) => {
+          const prev = idx > 0 ? visible[idx - 1] : null;
           const d = new Date(msg.createdAt).toDateString();
           const showDate = d !== lastDate;
           if (showDate) lastDate = d;
@@ -88,13 +95,13 @@ export const MessageList: React.FC = () => {
               <React.Fragment key={msg.id}>
                 {showDate && (
                   <div className="flex justify-center mb-[15px] first:mt-0 mt-3">
-                    <span className="h-[21px] flex items-center text-[9px] font-medium text-[#737B87] uppercase bg-white px-2.5 rounded-xl border border-[#F0F0F0]">
+                    <span className="h-[21px] flex items-center text-[9px] font-medium text-[var(--tc-muted)] uppercase bg-white px-2.5 rounded-xl border border-[var(--tc-divider)]">
                       {dateSeparatorLabel(msg.createdAt)}
                     </span>
                   </div>
                 )}
                 <div className="flex justify-center my-2.5">
-                  <span className="text-[9px] text-[#737B87] bg-white px-2.5 py-1 rounded-xl border border-[#F0F0F0] max-w-[85%] text-center leading-snug">
+                  <span className="text-[9px] text-[var(--tc-muted)] bg-white px-2.5 py-1 rounded-xl border border-[var(--tc-divider)] max-w-[85%] text-center leading-snug">
                     {msg.content}
                   </span>
                 </div>
@@ -107,7 +114,7 @@ export const MessageList: React.FC = () => {
             <React.Fragment key={msg.id}>
               {showDate && (
                 <div className="flex justify-center mb-[15px] first:mt-0 mt-3">
-                  <span className="h-[21px] flex items-center text-[9px] font-medium text-[#737B87] uppercase bg-white px-2.5 rounded-xl border border-[#F0F0F0]">
+                  <span className="h-[21px] flex items-center text-[9px] font-medium text-[var(--tc-muted)] uppercase bg-white px-2.5 rounded-xl border border-[var(--tc-divider)]">
                     {dateSeparatorLabel(msg.createdAt)}
                   </span>
                 </div>

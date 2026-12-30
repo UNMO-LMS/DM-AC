@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
-import { Search, Plus, MessageCircle, Users, X } from "lucide-react";
-import { Menu } from "@base-ui/react/menu";
+import { Search, Plus, MessageCircle, Users } from "lucide-react";
+import { Button, Dropdown, Input, Tag } from "antd";
 import { useChat } from "../../contexts/ChatContext";
 import { ConversationListItem } from "./ConversationListItem";
 import { sortConversationsRecent } from "../../lib/chatUtils";
@@ -52,79 +52,50 @@ export const ConversationSidebar: React.FC = () => {
 
   return (
     <div className="w-full h-full flex flex-col min-h-0 bg-white">
-      <div className="h-[52px] shrink-0 px-[11px] flex items-center gap-2 border-b border-[#F0F0F0]">
-          <div className="relative flex-1">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-[13px] h-[13px] text-[#657080] pointer-events-none" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={
+      <div className="h-[52px] shrink-0 px-[11px] flex items-center gap-2 border-b border-[var(--tc-divider)]">
+          <Input
+            allowClear
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            prefix={<Search className="w-[13px] h-[13px] text-[var(--tc-muted)]" />}
+            placeholder={
                 conversations.find((c) => c.id === activeConversationId)?.type === "direct"
                   ? "Search direct or group..."
                   : "Search jobs, people, or @mentions..."
               }
-              aria-label="Search conversations"
-              className={`w-full h-[29px] pl-[29px] text-ellipsis ${search ? "pr-7" : "pr-2"} rounded-lg bg-[#F5F6F8] border border-[#E9EBEF] text-[11px] text-[#374151] outline-none transition-colors focus:bg-white focus:border-[#D6DCE5]`}
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch("")}
-                aria-label="Clear search"
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-[#9CA3AF] hover:text-[#374151]"
-              >
-                <X className="w-3 h-3" />
-              </button>
-            )}
-          </div>
+            aria-label="Search conversations"
+            className="flex-1 min-w-0 !h-[29px] !px-2 !bg-[var(--tc-input)] [&_input]:text-ellipsis"
+          />
 
-          <Menu.Root>
-            <Menu.Trigger
-              aria-label="New conversation"
-              title="New conversation"
-              className="w-[29px] h-[29px] shrink-0 rounded-[7px] border border-[#E5E7EB] bg-white hover:bg-[#F5F6F8] text-[#525B68] flex items-center justify-center transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[#A8101B]/30"
-            >
-              <Plus className="w-4 h-4" strokeWidth={1.8} />
-            </Menu.Trigger>
-            <Menu.Portal>
-              <Menu.Positioner align="end" sideOffset={6} className="z-[80]">
-                <Menu.Popup className="w-40 bg-white rounded-xl shadow-lg border border-slate-200/80 py-1 outline-none">
-                  <Menu.Item
-                    onClick={() => setNewChatOpen(true)}
-                    className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 data-[highlighted]:bg-slate-100 data-[highlighted]:text-[#A00000] flex items-center gap-2 cursor-pointer outline-none"
-                  >
-                    <MessageCircle className="w-3.5 h-3.5 text-[#A00000]" />
-                    New chat
-                  </Menu.Item>
-                  <Menu.Item
-                    onClick={() => setNewGroupOpen(true)}
-                    className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 data-[highlighted]:bg-slate-100 data-[highlighted]:text-[#A00000] flex items-center gap-2 cursor-pointer outline-none"
-                  >
-                    <Users className="w-3.5 h-3.5 text-[#A00000]" />
-                    New group
-                  </Menu.Item>
-                </Menu.Popup>
-              </Menu.Positioner>
-            </Menu.Portal>
-          </Menu.Root>
+          <Dropdown
+            trigger={["click"]}
+            placement="bottomRight"
+            menu={{
+              items: [
+                { key: "chat", label: "New chat", icon: <MessageCircle className="w-3.5 h-3.5" />, onClick: () => setNewChatOpen(true) },
+                { key: "group", label: "New group", icon: <Users className="w-3.5 h-3.5" />, onClick: () => setNewGroupOpen(true) },
+              ],
+            }}
+          >
+            <Button aria-label="New conversation" title="New conversation" icon={<Plus className="w-[15px] h-[15px]" strokeWidth={1.8} />} />
+          </Dropdown>
       </div>
 
       <div className="h-[42px] shrink-0 px-[11px] flex items-center gap-[7px]" role="group" aria-label="Filter conversations">
         {(["all", "unread", "direct", "group"] as const).map((tab) => (
-          <button
+          <Tag.CheckableTag
             key={tab}
-            type="button"
-            aria-pressed={activeTab === tab}
-            onClick={() => setActiveTab(tab)}
-            className={`h-[21px] rounded-[14px] text-[10px] capitalize flex items-center gap-1 transition-colors duration-150 ${
+            checked={activeTab === tab}
+            onChange={() => setActiveTab(tab)}
+            className={`!m-0 !rounded-[14px] !h-[21px] !flex items-center gap-1 capitalize !text-[10px] !px-2.5 ${
               activeTab === tab
-                ? "bg-[#171D2B] text-white font-semibold px-3"
-                : "bg-[#F5F6F8] text-[#525B68] font-medium px-2.5 hover:bg-[#ECEEF1]"
+                ? "!bg-[var(--tc-dark)] !text-[var(--tc-surface)] font-semibold"
+                : "!bg-[var(--tc-chip)] !text-[var(--tc-muted)] font-medium"
             }`}
           >
             {tab}
-            {tab === "unread" && unreadCountTotal > 0 && <span className="text-[9px]">{unreadCountTotal}</span>}
-          </button>
+            {tab === "unread" && unreadCountTotal > 0 && <span className="ml-1 text-[9px]">{unreadCountTotal}</span>}
+          </Tag.CheckableTag>
         ))}
       </div>
 

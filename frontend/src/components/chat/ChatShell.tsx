@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from "react";
 import { Lock, MessageCircle, Plus, Users } from "lucide-react";
 import { useChat } from "../../contexts/ChatContext";
-import { Button } from "../ui/shadcn-button";
+import { Button } from "antd";
 import { ChatHeader } from "./ChatHeader";
 import { ConversationSidebar } from "./ConversationSidebar";
 import { ForwardModal } from "./ForwardModal";
 import { MessageComposer } from "./MessageComposer";
 import { MessageList } from "./MessageList";
 import { NewChatModal, NewGroupModal } from "./NewGroupModal";
+import { ChatTheme } from "./chatTheme";
 import { ContactPanel } from "./ContactPanel";
 import "./teamChat.css";
 import ampracoreLogo from "../../assets/ampra-white.png";
@@ -23,7 +24,10 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
   const [floatingView, setFloatingView] = useState<"list" | "thread">(initialFloatingView);
 
   const isFloating = mode === "floating";
-  const [panelOpen, setPanelOpen] = useState(() => window.innerWidth >= 1200);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [query, setQuery] = useState<string | null>(null);
+
+  useEffect(() => setQuery(null), [activeConversationId]);
   const isDirect = activeConversation?.type === "direct";
   const showPanel = !isFloating && isDirect && panelOpen;
 
@@ -39,25 +43,25 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
   };
 
   const outerClass = isFloating
-    ? "flex flex-col h-full bg-white overflow-hidden"
+    ? "tc-floating flex flex-col h-full bg-white overflow-hidden"
     : "flex flex-col flex-1 min-h-0 h-full w-full bg-white overflow-hidden";
 
   const showFloatingList = isFloating && floatingView === "list";
   const showFloatingThread = isFloating && floatingView === "thread" && activeConversationId;
 
   return (
-    <>
+    <ChatTheme>
       <div className={outerClass}>
         <div className="relative flex flex-1 min-h-0">
           {!isFloating && (
-            <div className={`w-full md:w-[250px] ${isDirect ? "lg:w-[240px]" : "lg:w-[295px]"} shrink-0 flex-col min-h-0 h-full bg-white border-r border-[#EEEEEE] ${activeConversationId ? 'hidden md:flex' : 'flex'}`}>
+            <div className={`w-full md:w-[250px] ${isDirect ? "lg:w-[242px]" : "lg:w-[295px]"} shrink-0 flex-col min-h-0 h-full bg-white border-r border-[var(--tc-divider)] ${activeConversationId ? 'hidden md:flex' : 'flex'}`}>
               <ConversationSidebar />
             </div>
           )}
 
           {showFloatingList && (
             <div className="w-full flex flex-col min-h-0">
-              <div className="bg-gradient-to-r from-[#A8101B] to-[#8F0E18] text-white px-5 py-4 flex items-center justify-between shrink-0 shadow-md">
+              <div className="bg-gradient-to-r from-[var(--tc-primary)] to-[var(--tc-primary-hover)] text-white px-5 py-4 flex items-center justify-between shrink-0 shadow-md">
                 <div className="flex items-center">
                   <img src={ampracoreLogo} alt="Ampracore" className="h-8 w-auto object-contain object-left" />
                 </div>
@@ -72,21 +76,23 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
           )}
 
           {!isFloating && (
-            <div className={`flex-1 flex-col min-w-0 min-h-0 bg-[#FAFAFA] ${!activeConversationId ? 'hidden md:flex' : 'flex'}`}>
+            <div className={`flex-1 flex-col min-w-0 min-h-0 bg-[var(--tc-canvas)] ${!activeConversationId ? 'hidden md:flex' : 'flex'}`}>
               {activeConversationId ? (
                 <>
                   <ChatHeader
                     panelOpen={panelOpen}
                     onTogglePanel={isDirect ? () => setPanelOpen((v) => !v) : undefined}
+                    query={query}
+                    onQueryChange={setQuery}
                   />
-                  <MessageList />
+                  <MessageList query={query ?? ""} />
                   <MessageComposer fullPage={!showPanel} />
                 </>
               ) : (
-                <div className="flex-1 flex flex-col items-center justify-center text-center p-8 bg-[#FAFAFA]">
+                <div className="flex-1 flex flex-col items-center justify-center text-center p-8 bg-[var(--tc-canvas)]">
                   <div className="max-w-sm flex flex-col items-center">
-                    <div className="w-16 h-16 rounded-2xl bg-[#A8101B]/10 border border-[#A8101B]/15 flex items-center justify-center mb-5 shadow-xs">
-                      <MessageCircle className="w-8 h-8 text-[#A8101B]" />
+                    <div className="w-16 h-16 rounded-2xl bg-[color-mix(in_srgb,var(--tc-primary)_10%,transparent)] border border-[color-mix(in_srgb,var(--tc-primary)_15%,transparent)] flex items-center justify-center mb-5 shadow-xs">
+                      <MessageCircle className="w-8 h-8 text-[var(--tc-primary)]" />
                     </div>
                     
                     <h2 className="text-lg font-semibold text-slate-900 mb-1.5 tracking-tight">
@@ -98,21 +104,10 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
                     </p>
 
                     <div className="flex items-center gap-2.5">
-                      <Button
-                        type="button"
-                        onClick={() => setNewChatOpen(true)}
-                        className="rounded-full bg-[#A8101B] hover:bg-[#8F0E18] text-white px-5 h-9 text-xs font-semibold shadow-sm gap-1.5"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
+                      <Button type="primary" shape="round" icon={<Plus className="w-3.5 h-3.5" />} onClick={() => setNewChatOpen(true)}>
                         New Chat
                       </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => setNewGroupOpen(true)}
-                        className="rounded-full border-slate-200 bg-white hover:bg-slate-100 text-slate-700 px-5 h-9 text-xs font-semibold gap-1.5"
-                      >
-                        <Users className="w-3.5 h-3.5" />
+                      <Button shape="round" icon={<Users className="w-3.5 h-3.5" />} onClick={() => setNewGroupOpen(true)}>
                         New Group
                       </Button>
                     </div>
@@ -139,9 +134,9 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
         </div>
       </div>
 
-      <ForwardModal />
-      <NewGroupModal />
-      <NewChatModal open={newChatOpen} onClose={() => setNewChatOpen(false)} />
-    </>
+      <ForwardModal inline={isFloating} />
+      <NewGroupModal inline={isFloating} />
+      <NewChatModal inline={isFloating} open={newChatOpen} onClose={() => setNewChatOpen(false)} />
+    </ChatTheme>
   );
 };

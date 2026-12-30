@@ -1,5 +1,8 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Mic, Paperclip, Send, Smile } from "lucide-react";
+import React, { useCallback, useRef, useState } from "react";
+import { Button, Input, Popover, Tooltip } from "antd";
+import type { TextAreaRef } from "antd/es/input/TextArea";
+import { Mic, Paperclip, Send, Smile, Square } from "lucide-react";
+import { useVoiceRecorder } from "./useVoiceRecorder";
 import { useChat } from "../../contexts/ChatContext";
 import { useMentionSearch } from "../../hooks/useMentionSearch";
 import { AttachmentPreview } from "./AttachmentPreview";
@@ -27,17 +30,13 @@ export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) 
   const [mentionStart, setMentionStart] = useState(-1);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const [emojiOpen, setEmojiOpen] = useState(false);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const areaRef = useRef<TextAreaRef>(null);
+  const textArea = () => areaRef.current?.resizableTextArea?.textArea;
   const fileRef = useRef<HTMLInputElement>(null);
 
   const { results, debouncedSearch, sectionLabel } = useMentionSearch(participants, currentUserId);
 
-  useEffect(() => {
-    const el = inputRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight + 2, 96)}px`;
-  }, [text, activeConversationId]);
+  const voice = useVoiceRecorder(addAttachment, activeConversationId);
 
   const closeMention = () => {
     setMentionQuery(null);
@@ -48,7 +47,7 @@ export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) 
 
   const handleChange = (val: string) => {
     setText(val);
-    const el = inputRef.current;
+    const el = textArea();
     if (!el) return;
     const pos = el.selectionStart ?? val.length;
     const before = val.slice(0, pos);
@@ -74,7 +73,7 @@ export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) 
 
   const insertMention = (item: MentionResult) => {
     if (mentionStart < 0) return;
-    const el = inputRef.current;
+    const el = textArea();
     const pos = el?.selectionStart ?? text.length;
     const before = text.slice(0, mentionStart);
     const after = text.slice(pos);
@@ -109,7 +108,7 @@ export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) 
       setMentionUserIds((current) => [...new Set([...current, ...ids])]);
     }
     closeMention();
-    inputRef.current?.focus();
+    textArea()?.focus();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -152,13 +151,13 @@ export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) 
 
   const insertEmoji = (emoji: string) => {
     setText((t) => t + emoji);
-    inputRef.current?.focus();
+    textArea()?.focus();
   };
 
   if (!activeConversationId) return null;
 
   return (
-    <div className={`shrink-0 bg-white border-t border-[#E9EBEF] relative ${fullPage ? "md:pr-[92px]" : ""}`}>
+    <div className={`shrink-0 bg-white border-t border-[var(--tc-border)] relative ${fullPage ? "md:pr-[92px]" : ""}`}>
       {!isDirect && <MentionToolbar people={others} text={text} onToggle={toggleChip} />}
       <ReplyPreviewStrip />
       <AttachmentPreview />
@@ -177,23 +176,24 @@ export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) 
           />
 
           <div className="h-[30px] flex items-center gap-0.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setEmojiOpen((v) => !v)}
-              className="w-[25px] h-[25px] rounded-md flex items-center justify-center text-[#586273] hover:bg-[#F3F4F6] transition-colors duration-150"
-              title="Emojis"
+            <Popover
+              open={emojiOpen}
+              onOpenChange={setEmojiOpen}
+              trigger="click"
+              placement="topLeft"
+              content={<EmojiPicker onPick={insertEmoji} onClose={() => setEmojiOpen(false)} />}
             >
-              <Smile className="w-[15px] h-[15px]" strokeWidth={1.8} />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              className="w-[25px] h-[25px] rounded-md flex items-center justify-center text-[#586273] hover:bg-[#F3F4F6] transition-colors duration-150"
-              title="Attach file"
-            >
-              <Paperclip className="w-[15px] h-[15px]" strokeWidth={1.8} />
-            </button>
+              <Button type="text" size="small" aria-label="Emojis" icon={<Smile className="w-[15px] h-[15px]" strokeWidth={1.8} />} />
+            </Popover>
+            <Tooltip title="Attach file">
+              <Button
+                type="text"
+                size="small"
+                aria-label="Attach file"
+                icon={<Paperclip className="w-[15px] h-[15px]" strokeWidth={1.8} />}
+                onClick={() => fileRef.current?.click()}
+              />
+            </Tooltip>
           </div>
 
           <div className="flex-1 min-w-0 relative flex">
@@ -205,17 +205,13 @@ export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) 
                 sectionLabel={sectionLabel}
               />
             )}
-            {emojiOpen && (
-              <div className="absolute bottom-full left-0 mb-2 z-[100]">
-                <EmojiPicker onPick={insertEmoji} onClose={() => setEmojiOpen(false)} />
-              </div>
-            )}
-            
-            <textarea
-              ref={inputRef}
+            <Input.TextArea
+              ref={areaRef}
               value={text}
               onChange={(e) => handleChange(e.target.value)}
               onKeyDown={handleKeyDown}
+              autoSize={{ minRows: 1, maxRows: 5 }}
+              aria-label="Message"
               placeholder={
                 isDirect
                   ? `Message ${activeConversation!.displayName}...`
@@ -223,30 +219,30 @@ export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) 
                     ? `Hey @${others[0].fullName.split(" ")[0]}`
                     : "Write a message..."
               }
-              rows={1}
-              className="block w-full min-h-[30px] max-h-24 resize-none rounded-[18px] border border-[#E9ECF0] bg-[#F3F5F7] px-[13px] py-[6px] text-[11px] leading-4 text-[#303640] placeholder:text-[#697386] outline-none transition-[border-color,box-shadow,background-color] duration-150 focus:bg-white focus:border-[#D6DCE5] focus:shadow-[0_0_0_2px_rgba(169,27,39,0.05)]"
+              className="!rounded-[18px] !bg-[var(--tc-input)] !px-[13px] !py-[6px] !leading-4 focus:!bg-[var(--tc-surface)]"
             />
           </div>
 
-          <button
-            type="button"
-            disabled
-            aria-label="Voice message (not available yet)"
-            title="Voice messages are not available yet"
-            className="w-[25px] h-[30px] shrink-0 flex items-center justify-center text-[#586273] opacity-50 cursor-not-allowed"
-          >
-            <Mic className="w-[15px] h-[15px]" strokeWidth={1.8} />
-          </button>
+          <Tooltip title={voice.recording ? "Stop and attach" : "Record voice message"}>
+            <Button
+              type="text"
+              shape="circle"
+              danger={voice.recording}
+              aria-label={voice.recording ? "Stop recording" : "Record voice message"}
+              aria-pressed={voice.recording}
+              icon={voice.recording ? <Square className="w-3 h-3 animate-pulse" /> : <Mic className="w-[15px] h-[15px]" strokeWidth={1.8} />}
+              onClick={() => void voice.toggle()}
+            />
+          </Tooltip>
 
-          <button
-            type="button"
-            onClick={handleSend}
-            disabled={!text.trim() && pendingAttachments.length === 0}
-            className="w-[29px] h-[29px] mb-px shrink-0 rounded-full bg-[#A8101B] text-white flex items-center justify-center transition-all duration-150 hover:bg-[#8F0E18] hover:scale-[1.04] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] disabled:cursor-not-allowed disabled:hover:scale-100"
+          <Button
+            type="primary"
+            shape="circle"
             aria-label="Send message"
-          >
-            <Send className="w-3.5 h-3.5" strokeWidth={1.8} />
-          </button>
+            icon={<Send className="w-3.5 h-3.5" strokeWidth={1.8} />}
+            disabled={!text.trim() && pendingAttachments.length === 0}
+            onClick={handleSend}
+          />
       </div>
     </div>
   );
