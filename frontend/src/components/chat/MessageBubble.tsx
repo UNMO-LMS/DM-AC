@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, CheckCheck, Download, FileText } from "lucide-react";
+import { Check, Download, FileText } from "lucide-react";
+import { CheckAllIcon as CheckCheck } from "./CheckAllIcon";
 import { useChat } from "../../contexts/ChatContext";
 import { ChatAvatar } from "./ChatAvatar";
 import { VoiceMessage } from "./VoiceMessage";

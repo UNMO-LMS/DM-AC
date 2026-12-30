@@ -1,100 +1,49 @@
-# change18.ps1 - Team Chat: @all in the mention list of group chats.
+# change19.ps1 - Team Chat: new double tick icon for delivered and read messages.
 # Frontend only. Run from the Code2 folder.
-# Apply: .\change18.ps1     Undo: .\change18.ps1 -Undo
+# Apply: .\change19.ps1     Undo: .\change19.ps1 -Undo
 param([switch]$Undo)
 $ErrorActionPreference = "Stop"
 $root = (Get-Location).Path
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 function Lf([string]$s) { $s.Replace("`r`n", "`n") }
+
+
+$newFiles = [ordered]@{}
+$newFiles["frontend\src\components\chat\CheckAllIcon.tsx"] = (Lf @'
+import React, { useId } from "react";
+
+/** Double tick (Material Line "check all"). Each copy needs its own mask id. */
+export const CheckAllIcon: React.FC<{ className?: string }> = ({ className }) => {
+  const mask = `tc-ticks-${useId().replace(/:/g, "")}`;
+  return (
+    <svg className={className} style={{ width: 15, height: 15, flexShrink: 0 }} viewBox="0 0 24 24" aria-hidden="true">
+      <defs>
+        <mask id={mask}>
+          <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <path stroke="#fff" strokeWidth="2" d="M2 13.5l4 4l10.75 -10.75" />
+            <path stroke="#000" strokeWidth="6" d="M7.5 13.5l4 4l10.75 -10.75" />
+          </g>
+        </mask>
+      </defs>
+      <path fill="currentColor" d="M0 0h24v24H0z" mask={`url(#${mask})`} />
+      <path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M7.5 13.5l4 4l10.75 -10.75" />
+    </svg>
+  );
+};
+
+'@)
 $steps = @(
-@{ Name = "@all in the list"; File = "frontend\src\components\chat\MessageComposer.tsx"; Old = (Lf @'
-  const isDirect = activeConversation?.type === "direct";
-
+@{ Name = "Message ticks"; File = "frontend\src\components\chat\MessageBubble.tsx"; Old = (Lf @'
+import { Check, CheckCheck, Download, FileText } from "lucide-react";
 '@); New = (Lf @'
-  const isDirect = activeConversation?.type === "direct";
-  // In a group, typing @ also offers everyone.
-  const options: MentionResult[] =
-    !isDirect && _mentionTrigger === "@" && "all".startsWith((mentionQuery ?? "").toLowerCase())
-      ? [{ type: "user", id: "all", label: "all", sublabel: "Everyone in this chat" }, ...results]
-      : results;
-
+import { Check, Download, FileText } from "lucide-react";
+import { CheckAllIcon as CheckCheck } from "./CheckAllIcon";
 '@) }
-@{ Name = "@all notifies everyone"; File = "frontend\src\components\chat\MessageComposer.tsx"; Old = (Lf @'
-    if (item.type === "user") {
-      insert = `@${item.label} `;
-
+@{ Name = "Chat list ticks"; File = "frontend\src\components\chat\ConversationListItem.tsx"; Old = (Lf @'
+import { Check, CheckCheck } from "lucide-react";
 '@); New = (Lf @'
-    if (item.type === "user") {
-      insert = `@${item.label} `;
-      if (item.id === "all") setMentionUserIds(others.map((p) => p.userId));
-
-'@) }
-@{ Name = "@all with arrow keys and Enter"; File = "frontend\src\components\chat\MessageComposer.tsx"; Old = (Lf @'
-    if (mentionQuery !== null && results.length) {
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
-        setHighlightedIndex((i) => Math.min(i + 1, results.length - 1));
-        return;
-      }
-      if (e.key === "ArrowUp") {
-        e.preventDefault();
-        setHighlightedIndex((i) => Math.max(i - 1, 0));
-        return;
-      }
-      if (e.key === "Enter" || e.key === "Tab") {
-        e.preventDefault();
-        insertMention(results[highlightedIndex]);
-        return;
-      }
-    }
-
-'@); New = (Lf @'
-    if (mentionQuery !== null && options.length) {
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
-        setHighlightedIndex((i) => Math.min(i + 1, options.length - 1));
-        return;
-      }
-      if (e.key === "ArrowUp") {
-        e.preventDefault();
-        setHighlightedIndex((i) => Math.max(i - 1, 0));
-        return;
-      }
-      if (e.key === "Enter" || e.key === "Tab") {
-        e.preventDefault();
-        insertMention(options[highlightedIndex]);
-        return;
-      }
-    }
-
-'@) }
-@{ Name = "@all in the dropdown"; File = "frontend\src\components\chat\MessageComposer.tsx"; Old = (Lf @'
-                results={results}
-
-'@); New = (Lf @'
-                results={options}
-
-'@) }
-@{ Name = "Group icon: import"; File = "frontend\src\components\chat\MentionDropdown.tsx"; Old = (Lf @'
-import { ChatAvatar } from "./ChatAvatar";
-
-'@); New = (Lf @'
-import { ChatAvatar } from "./ChatAvatar";
-import { Users } from "lucide-react";
-
-'@) }
-@{ Name = "Group icon for @all"; File = "frontend\src\components\chat\MentionDropdown.tsx"; Old = (Lf @'
-                {item.type === "user" ? (
-                  <ChatAvatar
-
-'@); New = (Lf @'
-                {item.id === "all" ? (
-                  <span className="w-[22px] h-[22px] shrink-0 rounded-full bg-[var(--tc-input)] flex items-center justify-center text-[var(--tc-primary)]">
-                    <Users className="w-3 h-3" />
-                  </span>
-                ) : item.type === "user" ? (
-                  <ChatAvatar
-
+import { Check } from "lucide-react";
+import { CheckAllIcon as CheckCheck } from "./CheckAllIcon";
 '@) }
 )
 
@@ -102,7 +51,7 @@ import { Users } from "lucide-react";
 $content = @{}; $crlf = @{}; $changed = @{}
 foreach ($file in @(@($steps | ForEach-Object { $_.File }) | Select-Object -Unique)) {
     $path = Join-Path $root $file
-    if (-not (Test-Path $path)) { throw "Not found: $file. Run from the Code2 folder. Nothing was changed." }
+    if (-not (Test-Path $path)) { throw "Not found: $file. Run this from the Code2 folder. Nothing was changed." }
     $raw = [System.IO.File]::ReadAllText($path)
     $crlf[$file] = $raw.Contains("`r`n")
     $content[$file] = Lf $raw
@@ -125,5 +74,10 @@ foreach ($file in $changed.Keys) {
     if ($crlf[$file]) { $out = $out.Replace("`n", "`r`n") }
     [System.IO.File]::WriteAllText((Join-Path $root $file), $out, $utf8)
     Write-Host "Saved: $file"
+}
+foreach ($file in $newFiles.Keys) {
+    $path = Join-Path $root $file
+    if ($Undo) { if (Test-Path $path) { Remove-Item $path; Write-Host "Removed: $file" } }
+    else { [System.IO.File]::WriteAllText($path, $newFiles[$file], $utf8); Write-Host "Written: $file" }
 }
 Write-Host "Done. Refresh the chat page." -ForegroundColor Cyan

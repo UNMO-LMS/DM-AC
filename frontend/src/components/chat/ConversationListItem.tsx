@@ -1,5 +1,6 @@
 import React from "react";
-import { Check, CheckCheck } from "lucide-react";
+import { Check } from "lucide-react";
+import { CheckAllIcon as CheckCheck } from "./CheckAllIcon";
 import { ConversationAvatar } from "./ConversationAvatar";
 import { dateSeparatorLabel, formatChatTime } from "../../lib/chatUtils";
 import { useChat } from "../../contexts/ChatContext";
