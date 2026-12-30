@@ -47,23 +47,21 @@ export const MachineChat: React.FC<{ machinistPortal?: boolean }> = ({ machinist
         className={
           isMachinistView
             ? "bg-[#F7F7F8] h-[calc(100vh-76px)] p-3 md:p-4 flex flex-col min-h-0 overflow-hidden flex-1"
-            : "bg-[#F8FAFC] h-[100dvh] flex flex-col min-h-0 overflow-hidden flex-1"
+            : "bg-white h-[100dvh] flex flex-col min-h-0 overflow-hidden flex-1"
         }
       >
         {!isMachinistView && (
-          <div className="flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-7 py-3.5 bg-white border-b border-gray-200/80 shrink-0">
+          <div className="h-[55px] flex items-center justify-between gap-3 px-4 bg-white border-b border-[#EEEEEE] shrink-0">
             <div>
-              <h1 className="text-[22px] sm:text-[24px] font-bold text-[#111827] tracking-tight leading-tight">
-                Team Chat
-              </h1>
-              <p className="text-[12.5px] text-gray-500 mt-0.5 leading-snug">
+              <h1 className="m-0 text-[17px] leading-[22px] font-bold tracking-[-0.35px] text-[#202633]">Team Chat</h1>
+              <p className="m-0 mt-px text-[10.5px] leading-[14px] text-[#737983]">
                 Team messaging & shop-floor discussions
               </p>
             </div>
-            <NotificationBellButton />
+            <NotificationBellButton className="[&>button]:!w-[34px] [&>button]:!h-[34px] [&>button]:!rounded-[9px] [&>button]:!border-[#F0F0F0] [&>button]:!text-[#8A929C] [&>button>svg]:!w-[17px] [&>button>svg]:!h-[17px] [&>button>span]:!bg-[#B91C2C] [&>button>span]:!text-[9px]" />
           </div>
         )}
-        <div className={isMachinistView ? "flex-1 min-h-0 flex flex-col" : "p-3 md:p-4 flex-1 min-h-0 flex flex-col"}>
+        <div className={isMachinistView ? "flex-1 min-h-0 flex flex-col" : "flex-1 min-h-0 flex flex-col"}>
           <ChatShell mode="full" />
         </div>
       </div>

@@ -7,10 +7,10 @@ export const ReplyPreviewStrip: React.FC = () => {
   if (!replyTo) return null;
 
   return (
-    <div className="flex items-center justify-between px-4 py-2 bg-[#F7F7F8] border-l-2 border-[#A00000] mx-4 mt-2 rounded-r-md">
-      <div className="text-sm min-w-0">
-        <span className="font-semibold text-[#A00000]">{replyTo.senderName}</span>
-        <p className="text-[#6B7280] truncate max-w-[280px]">{replyTo.content}</p>
+    <div className="flex items-center justify-between px-[7px] py-[5px] bg-[#F3F5F8] border-l-[3px] border-[#A91B27] mx-3 lg:mx-[17px] mt-[7px] rounded-[3px]">
+      <div className="text-[9.5px] min-w-0">
+        <span className="text-[9px] font-bold text-[#A91B27]">{replyTo.senderName}</span>
+        <p className="text-[#525B68] truncate max-w-[280px] m-0">{replyTo.content}</p>
       </div>
       <button
         type="button"

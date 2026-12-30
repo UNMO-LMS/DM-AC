@@ -66,7 +66,7 @@ export const MessageList: React.FC = () => {
   return (
     <div
       ref={containerRef}
-      className="flex-1 overflow-y-auto px-5 py-5 relative bg-[#F4F5F7] custom-scrollbar"
+      className="flex-1 overflow-y-auto px-3 lg:px-[18px] py-4 relative bg-[#FAFAFA] tc-scroll"
     >
       {messages.length === 0 ? (
         <div className="h-full flex items-center justify-center text-xs text-slate-500">
@@ -87,14 +87,14 @@ export const MessageList: React.FC = () => {
             return (
               <React.Fragment key={msg.id}>
                 {showDate && (
-                  <div className="flex justify-center my-4">
-                    <span className="text-[11px] font-semibold text-slate-700 uppercase tracking-wider bg-white px-3.5 py-1 rounded-full border border-slate-200 shadow-xs">
+                  <div className="flex justify-center mb-[15px] first:mt-0 mt-3">
+                    <span className="h-[21px] flex items-center text-[9px] font-medium text-[#737B87] uppercase bg-white px-2.5 rounded-xl border border-[#F0F0F0]">
                       {dateSeparatorLabel(msg.createdAt)}
                     </span>
                   </div>
                 )}
                 <div className="flex justify-center my-2.5">
-                  <span className="text-[11px] text-slate-600 bg-white/90 px-3 py-1 rounded-full border border-slate-200/80 max-w-[85%] text-center leading-snug">
+                  <span className="text-[9px] text-[#737B87] bg-white px-2.5 py-1 rounded-xl border border-[#F0F0F0] max-w-[85%] text-center leading-snug">
                     {msg.content}
                   </span>
                 </div>
@@ -106,8 +106,8 @@ export const MessageList: React.FC = () => {
           return (
             <React.Fragment key={msg.id}>
               {showDate && (
-                <div className="flex justify-center my-4">
-                  <span className="text-[11px] font-semibold text-slate-700 uppercase tracking-wider bg-white px-3.5 py-1 rounded-full border border-slate-200 shadow-xs">
+                <div className="flex justify-center mb-[15px] first:mt-0 mt-3">
+                  <span className="h-[21px] flex items-center text-[9px] font-medium text-[#737B87] uppercase bg-white px-2.5 rounded-xl border border-[#F0F0F0]">
                     {dateSeparatorLabel(msg.createdAt)}
                   </span>
                 </div>

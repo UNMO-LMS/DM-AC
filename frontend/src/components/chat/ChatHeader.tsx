@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { MoreVertical, Pencil, Trash2, UserPlus, X, Search } from "lucide-react";
+import { Info, MoreVertical, Pencil, Trash2, UserPlus, X, Search } from "lucide-react";
 import { Menu } from "@base-ui/react/menu";
 import { Dialog } from "@base-ui/react/dialog";
 import { useChat } from "../../contexts/ChatContext";
 import { formatLastSeen, isUserOnline } from "../../lib/chatUtils";
 import { ChatAvatar } from "./ChatAvatar";
+import { ConversationAvatar } from "./ConversationAvatar";
 import { EmployeeAvatar } from "../shared/EmployeeAvatar";
 import { machineChatService } from "../../api/machineChatService";
 import type { ChatUser } from "../../types/chat.types";
@@ -118,35 +119,31 @@ export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating }
     : isUserOnline(other?.lastSeenAt)
       ? "Active now"
       : formatLastSeen(other?.lastSeenAt);
+  const subtitle = isGroup
+    ? [...activeConversation.otherParticipants.map((p) => p.fullName.split(" ")[0]), "You"].join(", ")
+    : presenceText;
 
   return (
     <>
-    <div className="flex items-center justify-between gap-3 px-5 py-3.5 bg-white border-b border-slate-200/80 shrink-0 relative">
+    <div className="h-[52px] flex items-center justify-between gap-3 px-3 lg:px-[18px] bg-white border-b border-[#EAECEF] shrink-0 relative">
       {onBack && (
         <button type="button" onClick={onBack} className="text-sm font-bold text-[#A00000] shrink-0 mr-1 px-2.5 py-1 bg-red-50 hover:bg-red-100 rounded-lg border border-red-100 transition-colors">
           Back
         </button>
       )}
       <div
-        className="flex items-center gap-3 min-w-0 cursor-pointer relative"
+        className="flex items-center gap-2.5 min-w-0 cursor-pointer relative"
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
       >
-        <ChatAvatar
-          name={activeConversation.displayName}
-          src={other?.profileImage}
-          avatarPresetId={(other as any)?.avatarPresetId}
-          size="md"
-          showPresence={!isGroup}
-          lastSeenAt={other?.lastSeenAt}
-          isGroup={isGroup}
-          groupMembers={activeConversation.otherParticipants}
-        />
-        <div className="min-w-0">
-          <div className="text-base font-semibold text-[#1A1A1A] truncate">
+        <ConversationAvatar conversation={activeConversation} size={34} />
+        <div className="min-w-0 flex flex-col gap-0.5">
+          <div className="text-[13px] leading-[17px] font-bold tracking-[-0.2px] text-[#20242D] truncate">
             {activeConversation.displayName}
           </div>
-          <div className="text-xs text-[#6B7280]">{presenceText}</div>
+          <div className="text-[9.5px] leading-[13px] text-[#777E89] truncate" title={presenceText}>
+            {subtitle}
+          </div>
         </div>
 
         {/* Hover members dropdown list (Only for Group conversations) */}
@@ -185,23 +182,34 @@ export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating }
         )}
       </div>
 
-      <div className="flex items-center gap-1 shrink-0">
+      <div className="flex items-center gap-[3px] shrink-0">
         {isGroup && (
           <button
             type="button"
             onClick={() => setAddMembersOpen(true)}
-            className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors"
+            className="w-7 h-7 rounded-[7px] flex items-center justify-center text-[#657080] hover:bg-[#F3F4F6] hover:text-[#202633] transition-colors duration-150"
             title="Add members"
           >
-            <UserPlus className="w-4 h-4" />
+            <UserPlus className="w-[15px] h-[15px]" strokeWidth={1.8} />
+          </button>
+        )}
+        {isGroup && (
+          <button
+            type="button"
+            onClick={() => setHovered((v) => !v)}
+            aria-pressed={hovered}
+            title="Conversation information"
+            className="w-7 h-7 rounded-[7px] flex items-center justify-center text-[#657080] hover:bg-[#F3F4F6] hover:text-[#202633] transition-colors duration-150"
+          >
+            <Info className="w-[15px] h-[15px]" strokeWidth={1.8} />
           </button>
         )}
         <Menu.Root>
           <Menu.Trigger
             aria-label="Conversation options"
-            className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors cursor-pointer outline-none"
+            className="w-7 h-7 rounded-[7px] flex items-center justify-center text-[#657080] hover:bg-[#F3F4F6] hover:text-[#202633] transition-colors duration-150 cursor-pointer outline-none"
           >
-            <MoreVertical className="w-4 h-4" />
+            <MoreVertical className="w-[15px] h-[15px]" strokeWidth={1.8} />
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Positioner align="end" sideOffset={6} className="z-[80]">
@@ -234,7 +242,7 @@ export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating }
           <button
             type="button"
             onClick={onCloseFloating}
-            className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors"
+            className="w-7 h-7 rounded-[7px] flex items-center justify-center text-[#657080] hover:bg-[#F3F4F6] hover:text-[#202633] transition-colors duration-150"
           >
             <X className="w-4 h-4" />
           </button>

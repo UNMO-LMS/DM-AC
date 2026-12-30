@@ -7,11 +7,11 @@ export const AttachmentPreview: React.FC = () => {
   if (!pendingAttachments.length) return null;
 
   return (
-    <div className="flex flex-wrap gap-2 px-4 pt-2">
+    <div className="flex flex-wrap gap-2 px-3 lg:px-[17px] pt-[7px]">
       {pendingAttachments.map((a, i) => (
-        <div key={i} className="relative flex items-center gap-2 bg-[#F7F7F8] rounded-xl px-3 py-2 text-sm">
+        <div key={i} className="relative flex items-center gap-2 bg-[#FAFAFA] border border-[#EEEEF0] rounded-[10px] px-2 py-1.5 text-[10px] font-semibold">
           {a.previewUrl ? (
-            <img src={a.previewUrl} alt="" className="w-10 h-10 rounded-lg object-cover" />
+            <img src={a.previewUrl} alt="" className="w-[25px] h-[25px] rounded-md object-cover" />
           ) : (
             <span>📎</span>
           )}

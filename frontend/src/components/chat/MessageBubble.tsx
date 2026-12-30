@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, CheckCheck, ChevronDown, Copy, Forward, Reply, Smile, Trash2 } from "lucide-react";
+import { Check, CheckCheck, ChevronDown, Copy, Download, FileText, Forward, Reply, SmilePlus, Trash2 } from "lucide-react";
 import { Menu } from "@base-ui/react/menu";
 import { Popover } from "@base-ui/react/popover";
 import { useChat } from "../../contexts/ChatContext";
@@ -17,14 +17,17 @@ interface Props {
 }
 
 function ReadReceipt({ status }: { status?: ChatMessage["status"] | null }) {
-  if (status === "delivered") return <CheckCheck className="w-3.5 h-3.5 text-slate-500" />;
-  if (status === "read") return <CheckCheck className="w-3.5 h-3.5 text-[#0284C7]" />;
-  return <Check className="w-3.5 h-3.5 text-slate-500" />;
+  if (status === "delivered") return <CheckCheck className="w-3 h-3 text-[#737B87]" />;
+  if (status === "read") return <CheckCheck className="w-3 h-3 text-[#3693C2]" />;
+  return <Check className="w-3 h-3 text-[#737B87]" />;
 }
 
 export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJumpTo }) => {
   const navigate = useNavigate();
-  const { setReplyTo, setForwardModalMessageId, reactToMessage, deleteMessage } = useChat();
+  const { setReplyTo, setForwardModalMessageId, reactToMessage, deleteMessage, participants } = useChat();
+  const senderRole = participants.find((p) => String(p.userId) === message.senderId)?.role;
+  const startReply = () =>
+    setReplyTo({ messageId: message.id, senderName: message.senderName, content: message.content });
   const [hover, setHover] = useState(false);
   const [resolving, setResolving] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -71,6 +74,23 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
     }
   };
 
+  const highlightMentions = (text: string) => {
+    const names = [...participants.map((p) => p.fullName), "All"]
+      .sort((a, b) => b.length - a.length)
+      .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    const mention = new RegExp(`(^|\\s)(@(?:${names.join("|")}|[\\w-]+))`, "g");
+    // split() with two groups yields [text, space, mention, text, ...]
+    return text.split(mention).map((piece, i) =>
+      i % 3 === 2 ? (
+        <span key={i} className="inline-block text-[10px] leading-[14px] font-bold text-[#A91B27] bg-[#FCEBEC] rounded-[3px] px-1">
+          {piece}
+        </span>
+      ) : (
+        piece
+      )
+    );
+  };
+
   const renderContent = (content: string) => {
     // Matches #PO-12345, #SO-12345, #QT-12345, #JOB-12345 case-insensitively
     const regex = /(#(?:po|so|qt|job)-[a-z0-9-]+)/gi;
@@ -92,25 +112,15 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
           </button>
         );
       }
-      if (part.startsWith("@")) {
-        return (
-          <span
-            key={i}
-            className="inline-flex items-center font-semibold text-[#0369A1] hover:underline cursor-pointer"
-          >
-            {part.trim()}
-          </span>
-        );
-      }
-      return <span key={i}>{part}</span>;
+      return <React.Fragment key={i}>{highlightMentions(part)}</React.Fragment>;
     });
   };
 
   return (
     <div
-      className={`flex gap-2.5 group relative w-full ${
+      className={`tc-msg flex gap-2 group relative w-full ${
         isOwn ? "flex-row-reverse justify-end" : "justify-start"
-      } ${showHeader ? "mt-3.5" : "mt-1"}`}
+      } ${showHeader ? "mt-3" : "mt-1"}`}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => {
         setHover(false);
@@ -122,55 +132,52 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
           src={message.senderAvatarUrl}
           avatarPresetId={message.senderAvatarPresetId}
           size="sm"
-          className="mt-1 shrink-0"
+          className="h-fit [&>:first-child]:!w-[22px] [&>:first-child]:!h-[22px] [&>:first-child]:!text-[9px]"
         />
       )}
-      {!isOwn && !showHeader && <div className="w-8 shrink-0" />}
+      {!isOwn && !showHeader && <div className="w-[22px] shrink-0" />}
 
-      <div className={`relative max-w-[82%] sm:max-w-[68%] ${isOwn ? "ml-auto" : ""} ${menuOpen ? "z-[60]" : ""}`}>
-        {showHeader && !isOwn && (
-          <div className="text-[11.5px] font-semibold text-[#A00000] mb-1 ml-1">{message.senderName}</div>
-        )}
-
-        {message.replyToMessageId && message.replyToMessageBody && (
-          <button
-            type="button"
-            onClick={() => onJumpTo?.(message.replyToMessageId!)}
-            className={`mb-1 px-3 py-2 rounded-xl text-xs border-l-4 text-left w-full block transition-colors ${
-              isOwn
-                ? "border-[#A00000] bg-white/80 hover:bg-white text-slate-800"
-                : "border-[#A00000] bg-slate-100 hover:bg-slate-200/70 text-slate-800"
-            }`}
-          >
-            <span className="font-semibold text-[#A00000] block mb-0.5">
-              {message.replyToMessageSenderName}
-            </span>
-            <p className="text-slate-600 truncate m-0">{message.replyToMessageBody}</p>
-          </button>
-        )}
-
-        {isForwarded && <p className="text-[11px] italic text-slate-500 mb-0.5 ml-1">Forwarded</p>}
+      <div className={`relative max-w-[88%] md:max-w-[85%] lg:max-w-[75%] ${isOwn ? "ml-auto" : ""} ${menuOpen ? "z-[60]" : ""}`}>
+        {isForwarded && <p className="text-[9px] italic text-[#737B87] mb-0.5 ml-1">Forwarded</p>}
 
         <div className={`flex items-start gap-1.5 ${isOwn ? "flex-row-reverse" : "flex-row"}`}>
           <div
-            className={`relative px-3.5 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.05)] ${
+            className={`relative min-w-0 ${
               isOwn
-                ? "bg-[#FDF2F2] text-slate-900 rounded-2xl rounded-tr-sm border border-[#F3D1D1]"
-                : "bg-white text-slate-900 rounded-2xl rounded-tl-sm border border-slate-200"
+                ? "bg-[#FFF4F3] border border-[#F1DDDC] rounded-[10px_10px_3px_10px] px-3 py-2.5"
+                : "bg-white border border-[#E9EBEF] rounded-[9px_9px_9px_2px] px-[11px] py-[9px] min-w-[180px]"
             }`}
           >
-            <div className="text-[14px] leading-relaxed whitespace-pre-wrap break-words">
+            {showHeader && !isOwn && (
+              <div className="flex items-baseline gap-1.5 mb-0.5">
+                <span className="text-[10.5px] leading-[14px] font-bold text-[#255A9B]">{message.senderName}</span>
+                {senderRole && <span className="text-[9px] leading-3 capitalize text-[#667085]">{senderRole}</span>}
+              </div>
+            )}
+
+            {message.replyToMessageId && message.replyToMessageBody && (
+              <button
+                type="button"
+                onClick={() => onJumpTo?.(message.replyToMessageId!)}
+                className="mt-[5px] mb-[7px] w-full block text-left px-[7px] py-[5px] rounded-[3px] border-l-[3px] border-[#A91B27] bg-[#F3F5F8] hover:bg-[#EBEEF2] transition-colors"
+              >
+                <span className="block text-[9px] font-bold text-[#A91B27]">{message.replyToMessageSenderName}</span>
+                <span className="block text-[9.5px] text-[#525B68] truncate">{message.replyToMessageBody}</span>
+              </button>
+            )}
+
+            <div className="text-[10.5px] leading-4 text-[#303640] whitespace-pre-wrap break-words">
               {renderContent(isForwarded ? message.content.replace(/^Forwarded:\s*/, "") : message.content)}
             </div>
 
             {message.attachments.map((a, i) => (
-              <div key={i} className="mt-2.5 rounded-xl overflow-hidden border border-slate-200/80 bg-white">
+              <div key={i} className="mt-2 w-full min-w-[220px]">
                 {a.url.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
                   <a href={a.url.startsWith("/") ? a.url : `/${a.url}`} target="_blank" rel="noreferrer">
                     <img
                       src={a.url.startsWith("/") ? a.url : `/${a.url}`}
                       alt="attachment"
-                      className="max-w-full max-h-72 object-cover"
+                      className="max-w-full max-h-72 object-cover rounded-[10px] border border-[#EEEEF0]"
                     />
                   </a>
                 ) : (
@@ -178,19 +185,28 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
                     href={a.url.startsWith("/") ? a.url : `/${a.url}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex items-center gap-3 p-3 text-sm font-medium hover:bg-slate-50 text-slate-900 transition-colors"
+                    className="h-[42px] flex items-center gap-2 px-2 rounded-[10px] bg-[#FAFAFA] border border-[#EEEEF0] hover:bg-white hover:border-[#D6DCE5] transition-colors duration-150"
                   >
-                    <span className="text-xl">📄</span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate m-0">{a.fileName}</p>
-                    </div>
+                    <span className="w-[25px] h-[25px] shrink-0 rounded-md bg-[#FCE9E8] text-[#A91B27] flex items-center justify-center">
+                      <FileText className="w-3.5 h-3.5" strokeWidth={1.8} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[10px] leading-[13px] font-semibold text-[#343A46]">{a.fileName}</span>
+                      <span className="block text-[8px] leading-[10px] text-[#777E89]">
+                        {a.size ? `${(a.size / 1048576).toFixed(1)} MB \u00b7 ` : ""}
+                        {a.fileName.includes(".") ? a.fileName.split(".").pop()!.toUpperCase() : "FILE"}
+                      </span>
+                    </span>
+                    <span className="w-[26px] h-[26px] shrink-0 rounded-full border border-[#E9EAEC] text-[#4B5563] flex items-center justify-center">
+                      <Download className="w-[13px] h-[13px]" strokeWidth={1.8} />
+                    </span>
                   </a>
                 )}
               </div>
             ))}
 
-            <div className="flex items-center justify-end gap-1.5 mt-1.5 -mr-1 -mb-0.5 text-right select-none">
-              <span className="text-[10.5px] text-slate-500 font-normal">
+            <div className="flex items-center justify-end gap-1 mt-0.5 select-none">
+              <span className="text-[8px] leading-[11px] text-[#737B87]">
                 {formatChatTime(message.createdAt)}
               </span>
               {isOwn && <ReadReceipt status={message.status} />}
@@ -198,7 +214,7 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
           </div>
 
           <div
-            className={`mt-1 flex items-center gap-1 shrink-0 transition-opacity duration-150 ${
+            className={`self-center flex items-center gap-[5px] shrink-0 transition-opacity duration-150 ${
               hover || menuOpen || reactOpen ? "opacity-100" : "opacity-0 pointer-events-none"
             }`}
           >
@@ -206,9 +222,9 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
               <Popover.Trigger
                 aria-label="React to message"
                 title="React"
-                className="w-7 h-7 rounded-full bg-white hover:bg-slate-100 shadow-xs flex items-center justify-center text-slate-500 hover:text-slate-800 border border-slate-200/90 cursor-pointer outline-none"
+                className="w-[25px] h-[25px] rounded-full bg-white hover:bg-[#F3F4F6] shadow-[0_1px_3px_rgba(15,23,42,0.05)] flex items-center justify-center text-[#697386] border border-[#ECEEF1] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[#A8101B]/30"
               >
-                <Smile className="w-3.5 h-3.5" />
+                <SmilePlus className="w-3 h-3" />
               </Popover.Trigger>
               <Popover.Portal>
                 <Popover.Positioner side="top" align={isOwn ? "end" : "start"} sideOffset={6} className="z-[110]">
@@ -222,7 +238,7 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
                           setReactOpen(false);
                         }}
                         className={`w-7 h-7 rounded-full flex items-center justify-center text-base hover:bg-slate-100 hover:scale-115 transition-transform duration-100 active:scale-95 ${
-                          message.myReactions?.includes(emoji) ? "bg-[#FDF2F2] ring-1 ring-[#A00000]/25" : ""
+                          message.myReactions?.includes(emoji) ? "bg-[#FDF2F2] ring-1 ring-[#A8101B]/25" : ""
                         }`}
                       >
                         {emoji}
@@ -233,25 +249,29 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
               </Popover.Portal>
             </Popover.Root>
 
+            <button
+              type="button"
+              onClick={startReply}
+              aria-label="Reply to message"
+              title="Reply"
+              className="w-[25px] h-[25px] rounded-full bg-white hover:bg-[#F3F4F6] shadow-[0_1px_3px_rgba(15,23,42,0.05)] flex items-center justify-center text-[#697386] border border-[#ECEEF1] cursor-pointer"
+            >
+              <Reply className="w-3 h-3" />
+            </button>
+
             <Menu.Root open={menuOpen} onOpenChange={setMenuOpen}>
               <Menu.Trigger
                 aria-label="Message actions"
                 title="More actions"
-                className="w-7 h-7 rounded-full bg-white hover:bg-slate-100 shadow-xs flex items-center justify-center text-slate-500 hover:text-slate-800 border border-slate-200/90 cursor-pointer outline-none"
+                className="w-[25px] h-[25px] rounded-full bg-white hover:bg-[#F3F4F6] shadow-[0_1px_3px_rgba(15,23,42,0.05)] flex items-center justify-center text-[#697386] border border-[#ECEEF1] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[#A8101B]/30"
               >
-                <ChevronDown className="w-3.5 h-3.5" />
+                <ChevronDown className="w-3 h-3" />
               </Menu.Trigger>
               <Menu.Portal>
                 <Menu.Positioner side="bottom" align={isOwn ? "end" : "start"} sideOffset={6} className="z-[110]">
                   <Menu.Popup className="w-40 bg-white border border-slate-200/90 py-1 rounded-xl shadow-lg outline-none text-xs">
                     <Menu.Item
-                      onClick={() => {
-                        setReplyTo({
-                          messageId: message.id,
-                          senderName: message.senderName,
-                          content: message.content,
-                        });
-                      }}
+                      onClick={startReply}
                       className="w-full text-left px-3 py-2 data-[highlighted]:bg-slate-100 font-medium text-slate-700 flex items-center gap-2.5 cursor-pointer outline-none"
                     >
                       <Reply className="w-3.5 h-3.5 text-slate-500" /> Reply
@@ -277,7 +297,7 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
                         onClick={() => {
                           deleteMessage(message.id);
                         }}
-                        className="w-full text-left px-3 py-2 data-[highlighted]:bg-red-50 font-medium text-[#A00000] flex items-center gap-2.5 border-t border-slate-100 mt-0.5 pt-2 cursor-pointer outline-none"
+                        className="w-full text-left px-3 py-2 data-[highlighted]:bg-red-50 font-medium text-[#A8101B] flex items-center gap-2.5 border-t border-slate-100 mt-0.5 pt-2 cursor-pointer outline-none"
                       >
                         <Trash2 className="w-3.5 h-3.5" /> Delete
                       </Menu.Item>
@@ -290,16 +310,16 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
         </div>
 
         {message.reactions.length > 0 && (
-          <div className="flex flex-wrap gap-1 mt-1.5 ml-1">
+          <div className="flex flex-wrap gap-1 mt-1 ml-1">
             {message.reactions.map((r) => (
               <button
                 key={r.emoji}
                 type="button"
                 onClick={() => reactToMessage(message.id, r.emoji)}
-                className={`text-xs px-2.5 py-0.5 rounded-full border shadow-xs transition-all hover:scale-105 active:scale-95 ${
+                className={`h-[18px] flex items-center gap-1 text-[9px] px-1.5 rounded-[10px] border transition-colors duration-150 ${
                   message.myReactions?.includes(r.emoji)
-                    ? "border-[#A00000]/30 bg-[#A00000]/10 text-[#A00000]"
-                    : "border-slate-200 bg-white text-slate-700"
+                    ? "border-[#A8101B]/30 bg-[#A8101B]/10 text-[#A8101B]"
+                    : "border-[#ECEEF1] bg-[#F7F8FA] text-[#4B5563]"
                 }`}
               >
                 {r.emoji} {r.count}

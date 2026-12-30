@@ -8,6 +8,7 @@ import { ForwardModal } from "./ForwardModal";
 import { MessageComposer } from "./MessageComposer";
 import { MessageList } from "./MessageList";
 import { NewChatModal, NewGroupModal } from "./NewGroupModal";
+import "./teamChat.css";
 import ampracoreLogo from "../../assets/ampra-white.png";
 
 interface Props {
@@ -35,7 +36,7 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
 
   const outerClass = isFloating
     ? "flex flex-col h-full bg-white overflow-hidden"
-    : "flex flex-col flex-1 min-h-0 h-full w-full max-w-[1500px] mx-auto bg-white rounded-2xl shadow-sm overflow-hidden border border-slate-200/80";
+    : "flex flex-col flex-1 min-h-0 h-full w-full bg-white overflow-hidden";
 
   const showFloatingList = isFloating && floatingView === "list";
   const showFloatingThread = isFloating && floatingView === "thread" && activeConversationId;
@@ -45,14 +46,14 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
       <div className={outerClass}>
         <div className="flex flex-1 min-h-0">
           {!isFloating && (
-            <div className={`w-full md:w-[344px] shrink-0 flex-col min-h-0 h-full bg-white border-r border-slate-200/80 ${activeConversationId ? 'hidden md:flex' : 'flex'}`}>
+            <div className={`w-full md:w-[250px] lg:w-[295px] shrink-0 flex-col min-h-0 h-full bg-white border-r border-[#EEEEEE] ${activeConversationId ? 'hidden md:flex' : 'flex'}`}>
               <ConversationSidebar />
             </div>
           )}
 
           {showFloatingList && (
             <div className="w-full flex flex-col min-h-0">
-              <div className="bg-gradient-to-r from-[#A00000] to-[#800000] text-white px-5 py-4 flex items-center justify-between shrink-0 shadow-md">
+              <div className="bg-gradient-to-r from-[#A8101B] to-[#8F0E18] text-white px-5 py-4 flex items-center justify-between shrink-0 shadow-md">
                 <div className="flex items-center">
                   <img src={ampracoreLogo} alt="Ampracore" className="h-8 w-auto object-contain object-left" />
                 </div>
@@ -67,18 +68,18 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
           )}
 
           {!isFloating && (
-            <div className={`flex-1 flex-col min-w-0 min-h-0 bg-slate-50/70 ${!activeConversationId ? 'hidden md:flex' : 'flex'}`}>
+            <div className={`flex-1 flex-col min-w-0 min-h-0 bg-[#FAFAFA] ${!activeConversationId ? 'hidden md:flex' : 'flex'}`}>
               {activeConversationId ? (
                 <>
                   <ChatHeader />
                   <MessageList />
-                  <MessageComposer />
+                  <MessageComposer fullPage />
                 </>
               ) : (
-                <div className="flex-1 flex flex-col items-center justify-center text-center p-8 bg-slate-50/70">
+                <div className="flex-1 flex flex-col items-center justify-center text-center p-8 bg-[#FAFAFA]">
                   <div className="max-w-sm flex flex-col items-center">
-                    <div className="w-16 h-16 rounded-2xl bg-[#A00000]/10 border border-[#A00000]/15 flex items-center justify-center mb-5 shadow-xs">
-                      <MessageCircle className="w-8 h-8 text-[#A00000]" />
+                    <div className="w-16 h-16 rounded-2xl bg-[#A8101B]/10 border border-[#A8101B]/15 flex items-center justify-center mb-5 shadow-xs">
+                      <MessageCircle className="w-8 h-8 text-[#A8101B]" />
                     </div>
                     
                     <h2 className="text-lg font-semibold text-slate-900 mb-1.5 tracking-tight">
@@ -93,7 +94,7 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
                       <Button
                         type="button"
                         onClick={() => setNewChatOpen(true)}
-                        className="rounded-full bg-[#A00000] hover:bg-[#850000] text-white px-5 h-9 text-xs font-semibold shadow-sm gap-1.5"
+                        className="rounded-full bg-[#A8101B] hover:bg-[#8F0E18] text-white px-5 h-9 text-xs font-semibold shadow-sm gap-1.5"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         New Chat

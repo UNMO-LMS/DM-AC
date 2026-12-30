@@ -1,14 +1,15 @@
-import React, { useCallback, useRef, useState } from "react";
-import { Paperclip, Send, Smile } from "lucide-react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Mic, Paperclip, Send, Smile } from "lucide-react";
 import { useChat } from "../../contexts/ChatContext";
 import { useMentionSearch } from "../../hooks/useMentionSearch";
 import { AttachmentPreview } from "./AttachmentPreview";
 import { EmojiPicker } from "./EmojiPicker";
 import { MentionDropdown } from "./MentionDropdown";
+import { MentionToolbar } from "./MentionToolbar";
 import { ReplyPreviewStrip } from "./ReplyPreviewStrip";
-import type { MentionResult } from "../../types/chat.types";
+import type { ChatParticipant, MentionResult } from "../../types/chat.types";
 
-export const MessageComposer: React.FC = () => {
+export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) => {
   const {
     sendMessage,
     addAttachment,
@@ -28,6 +29,13 @@ export const MessageComposer: React.FC = () => {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const { results, debouncedSearch, sectionLabel } = useMentionSearch(participants, currentUserId);
+
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight + 2, 96)}px`;
+  }, [text, activeConversationId]);
 
   const closeMention = () => {
     setMentionQuery(null);
@@ -85,6 +93,22 @@ export const MessageComposer: React.FC = () => {
     });
   };
 
+  const others = participants.filter((p) => p.userId !== currentUserId);
+
+  const toggleChip = (people: ChatParticipant[], label: string) => {
+    const tag = `@${label}`;
+    const ids = people.map((p) => p.userId);
+    if (text.includes(tag)) {
+      setText((t) => t.split(`${tag} `).join("").split(tag).join(""));
+      setMentionUserIds((current) => current.filter((id) => !ids.includes(id)));
+    } else {
+      setText((t) => `${t}${t && !/\s$/.test(t) ? " " : ""}${tag} `);
+      setMentionUserIds((current) => [...new Set([...current, ...ids])]);
+    }
+    closeMention();
+    inputRef.current?.focus();
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (mentionQuery !== null && results.length) {
       if (e.key === "ArrowDown") {
@@ -112,12 +136,16 @@ export const MessageComposer: React.FC = () => {
   const handleSend = useCallback(async () => {
     if (!activeConversationId) return;
     const textToSend = text;
+    const idsToSend = mentionUserIds.filter((id) => {
+      const person = participants.find((p) => p.userId === id);
+      return !!person && (textToSend.includes("@all") || textToSend.includes(`@${person.fullName}`));
+    });
     // Clear input immediately for instant feel
     setText("");
     setMentionUserIds([]);
     closeMention();
-    await sendMessage(textToSend, { mentionUserIds });
-  }, [activeConversationId, sendMessage, text, mentionUserIds]);
+    await sendMessage(textToSend, { mentionUserIds: idsToSend });
+  }, [activeConversationId, sendMessage, text, mentionUserIds, participants]);
 
   const insertEmoji = (emoji: string) => {
     setText((t) => t + emoji);
@@ -127,12 +155,12 @@ export const MessageComposer: React.FC = () => {
   if (!activeConversationId) return null;
 
   return (
-    <div className="bg-slate-50/70 px-4 pb-3.5 pt-1.5 relative">
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm px-2.5 py-2 flex flex-col gap-1.5 focus-within:border-slate-300 focus-within:ring-2 focus-within:ring-[#A00000]/10 transition-all">
-        <ReplyPreviewStrip />
-        <AttachmentPreview />
-        
-        <div className="flex items-center gap-2">
+    <div className="shrink-0 bg-white border-t border-[#E9EBEF] relative">
+      <MentionToolbar people={others} text={text} onToggle={toggleChip} />
+      <ReplyPreviewStrip />
+      <AttachmentPreview />
+
+      <div className={`min-h-[44px] flex items-end gap-2.5 pl-3 lg:pl-[17px] py-[7px] ${fullPage ? "pr-3 md:pr-[104px]" : "pr-3"}`}>
           <input
             ref={fileRef}
             type="file"
@@ -145,27 +173,27 @@ export const MessageComposer: React.FC = () => {
             }}
           />
 
-          <div className="flex items-center gap-0.5 shrink-0">
+          <div className="h-[30px] flex items-center gap-0.5 shrink-0">
             <button
               type="button"
               onClick={() => setEmojiOpen((v) => !v)}
-              className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-700 active:scale-95 transition-all duration-150"
+              className="w-[25px] h-[25px] rounded-md flex items-center justify-center text-[#586273] hover:bg-[#F3F4F6] transition-colors duration-150"
               title="Emojis"
             >
-              <Smile className="w-5 h-5" />
+              <Smile className="w-[15px] h-[15px]" strokeWidth={1.8} />
             </button>
-            
+
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-700 active:scale-95 transition-all duration-150"
+              className="w-[25px] h-[25px] rounded-md flex items-center justify-center text-[#586273] hover:bg-[#F3F4F6] transition-colors duration-150"
               title="Attach file"
             >
-              <Paperclip className="w-5 h-5" />
+              <Paperclip className="w-[15px] h-[15px]" strokeWidth={1.8} />
             </button>
           </div>
 
-          <div className="flex-1 relative">
+          <div className="flex-1 min-w-0 relative flex">
             {mentionQuery !== null && (
               <MentionDropdown
                 results={results}
@@ -185,23 +213,31 @@ export const MessageComposer: React.FC = () => {
               value={text}
               onChange={(e) => handleChange(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Write a message…"
+              placeholder={others[0] ? `Hey @${others[0].fullName.split(" ")[0]}` : "Write a message..."}
               rows={1}
-              className="w-full bg-transparent text-slate-900 text-[14px] outline-none placeholder:text-slate-400 px-1.5 py-2 resize-none max-h-32"
-              style={{ minHeight: "38px" }}
+              className="block w-full min-h-[30px] max-h-24 resize-none rounded-[18px] border border-[#E9ECF0] bg-[#F3F5F7] px-[13px] py-[6px] text-[11px] leading-4 text-[#303640] placeholder:text-[#697386] outline-none transition-[border-color,box-shadow,background-color] duration-150 focus:bg-white focus:border-[#D6DCE5] focus:shadow-[0_0_0_2px_rgba(169,27,39,0.05)]"
             />
           </div>
 
           <button
             type="button"
+            disabled
+            aria-label="Voice message (not available yet)"
+            title="Voice messages are not available yet"
+            className="w-[25px] h-[30px] shrink-0 flex items-center justify-center text-[#586273] opacity-50 cursor-not-allowed"
+          >
+            <Mic className="w-[15px] h-[15px]" strokeWidth={1.8} />
+          </button>
+
+          <button
+            type="button"
             onClick={handleSend}
             disabled={!text.trim() && pendingAttachments.length === 0}
-            className="w-9 h-9 rounded-xl bg-[#A00000] hover:bg-[#8A0000] active:scale-95 flex items-center justify-center transition-all duration-150 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed disabled:scale-100 shrink-0 shadow-xs text-white"
+            className="w-[29px] h-[29px] mb-px shrink-0 rounded-full bg-[#A8101B] text-white flex items-center justify-center transition-all duration-150 hover:bg-[#8F0E18] hover:scale-[1.04] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] disabled:cursor-not-allowed disabled:hover:scale-100"
             aria-label="Send message"
           >
-            <Send className="w-4 h-4 ml-0.5" />
+            <Send className="w-3.5 h-3.5" strokeWidth={1.8} />
           </button>
-        </div>
       </div>
     </div>
   );
