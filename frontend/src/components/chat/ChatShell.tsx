@@ -11,6 +11,7 @@ import { OfflineGate } from "./OfflineGate";
 import { NewChatModal, NewGroupModal } from "./NewGroupModal";
 import { ChatTheme } from "./chatTheme";
 import { ContactPanel } from "./ContactPanel";
+import { GroupPanel } from "./GroupPanel";
 import { EmptyStateSkeleton, ThreadSkeleton } from "./ChatSkeleton";
 import { ChatSplit } from "./ChatSplit";
 import { DASHBOARD_BG_URL } from "../../lib/dashboardBg";
@@ -45,7 +46,7 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
     closeTimer.current = window.setTimeout(() => selectConversation(null), 180);
   };
   const isDirect = activeConversation?.type === "direct";
-  const showPanel = !isFloating && isDirect && panelOpen;
+  const showPanel = !isFloating && Boolean(activeConversation) && panelOpen;
 
   useEffect(() => {
     if (isFloating && activeConversationId) {
@@ -95,7 +96,7 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
                   <div key={activeConversationId} className="tc-open flex-1 min-h-0 flex flex-col">
                     <ChatHeader
                       panelOpen={panelOpen}
-                      onTogglePanel={isDirect ? () => setPanelOpen((v) => !v) : undefined}
+                      onTogglePanel={() => setPanelOpen((v) => !v)}
                       query={query}
                       onQueryChange={setQuery}
                       onClose={closeChat}
@@ -136,7 +137,7 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
                 </div>
               )}
             </div>
-            {showPanel && <ContactPanel onClose={() => setPanelOpen(false)} />}
+            {showPanel && (isDirect ? <ContactPanel onClose={() => setPanelOpen(false)} /> : <GroupPanel onClose={() => setPanelOpen(false)} />)}
             </ChatSplit>
           )}
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+// change26: navigate moved to GroupPanel
 import { Info, MoreVertical, PanelRight, Phone, Pencil, Trash2, UserPlus, X, Search, ImageOff, MessagesSquare } from "lucide-react";
 import { Button, Dropdown, Input, Modal, Tooltip } from "antd";
 import { useChat } from "../../contexts/ChatContext";
@@ -12,7 +12,7 @@ import { SelectionBar } from "./SelectionBar";
 import { ExpandSearch } from "./ExpandSearch";
 import { deleteAllRooms, deleteRoomMedia } from "./bulkDelete";
 import toast from "react-hot-toast";
-import { EmployeeAvatar } from "../shared/EmployeeAvatar";
+// change26: member list moved to GroupPanel
 import { machineChatService } from "../../api/machineChatService";
 import type { ChatUser } from "../../types/chat.types";
 
@@ -28,11 +28,11 @@ interface Props {
 }
 
 export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating, onClose, panelOpen, onTogglePanel, query = null, onQueryChange }) => {
-  const navigate = useNavigate();
+  // change26: no navigation here
   const { activeConversation, participants: rawParticipants, updateRoomName, refreshConversations, leaveRoom, allConversations, currentUserId, selectConversation } = useChat();
   const participants = uniquePeople(rawParticipants);
   const [modal, modalHolder] = Modal.useModal();
-  const [hovered, setHovered] = useState(false);
+  // change26: hover list removed
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameValue, setRenameValue] = useState("");
   const [renaming, setRenaming] = useState(false);
@@ -182,8 +182,11 @@ export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating, 
       )}
       <div
         className="flex items-center gap-2.5 min-w-0 cursor-pointer relative"
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
+        role={onTogglePanel ? "button" : undefined}
+        tabIndex={onTogglePanel ? 0 : undefined}
+        title={onTogglePanel ? "Show details" : undefined}
+        onClick={onTogglePanel}
+        onKeyDown={(e) => e.key === "Enter" && onTogglePanel?.()}
       >
         <ConversationAvatar conversation={activeConversation} size={isGroup ? 34 : 32} />
         <div className="min-w-0 flex flex-col gap-0.5">
@@ -195,47 +198,14 @@ export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating, 
           </div>
         </div>
 
-        {/* Hover members dropdown list (Only for Group conversations) */}
-        {hovered && isGroup && participants && participants.length > 0 && (
-          <div className="tc-pop absolute top-[100%] left-0 pt-2 z-[999]">
-            <div className="w-64 bg-white border border-[var(--tc-divider)] rounded-2xl shadow-[0_10px_25px_-5px_rgba(0,0,0,0.1),0_8px_10px_-6px_rgba(0,0,0,0.1)] p-3.5 max-h-[290px] overflow-y-auto">
-              <p className="text-[length:var(--tc-text-small)] font-bold text-[var(--tc-muted)] tracking-wider mb-2 px-1 select-none">
-                MEMBERS ({participants.length})
-              </p>
-              <div className="divide-y divide-[var(--tc-divider)]">
-                {participants.map((p) => (
-                  <div
-                    key={p.userId}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      navigate(`/employees/${p.userId}`);
-                    }}
-                    className="flex items-center gap-2.5 px-2 py-1.5 hover:bg-[var(--tc-hover)] rounded-lg transition-colors cursor-pointer"
-                  >
-                    <EmployeeAvatar
-                      name={p.fullName}
-                      avatarUrl={p.profileImage}
-                      avatarPresetId={p.avatarPresetId}
-                      size="xs"
-                      className="shrink-0"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[length:var(--tc-text-body)] font-semibold text-[var(--tc-heading)] truncate">{p.fullName}</p>
-                      <p className="text-[length:var(--tc-text-small)] text-[var(--tc-muted)] capitalize truncate">{p.role || "member"}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
+        {/* change26: members are in the right panel */}
       </div>
 
       <div className="flex items-center gap-[3px] shrink-0">
         {!isGroup && action("Voice calls are not available yet", <Phone {...glyph} />, undefined, true)}
         {onQueryChange && <ExpandSearch query={query} onChange={onQueryChange} />}
         {isGroup && action("Add members", <UserPlus {...glyph} />, () => setAddMembersOpen(true))}
-        {isGroup && action("Conversation information", <Info {...glyph} />, () => setHovered((v) => !v))}
+        {/* change26: info button replaced by panel button */}
         {onTogglePanel && action(panelOpen ? "Hide contact panel" : "Show contact panel", <PanelRight {...glyph} />, onTogglePanel)}
         <Dropdown
           trigger={["click"]}

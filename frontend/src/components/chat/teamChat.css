@@ -210,3 +210,7 @@
 .tc-xsearch button { flex-shrink: 0; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 999px; color: var(--tc-heading); }
 .tc-xsearch button:hover { background: #fadadd; }
 @media (prefers-reduced-motion: reduce) { .tc-xsearch { transition: none; } }
+
+/* Group details panel */
+.tc-root .tc-panel.tc-group { background: #fff5f5; }
+.tc-group .tc-card { flex-shrink: 0; margin: 0 8px 8px; padding: 10px; background: #fff; border: 1px solid #fadadd; border-radius: 12px; }
