@@ -89,3 +89,17 @@
 @keyframes tc-typing-in { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
 @keyframes tc-dot { 0%, 100% { opacity: 0.4; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .tc-typing, .tc-typing-bubble span { animation: none; } }
+
+/* Name, role and time above the card */
+.tc-head { align-self: stretch; display: flex; align-items: center; gap: 6px; min-height: 20px; margin-bottom: 2px; padding: 0 2px; white-space: nowrap; }
+
+/* Message options: one arrow, everything else opens from it */
+.tc-more { flex-shrink: 0; margin-left: auto; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; color: var(--tc-muted); cursor: pointer; transition: background-color var(--tc-fast), color var(--tc-fast); }
+.tc-more:hover, .tc-more[aria-expanded="true"] { background: var(--tc-input); color: var(--tc-heading); }
+.tc-actions { width: 168px; font-family: var(--tc-font); }
+.tc-emoji { height: 26px; display: grid; place-items: center; border-radius: 6px; font-size: 14px; cursor: pointer; }
+.tc-emoji:hover { background: var(--tc-input); }
+.tc-act { width: 100%; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; font-size: var(--tc-text-body); color: var(--tc-text); text-align: left; cursor: pointer; }
+.tc-act:hover { background: var(--tc-input); }
+.tc-act-danger { color: var(--tc-primary); }
+.tc-act-danger:hover { background: var(--tc-primary-soft); }

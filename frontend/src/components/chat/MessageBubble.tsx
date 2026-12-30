@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, CheckCheck, Download, FileText } from "lucide-react";
 import { useChat } from "../../contexts/ChatContext";
-import { formatChatTime } from "../../lib/chatUtils";
 import { ChatAvatar } from "./ChatAvatar";
 import { VoiceMessage } from "./VoiceMessage";
 import { MessageActions } from "./MessageActions";
@@ -31,6 +30,7 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
   const target = messages.find((m) => m.id === message.replyToMessageId);
   const quoted = target?.isDeleted ? "This message was deleted" : message.replyToMessageBody || quoteText(target);
   const [resolving, setResolving] = useState(false);
+  const sentAt = new Date(message.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
   const isForwarded = message.content.startsWith("Forwarded:");
 
@@ -119,9 +119,9 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
     <div
       className={`tc-msg flex gap-2 group relative w-full ${
         isOwn ? "flex-row-reverse justify-end" : "justify-start"
-      } ${showHeader ? "mt-3" : "mt-1"}`}
+      } ${showHeader ? "mt-3" : "mt-2"}`}
     >
-      {!isOwn && showHeader && (
+      {!isOwn && (
         <ChatAvatar
           name={message.senderName}
           src={message.senderAvatarUrl}
@@ -130,18 +130,22 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
           className="h-fit [&>:first-child]:!w-[22px] [&>:first-child]:!h-[22px] [&>:first-child]:!text-[length:var(--tc-text-meta)]"
         />
       )}
-      {!isOwn && !showHeader && <div className="w-[22px] shrink-0" />}
 
-      <div className={`relative max-w-[88%] md:max-w-[85%] lg:max-w-[75%] ${isOwn ? "ml-auto" : ""}`}>
+      <div className={`relative flex flex-col max-w-[88%] md:max-w-[85%] lg:max-w-[75%] ${isOwn ? "ml-auto items-end" : "items-start"}`}>
+        <div className="tc-head">
+          <span className={`text-[length:var(--tc-text-body)] font-bold ${isOwn ? "text-[var(--tc-heading)]" : "text-[var(--tc-sender)]"}`}>
+            {isOwn ? "You" : message.senderName}
+          </span>
+          {!isOwn && senderRole && <span className="text-[length:var(--tc-text-meta)] capitalize text-[var(--tc-muted)]">{senderRole}</span>}
+          <span className="text-[length:var(--tc-text-meta)] text-[var(--tc-muted)] select-none">{sentAt}</span>
+          {isOwn && !message.isDeleted && <ReadReceipt status={message.status} />}
+          {!message.isDeleted && <MessageActions message={message} isOwn={isOwn} />}
+        </div>
         {isForwarded && <p className="text-[length:var(--tc-text-meta)] italic text-[var(--tc-muted)] mb-0.5 ml-1">Forwarded</p>}
 
         <div tabIndex={0} className={`group relative flex outline-none ${isOwn ? "justify-end" : "justify-start"}`}>
           {message.isDeleted ? (
-            <DeletedMessage
-              createdAt={message.createdAt}
-              isOwn={isOwn}
-              senderName={showHeader ? message.senderName : undefined}
-            />
+            <DeletedMessage isOwn={isOwn} />
           ) : (
           <>
           <div
@@ -151,13 +155,6 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
                 : "bg-white border border-[var(--tc-border)] rounded-[9px_9px_9px_2px] px-[11px] py-[9px] min-w-[180px]"
             }`}
           >
-            {showHeader && !isOwn && (
-              <div className="flex items-baseline gap-1.5 mb-0.5">
-                <span className="text-[length:var(--tc-text-body)] leading-[14px] font-bold text-[var(--tc-sender)]">{message.senderName}</span>
-                {senderRole && <span className="text-[length:var(--tc-text-meta)] leading-3 capitalize text-[var(--tc-muted)]">{senderRole}</span>}
-              </div>
-            )}
-
             {message.replyToMessageId && quoted && (
               <button
                 type="button"
@@ -174,7 +171,7 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
             </div>
 
             {message.attachments.map((a, i) => (
-              <div key={i} className="mt-2 w-full min-w-[220px]">
+              <div key={i} className={`${message.content || i ? "mt-2" : ""} w-full min-w-[220px]`}>
                 {isAudio(a.fileName, a.url) ? (
                   <VoiceMessage src={fileUrl(a.url)} name={a.fileName} />
                 ) : a.url.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
@@ -210,15 +207,7 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
               </div>
             ))}
 
-            <div className="flex items-center justify-end gap-1 mt-0.5 select-none">
-              <span className="text-[length:var(--tc-text-meta)] leading-[11px] text-[var(--tc-muted)]">
-                {formatChatTime(message.createdAt)}
-              </span>
-              {isOwn && <ReadReceipt status={message.status} />}
-            </div>
           </div>
-
-          <MessageActions message={message} isOwn={isOwn} />
           </>
           )}
         </div>
