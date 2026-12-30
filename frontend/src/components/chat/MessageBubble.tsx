@@ -7,6 +7,7 @@ import { VoiceMessage } from "./VoiceMessage";
 import { MessageActions } from "./MessageActions";
 import { useLongPressSelect } from "./messageSelection";
 import { DeletedMessage } from "./DeletedMessage";
+import { Reactions } from "./Reactions";
 import { fileUrl, isAudio, quoteText } from "./attachments";
 import { api } from "../../lib/api";
 import type { ChatMessage } from "../../types/chat.types";
@@ -30,7 +31,7 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
   const [delay] = useState(enterDelay);
   const press = useLongPressSelect(message.id, !message.isDeleted);
   const navigate = useNavigate();
-  const { reactToMessage, participants, messages } = useChat();
+  const { participants, messages } = useChat();
   const senderRole = participants.find((p) => String(p.userId) === message.senderId)?.role;
   const target = messages.find((m) => m.id === message.replyToMessageId);
   const quoted = target?.isDeleted ? "This message was deleted" : message.replyToMessageBody || quoteText(target);
@@ -150,7 +151,7 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
         </div>
         {isForwarded && <p className="text-[length:var(--tc-text-meta)] italic text-[var(--tc-muted)] mb-0.5 ml-1">Forwarded</p>}
 
-        <div tabIndex={0} className={`group relative flex outline-none ${isOwn ? "justify-end" : "justify-start"}`}>
+        <div tabIndex={0} className={`group relative flex flex-col outline-none ${isOwn ? "items-end" : "items-start"}`}>
           {message.isDeleted ? (
             <DeletedMessage isOwn={isOwn} />
           ) : (
@@ -217,26 +218,8 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
           </div>
           </>
           )}
+          {!message.isDeleted && <Reactions message={message} isOwn={isOwn} />}
         </div>
-
-        {message.reactions.length > 0 && (
-          <div className="flex flex-wrap gap-1 mt-1 ml-1">
-            {message.reactions.map((r) => (
-              <button
-                key={r.emoji}
-                type="button"
-                onClick={() => reactToMessage(message.id, r.emoji)}
-                className={`h-[18px] flex items-center gap-1 text-[length:var(--tc-text-meta)] px-1.5 rounded-[10px] border transition-colors duration-150 ${
-                  message.myReactions?.includes(r.emoji)
-                    ? "border-[color-mix(in_srgb,var(--tc-primary)_30%,transparent)] bg-[color-mix(in_srgb,var(--tc-primary)_10%,transparent)] text-[var(--tc-primary)]"
-                    : "border-[var(--tc-border)] bg-[var(--tc-chip)] text-[var(--tc-text)]"
-                }`}
-              >
-                {r.emoji} {r.count}
-              </button>
-            ))}
-          </div>
-        )}
       </div>
     </div>
   );

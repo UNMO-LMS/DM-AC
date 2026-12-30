@@ -124,3 +124,16 @@
 .tc-scroll .tc-row.tc-selected { background: rgba(160, 0, 0, 0.08); }
 @media (pointer: coarse) { .tc-row { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } }
 .tc-selbar { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; gap: 4px; padding: 0 12px; background: var(--tc-surface, #fff); border-bottom: 1px solid var(--tc-divider); }
+
+/* Reactions: a small pill sitting on the edge of the card */
+.tc-reacts { position: relative; z-index: 1; display: flex; gap: 2px; margin-top: -7px; padding: 2px 5px; background: var(--tc-surface, #fff); border: 1px solid var(--tc-border); border-radius: 999px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1); }
+.tc-react { display: flex; align-items: center; gap: 3px; height: 20px; padding: 0 4px; border-radius: 999px; font-size: var(--tc-text-small); color: var(--tc-text); cursor: pointer; transition: transform 120ms, background-color 150ms; }
+.tc-react:hover { transform: scale(1.15); }
+.tc-react:active { transform: scale(0.85); }
+.tc-react[aria-pressed="true"] { background: var(--tc-primary-soft); color: var(--tc-primary); }
+.tc-react-emoji { position: relative; display: inline-block; font-size: 13px; line-height: 1; }
+.tc-react-pop { animation: tc-react-pop 600ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.tc-react-pop::after { content: attr(data-emoji); position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; animation: tc-react-float 800ms ease-out; }
+@keyframes tc-react-pop { 0% { transform: scale(0); } 55% { transform: scale(1.7) rotate(-14deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes tc-react-float { 0% { opacity: 0.9; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-28px) scale(1.6); } }
+@media (prefers-reduced-motion: reduce) { .tc-react, .tc-react-pop, .tc-react-pop::after { animation: none; transition: none; } }
