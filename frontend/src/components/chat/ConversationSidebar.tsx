@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from "react";
 import { Search, Plus, MessageCircle, Users } from "lucide-react";
-import { Button, Dropdown, Flex, Input, Switch, Tag, Typography } from "antd";
+import { Button, Dropdown, Flex, Switch, Tag, Typography } from "antd";
 import { demoAvailable, isDemoOn, setDemoOn } from "../../api/demo/chatDemo";
 import { useChat } from "../../contexts/ChatContext";
 import { ConversationListItem } from "./ConversationListItem";
 import { SidebarSkeleton } from "./ChatSkeleton";
+import { VanishSearch } from "./VanishSearch";
 import { sortConversationsRecent } from "../../lib/chatUtils";
 
 export const ConversationSidebar: React.FC = () => {
@@ -57,18 +58,14 @@ export const ConversationSidebar: React.FC = () => {
   return (
     <div className="tc-list w-full h-full flex flex-col min-h-0">
       <div className="h-[52px] shrink-0 px-[11px] flex items-center gap-2 border-b border-[var(--tc-divider)]">
-          <Input
-            allowClear
+          <VanishSearch
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            prefix={<Search className="w-[13px] h-[13px] text-[var(--tc-muted)]" />}
-            placeholder={
-                conversations.find((c) => c.id === activeConversationId)?.type === "direct"
-                  ? "Search direct or group..."
-                  : "Search jobs, people, or @mentions..."
-              }
-            aria-label="Search conversations"
-            className="flex-1 min-w-0 !h-[29px] !px-2 !bg-[var(--tc-input)] [&_input]:text-ellipsis"
+            onChange={setSearch}
+            placeholders={
+              conversations.find((c) => c.id === activeConversationId)?.type === "direct"
+                ? ["Search direct or group...", "Find a teammate...", "Try \"Quality Team\""]
+                : ["Search jobs, people, or @mentions...", "Find a job chat...", "Find a teammate..."]
+            }
           />
 
           <Dropdown

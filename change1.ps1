@@ -1,226 +1,184 @@
-# change23.ps1 - Team Chat: Delete Media, Delete Chat and Delete All Chats, each with confirmation.
+# change24.ps1 - Team Chat: animated search (rotating hints, text vanishes on Enter / Esc / X).
 # Frontend only. Run from the Code2 folder.
-# Apply: .\change23.ps1     Undo: .\change23.ps1 -Undo
+# Apply: .\change24.ps1     Undo: .\change24.ps1 -Undo
 param([switch]$Undo)
 $ErrorActionPreference = "Stop"
 $root = (Get-Location).Path
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 function Lf([string]$s) { $s.Replace("`r`n", "`n") }
-$backup = Join-Path $root ".change23-backup"
-$newFile = "frontend\src\components\chat\bulkDelete.ts"
-$css = "frontend\src\components\chat\teamChat.css"
-$files = @("frontend\src\components\chat\ChatHeader.tsx", "frontend\src\components\chat\ContactPanel.tsx", $css)
-
-if ($Undo) {
-    if (-not (Test-Path $backup)) { throw "No backup found. Nothing to undo." }
-    foreach ($f in $files) { Copy-Item (Join-Path $backup (Split-Path $f -Leaf)) (Join-Path $root $f) -Force }
-    Remove-Item (Join-Path $root $newFile) -ErrorAction SilentlyContinue
-    Remove-Item $backup -Recurse -Force
-    Write-Host "change23 undone." -ForegroundColor Yellow
-    return
-}
-if (Test-Path (Join-Path $root $newFile)) { Write-Host "change23 is already applied." -ForegroundColor Yellow; return }
+$sidebar = Join-Path $root "frontend\src\components\chat\ConversationSidebar.tsx"
+$css = Join-Path $root "frontend\src\components\chat\teamChat.css"
+$comp = Join-Path $root "frontend\src\components\chat\VanishSearch.tsx"
 
 $steps = @(
-@{ Name = "Header: icons"; File = "frontend\src\components\chat\ChatHeader.tsx"; Old = (Lf @'
-Trash2, UserPlus, X, Search }
-'@); New = (Lf @'
-Trash2, UserPlus, X, Search, ImageOff, MessagesSquare }
-'@) },
-@{ Name = "Header: imports"; File = "frontend\src\components\chat\ChatHeader.tsx"; Old = (Lf @'
-import { SelectionBar } from "./SelectionBar";
+@{ Name = "Sidebar: import"; Old = (Lf @'
+import { SidebarSkeleton } from "./ChatSkeleton";
 
 '@); New = (Lf @'
-import { SelectionBar } from "./SelectionBar";
-import { deleteAllRooms, deleteRoomMedia } from "./bulkDelete";
-import toast from "react-hot-toast";
+import { SidebarSkeleton } from "./ChatSkeleton";
+import { VanishSearch } from "./VanishSearch";
 
 '@) },
-@{ Name = "Header: context"; File = "frontend\src\components\chat\ChatHeader.tsx"; Old = (Lf @'
-refreshConversations, leaveRoom } = useChat();
+@{ Name = "Sidebar: antd import"; Old = (Lf @'
+Flex, Input, Switch
 '@); New = (Lf @'
-refreshConversations, leaveRoom, allConversations, currentUserId, selectConversation } = useChat();
+Flex, Switch
 '@) },
-@{ Name = "Header: confirm helper"; File = "frontend\src\components\chat\ChatHeader.tsx"; Old = (Lf @'
-  const glyph = {
-'@); New = (Lf @'
-  const confirmDelete = (title: string, content: string, okText: string, onOk: () => unknown) => {
-    void modal.confirm({
-      title,
-      content,
-      okText,
-      className: "tc-confirm",
-      okButtonProps: { danger: true, type: "primary" },
-      onOk,
-      getContainer: onCloseFloating ? false : undefined,
-    });
-  };
-
-  const removeMedia = async (roomId: string) => {
-    try {
-      const count = await deleteRoomMedia(roomId, currentUserId);
-      toast.success(count ? `Media removed from ${count} message${count === 1 ? "" : "s"}` : "No media in this chat");
-    } catch {
-      toast.error("Could not delete all media. Please try again.");
-    }
-  };
-
-  const removeAll = async () => {
-    const failed = await deleteAllRooms(allConversations.map((c) => c.id));
-    void selectConversation(null);
-    await refreshConversations();
-    if (failed) toast.error(`${failed} chat${failed === 1 ? "" : "s"} could not be deleted`);
-    else toast.success("All chats deleted");
-  };
-
-  const glyph = {
-'@) },
-@{ Name = "Header: menu"; File = "frontend\src\components\chat\ChatHeader.tsx"; Old = (Lf @'
-              {
-                key: "leave",
-                danger: true,
-                label: isGroup ? "Leave Group" : "Delete Chat",
-                icon: <Trash2 className="w-3.5 h-3.5" />,
-                onClick: () => {
-                  void modal.confirm({
-                    title: isGroup ? "Are you sure you want to leave this group?" : "Are you sure you want to delete this chat?",
-                    okText: isGroup ? "Leave" : "Delete",
-                    okButtonProps: { danger: true },
-                    onOk: () => leaveRoom(activeConversation.id),
-                    getContainer: onCloseFloating ? false : undefined,
-                  });
-                },
-              },
+@{ Name = "Sidebar: search box"; Old = (Lf @'
+          <Input
+            allowClear
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            prefix={<Search className="w-[13px] h-[13px] text-[var(--tc-muted)]" />}
+            placeholder={
+                conversations.find((c) => c.id === activeConversationId)?.type === "direct"
+                  ? "Search direct or group..."
+                  : "Search jobs, people, or @mentions..."
+              }
+            aria-label="Search conversations"
+            className="flex-1 min-w-0 !h-[29px] !px-2 !bg-[var(--tc-input)] [&_input]:text-ellipsis"
+          />
 
 '@); New = (Lf @'
-              {
-                key: "media",
-                label: "Delete Media",
-                icon: <ImageOff className="w-3.5 h-3.5" />,
-                onClick: () =>
-                  confirmDelete(
-                    "Delete all media in this chat?",
-                    "Photos, files and voice messages (with their captions) will be hidden for you on this browser. Others can still see them.",
-                    "Delete Media",
-                    () => removeMedia(activeConversation.id),
-                  ),
-              },
-              {
-                key: "leave",
-                danger: true,
-                label: isGroup ? "Leave Group" : "Delete Chat",
-                icon: <Trash2 className="w-3.5 h-3.5" />,
-                onClick: () =>
-                  confirmDelete(
-                    isGroup ? "Leave this group?" : "Delete this chat?",
-                    isGroup ? "You will stop receiving its messages." : "It will be removed from your chat list.",
-                    isGroup ? "Leave" : "Delete",
-                    () => leaveRoom(activeConversation.id),
-                  ),
-              },
-              { type: "divider" as const },
-              {
-                key: "delete-all",
-                danger: true,
-                label: "Delete All Chats",
-                icon: <MessagesSquare className="w-3.5 h-3.5" />,
-                onClick: () =>
-                  confirmDelete(
-                    `Delete all ${allConversations.length} chats?`,
-                    "Every direct chat will be removed and you will leave every group. This cannot be undone.",
-                    "Delete All",
-                    removeAll,
-                  ),
-              },
+          <VanishSearch
+            value={search}
+            onChange={setSearch}
+            placeholders={
+              conversations.find((c) => c.id === activeConversationId)?.type === "direct"
+                ? ["Search direct or group...", "Find a teammate...", "Try \"Quality Team\""]
+                : ["Search jobs, people, or @mentions...", "Find a job chat...", "Find a teammate..."]
+            }
+          />
 
-'@) },
-@{ Name = "Panel: import"; File = "frontend\src\components\chat\ContactPanel.tsx"; Old = (Lf @'
-import { uniquePeople } from "./uniquePeople";
-
-'@); New = (Lf @'
-import { uniquePeople } from "./uniquePeople";
-import { useHidden } from "./hiddenMessages";
-
-'@) },
-@{ Name = "Panel: hidden set"; File = "frontend\src\components\chat\ContactPanel.tsx"; Old = (Lf @'
-participants, selectConversation } = useChat();
-
-'@); New = (Lf @'
-participants, selectConversation, currentUserId } = useChat();
-  const hidden = useHidden(currentUserId);
-
-'@) },
-@{ Name = "Panel: filter media"; File = "frontend\src\components\chat\ContactPanel.tsx"; Old = (Lf @'
-const files = messages.flatMap(
-'@); New = (Lf @'
-const files = messages.filter((m) => !hidden.has(m.id)).flatMap(
 '@) }
 )
-$newContent = (Lf @'
-import { machineChatService } from "../../api/machineChatService";
-import { hideForMe } from "./hiddenMessages";
+$component = (Lf @'
+import React, { useEffect, useRef, useState } from "react";
+import { Search, X } from "lucide-react";
 
-/** Hides every message that has an attachment, for this user in this browser. The server copy is not touched. */
-export async function deleteRoomMedia(roomId: string, userId: unknown): Promise<number> {
-  let before: string | undefined;
-  let count = 0;
-  for (;;) {
-    const { messages, hasMore } = await machineChatService.getMessages(roomId, { before, limit: 100 });
-    for (const m of messages) {
-      if (m.attachments.length === 0) continue;
-      hideForMe(userId, m.id);
-      count += 1;
+const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Search pill with rotating placeholders. Enter, Escape or the X makes the text vanish as particles. */
+export const VanishSearch: React.FC<{ value: string; onChange: (v: string) => void; placeholders: string[] }> = ({ value, onChange, placeholders }) => {
+  const [index, setIndex] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const frame = useRef(0);
+
+  useEffect(() => {
+    if (calm()) return;
+    const t = setInterval(() => setIndex((i) => i + 1), 3000);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+
+  const vanish = () => {
+    const el = input.current;
+    const cv = canvas.current;
+    const ctx = cv?.getContext("2d", { willReadFrequently: true });
+    onChange("");
+    el?.focus();
+    if (!el || !cv || !ctx || !value || calm()) return;
+    cancelAnimationFrame(frame.current);
+    const w = (cv.width = el.clientWidth);
+    const h = (cv.height = el.clientHeight);
+    const style = getComputedStyle(el);
+    ctx.font = `${style.fontSize} ${style.fontFamily}`;
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#a8101c";
+    ctx.fillText(value, 0, h / 2);
+    const data = ctx.getImageData(0, 0, w, h).data;
+    let dots: { x: number; y: number; r: number }[] = [];
+    for (let y = 0; y < h; y += 1)
+      for (let x = 0; x < w; x += 1) if (data[(y * w + x) * 4 + 3] > 90) dots.push({ x, y, r: 1.3 });
+    let edge = Math.min(w, ctx.measureText(value).width);
+    const step = () => {
+      edge -= 5;
+      ctx.clearRect(0, 0, w, h);
+      dots = dots.filter((d) => d.r > 0);
+      for (const d of dots) {
+        if (d.x >= edge) {
+          d.x += Math.random() * 2 - 0.6;
+          d.y += Math.random() * 2 - 1;
+          d.r -= 0.07 * Math.random();
+        }
+        if (d.r > 0) ctx.fillRect(d.x, d.y, d.r, d.r);
+      }
+      if (dots.length && edge > -150) frame.current = requestAnimationFrame(step);
+      else ctx.clearRect(0, 0, w, h);
+    };
+    step();
+  };
+
+  const text = placeholders[index % placeholders.length];
+  return (
+    <div className="tc-search">
+      <Search className="w-[13px] h-[13px] shrink-0" />
+      <div className="relative flex-1 min-w-0 h-full">
+        <input
+          ref={input}
+          value={value}
+          onChange={(e) => {
+            cancelAnimationFrame(frame.current);
+            canvas.current?.getContext("2d")?.clearRect(0, 0, canvas.current.width, canvas.current.height);
+            onChange(e.target.value);
+          }}
+          onKeyDown={(e) => (e.key === "Enter" || e.key === "Escape") && vanish()}
+          aria-label="Search conversations"
+        />
+        <canvas ref={canvas} aria-hidden="true" />
+        {!value && (
+          <span key={text} className="tc-search-hint" aria-hidden="true">
+            {text}
+          </span>
+        )}
+      </div>
+      {value && (
+        <button type="button" onClick={vanish} aria-label="Clear search">
+          <X className="w-3 h-3" />
+        </button>
+      )}
+    </div>
+  );
+};
+
+'@)
+$style = (Lf @'
+
+/* Animated sidebar search */
+.tc-search { flex: 1; min-width: 0; height: 32px; display: flex; align-items: center; gap: 7px; padding: 0 10px; border-radius: 999px; background: #fff; border: 1px solid #fadadd; color: var(--tc-muted); transition: box-shadow 200ms, background-color 200ms; }
+.tc-search:focus-within { background: #fff5f5; box-shadow: 0 0 0 3px #fadadd; }
+.tc-search input { width: 100%; height: 100%; border: 0; outline: 0; background: transparent; color: var(--tc-heading); font-size: var(--tc-text-body); }
+.tc-search canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.tc-search-hint { position: absolute; inset: 0; display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 30px; font-size: var(--tc-text-body); pointer-events: none; animation: tc-hint 3000ms ease both; }
+.tc-search button { display: grid; place-items: center; }
+@keyframes tc-hint { 0% { opacity: 0; transform: translateY(8px); } 12%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-10px); } }
+@media (prefers-reduced-motion: reduce) { .tc-search-hint { animation: none; } }
+
+'@)
+
+foreach ($p in @($sidebar, $css)) { if (-not (Test-Path $p)) { throw "Not found: $p. Run this from the Code2 folder." } }
+$s = [System.IO.File]::ReadAllText($sidebar); $c = [System.IO.File]::ReadAllText($css)
+$sCrlf = $s.Contains("`r`n"); $cCrlf = $c.Contains("`r`n")
+$s = Lf $s; $c = Lf $c
+
+# Undo reverses only this change, so other changes to the same files stay.
+if ($Undo) {
+    if (-not (Test-Path $comp)) { Write-Host "change24 is not applied." -ForegroundColor Yellow; return }
+    foreach ($st in $steps) { $s = $s.Replace($st.New, $st.Old) }
+    $c = $c.Replace($style, "")
+} else {
+    if (Test-Path $comp) { Write-Host "change24 is already applied." -ForegroundColor Yellow; return }
+    foreach ($st in $steps) {
+        if (-not $s.Contains($st.Old)) { throw "Step '$($st.Name)' did not match. Nothing was changed." }
+        $s = $s.Replace($st.Old, $st.New)
+        Write-Host "  ok  $($st.Name)"
     }
-    const oldest = messages.map((m) => m.createdAt).sort()[0];
-    if (!hasMore || !oldest || oldest === before) return count;
-    before = oldest;
-  }
+    $c = $c + $style
 }
-
-/** Removes the user from every room. Returns how many rooms failed. */
-export async function deleteAllRooms(roomIds: string[]): Promise<number> {
-  const results = await Promise.allSettled(roomIds.map(async (id) => machineChatService.leaveRoom(id)));
-  return results.filter((r) => r.status === "rejected").length;
-}
-
-'@)
-$cssBlock = (Lf @'
-
-/* Delete menu and confirm dialog: soft red theme */
-.tc-menu .ant-dropdown-menu { background: #fff5f5; border: 1px solid #fadadd; }
-.tc-menu .ant-dropdown-menu-item:not(.ant-dropdown-menu-item-danger):hover { background: #fadadd; }
-.tc-menu .ant-dropdown-menu-item-danger:hover { background: #fadadd !important; color: #a8101c !important; }
-.tc-menu .ant-dropdown-menu-item-divider { background: #fadadd; }
-.tc-confirm :is(.ant-modal-content, .ant-modal-container) { background: #fff5f5; border: 1px solid #fadadd; }
-.tc-confirm .ant-btn-default { background: #fff; border-color: #fadadd; }
-.tc-confirm .ant-btn-default:hover { background: #fadadd !important; border-color: #fadadd !important; color: #a8101c !important; }
-
-'@)
-
-# Prepare everything in memory; write only if every step matches.
-$content = @{}; $crlf = @{}
-foreach ($f in $files) {
-    $path = Join-Path $root $f
-    if (-not (Test-Path $path)) { throw "Not found: $f. Run this from the Code2 folder. Nothing was changed." }
-    $raw = [System.IO.File]::ReadAllText($path)
-    $crlf[$f] = $raw.Contains("`r`n")
-    $content[$f] = Lf $raw
-}
-foreach ($s in $steps) {
-    $text = $content[$s.File]
-    $i = $text.IndexOf($s.Old, [System.StringComparison]::Ordinal)
-    if ($i -lt 0) { throw "Step '$($s.Name)' did not match. Nothing was changed." }
-    $content[$s.File] = $text.Substring(0, $i) + $s.New + $text.Substring($i + $s.Old.Length)
-    Write-Host "  ok  $($s.Name)"
-}
-$content[$css] = $content[$css] + $cssBlock
-
-New-Item -ItemType Directory -Path $backup -Force | Out-Null
-foreach ($f in $files) {
-    Copy-Item (Join-Path $root $f) (Join-Path $backup (Split-Path $f -Leaf)) -Force
-    $out = $content[$f]
-    if ($crlf[$f]) { $out = $out.Replace("`n", "`r`n") }
-    [System.IO.File]::WriteAllText((Join-Path $root $f), $out, $utf8)
-}
-[System.IO.File]::WriteAllText((Join-Path $root $newFile), $newContent, $utf8)
-Write-Host "change23 applied." -ForegroundColor Green
+if ($sCrlf) { $s = $s.Replace("`n", "`r`n") }
+if ($cCrlf) { $c = $c.Replace("`n", "`r`n") }
+[System.IO.File]::WriteAllText($sidebar, $s, $utf8)
+[System.IO.File]::WriteAllText($css, $c, $utf8)
+if ($Undo) { Remove-Item $comp; Write-Host "change24 undone." -ForegroundColor Yellow }
+else { [System.IO.File]::WriteAllText($comp, $component, $utf8); Write-Host "change24 applied." -ForegroundColor Green }
