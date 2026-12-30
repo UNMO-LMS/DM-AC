@@ -1,6 +1,5 @@
-import React, { useCallback, useRef, useState } from "react";
-import { Button, Input, Popover, Tooltip } from "antd";
-import type { TextAreaRef } from "antd/es/input/TextArea";
+import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { Popover, Tooltip } from "antd";
 import { Mic, Paperclip, Send, Smile, Square } from "lucide-react";
 import { useVoiceRecorder } from "./useVoiceRecorder";
 import { useChat } from "../../contexts/ChatContext";
@@ -30,13 +29,21 @@ export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) 
   const [mentionStart, setMentionStart] = useState(-1);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const [emojiOpen, setEmojiOpen] = useState(false);
-  const areaRef = useRef<TextAreaRef>(null);
-  const textArea = () => areaRef.current?.resizableTextArea?.textArea;
+  const areaRef = useRef<HTMLTextAreaElement>(null);
+  const textArea = () => areaRef.current;
   const fileRef = useRef<HTMLInputElement>(null);
 
   const { results, debouncedSearch, sectionLabel } = useMentionSearch(participants, currentUserId);
 
   const voice = useVoiceRecorder(addAttachment, activeConversationId);
+
+  // Chrome and Edge grow the box with CSS (field-sizing). Other browsers need one measurement.
+  useLayoutEffect(() => {
+    const el = areaRef.current;
+    if (!el || CSS.supports("field-sizing", "content")) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight + 2}px`;
+  }, [text, activeConversationId]);
 
   const closeMention = () => {
     setMentionQuery(null);
@@ -175,7 +182,7 @@ export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) 
             }}
           />
 
-          <div className="h-[30px] flex items-center gap-0.5 shrink-0">
+          <div className="h-9 flex items-center gap-0.5 shrink-0">
             <Popover
               open={emojiOpen}
               onOpenChange={setEmojiOpen}
@@ -183,16 +190,14 @@ export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) 
               placement="topLeft"
               content={<EmojiPicker onPick={insertEmoji} onClose={() => setEmojiOpen(false)} />}
             >
-              <Button type="text" size="small" aria-label="Emojis" icon={<Smile className="w-[15px] h-[15px]" strokeWidth={1.8} />} />
+              <button type="button" aria-label="Emojis" className="tc-tool">
+                <Smile className="w-4 h-4" strokeWidth={1.8} />
+              </button>
             </Popover>
             <Tooltip title="Attach file">
-              <Button
-                type="text"
-                size="small"
-                aria-label="Attach file"
-                icon={<Paperclip className="w-[15px] h-[15px]" strokeWidth={1.8} />}
-                onClick={() => fileRef.current?.click()}
-              />
+              <button type="button" aria-label="Attach file" className="tc-tool" onClick={() => fileRef.current?.click()}>
+                <Paperclip className="w-4 h-4" strokeWidth={1.8} />
+              </button>
             </Tooltip>
           </div>
 
@@ -205,12 +210,12 @@ export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) 
                 sectionLabel={sectionLabel}
               />
             )}
-            <Input.TextArea
+            <textarea
               ref={areaRef}
+              rows={1}
               value={text}
               onChange={(e) => handleChange(e.target.value)}
               onKeyDown={handleKeyDown}
-              autoSize={{ minRows: 1, maxRows: 5 }}
               aria-label="Message"
               placeholder={
                 isDirect
@@ -219,30 +224,31 @@ export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) 
                     ? `Hey @${others[0].fullName.split(" ")[0]}`
                     : "Write a message..."
               }
-              className="!rounded-[18px] !bg-[var(--tc-input)] !px-[13px] !py-[6px] !leading-4 focus:!bg-[var(--tc-surface)]"
+              className="tc-input"
             />
           </div>
 
           <Tooltip title={voice.recording ? "Stop and attach" : "Record voice message"}>
-            <Button
-              type="text"
-              shape="circle"
-              danger={voice.recording}
+            <button
+              type="button"
               aria-label={voice.recording ? "Stop recording" : "Record voice message"}
               aria-pressed={voice.recording}
-              icon={voice.recording ? <Square className="w-3 h-3 animate-pulse" /> : <Mic className="w-[15px] h-[15px]" strokeWidth={1.8} />}
+              className="tc-round tc-mic"
               onClick={() => void voice.toggle()}
-            />
+            >
+              {voice.recording ? <Square className="w-3 h-3 animate-pulse" /> : <Mic className="w-4 h-4" strokeWidth={1.8} />}
+            </button>
           </Tooltip>
 
-          <Button
-            type="primary"
-            shape="circle"
+          <button
+            type="button"
             aria-label="Send message"
-            icon={<Send className="w-3.5 h-3.5" strokeWidth={1.8} />}
+            className="tc-round tc-send"
             disabled={!text.trim() && pendingAttachments.length === 0}
             onClick={handleSend}
-          />
+          >
+            <Send className="w-4 h-4" strokeWidth={1.8} />
+          </button>
       </div>
     </div>
   );

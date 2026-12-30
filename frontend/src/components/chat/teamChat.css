@@ -8,10 +8,12 @@
 
 /* Conversation list: divider with a faint shade, hover lift, active accent */
 .tc-item { position: relative; margin-bottom: 3px; transition: background-color var(--tc-fast), box-shadow var(--tc-fast), transform var(--tc-fast); }
-.tc-item::after { content: ""; position: absolute; left: 54px; right: 8px; bottom: -2px; height: 1px; background: var(--tc-list-divider); box-shadow: 0 1px 2px var(--tc-shade); }
-.tc-item:not([data-active="true"]):hover { background: var(--tc-hover); box-shadow: 0 3px 10px var(--tc-shade); transform: translateY(-1px); }
-.tc-item[data-active="true"] { box-shadow: 0 2px 8px var(--tc-shade); }
+.tc-item::after { content: ""; position: absolute; left: -5px; right: -5px; bottom: -2px; height: 1px; background: var(--tc-list-divider); box-shadow: 0 1px 2px var(--tc-shade); }
+.tc-item:not([data-active="true"]):hover { background: var(--tc-row-hover); transform: translateY(-1px); }
+.tc-item[data-active="true"], .tc-item[data-active="true"]:hover { background: var(--tc-selected); }
+.tc-item:hover::after, .tc-item[data-active="true"]::after, .tc-item:has(+ .tc-item:hover)::after, .tc-item:has(+ .tc-item[data-active="true"])::after { opacity: 0; }
 .tc-item:focus-visible { outline: 2px solid var(--tc-primary); outline-offset: -2px; }
+.tc-list .tc-item { border-radius: 3px; }
 
 /* Header strip of the open chat */
 .tc-header { position: relative; z-index: 5; background: var(--tc-header-bg); border-bottom: 1px solid var(--tc-header-border); box-shadow: 0 2px 6px var(--tc-shade); }
@@ -58,3 +60,32 @@
 .tc-split .ant-splitter-bar-dragger::before { background: var(--tc-splitter) !important; transition: background-color var(--tc-fast); }
 .tc-split .ant-splitter-bar-dragger:hover::before, .tc-split .ant-splitter-bar-dragger-active::before { background: var(--tc-primary) !important; }
 .tc-split-narrow .ant-splitter-bar { display: none; }
+
+/* Composer: every control is 36px high so they line up with the message box */
+.tc-tool, .tc-round { flex-shrink: 0; display: grid; place-items: center; height: 36px; padding: 0; line-height: 0; cursor: pointer; transition: background-color var(--tc-fast), color var(--tc-fast), border-color var(--tc-fast); }
+.tc-tool { width: 30px; border-radius: 50%; color: var(--tc-icon); }
+.tc-tool:hover { background: var(--tc-input); }
+.tc-round { width: 36px; border-radius: 50%; border: 1px solid transparent; }
+.tc-mic { background: var(--tc-input); border-color: var(--tc-border); color: var(--tc-icon); }
+.tc-mic:hover { background: var(--tc-row-hover, var(--tc-primary-soft)); color: var(--tc-primary); }
+.tc-mic[aria-pressed="true"] { background: var(--tc-primary); border-color: var(--tc-primary); color: #fff; }
+.tc-send { background: var(--tc-primary); color: #fff; }
+.tc-send:hover:not(:disabled) { background: var(--tc-primary-hover); }
+.tc-send:disabled { background: var(--tc-input); border-color: var(--tc-border); color: var(--tc-subtle); cursor: default; }
+.tc-send svg { transform: translate(-1px, 1px); } /* the paper plane is drawn off centre */
+
+/* Message box: grows up to 10 lines, then scrolls without a visible scrollbar */
+.tc-input { display: block; width: 100%; min-height: 36px; max-height: 182px; field-sizing: content; resize: none; overflow-y: auto; scrollbar-width: none; padding: 9px 14px; font-size: var(--tc-text-body); line-height: 16px; color: var(--tc-text); background: var(--tc-input); border: 1px solid var(--tc-border); border-radius: 18px; outline: none; }
+.tc-input::-webkit-scrollbar { display: none; }
+.tc-input::placeholder { color: var(--tc-muted); }
+.tc-input:focus { background: var(--tc-surface); border-color: var(--tc-primary); }
+
+/* Typing indicator: three dots that lift one after another */
+.tc-typing { animation: tc-typing-in 200ms ease-out; transform-origin: left bottom; }
+.tc-typing-bubble { display: inline-flex; align-items: center; gap: 4px; padding: 12px 14px; background: var(--tc-surface); border: 1px solid var(--tc-border); border-radius: 14px 14px 14px 3px; }
+.tc-typing-bubble span { width: 7px; height: 7px; border-radius: 50%; background: var(--tc-subtle); animation: tc-dot 800ms ease-in-out infinite; }
+.tc-typing-bubble span:nth-child(2) { animation-delay: 150ms; }
+.tc-typing-bubble span:nth-child(3) { animation-delay: 300ms; }
+@keyframes tc-typing-in { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes tc-dot { 0%, 100% { opacity: 0.4; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .tc-typing, .tc-typing-bubble span { animation: none; } }

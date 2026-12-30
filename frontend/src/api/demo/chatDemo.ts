@@ -1,6 +1,7 @@
 /** In-memory stand-in for the chat API. Development builds only, nothing is sent to the server. */
 import type { ChatMessage, ChatParticipant, Conversation } from "../../types/chat.types";
 import { DEMO_PEOPLE, DEMO_REPLIES, DEMO_ROOMS, type DemoLine } from "./chatDemoData";
+import { setTyping } from "../../lib/chatTyping";
 
 const STORE_KEY = "tc.demo";
 const BASE_ID = 900_000_000;
@@ -143,8 +144,11 @@ function add(room: Room, from: number, text: string, extra: Partial<Message> = {
 function scheduleReply(room: Room) {
   const from = room.members[replyIndex % room.members.length];
   const text = DEMO_REPLIES[replyIndex++ % DEMO_REPLIES.length];
+  const name = person(from)!.fullName;
+  setTyping(String(room.id), { name });
   setTimeout(() => {
-    add(room, from, text);
+    const reply = add(room, from, text);
+    setTyping(String(room.id), { name, untilMessageId: String(reply.id) });
     room.seenAt[from] = Date.now();
     room.unread += 1;
   }, REPLY_DELAY_MS);

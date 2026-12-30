@@ -3,6 +3,8 @@ import { useChat } from "../../contexts/ChatContext";
 import { dateSeparatorLabel, shouldGroupMessages } from "../../lib/chatUtils";
 import { MessageBubble } from "./MessageBubble";
 import { MessagesSkeleton } from "./ChatSkeleton";
+import { TypingIndicator } from "./TypingIndicator";
+import { useTyper } from "../../lib/chatTyping";
 
 /** Detect system/event messages that should render as a centered pill, not a bubble */
 function isSystemMessage(content: string): boolean {
@@ -16,7 +18,7 @@ function isSystemMessage(content: string): boolean {
 }
 
 export const MessageList: React.FC<{ query?: string }> = ({ query = "" }) => {
-  const { messages, messagesPending, currentUserId } = useChat();
+  const { messages, messagesPending, currentUserId, activeConversationId } = useChat();
   const bottomRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const nearBottomRef = useRef(true);
@@ -56,6 +58,12 @@ export const MessageList: React.FC<{ query?: string }> = ({ query = "" }) => {
       bottomRef.current?.scrollIntoView({ behavior: "smooth" });
     }
   }, [messages, messagesPending]);
+
+  const typer = useTyper(activeConversationId);
+  const showTyping = !!typer && !messages.some((m) => m.id === typer.untilMessageId);
+  useEffect(() => {
+    if (showTyping && nearBottomRef.current) bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [showTyping]);
 
   if (messagesPending) return <MessagesSkeleton />;
 
@@ -130,6 +138,7 @@ export const MessageList: React.FC<{ query?: string }> = ({ query = "" }) => {
           );
         })
       )}
+      {showTyping && !needle && <TypingIndicator name={typer!.name} />}
       <div ref={bottomRef} />
     </div>
   );
