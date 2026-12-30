@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { groupMentionResults } from "../../hooks/useMentionSearch";
 import { ChatAvatar } from "./ChatAvatar";
+import { Users } from "lucide-react";
 import type { MentionResult } from "../../types/chat.types";
 
 interface Props {
@@ -53,7 +54,11 @@ export const MentionDropdown: React.FC<Props> = ({
                   highlighted ? "bg-[var(--tc-primary-soft)]" : "hover:bg-[var(--tc-primary-soft)]"
                 }`}
               >
-                {item.type === "user" ? (
+                {item.id === "all" ? (
+                  <span className="w-[22px] h-[22px] shrink-0 rounded-full bg-[var(--tc-input)] flex items-center justify-center text-[var(--tc-primary)]">
+                    <Users className="w-3 h-3" />
+                  </span>
+                ) : item.type === "user" ? (
                   <ChatAvatar
                     name={item.label}
                     src={item.avatarUrl}

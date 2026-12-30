@@ -87,6 +87,7 @@ export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) 
     let insert = "";
     if (item.type === "user") {
       insert = `@${item.label} `;
+      if (item.id === "all") setMentionUserIds(others.map((p) => p.userId));
       if (item.userId) setMentionUserIds((ids) => [...new Set([...ids, item.userId!])]);
     } else {
       insert = `#${item.label} `;
@@ -103,6 +104,11 @@ export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) 
 
   const others = uniquePeople(participants).filter((p) => p.userId !== currentUserId);
   const isDirect = activeConversation?.type === "direct";
+  // In a group, typing @ also offers everyone.
+  const options: MentionResult[] =
+    !isDirect && _mentionTrigger === "@" && "all".startsWith((mentionQuery ?? "").toLowerCase())
+      ? [{ type: "user", id: "all", label: "all", sublabel: "Everyone in this chat" }, ...results]
+      : results;
 
   const toggleChip = (people: ChatParticipant[], label: string) => {
     const tag = `@${label}`;
@@ -119,10 +125,10 @@ export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) 
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (mentionQuery !== null && results.length) {
+    if (mentionQuery !== null && options.length) {
       if (e.key === "ArrowDown") {
         e.preventDefault();
-        setHighlightedIndex((i) => Math.min(i + 1, results.length - 1));
+        setHighlightedIndex((i) => Math.min(i + 1, options.length - 1));
         return;
       }
       if (e.key === "ArrowUp") {
@@ -132,7 +138,7 @@ export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) 
       }
       if (e.key === "Enter" || e.key === "Tab") {
         e.preventDefault();
-        insertMention(results[highlightedIndex]);
+        insertMention(options[highlightedIndex]);
         return;
       }
     }
@@ -188,7 +194,7 @@ export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) 
           <div className="flex-1 min-w-0 relative flex">
             {mentionQuery !== null && (
               <MentionDropdown
-                results={results}
+                results={options}
                 highlightedIndex={highlightedIndex}
                 onSelect={insertMention}
                 sectionLabel={sectionLabel}
