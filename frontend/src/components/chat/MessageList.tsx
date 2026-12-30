@@ -5,6 +5,7 @@ import { MessageBubble } from "./MessageBubble";
 import { MessagesSkeleton } from "./ChatSkeleton";
 import { TypingIndicator } from "./TypingIndicator";
 import { useTyper } from "../../lib/chatTyping";
+import { useHidden } from "./hiddenMessages";
 
 /** Detect system/event messages that should render as a centered pill, not a bubble */
 function isSystemMessage(content: string): boolean {
@@ -60,6 +61,7 @@ export const MessageList: React.FC<{ query?: string }> = ({ query = "" }) => {
   }, [messages, messagesPending]);
 
   const typer = useTyper(activeConversationId);
+  const hidden = useHidden(currentUserId);
   const showTyping = !!typer && !messages.some((m) => m.id === typer.untilMessageId);
   useEffect(() => {
     if (showTyping && nearBottomRef.current) bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -68,9 +70,10 @@ export const MessageList: React.FC<{ query?: string }> = ({ query = "" }) => {
   if (messagesPending) return <MessagesSkeleton />;
 
   const needle = query.trim().toLowerCase();
+  const shown = messages.filter((m) => !hidden.has(m.id));
   const visible = needle
-    ? messages.filter((m) => [m.content, ...m.attachments.map((a) => a.fileName)].join(" ").toLowerCase().includes(needle))
-    : messages;
+    ? shown.filter((m) => [m.content, ...m.attachments.map((a) => a.fileName)].join(" ").toLowerCase().includes(needle))
+    : shown;
 
   let lastDate = "";
 
@@ -81,7 +84,7 @@ export const MessageList: React.FC<{ query?: string }> = ({ query = "" }) => {
     >
       {needle && visible.length === 0 ? (
         <div className="h-full flex items-center justify-center text-[length:var(--tc-text-body)] text-[var(--tc-muted)]">No matching messages</div>
-      ) : messages.length === 0 ? (
+      ) : shown.length === 0 ? (
         <div className="h-full flex items-center justify-center text-[length:var(--tc-text-body)] text-slate-500">
           No messages yet. Say hello!
         </div>

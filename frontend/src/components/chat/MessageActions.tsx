@@ -1,8 +1,9 @@
-import React, { useState } from "react";
-import { Popover } from "antd";
+import React, { useRef, useState } from "react";
+import { Button, Modal, Popover } from "antd";
 import { ChevronDown, Copy, Forward, Plus, Reply, Trash2 } from "lucide-react";
 import { useChat } from "../../contexts/ChatContext";
 import { quoteText } from "./attachments";
+import { hideForMe } from "./hiddenMessages";
 import type { ChatMessage } from "../../types/chat.types";
 
 // The server only accepts these reactions.
@@ -11,17 +12,17 @@ const MORE = ["🥳", "😯", "😢", "😊", "😎", "👎", "🔥", "💯", "�
 
 /** One arrow at the end of the name and time line. Every option opens from it on click. */
 export const MessageActions: React.FC<{ message: ChatMessage; isOwn: boolean }> = ({ message, isOwn }) => {
-  const { setReplyTo, setForwardModalMessageId, reactToMessage, deleteMessage } = useChat();
+  const { setReplyTo, setForwardModalMessageId, reactToMessage, deleteMessage, currentUserId } = useChat();
   const [open, setOpen] = useState(false);
   const [showMore, setShowMore] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const arrowRef = useRef<HTMLButtonElement>(null);
+  // Inside the floating widget the alert must stay in it, or the outside-click handler closes the chat.
+  const alertContainer = () => arrowRef.current?.closest<HTMLElement>(".tc-floating") ?? document.body;
 
   const change = (next: boolean) => {
     setOpen(next);
-    if (!next) {
-      setShowMore(false);
-      setConfirming(false);
-    }
+    if (!next) setShowMore(false);
   };
 
   const run = (action: () => void) => () => {
@@ -62,25 +63,54 @@ export const MessageActions: React.FC<{ message: ChatMessage; isOwn: boolean }> 
       ))}
       {item("Copy", <Copy className="w-3.5 h-3.5" />, run(() => void navigator.clipboard?.writeText(message.content || "")))}
       {item("Forward", <Forward className="w-3.5 h-3.5" />, run(() => setForwardModalMessageId(message.id)))}
-      {isOwn &&
-        (confirming
-          ? item("Click again to delete", <Trash2 className="w-3.5 h-3.5" />, run(() => deleteMessage(message.id)), true)
-          : item("Delete", <Trash2 className="w-3.5 h-3.5" />, () => setConfirming(true), true))}
+      {item("Delete", <Trash2 className="w-3.5 h-3.5" />, run(() => setConfirming(true)), true)}
     </div>
   );
 
+  const choose = (action: () => void) => () => {
+    setConfirming(false);
+    action();
+  };
+
   return (
-    <Popover
-      open={open}
-      onOpenChange={change}
-      trigger="click"
-      arrow={false}
-      placement={isOwn ? "bottomRight" : "bottomLeft"}
-      content={content}
-    >
-      <button type="button" aria-label="Message options" aria-expanded={open} className="tc-more">
-        <ChevronDown className="w-3.5 h-3.5" />
-      </button>
-    </Popover>
+    <>
+      <Popover
+        open={open}
+        onOpenChange={change}
+        trigger="click"
+        arrow={false}
+        placement={isOwn ? "bottomRight" : "bottomLeft"}
+        content={content}
+      >
+        <button ref={arrowRef} type="button" aria-label="Message options" aria-expanded={open} className="tc-more">
+          <ChevronDown className="w-3.5 h-3.5" />
+        </button>
+      </Popover>
+
+      <Modal
+        open={confirming}
+        title="Delete message?"
+        width={300}
+        centered
+        footer={null}
+        closable={false}
+        getContainer={alertContainer}
+        onCancel={() => setConfirming(false)}
+      >
+        <div className="flex flex-col gap-2 pt-1">
+          {isOwn && (
+            <Button type="primary" danger block onClick={choose(() => void deleteMessage(message.id))}>
+              Delete for everyone
+            </Button>
+          )}
+          <Button danger block onClick={choose(() => hideForMe(currentUserId, message.id))}>
+            Delete for me
+          </Button>
+          <Button block onClick={() => setConfirming(false)}>
+            Cancel
+          </Button>
+        </div>
+      </Modal>
+    </>
   );
 };
