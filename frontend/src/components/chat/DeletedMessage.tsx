@@ -9,8 +9,8 @@ export const DeletedMessage: React.FC<{ isOwn: boolean }> = ({ isOwn }) => (
     gap={7}
     className={`min-w-[var(--tc-deleted-width)] px-[11px] py-[9px] border ${
       isOwn
-        ? "bg-[var(--tc-outgoing)] border-[var(--tc-outgoing-border)] rounded-[10px_10px_3px_10px]"
-        : "bg-[var(--tc-surface)] border-[var(--tc-border)] rounded-[9px_9px_9px_2px]"
+        ? "bg-[var(--tc-outgoing)] border-[var(--tc-outgoing-border)] tc-card tc-card-out"
+        : "bg-[var(--tc-surface)] border-[var(--tc-border)] tc-card tc-card-in"
     }`}
   >
     <CircleSlash2 size={11} strokeWidth={1.8} className="shrink-0 text-[var(--tc-muted)]" />

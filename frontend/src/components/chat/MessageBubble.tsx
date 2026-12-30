@@ -15,6 +15,8 @@ interface Props {
   isOwn: boolean;
   showHeader: boolean;
   onJumpTo?: (id: string) => void;
+  /** Wait before the pop-in, so the messages of a freshly opened chat arrive one after another. */
+  enterDelay?: number;
 }
 
 function ReadReceipt({ status }: { status?: ChatMessage["status"] | null }) {
@@ -23,7 +25,8 @@ function ReadReceipt({ status }: { status?: ChatMessage["status"] | null }) {
   return <Check className="w-3 h-3 text-[var(--tc-muted)]" />;
 }
 
-export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJumpTo }) => {
+export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJumpTo, enterDelay = 0 }) => {
+  const [delay] = useState(enterDelay);
   const navigate = useNavigate();
   const { reactToMessage, participants, messages } = useChat();
   const senderRole = participants.find((p) => String(p.userId) === message.senderId)?.role;
@@ -117,6 +120,7 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
 
   return (
     <div
+      style={{ "--tc-delay": `${delay}ms` } as React.CSSProperties}
       className={`tc-msg flex gap-2 group relative w-full ${
         isOwn ? "flex-row-reverse justify-end" : "justify-start"
       } ${showHeader ? "mt-3" : "mt-2"}`}
@@ -151,8 +155,8 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
           <div
             className={`relative min-w-0 ${
               isOwn
-                ? "bg-[var(--tc-outgoing)] border border-[var(--tc-outgoing-border)] rounded-[10px_10px_3px_10px] px-3 py-2.5"
-                : "bg-white border border-[var(--tc-border)] rounded-[9px_9px_9px_2px] px-[11px] py-[9px] min-w-[180px]"
+                ? "bg-[var(--tc-outgoing)] border border-[var(--tc-outgoing-border)] tc-card tc-card-out"
+                : "bg-white border border-[var(--tc-border)] tc-card tc-card-in"
             }`}
           >
             {message.replyToMessageId && quoted && (

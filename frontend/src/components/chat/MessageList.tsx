@@ -26,6 +26,11 @@ export const MessageList: React.FC<{ query?: string }> = ({ query = "" }) => {
   // Track last seen message ID to detect genuinely new messages vs. silent poll re-renders
   const lastMsgIdRef = useRef<string | null>(null);
   const isInitialLoadRef = useRef(true);
+  // Only the first paint of a chat (right after the shimmer) is staggered.
+  const poppedRoomRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!messagesPending) poppedRoomRef.current = activeConversationId;
+  }, [messagesPending, activeConversationId]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -132,6 +137,7 @@ export const MessageList: React.FC<{ query?: string }> = ({ query = "" }) => {
                 message={msg}
                 isOwn={isOwn}
                 showHeader={showHeader}
+                enterDelay={poppedRoomRef.current === activeConversationId ? 0 : Math.max(0, idx - Math.max(0, visible.length - 6)) * 90}
                 onJumpTo={(id) => {
                   document.getElementById(`msg-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
                 }}
