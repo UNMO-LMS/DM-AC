@@ -9,6 +9,7 @@ import { ConversationAvatar } from "./ConversationAvatar";
 import { PresenceLine } from "./PresenceLine";
 import { uniquePeople } from "./uniquePeople";
 import { SelectionBar } from "./SelectionBar";
+import { ExpandSearch } from "./ExpandSearch";
 import { deleteAllRooms, deleteRoomMedia } from "./bulkDelete";
 import toast from "react-hot-toast";
 import { EmployeeAvatar } from "../shared/EmployeeAvatar";
@@ -231,21 +232,8 @@ export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating, 
       </div>
 
       <div className="flex items-center gap-[3px] shrink-0">
-        {onQueryChange && query !== null && (
-          <Input
-            autoFocus
-            allowClear
-            size="small"
-            value={query}
-            onChange={(e) => onQueryChange(e.target.value)}
-            onKeyDown={(e) => e.key === "Escape" && onQueryChange(null)}
-            placeholder="Search in this chat"
-            aria-label="Search in this chat"
-            className="!w-32 lg:!w-48"
-          />
-        )}
         {!isGroup && action("Voice calls are not available yet", <Phone {...glyph} />, undefined, true)}
-        {onQueryChange && action("Search messages", <Search {...glyph} />, () => onQueryChange(query === null ? "" : null))}
+        {onQueryChange && <ExpandSearch query={query} onChange={onQueryChange} />}
         {isGroup && action("Add members", <UserPlus {...glyph} />, () => setAddMembersOpen(true))}
         {isGroup && action("Conversation information", <Info {...glyph} />, () => setHovered((v) => !v))}
         {onTogglePanel && action(panelOpen ? "Hide contact panel" : "Show contact panel", <PanelRight {...glyph} />, onTogglePanel)}

@@ -1,143 +1,49 @@
-# change24.ps1 - Team Chat: animated search (rotating hints, text vanishes on Enter / Esc / X).
+# change25.ps1 - Team Chat: header search icon expands into a search bar.
 # Frontend only. Run from the Code2 folder.
-# Apply: .\change24.ps1     Undo: .\change24.ps1 -Undo
+# Apply: .\change25.ps1     Undo: .\change25.ps1 -Undo
 param([switch]$Undo)
 $ErrorActionPreference = "Stop"
 $root = (Get-Location).Path
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 function Lf([string]$s) { $s.Replace("`r`n", "`n") }
-$sidebar = Join-Path $root "frontend\src\components\chat\ConversationSidebar.tsx"
+$header = Join-Path $root "frontend\src\components\chat\ChatHeader.tsx"
 $css = Join-Path $root "frontend\src\components\chat\teamChat.css"
-$comp = Join-Path $root "frontend\src\components\chat\VanishSearch.tsx"
-
-$steps = @(
-@{ Name = "Sidebar: import"; Old = (Lf @'
-import { SidebarSkeleton } from "./ChatSkeleton";
-
-'@); New = (Lf @'
-import { SidebarSkeleton } from "./ChatSkeleton";
-import { VanishSearch } from "./VanishSearch";
-
-'@) },
-@{ Name = "Sidebar: antd import"; Old = (Lf @'
-Flex, Input, Switch
-'@); New = (Lf @'
-Flex, Switch
-'@) },
-@{ Name = "Sidebar: search box"; Old = (Lf @'
-          <Input
-            allowClear
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            prefix={<Search className="w-[13px] h-[13px] text-[var(--tc-muted)]" />}
-            placeholder={
-                conversations.find((c) => c.id === activeConversationId)?.type === "direct"
-                  ? "Search direct or group..."
-                  : "Search jobs, people, or @mentions..."
-              }
-            aria-label="Search conversations"
-            className="flex-1 min-w-0 !h-[29px] !px-2 !bg-[var(--tc-input)] [&_input]:text-ellipsis"
-          />
-
-'@); New = (Lf @'
-          <VanishSearch
-            value={search}
-            onChange={setSearch}
-            placeholders={
-              conversations.find((c) => c.id === activeConversationId)?.type === "direct"
-                ? ["Search direct or group...", "Find a teammate...", "Try \"Quality Team\""]
-                : ["Search jobs, people, or @mentions...", "Find a job chat...", "Find a teammate..."]
-            }
-          />
-
-'@) }
-)
+$comp = Join-Path $root "frontend\src\components\chat\ExpandSearch.tsx"
 $component = (Lf @'
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import { Search, X } from "lucide-react";
 
-const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** Search pill with rotating placeholders. Enter, Escape or the X makes the text vanish as particles. */
-export const VanishSearch: React.FC<{ value: string; onChange: (v: string) => void; placeholders: string[] }> = ({ value, onChange, placeholders }) => {
-  const [index, setIndex] = useState(0);
+/** Header search: an icon that grows leftwards into a pill. null means closed. */
+export const ExpandSearch: React.FC<{ query: string | null; onChange: (q: string | null) => void }> = ({ query, onChange }) => {
+  const open = query !== null;
+  const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const frame = useRef(0);
 
   useEffect(() => {
-    if (calm()) return;
-    const t = setInterval(() => setIndex((i) => i + 1), 3000);
-    return () => clearInterval(t);
-  }, []);
-  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+    if (open) input.current?.focus({ preventScroll: true });
+  }, [open]);
 
-  const vanish = () => {
-    const el = input.current;
-    const cv = canvas.current;
-    const ctx = cv?.getContext("2d", { willReadFrequently: true });
-    onChange("");
-    el?.focus();
-    if (!el || !cv || !ctx || !value || calm()) return;
-    cancelAnimationFrame(frame.current);
-    const w = (cv.width = el.clientWidth);
-    const h = (cv.height = el.clientHeight);
-    const style = getComputedStyle(el);
-    ctx.font = `${style.fontSize} ${style.fontFamily}`;
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "#a8101c";
-    ctx.fillText(value, 0, h / 2);
-    const data = ctx.getImageData(0, 0, w, h).data;
-    let dots: { x: number; y: number; r: number }[] = [];
-    for (let y = 0; y < h; y += 1)
-      for (let x = 0; x < w; x += 1) if (data[(y * w + x) * 4 + 3] > 90) dots.push({ x, y, r: 1.3 });
-    let edge = Math.min(w, ctx.measureText(value).width);
-    const step = () => {
-      edge -= 5;
-      ctx.clearRect(0, 0, w, h);
-      dots = dots.filter((d) => d.r > 0);
-      for (const d of dots) {
-        if (d.x >= edge) {
-          d.x += Math.random() * 2 - 0.6;
-          d.y += Math.random() * 2 - 1;
-          d.r -= 0.07 * Math.random();
-        }
-        if (d.r > 0) ctx.fillRect(d.x, d.y, d.r, d.r);
-      }
-      if (dots.length && edge > -150) frame.current = requestAnimationFrame(step);
-      else ctx.clearRect(0, 0, w, h);
-    };
-    step();
-  };
+  useEffect(() => {
+    if (query !== "") return;
+    const outside = (e: MouseEvent) => !box.current?.contains(e.target as Node) && onChange(null);
+    document.addEventListener("mousedown", outside);
+    return () => document.removeEventListener("mousedown", outside);
+  }, [query, onChange]);
 
-  const text = placeholders[index % placeholders.length];
   return (
-    <div className="tc-search">
-      <Search className="w-[13px] h-[13px] shrink-0" />
-      <div className="relative flex-1 min-w-0 h-full">
-        <input
-          ref={input}
-          value={value}
-          onChange={(e) => {
-            cancelAnimationFrame(frame.current);
-            canvas.current?.getContext("2d")?.clearRect(0, 0, canvas.current.width, canvas.current.height);
-            onChange(e.target.value);
-          }}
-          onKeyDown={(e) => (e.key === "Enter" || e.key === "Escape") && vanish()}
-          aria-label="Search conversations"
-        />
-        <canvas ref={canvas} aria-hidden="true" />
-        {!value && (
-          <span key={text} className="tc-search-hint" aria-hidden="true">
-            {text}
-          </span>
-        )}
-      </div>
-      {value && (
-        <button type="button" onClick={vanish} aria-label="Clear search">
-          <X className="w-3 h-3" />
-        </button>
-      )}
+    <div ref={box} className={`tc-xsearch${open ? " is-open" : ""}`}>
+      <input
+        ref={input}
+        value={query ?? ""}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => e.key === "Escape" && onChange(null)}
+        placeholder="Search in this chat"
+        aria-label="Search in this chat"
+        disabled={!open}
+      />
+      <button type="button" onClick={() => onChange(open ? null : "")} aria-label={open ? "Close search" : "Search messages"} title={open ? "Close search" : "Search messages"}>
+        {open ? <X className="w-[15px] h-[15px]" strokeWidth={1.8} /> : <Search className="w-[15px] h-[15px]" strokeWidth={1.8} />}
+      </button>
     </div>
   );
 };
@@ -145,40 +51,75 @@ export const VanishSearch: React.FC<{ value: string; onChange: (v: string) => vo
 '@)
 $style = (Lf @'
 
-/* Animated sidebar search */
-.tc-search { flex: 1; min-width: 0; height: 32px; display: flex; align-items: center; gap: 7px; padding: 0 10px; border-radius: 999px; background: #fff; border: 1px solid #fadadd; color: var(--tc-muted); transition: box-shadow 200ms, background-color 200ms; }
-.tc-search:focus-within { background: #fff5f5; box-shadow: 0 0 0 3px #fadadd; }
-.tc-search input { width: 100%; height: 100%; border: 0; outline: 0; background: transparent; color: var(--tc-heading); font-size: var(--tc-text-body); }
-.tc-search canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.tc-search-hint { position: absolute; inset: 0; display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 30px; font-size: var(--tc-text-body); pointer-events: none; animation: tc-hint 3000ms ease both; }
-.tc-search button { display: grid; place-items: center; }
-@keyframes tc-hint { 0% { opacity: 0; transform: translateY(8px); } 12%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-10px); } }
-@media (prefers-reduced-motion: reduce) { .tc-search-hint { animation: none; } }
+/* Header search that expands from its icon */
+.tc-xsearch { display: flex; align-items: center; width: 28px; height: 30px; overflow: hidden; border-radius: 999px; border: 1px solid transparent; transition: width 320ms cubic-bezier(0.34, 1.3, 0.5, 1), background-color 200ms, border-color 200ms; }
+.tc-xsearch.is-open { width: 160px; background: #fff5f5; border-color: #fadadd; }
+@media (min-width: 1024px) { .tc-xsearch.is-open { width: 240px; } }
+.tc-xsearch input { flex: 1; min-width: 0; width: 0; border: 0; outline: 0; background: transparent; padding: 0; color: var(--tc-heading); font-size: var(--tc-text-body); opacity: 0; transition: opacity 200ms; }
+.tc-xsearch.is-open input { opacity: 1; padding-left: 12px; }
+.tc-xsearch button { flex-shrink: 0; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 999px; color: var(--tc-heading); }
+.tc-xsearch button:hover { background: #fadadd; }
+@media (prefers-reduced-motion: reduce) { .tc-xsearch { transition: none; } }
+
+'@)
+$oldInput = (Lf @'
+        {onQueryChange && query !== null && (
+          <Input
+            autoFocus
+            allowClear
+            size="small"
+            value={query}
+            onChange={(e) => onQueryChange(e.target.value)}
+            onKeyDown={(e) => e.key === "Escape" && onQueryChange(null)}
+            placeholder="Search in this chat"
+            aria-label="Search in this chat"
+            className="!w-32 lg:!w-48"
+          />
+        )}
+
+'@)
+$newImport = (Lf @'
+import { SelectionBar } from "./SelectionBar";
+import { ExpandSearch } from "./ExpandSearch";
+
+'@)
+$oldImport = (Lf @'
+import { SelectionBar } from "./SelectionBar";
+
+'@)
+$oldAction = (Lf @'
+        {onQueryChange && action("Search messages", <Search {...glyph} />, () => onQueryChange(query === null ? "" : null))}
+
+'@)
+$newAction = (Lf @'
+        {onQueryChange && <ExpandSearch query={query} onChange={onQueryChange} />}
 
 '@)
 
-foreach ($p in @($sidebar, $css)) { if (-not (Test-Path $p)) { throw "Not found: $p. Run this from the Code2 folder." } }
-$s = [System.IO.File]::ReadAllText($sidebar); $c = [System.IO.File]::ReadAllText($css)
-$sCrlf = $s.Contains("`r`n"); $cCrlf = $c.Contains("`r`n")
-$s = Lf $s; $c = Lf $c
+foreach ($p in @($header, $css)) { if (-not (Test-Path $p)) { throw "Not found: $p. Run this from the Code2 folder." } }
+$h = [System.IO.File]::ReadAllText($header); $c = [System.IO.File]::ReadAllText($css)
+$hCrlf = $h.Contains("`r`n"); $cCrlf = $c.Contains("`r`n")
+$h = Lf $h; $c = Lf $c
 
-# Undo reverses only this change, so other changes to the same files stay.
 if ($Undo) {
-    if (-not (Test-Path $comp)) { Write-Host "change24 is not applied." -ForegroundColor Yellow; return }
-    foreach ($st in $steps) { $s = $s.Replace($st.New, $st.Old) }
+    if (-not (Test-Path $comp)) { Write-Host "change25 is not applied." -ForegroundColor Yellow; return }
+    $h = $h.Replace($newImport, $oldImport).Replace($newAction, $oldAction)
+    # The old input goes back just above the call button.
+    $i = $h.IndexOf('        {!isGroup && action(')
+    if ($i -lt 0) { throw "Undo could not find the call button. Nothing was changed." }
+    $h = $h.Insert($i, $oldInput)
     $c = $c.Replace($style, "")
 } else {
-    if (Test-Path $comp) { Write-Host "change24 is already applied." -ForegroundColor Yellow; return }
-    foreach ($st in $steps) {
-        if (-not $s.Contains($st.Old)) { throw "Step '$($st.Name)' did not match. Nothing was changed." }
-        $s = $s.Replace($st.Old, $st.New)
-        Write-Host "  ok  $($st.Name)"
+    if (Test-Path $comp) { Write-Host "change25 is already applied." -ForegroundColor Yellow; return }
+    foreach ($old in @($oldImport, $oldInput, $oldAction)) {
+        if (-not $h.Contains($old)) { throw "ChatHeader.tsx did not match. Nothing was changed." }
     }
+    $h = $h.Replace($oldImport, $newImport).Replace($oldInput, "").Replace($oldAction, $newAction)
     $c = $c + $style
 }
-if ($sCrlf) { $s = $s.Replace("`n", "`r`n") }
+if ($hCrlf) { $h = $h.Replace("`n", "`r`n") }
 if ($cCrlf) { $c = $c.Replace("`n", "`r`n") }
-[System.IO.File]::WriteAllText($sidebar, $s, $utf8)
+[System.IO.File]::WriteAllText($header, $h, $utf8)
 [System.IO.File]::WriteAllText($css, $c, $utf8)
-if ($Undo) { Remove-Item $comp; Write-Host "change24 undone." -ForegroundColor Yellow }
-else { [System.IO.File]::WriteAllText($comp, $component, $utf8); Write-Host "change24 applied." -ForegroundColor Green }
+if ($Undo) { Remove-Item $comp; Write-Host "change25 undone." -ForegroundColor Yellow }
+else { [System.IO.File]::WriteAllText($comp, $component, $utf8); Write-Host "change25 applied." -ForegroundColor Green }
