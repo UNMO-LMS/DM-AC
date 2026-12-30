@@ -115,3 +115,12 @@
 .tc-msg .tc-head { animation: tc-fade 300ms ease-out var(--tc-delay, 0ms) backwards; }
 @keyframes tc-bubble { from { opacity: 0; scale: 0.6; translate: 0 8px; filter: blur(6px); } to { opacity: 1; scale: 1; translate: 0 0; filter: blur(0); } }
 @media (prefers-reduced-motion: reduce) { .tc-card, .tc-msg .tc-head { animation: none; } }
+
+/* Message rows: full-width hover, hold-to-select, header action bar */
+.tc-scroll .tc-row { width: auto; margin-left: -12px; margin-right: -12px; padding: 3px 12px; transition: background-color 150ms; }
+@media (min-width: 1024px) { .tc-scroll .tc-row { margin-left: -18px; margin-right: -18px; padding-left: 18px; padding-right: 18px; } }
+@media (hover: hover) { .tc-scroll .tc-row:hover { background: rgba(15, 23, 42, 0.03); } }
+.tc-scroll .tc-row.tc-pressing { background: rgba(160, 0, 0, 0.06); transition: background-color 850ms linear; }
+.tc-scroll .tc-row.tc-selected { background: rgba(160, 0, 0, 0.08); }
+@media (pointer: coarse) { .tc-row { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } }
+.tc-selbar { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; gap: 4px; padding: 0 12px; background: var(--tc-surface, #fff); border-bottom: 1px solid var(--tc-divider); }

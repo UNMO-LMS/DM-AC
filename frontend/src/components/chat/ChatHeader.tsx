@@ -7,6 +7,7 @@ import { formatLastSeen, isUserOnline } from "../../lib/chatUtils";
 import { ChatAvatar } from "./ChatAvatar";
 import { ConversationAvatar } from "./ConversationAvatar";
 import { uniquePeople } from "./uniquePeople";
+import { SelectionBar } from "./SelectionBar";
 import { EmployeeAvatar } from "../shared/EmployeeAvatar";
 import { machineChatService } from "../../api/machineChatService";
 import type { ChatUser } from "../../types/chat.types";
@@ -139,7 +140,8 @@ export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating, 
 
   return (
     <>
-    <div className="tc-header h-[52px] flex items-center justify-between gap-3 px-3 lg:px-[18px] shrink-0">
+    <div className="tc-header relative h-[52px] flex items-center justify-between gap-3 px-3 lg:px-[18px] shrink-0">
+      <SelectionBar floating={!!onCloseFloating} />
       {onBack && (
         <button type="button" onClick={onBack} className="text-[length:var(--tc-text-title)] font-bold text-[var(--tc-primary)] shrink-0 mr-1 px-2.5 py-1 bg-red-50 hover:bg-red-100 rounded-lg border border-red-100 transition-colors">
           Back

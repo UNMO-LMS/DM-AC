@@ -5,6 +5,7 @@ import { useChat } from "../../contexts/ChatContext";
 import { ChatAvatar } from "./ChatAvatar";
 import { VoiceMessage } from "./VoiceMessage";
 import { MessageActions } from "./MessageActions";
+import { useLongPressSelect } from "./messageSelection";
 import { DeletedMessage } from "./DeletedMessage";
 import { fileUrl, isAudio, quoteText } from "./attachments";
 import { api } from "../../lib/api";
@@ -27,6 +28,7 @@ function ReadReceipt({ status }: { status?: ChatMessage["status"] | null }) {
 
 export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJumpTo, enterDelay = 0 }) => {
   const [delay] = useState(enterDelay);
+  const press = useLongPressSelect(message.id, !message.isDeleted);
   const navigate = useNavigate();
   const { reactToMessage, participants, messages } = useChat();
   const senderRole = participants.find((p) => String(p.userId) === message.senderId)?.role;
@@ -121,7 +123,8 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
   return (
     <div
       style={{ "--tc-delay": `${delay}ms` } as React.CSSProperties}
-      className={`tc-msg flex gap-2 group relative w-full ${
+      {...press.handlers}
+      className={`tc-msg tc-row ${press.state} flex gap-2 group relative w-full ${
         isOwn ? "flex-row-reverse justify-end" : "justify-start"
       } ${showHeader ? "mt-3" : "mt-2"}`}
     >

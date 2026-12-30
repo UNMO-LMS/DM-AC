@@ -1,9 +1,10 @@
 import React, { useRef, useState } from "react";
 import { Button, Modal, Popover } from "antd";
-import { ChevronDown, Copy, Forward, Plus, Reply, Trash2 } from "lucide-react";
+import { ChevronDown, CircleCheck, Copy, Forward, Plus, Reply, Trash2 } from "lucide-react";
 import { useChat } from "../../contexts/ChatContext";
 import { quoteText } from "./attachments";
 import { hideForMe } from "./hiddenMessages";
+import { selectMessage } from "./messageSelection";
 import type { ChatMessage } from "../../types/chat.types";
 
 // The server only accepts these reactions.
@@ -58,6 +59,7 @@ export const MessageActions: React.FC<{ message: ChatMessage; isOwn: boolean }> 
         )}
       </div>
 
+      {item("Select", <CircleCheck className="w-3.5 h-3.5" />, run(() => selectMessage(message.id)))}
       {item("Reply", <Reply className="w-3.5 h-3.5" />, run(() =>
         setReplyTo({ messageId: message.id, senderName: message.senderName, content: quoteText(message) })
       ))}
