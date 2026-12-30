@@ -5,6 +5,7 @@ import { useChat } from "../../contexts/ChatContext";
 import { ChatAvatar } from "./ChatAvatar";
 import { VoiceMessage } from "./VoiceMessage";
 import { MessageActions } from "./MessageActions";
+import { ReactionPicker } from "./ReactionPicker";
 import { useLongPressSelect } from "./messageSelection";
 import { DeletedMessage } from "./DeletedMessage";
 import { Reactions } from "./Reactions";
@@ -152,6 +153,7 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
         {isForwarded && <p className="text-[length:var(--tc-text-meta)] italic text-[var(--tc-muted)] mb-0.5 ml-1">Forwarded</p>}
 
         <div tabIndex={0} className={`group relative flex flex-col outline-none ${isOwn ? "items-end" : "items-start"}`}>
+          {press.state === "tc-selected" && <ReactionPicker message={message} isOwn={isOwn} />}
           {message.isDeleted ? (
             <DeletedMessage isOwn={isOwn} />
           ) : (

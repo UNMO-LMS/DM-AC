@@ -77,8 +77,8 @@ export const ConversationListItem: React.FC<Props> = ({ conversation, active, on
           </p>
 
           {conversation.unreadCount > 0 && (
-            <span className="min-w-[14px] h-[14px] px-1 flex items-center justify-center rounded-full bg-[var(--tc-primary)] text-white text-[length:var(--tc-text-meta)] font-bold shrink-0">
-              {conversation.unreadCount > 99 ? "99+" : conversation.unreadCount}
+            <span className="tc-badge">
+              <span>{conversation.unreadCount > 99 ? "99+" : conversation.unreadCount}</span>
             </span>
           )}
         </div>

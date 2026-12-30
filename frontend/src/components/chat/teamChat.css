@@ -130,10 +130,37 @@
 .tc-react { display: flex; align-items: center; gap: 3px; height: 20px; padding: 0 4px; border-radius: 999px; font-size: var(--tc-text-small); color: var(--tc-text); cursor: pointer; transition: transform 120ms, background-color 150ms; }
 .tc-react:hover { transform: scale(1.15); }
 .tc-react:active { transform: scale(0.85); }
-.tc-react[aria-pressed="true"] { background: var(--tc-primary-soft); color: var(--tc-primary); }
+.tc-reacts { cursor: pointer; }
+.tc-who { width: 190px; font-family: var(--tc-font); }
+.tc-who-row { width: 100%; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; font-size: var(--tc-text-body); color: var(--tc-text); text-align: left; }
+.tc-who-mine { cursor: pointer; }
+.tc-who-mine:hover { background: var(--tc-input); }
 .tc-react-emoji { position: relative; display: inline-block; font-size: 13px; line-height: 1; }
 .tc-react-pop { animation: tc-react-pop 600ms cubic-bezier(0.34, 1.56, 0.64, 1); }
 .tc-react-pop::after { content: attr(data-emoji); position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; animation: tc-react-float 800ms ease-out; }
 @keyframes tc-react-pop { 0% { transform: scale(0); } 55% { transform: scale(1.7) rotate(-14deg); } 100% { transform: scale(1) rotate(0); } }
 @keyframes tc-react-float { 0% { opacity: 0.9; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-28px) scale(1.6); } }
 @media (prefers-reduced-motion: reduce) { .tc-react, .tc-react-pop, .tc-react-pop::after { animation: none; transition: none; } }
+
+/* Attach card */
+.tc-drop { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px; text-align: center; border: 2px dashed var(--tc-border, #e2e8f0); border-radius: 12px; transition: background-color 200ms, border-color 200ms; }
+.tc-drop-over { border-color: #a00000; background: rgba(160, 0, 0, 0.06); }
+.tc-file { padding: 8px; border: 1px solid var(--tc-border, #e2e8f0); border-radius: 10px; animation: tc-file-in 250ms ease-out; }
+.tc-wave { display: flex; align-items: center; justify-content: center; gap: 3px; height: 34px; }
+.tc-wave i { width: 3px; border-radius: 3px; background: #94a3b8; animation: tc-wave-in 450ms ease-out backwards; }
+@keyframes tc-file-in { from { opacity: 0; transform: translateX(-12px); } }
+@keyframes tc-wave-in { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { .tc-file, .tc-wave i { animation: none; } }
+
+/* Emoji bar shown on a held message */
+.tc-picker { position: absolute; bottom: calc(100% + 4px); z-index: 15; display: grid; grid-template-columns: repeat(6, 32px); width: max-content; padding: 3px 6px; background: var(--tc-surface, #fff); border: 1px solid var(--tc-border); border-radius: 20px; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14); animation: tc-picker-in 180ms ease-out; }
+.tc-picker button { height: 32px; display: grid; place-items: center; border-radius: 50%; font-size: 18px; cursor: pointer; transition: transform 120ms; animation: tc-picker-emoji 320ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+.tc-picker button:hover { transform: scale(1.3); }
+.tc-picker button[aria-pressed="true"] { background: var(--tc-input); }
+@keyframes tc-picker-in { from { opacity: 0; transform: translateY(6px) scale(0.9); } }
+@keyframes tc-picker-emoji { from { transform: scale(0); } }
+@media (prefers-reduced-motion: reduce) { .tc-picker, .tc-picker button { animation: none; transition: none; } }
+
+/* Unread count: the digit sits in the middle of the circle */
+.tc-badge { flex-shrink: 0; display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--tc-primary); color: #fff; font-size: var(--tc-text-meta); font-weight: 700; text-align: center; }
+.tc-badge > span { display: block; line-height: 1; text-box: trim-both cap alphabetic; }

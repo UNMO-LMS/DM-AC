@@ -1,10 +1,11 @@
 import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { Popover, Tooltip } from "antd";
-import { Mic, Paperclip, Send, Smile, Square } from "lucide-react";
+import { Mic, Send, Smile, Square } from "lucide-react";
 import { useVoiceRecorder } from "./useVoiceRecorder";
 import { useChat } from "../../contexts/ChatContext";
 import { useMentionSearch } from "../../hooks/useMentionSearch";
 import { AttachmentPreview } from "./AttachmentPreview";
+import { AttachMenu } from "./AttachMenu";
 import { EmojiPicker } from "./EmojiPicker";
 import { MentionDropdown } from "./MentionDropdown";
 import { MentionToolbar } from "./MentionToolbar";
@@ -31,7 +32,6 @@ export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) 
   const [emojiOpen, setEmojiOpen] = useState(false);
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const textArea = () => areaRef.current;
-  const fileRef = useRef<HTMLInputElement>(null);
 
   const { results, debouncedSearch, sectionLabel } = useMentionSearch(participants, currentUserId);
 
@@ -170,18 +170,6 @@ export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) 
       <AttachmentPreview />
 
       <div className={`min-h-[44px] flex items-end gap-2.5 pl-3 lg:pl-[17px] py-[7px] pr-3 lg:pr-[17px]`}>
-          <input
-            ref={fileRef}
-            type="file"
-            className="hidden"
-            multiple
-            onChange={(e) => {
-              const files = Array.from(e.target.files ?? []);
-              files.forEach((f) => addAttachment(f));
-              e.target.value = "";
-            }}
-          />
-
           <div className="h-9 flex items-center gap-0.5 shrink-0">
             <Popover
               open={emojiOpen}
@@ -194,11 +182,7 @@ export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) 
                 <Smile className="w-4 h-4" strokeWidth={1.8} />
               </button>
             </Popover>
-            <Tooltip title="Attach file">
-              <button type="button" aria-label="Attach file" className="tc-tool" onClick={() => fileRef.current?.click()}>
-                <Paperclip className="w-4 h-4" strokeWidth={1.8} />
-              </button>
-            </Tooltip>
+            <AttachMenu />
           </div>
 
           <div className="flex-1 min-w-0 relative flex">
