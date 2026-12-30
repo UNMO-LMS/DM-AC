@@ -1,6 +1,6 @@
-# change20.ps1 - Team Chat: No Internet Connection screen.
+# change21.ps1 - Team Chat: shining typing text and animated Online in the chat header.
 # Frontend only. Run from the Code2 folder.
-# Apply: .\change20.ps1     Undo: .\change20.ps1 -Undo
+# Apply: .\change21.ps1     Undo: .\change21.ps1 -Undo
 param([switch]$Undo)
 $ErrorActionPreference = "Stop"
 $root = (Get-Location).Path
@@ -9,86 +9,65 @@ function Lf([string]$s) { $s.Replace("`r`n", "`n") }
 
 
 $newFiles = [ordered]@{}
-$newFiles["frontend\src\components\chat\OfflineGate.tsx"] = (Lf @'
-import React, { useSyncExternalStore } from "react";
-import { Button } from "antd";
-import { WifiOff } from "lucide-react";
-import toast from "react-hot-toast";
+$newFiles["frontend\src\components\chat\PresenceLine.tsx"] = (Lf @'
+import React from "react";
+import { useChat } from "../../contexts/ChatContext";
+import { useTyper } from "../../lib/chatTyping";
 
-const subscribe = (change: () => void) => {
-  window.addEventListener("online", change);
-  window.addEventListener("offline", change);
-  return () => {
-    window.removeEventListener("online", change);
-    window.removeEventListener("offline", change);
-  };
-};
+/** Header subtitle: shining "typing..." while someone types, a repeating letter flip for "Online". */
+export const PresenceLine: React.FC<{ conversationId: string; group: boolean; text: string }> = ({ conversationId, group, text }) => {
+  const typer = useTyper(conversationId);
+  const { messages } = useChat();
 
-/** Covers the messages while the browser is offline. The list stays mounted, so the scroll place is kept. */
-export const OfflineGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const online = useSyncExternalStore(subscribe, () => navigator.onLine);
+  if (typer && !messages.some((m) => m.id === typer.untilMessageId))
+    return <span className="tc-shine">{group ? `${typer.name} is typing...` : "typing..."}</span>;
+
+  if (text !== "Online") return <>{text}</>;
 
   return (
-    <div className="relative flex-1 min-h-0 flex flex-col">
-      {children}
-      {!online && (
-        <div role="status" className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 p-6 text-center bg-[var(--tc-canvas)]">
-          <span className="w-10 h-10 mb-1 flex items-center justify-center rounded-lg bg-[var(--tc-surface)] border border-[var(--tc-border)] text-[var(--tc-heading)]">
-            <WifiOff className="w-5 h-5" />
-          </span>
-          <p className="text-base font-semibold text-[var(--tc-heading)]">No Internet Connection</p>
-          <p className="max-w-xs text-sm text-[var(--tc-muted)]">It seems you are offline. Check your internet connection and try again.</p>
-          <Button
-            type="primary"
-            size="small"
-            className="mt-2"
-            onClick={() => {
-              if (!navigator.onLine) toast.error("Still offline", { id: "tc-offline" });
-              else window.dispatchEvent(new Event("online"));
-            }}
-          >
-            Try Again
-          </Button>
-        </div>
-      )}
-    </div>
+    <span aria-label={text}>
+      {text.split("").map((char, i) => (
+        <span key={i} aria-hidden="true" className="tc-flip" style={{ animationDelay: `${i * 80}ms` }}>
+          {char}
+        </span>
+      ))}
+    </span>
   );
 };
 
 '@)
 $steps = @(
-@{ Name = "Chat: import"; File = "frontend\src\components\chat\ChatShell.tsx"; Old = (Lf @'
-import { MessageList } from "./MessageList";
+@{ Name = "Header: import"; File = "frontend\src\components\chat\ChatHeader.tsx"; Old = (Lf @'
+import { ConversationAvatar } from "./ConversationAvatar";
 
 '@); New = (Lf @'
-import { MessageList } from "./MessageList";
-import { OfflineGate } from "./OfflineGate";
+import { ConversationAvatar } from "./ConversationAvatar";
+import { PresenceLine } from "./PresenceLine";
 
 '@) }
-@{ Name = "Full page chat: offline screen"; File = "frontend\src\components\chat\ChatShell.tsx"; Old = (Lf @'
-<MessageList query={query ?? ""} />
-'@); New = (Lf @'
-<OfflineGate><MessageList query={query ?? ""} /></OfflineGate>
-'@) }
-@{ Name = "Floating chat: offline screen"; File = "frontend\src\components\chat\ChatShell.tsx"; Old = (Lf @'
-<MessageList />
-'@); New = (Lf @'
-<OfflineGate><MessageList /></OfflineGate>
-'@) }
-@{ Name = "Composer: keep the text while offline"; File = "frontend\src\components\chat\MessageComposer.tsx"; Old = (Lf @'
-  const handleSend = useCallback(async () => {
-    if (!activeConversationId) return;
+@{ Name = "Header: typing and online"; File = "frontend\src\components\chat\ChatHeader.tsx"; Old = (Lf @'
+            {subtitle}
 
 '@); New = (Lf @'
-  const handleSend = useCallback(async () => {
-    if (!activeConversationId || !navigator.onLine) return;
+            <PresenceLine conversationId={activeConversation.id} group={isGroup} text={subtitle} />
 
 '@) }
 )
+$css = "frontend\src\components\chat\teamChat.css"
+$cssBlock = (Lf @'
+
+/* Header presence: shining "typing..." and a letter flip for "Online" every 4.5s */
+.tc-shine { background: linear-gradient(110deg, #15803d 35%, #bbf7d0 50%, #15803d 65%) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 600; animation: tc-shine 1.6s linear infinite; }
+.tc-flip { display: inline-block; animation: tc-flip 4.5s ease-out infinite backwards; }
+@keyframes tc-shine { from { background-position: 200% 0; } to { background-position: 0 0; } }
+@keyframes tc-flip { 0% { transform: rotateX(-90deg); opacity: 0; } 11%, 100% { transform: rotateX(0); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .tc-flip { animation: none; } .tc-shine { animation: none; color: #15803d; } }
+
+'@)
 
 # Everything is prepared in memory; files are written only if every step matches.
 $content = @{}; $crlf = @{}; $changed = @{}
-foreach ($file in @(@($steps | ForEach-Object { $_.File }) | Select-Object -Unique)) {
+foreach ($file in @(@($steps | ForEach-Object { $_.File }) + $css | Select-Object -Unique)) {
     $path = Join-Path $root $file
     if (-not (Test-Path $path)) { throw "Not found: $file. Run this from the Code2 folder. Nothing was changed." }
     $raw = [System.IO.File]::ReadAllText($path)
@@ -107,6 +86,10 @@ foreach ($s in $steps) {
     if ($count -ne 1) { throw "Step $n $($s.Name): expected 1 match, found $count. Nothing was changed." }
     $content[$s.File] = $text.Replace($from, $to); $changed[$s.File] = $true
     Write-Host "Step $n  $($s.Name) -> OK" -ForegroundColor Green
+}
+if ($content[$css].Contains($cssBlock) -eq $Undo.IsPresent) {
+    if ($Undo) { $content[$css] = $content[$css].Replace($cssBlock, "") } else { $content[$css] += $cssBlock }
+    $changed[$css] = $true
 }
 foreach ($file in $changed.Keys) {
     $out = $content[$file]

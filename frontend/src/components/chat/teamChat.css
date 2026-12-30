@@ -164,3 +164,10 @@
 /* Unread count: the digit sits in the middle of the circle */
 .tc-badge { flex-shrink: 0; display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--tc-primary); color: #fff; font-size: var(--tc-text-meta); font-weight: 700; text-align: center; }
 .tc-badge > span { display: block; line-height: 1; text-box: trim-both cap alphabetic; }
+
+/* Header presence: shining "typing..." and a letter flip for "Online" every 4.5s */
+.tc-shine { background: linear-gradient(110deg, #15803d 35%, #bbf7d0 50%, #15803d 65%) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 600; animation: tc-shine 1.6s linear infinite; }
+.tc-flip { display: inline-block; animation: tc-flip 4.5s ease-out infinite backwards; }
+@keyframes tc-shine { from { background-position: 200% 0; } to { background-position: 0 0; } }
+@keyframes tc-flip { 0% { transform: rotateX(-90deg); opacity: 0; } 11%, 100% { transform: rotateX(0); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .tc-flip { animation: none; } .tc-shine { animation: none; color: #15803d; } }

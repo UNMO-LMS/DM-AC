@@ -6,6 +6,7 @@ import { useChat } from "../../contexts/ChatContext";
 import { formatLastSeen, isUserOnline } from "../../lib/chatUtils";
 import { ChatAvatar } from "./ChatAvatar";
 import { ConversationAvatar } from "./ConversationAvatar";
+import { PresenceLine } from "./PresenceLine";
 import { uniquePeople } from "./uniquePeople";
 import { SelectionBar } from "./SelectionBar";
 import { EmployeeAvatar } from "../shared/EmployeeAvatar";
@@ -158,7 +159,7 @@ export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating, 
             {activeConversation.displayName}
           </div>
           <div className={`text-[length:var(--tc-text-small)] leading-[13px] truncate ${!isGroup && presenceText === "Online" ? "text-[var(--tc-online)]" : "text-[var(--tc-muted)]"}`} title={presenceText}>
-            {subtitle}
+            <PresenceLine conversationId={activeConversation.id} group={isGroup} text={subtitle} />
           </div>
         </div>
 
