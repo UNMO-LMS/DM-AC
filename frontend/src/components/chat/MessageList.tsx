@@ -1,8 +1,8 @@
 import React, { useEffect, useRef } from "react";
-import { Loader2 } from "lucide-react";
 import { useChat } from "../../contexts/ChatContext";
 import { dateSeparatorLabel, shouldGroupMessages } from "../../lib/chatUtils";
 import { MessageBubble } from "./MessageBubble";
+import { MessagesSkeleton } from "./ChatSkeleton";
 
 /** Detect system/event messages that should render as a centered pill, not a bubble */
 function isSystemMessage(content: string): boolean {
@@ -16,7 +16,7 @@ function isSystemMessage(content: string): boolean {
 }
 
 export const MessageList: React.FC<{ query?: string }> = ({ query = "" }) => {
-  const { messages, messagesLoading, currentUserId } = useChat();
+  const { messages, messagesPending, currentUserId } = useChat();
   const bottomRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const nearBottomRef = useRef(true);
@@ -32,9 +32,13 @@ export const MessageList: React.FC<{ query?: string }> = ({ query = "" }) => {
     };
     el.addEventListener("scroll", onScroll);
     return () => el.removeEventListener("scroll", onScroll);
-  }, []);
+  }, [messagesPending]);
 
   useEffect(() => {
+    if (messagesPending) {
+      isInitialLoadRef.current = true;
+      return;
+    }
     if (messages.length === 0) return;
 
     const lastMsg = messages[messages.length - 1];
@@ -51,15 +55,9 @@ export const MessageList: React.FC<{ query?: string }> = ({ query = "" }) => {
       // Only scroll on subsequent updates if user is near the bottom
       bottomRef.current?.scrollIntoView({ behavior: "smooth" });
     }
-  }, [messages]);
+  }, [messages, messagesPending]);
 
-  if (messagesLoading && messages.length === 0) {
-    return (
-      <div className="flex-1 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-[var(--tc-primary)] animate-spin" />
-      </div>
-    );
-  }
+  if (messagesPending) return <MessagesSkeleton />;
 
   const needle = query.trim().toLowerCase();
   const visible = needle

@@ -1,10 +1,11 @@
 import React, { useEffect } from "react";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
-import { Loader2 } from "lucide-react";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { NotificationBellButton } from "../../components/notifications/NotificationBellButton";
 import { MachinistLayout } from "../../components/machinist/MachinistLayout";
 import { ChatShell } from "../../components/chat/ChatShell";
+import { ChatTheme } from "../../components/chat/chatTheme";
+import { ChatPageSkeleton } from "../../components/chat/ChatSkeleton";
 import { useChat } from "../../contexts/ChatContext";
 import { useCurrentUser } from "../../hooks/useCurrentUser";
 
@@ -29,9 +30,9 @@ export const MachineChat: React.FC<{ machinistPortal?: boolean }> = ({ machinist
 
   if (userLoading && !machinistPortal && !isMachinistRoute) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC]">
-        <Loader2 className="w-8 h-8 text-[var(--tc-primary)] animate-spin" />
-      </div>
+      <ChatTheme>
+        <ChatPageSkeleton />
+      </ChatTheme>
     );
   }
 

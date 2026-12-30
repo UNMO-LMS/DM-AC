@@ -1,4 +1,5 @@
 import { api } from "../lib/api";
+import { chatDemo, demoLatency, isDemoId, isDemoOn } from "./demo/chatDemo";
 import type { ChatMessage, ChatParticipant, ChatUser, Conversation } from "../types/chat.types";
 
 interface ApiRoom {
@@ -82,8 +83,15 @@ function mapMessage(m: ApiMessage): ChatMessage {
   };
 }
 
+let meRequest: Promise<number> | null = null;
+const myId = () => (meRequest ??= machineChatService.getCurrentUser().then((u) => u?.id ?? 0));
+
 export const machineChatService = {
   getRooms: async (): Promise<Conversation[]> => {
+    if (isDemoOn()) {
+      await demoLatency("rooms");
+      return chatDemo.getRooms(await myId());
+    }
     const res = await api.get("/api/machine-chat/rooms");
     const rooms: ApiRoom[] = res.data?.rooms ?? [];
     return rooms.map(mapRoom);
@@ -93,6 +101,10 @@ export const machineChatService = {
     roomId: number | string,
     opts?: { before?: string; limit?: number }
   ): Promise<{ messages: ChatMessage[]; participants: ChatParticipant[]; hasMore: boolean }> => {
+    if (isDemoId(roomId)) {
+      await demoLatency(String(roomId));
+      return chatDemo.getMessages(roomId, await myId());
+    }
     const params = new URLSearchParams();
     if (opts?.before) params.set("before", opts.before);
     if (opts?.limit) params.set("limit", String(opts.limit));
@@ -112,6 +124,7 @@ export const machineChatService = {
     replyToMessageId?: number | string;
     file?: File;
   }): Promise<ChatMessage | null> => {
+    if (isDemoId(payload.roomId)) return chatDemo.send(payload, await myId());
     if (payload.file) {
       const form = new FormData();
       form.append("roomId", String(payload.roomId));
@@ -136,6 +149,7 @@ export const machineChatService = {
   },
 
   markSeen: async (roomId: number | string) => {
+    if (isDemoId(roomId)) return chatDemo.markSeen(roomId);
     await api.patch(`/api/machine-chat/rooms/${roomId}/seen`);
   },
 
@@ -177,6 +191,7 @@ export const machineChatService = {
   },
 
   forwardMessage: async (fromMessageId: number | string, toRoomId: number | string) => {
+    if (isDemoId(fromMessageId)) return chatDemo.forward(fromMessageId, toRoomId);
     const res = await api.post("/api/machine-chat/messages/forward", {
       fromMessageId: Number(fromMessageId),
       toRoomId: Number(toRoomId),
@@ -185,19 +200,23 @@ export const machineChatService = {
   },
 
   addReaction: async (messageId: number | string, emoji: string) => {
+    if (isDemoId(messageId)) return chatDemo.react(messageId, emoji);
     const res = await api.post(`/api/machine-chat/messages/${messageId}/reactions`, { emoji });
     return res.data;
   },
 
   deleteMessage: async (messageId: number | string) => {
+    if (isDemoId(messageId)) return chatDemo.remove(messageId);
     await api.delete(`/api/machine-chat/messages/${messageId}`);
   },
 
   leaveRoom: async (roomId: number | string) => {
+    if (isDemoId(roomId)) return chatDemo.leave(roomId);
     await api.delete(`/api/machine-chat/rooms/${roomId}`);
   },
 
   updateRoomName: async (roomId: number | string, name: string) => {
+    if (isDemoId(roomId)) return chatDemo.rename(roomId, name);
     const res = await api.patch(`/api/machine-chat/rooms/${roomId}`, { name });
     return res.data;
   },

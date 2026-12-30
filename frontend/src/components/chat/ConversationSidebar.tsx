@@ -1,12 +1,14 @@
 import React, { useMemo, useState } from "react";
 import { Search, Plus, MessageCircle, Users } from "lucide-react";
-import { Button, Dropdown, Input, Tag } from "antd";
+import { Button, Dropdown, Flex, Input, Switch, Tag, Typography } from "antd";
+import { demoAvailable, isDemoOn, setDemoOn } from "../../api/demo/chatDemo";
 import { useChat } from "../../contexts/ChatContext";
 import { ConversationListItem } from "./ConversationListItem";
+import { SidebarSkeleton } from "./ChatSkeleton";
 import { sortConversationsRecent } from "../../lib/chatUtils";
 
 export const ConversationSidebar: React.FC = () => {
-  const { conversations, activeConversationId, selectConversation, setNewGroupOpen, setNewChatOpen } =
+  const { conversations, activeConversationId, selectConversation, setNewGroupOpen, setNewChatOpen, loading } =
     useChat();
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState<"all" | "unread" | "direct" | "group">("all");
@@ -49,6 +51,8 @@ export const ConversationSidebar: React.FC = () => {
         : activeTab === "direct"
           ? "Direct"
           : "Groups";
+
+  if (loading) return <SidebarSkeleton />;
 
   return (
     <div className="w-full h-full flex flex-col min-h-0 bg-white">
@@ -127,6 +131,13 @@ export const ConversationSidebar: React.FC = () => {
           </div>
         )}
       </div>
+
+      {demoAvailable && (
+        <Flex align="center" justify="space-between" className="shrink-0 px-[11px] py-2 border-t border-[var(--tc-divider)]">
+          <Typography.Text type="secondary">Demo data</Typography.Text>
+          <Switch size="small" checked={isDemoOn()} onChange={setDemoOn} aria-label="Demo data" />
+        </Flex>
+      )}
     </div>
   );
 };

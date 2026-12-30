@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
 import { useChat } from "../../contexts/ChatContext";
 import { machineChatService } from "../../api/machineChatService";
 import { ChatShell } from "./ChatShell";
+import { ChatTheme } from "./chatTheme";
+import { ThreadSkeleton } from "./ChatSkeleton";
 
 interface Props {
   jobId: number | string;
@@ -47,9 +48,11 @@ export const JobChatPanel: React.FC<Props> = ({ jobId, operationId, operationNam
 
   if (loading) {
     return (
-      <div className="h-full bg-white flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-[#A00000] animate-spin" />
-      </div>
+      <ChatTheme>
+        <div className="h-full flex flex-col bg-white">
+          <ThreadSkeleton />
+        </div>
+      </ChatTheme>
     );
   }
 

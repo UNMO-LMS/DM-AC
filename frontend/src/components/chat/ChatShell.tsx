@@ -10,6 +10,7 @@ import { MessageList } from "./MessageList";
 import { NewChatModal, NewGroupModal } from "./NewGroupModal";
 import { ChatTheme } from "./chatTheme";
 import { ContactPanel } from "./ContactPanel";
+import { EmptyStateSkeleton, ThreadSkeleton } from "./ChatSkeleton";
 import "./teamChat.css";
 import ampracoreLogo from "../../assets/ampra-white.png";
 
@@ -20,7 +21,7 @@ interface Props {
 }
 
 export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloatingView = "list" }) => {
-  const { activeConversation, activeConversationId, selectConversation, newChatOpen, setNewChatOpen, setNewGroupOpen } = useChat();
+  const { activeConversation, activeConversationId, selectConversation, newChatOpen, setNewChatOpen, setNewGroupOpen, loading } = useChat();
   const [floatingView, setFloatingView] = useState<"list" | "thread">(initialFloatingView);
 
   const isFloating = mode === "floating";
@@ -77,7 +78,9 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
 
           {!isFloating && (
             <div className={`flex-1 flex-col min-w-0 min-h-0 bg-[var(--tc-canvas)] ${!activeConversationId ? 'hidden md:flex' : 'flex'}`}>
-              {activeConversationId ? (
+              {loading ? (
+                activeConversationId ? <ThreadSkeleton /> : <EmptyStateSkeleton />
+              ) : activeConversationId ? (
                 <>
                   <ChatHeader
                     panelOpen={panelOpen}

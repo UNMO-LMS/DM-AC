@@ -28,6 +28,8 @@ export const chatTokens = {
   deletedWidth: "169px",
   deletedFont: "10px",
   metaFont: "8px",
+  shimmerBase: "#E9EBEF",
+  shimmerLight: "#F7F8FA",
 } as const;
 
 const toVar = (key: string) => `--tc-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
@@ -45,6 +47,9 @@ const antdTheme = {
     borderRadius: 9,
     fontFamily: "Inter, sans-serif",
     fontSize: 11,
+  },
+  components: {
+    Skeleton: { gradientFromColor: chatTokens.shimmerBase, gradientToColor: chatTokens.shimmerLight },
   },
 };
 

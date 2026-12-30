@@ -63,6 +63,8 @@ interface ChatContextValue {
   currentUserId: number | null;
   loading: boolean;
   messagesLoading: boolean;
+  /** True until the first fetch for the open conversation has finished. */
+  messagesPending: boolean;
   filter: ConversationFilter;
   setFilter: (f: ConversationFilter) => void;
   detailsOpen: boolean;
@@ -110,6 +112,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const [currentUser, setCurrentUser] = useState<ChatUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [messagesLoading, setMessagesLoading] = useState(false);
+  const [loadedRoomId, setLoadedRoomId] = useState<string | null>(null);
   const [chatExpanded, setChatExpanded] = useState(false);
   const [filter, setFilter] = useState<ConversationFilter>("all");
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -169,6 +172,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       }
     } finally {
       if (mountedRef.current && !silent) setMessagesLoading(false);
+      if (mountedRef.current) setLoadedRoomId(roomId);
     }
   }, [currentUserId, refreshConversations]);
 
@@ -180,6 +184,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       else {
         setMessages([]);
         setParticipants([]);
+        setLoadedRoomId(null);
       }
     },
     [loadMessages]
@@ -433,6 +438,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     currentUserId,
     loading,
     messagesLoading,
+    messagesPending: activeConversationId !== null && loadedRoomId !== activeConversationId,
     filter,
     setFilter,
     detailsOpen,
