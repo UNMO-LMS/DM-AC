@@ -17,9 +17,14 @@ const NAMES: Record<string, string> = {
   revenue: "Business trend", sales: "Sales insight", flow: "Sales vs purchases", customers: "Sales by customer", season: "Seasonality",
   quotes: "Status overview", invoices: "Money owed", jobs: "Jobs", due: "Due soon", machines: "Machines", clock: "Clock-ins",
   team: "Employees", messages: "Messages", activity: "Recent activity", tasks: "Tasks", po: "PO review", arriving: "Arriving",
-  gate: "Reorder gate", stock: "Stock", currency: "Currency", heatmap: "Activity heatmap", reveal: "Reveal cards", feedback: "Customer feedback",
+  gate: "Reorder gate", stock: "Stock", currency: "Currency", heatmap: "Activity heatmap", reveal: "Reveal cards", feedback: "Customer feedback", calendar: "Calendar", slider: "Stock slider",
 };
 const ALL = Object.keys(NAMES);
+const EXTRA = ["calendar", "slider"];
+const EXTRA_KEY = "ampra.dashboard.extras";
+// the two cards belong to the Command layout for now
+const withExtras = (mine: string[], template: string, other: string[]) =>
+  template === "command" ? [...mine, ...EXTRA.filter((id) => !mine.includes(id) && !other.includes(id))] : mine.filter((id) => !EXTRA.includes(id));
 const TOP = ["hello", "shop", "attention", "kpis"];
 
 const PALETTES = [
@@ -53,7 +58,7 @@ const BIG = ["attention", "kpis", "gate", "stock", "heatmap", "reveal", "feedbac
 // Top dashboard ke tayyar layouts: admin ko khud set nahi karna parta
 const TEMPLATES: Record<Zone, Template[]> = {
   top: [
-    top("command", "Command", "light", 0, "1.25rem", [["hello", 12], ["attention", 8], ["shop", 4], ["kpis", 12]]),
+    top("command", "Command", "light", 0, "1.25rem", [["hello", 12], ["calendar", 4], ["slider", 8], ["attention", 8], ["shop", 4], ["kpis", 12]]),
     top("bold", "Bold", "solid", 0, "1rem", [["hello", 12], ["kpis", 12], ["attention", 7], ["shop", 5]]),
     top("bento", "Bento", "light", 1, "1.75rem", [["hello", 8], ["shop", 4], ["attention", 8], ["kpis", 12]], { shop: { rows: 2 } }),
     top("tower", "Tower", "solid", 5, ".75rem", [["attention", 5], ["hello", 7], ["shop", 7], ["kpis", 12]], { attention: { rows: 2 } }),
@@ -114,10 +119,18 @@ function load(): Saved {
         localStorage.setItem(KEY, JSON.stringify(s));
         localStorage.setItem("ampra.dashboard.balanced", "1");
       }
+      if (s.top.template === "command" && !localStorage.getItem(EXTRA_KEY)) {
+        const have = [...s.top.items, ...s.bottom.items].map(([id]: Item) => id);
+        if (!EXTRA.some((id) => have.includes(id))) {
+          s.top.items.splice(s.top.items.findIndex(([id]: Item) => id === "hello") + 1, 0, ["calendar", 4], ["slider", 8]);
+        }
+        localStorage.setItem(KEY, JSON.stringify(s));
+        localStorage.setItem(EXTRA_KEY, "1");
+      }
       return s;
     }
   } catch { /* storage blocked or bad data */ }
-  return { top: fresh("top", TOP), bottom: fresh("bottom", ALL.filter((id) => !TOP.includes(id))) };
+  return { top: fresh("top", TOP), bottom: fresh("bottom", ALL.filter((id) => !TOP.includes(id) && !EXTRA.includes(id))) };
 }
 
 type Board = {
@@ -135,7 +148,7 @@ export function DashboardBoard({ children }: { children: React.ReactNode }) {
 
   const store = (next: Saved) => {
     setSaved(next);
-    try { localStorage.setItem(KEY, JSON.stringify(next)); localStorage.setItem("ampra.dashboard.balanced", "1"); } catch { /* storage blocked */ }
+    try { localStorage.setItem(KEY, JSON.stringify(next)); localStorage.setItem(EXTRA_KEY, "1"); localStorage.setItem("ampra.dashboard.balanced", "1"); } catch { /* storage blocked */ }
   };
   const change = (zone: Zone, next: Partial<Config>) => store({ ...saved, [zone]: { ...saved[zone], ...next } });
   const swap = (zone: Zone, a: string, b: string) => {
@@ -166,7 +179,7 @@ export function DashboardBoard({ children }: { children: React.ReactNode }) {
     const open = editing === zone;
     const mine = config.items.map(([id]) => id);
     const other = saved[zone === "top" ? "bottom" : "top"].items.map(([id]) => id);
-    const home = ALL.filter((id) => (zone === "top" ? TOP.includes(id) : !TOP.includes(id)) && !other.includes(id));
+    const home = ALL.filter((id) => (zone === "top" ? TOP.includes(id) : !TOP.includes(id)) && !EXTRA.includes(id) && !other.includes(id));
     const title = zone === "top" ? "Top dashboard" : "Bottom dashboard";
     return (
       <div className="dash-zone" style={{ order: zone === "top" ? 0 : 1000 }}>
@@ -182,7 +195,7 @@ export function DashboardBoard({ children }: { children: React.ReactNode }) {
               <b>Layout</b>
               {TEMPLATES[zone].map((t) => (
                 <button key={t.id} type="button" className={t.fixed ? (FREE.includes(t.id) ? `dx-thumb ${t.id === "balanced" ? "dx-thumb-balanced" : t.id === "drift" ? "dx-thumb-drift" : "dx-thumb-free"}` : "dx-thumb") : undefined} aria-pressed={t === template}
-                  onClick={() => change(zone, { template: t.id, items: pack(mine, t), palette: t.palette, tone: t.tone ?? "light", mode: "auto", cards: {} })}>
+                  onClick={() => change(zone, { template: t.id, items: pack(zone === "top" ? withExtras(mine, t.id, other) : mine, t), palette: t.palette, tone: t.tone ?? "light", mode: "auto", cards: {} })}>
                   {t.fixed && (
                     <span aria-hidden="true">
                       {t.fixed.map(([id, w]) => (
@@ -303,7 +316,7 @@ export function DashboardBoardSkeleton() {
   );
 }
 
-export function DashWidget({ id, children, free, below }: { id: string; span: 3 | 4 | 6 | 12; children: React.ReactNode; free?: React.ReactNode; below?: React.ReactNode }) {
+export function DashWidget({ id, children, free }: { id: string; span: 3 | 4 | 6 | 12; children: React.ReactNode; free?: React.ReactNode }) {
   const board = useContext(BoardContext);
   const [over, setOver] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -329,7 +342,6 @@ export function DashWidget({ id, children, free, below }: { id: string; span: 3 
   };
 
   return (
-    <>
     <motion.div
       layout="position"
       initial={{ opacity: 0, y: 10 }}
@@ -360,9 +372,5 @@ export function DashWidget({ id, children, free, below }: { id: string; span: 3 
         <div className="dash-widget-body" inert={editing}>{isFree && free ? <FreeLayout.Provider value={saved.top.template}>{free}</FreeLayout.Provider> : children}</div>
       </div>
     </motion.div>
-    {below && zone === "top" && ["command"].includes(config.template) && (
-      <div className="dash-widget span-12 dash-below" style={look.style as React.CSSProperties}>{below}</div>
-    )}
-    </>
   );
 }

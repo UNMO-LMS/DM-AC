@@ -9,7 +9,7 @@ import { StockRingCard } from "../../components/dashboard/StockRingCard";
 import { ShopFloorCard } from "../../components/dashboard/ShopFloorCard";
 import { ExpandableBox } from "../../components/dashboard/ExpandableBox";
 import { DashboardHero } from "../../components/dashboard/DashboardHero";
-import { ClockStockRow } from "../../components/dashboard/ClockStockRow";
+import { CalendarCard, SliderCard } from "../../components/dashboard/BoardCards";
 import { SegmentBreakdown } from "../../components/dashboard/SegmentBreakdown";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -351,7 +351,6 @@ export const DashboardOverview: React.FC = () => {
         {/* Greeting */}
         <DashboardBoard>
 <DashWidget id="hello" span={12}
-  below={<ClockStockRow pills={pendingPills} onPill={openLowStock} kpis={kpiCards} />}
   free={
         <DashboardHero
           name={userName}
@@ -383,6 +382,12 @@ export const DashboardOverview: React.FC = () => {
           onRefresh={refreshDashboard}
           onRefreshReset={resetRefresh}
         />
+</DashWidget>
+<DashWidget id="calendar" span={4}>
+  <CalendarCard />
+</DashWidget>
+<DashWidget id="slider" span={6}>
+  <SliderCard pills={pendingPills} onPill={openLowStock} kpis={kpiCards} />
 </DashWidget>
 <DashWidget id="shop" span={12}>
         <ShopFloorCard

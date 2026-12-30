@@ -1,0 +1,18 @@
+/* both cards fill their board cell, so cards in one row are equally tall */
+.dash-widget:is([data-wid="calendar"], [data-wid="slider"]),
+.dash-widget:is([data-wid="calendar"], [data-wid="slider"]) :is(.dash-widget-drag, .dash-widget-body) { display: flex; flex: 1; flex-direction: column; }
+.dash-widget[data-wid="calendar"] { position: relative; z-index: 20; }
+.dr.dr-solo { display: flex; flex: 1; flex-direction: column; padding: 0; }
+.dr-solo > * { flex: 1; }
+.dr-solo > .dr-map { height: auto; min-height: 21rem; }
+/* follow the card colour chosen while customising */
+.dash-widget[data-wid="calendar"] .dr .dr-clock { background: var(--card); border-radius: var(--radius, 1.75rem); }
+.dash-widget[data-wid="slider"] .dr .dr-cell { background-color: var(--card); border-radius: var(--radius, 1.25rem); }
+.dash-widget[data-wid="calendar"][data-tone="solid"] .dr .dr-clock { background: var(--solid); color: #fff; }
+.dash-widget[data-wid="calendar"][data-tone="solid"] .dr .dr-cal-grid abbr { color: #e2e8f0; }
+.dash-widget[data-wid="calendar"][data-tone="solid"] .dr .dr-cal-grid button[aria-current="date"] { background: #fff; color: #17203a; }
+.dash-widget[data-wid="calendar"][data-tone="solid"] .dr .dr-cal button:hover { color: #17203a; }
+.dash-widget[data-wid="slider"][data-tone="solid"] .dr .dr-cell { background-color: var(--solid); }
+.dash-widget[data-wid="slider"][data-tone="solid"] .dr :is(.dr-cell small, .dr-go, .ls-arrow) { color: #e2e8f0; }
+.dash-widget[data-wid="slider"][data-tone="solid"] .dr .ls-dot[aria-current="true"] { background: #fff; }
+.dash-widget[data-wid="slider"][data-tone="solid"] .recharts-surface { border-radius: .75rem; background: rgba(255, 255, 255, .92); }
