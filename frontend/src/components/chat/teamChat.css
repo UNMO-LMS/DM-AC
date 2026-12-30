@@ -8,9 +8,9 @@
 
 /* Conversation list: divider with a faint shade, hover lift, active accent */
 .tc-item { position: relative; margin-bottom: 3px; transition: background-color var(--tc-fast), box-shadow var(--tc-fast), transform var(--tc-fast); }
-.tc-item::after { content: ""; position: absolute; left: 54px; right: 8px; bottom: -2px; height: 1px; background: var(--tc-border); box-shadow: 0 1px 2px var(--tc-shade-strong); }
+.tc-item::after { content: ""; position: absolute; left: 54px; right: 8px; bottom: -2px; height: 1px; background: var(--tc-list-divider); box-shadow: 0 1px 2px var(--tc-shade); }
 .tc-item:not([data-active="true"]):hover { background: var(--tc-hover); box-shadow: 0 3px 10px var(--tc-shade); transform: translateY(-1px); }
-.tc-item[data-active="true"] { box-shadow: inset 3px 0 0 var(--tc-primary), 0 2px 8px var(--tc-shade); }
+.tc-item[data-active="true"] { box-shadow: 0 2px 8px var(--tc-shade); }
 .tc-item:focus-visible { outline: 2px solid var(--tc-primary); outline-offset: -2px; }
 
 /* Header strip of the open chat */
