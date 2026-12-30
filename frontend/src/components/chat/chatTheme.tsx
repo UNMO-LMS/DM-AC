@@ -25,6 +25,9 @@ export const chatTokens = {
   online: "#32965B",
   read: "#3693C2",
   wave: "#D7DEE7",
+  deletedWidth: "169px",
+  deletedFont: "10px",
+  metaFont: "8px",
 } as const;
 
 const toVar = (key: string) => `--tc-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;

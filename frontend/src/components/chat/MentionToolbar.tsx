@@ -13,11 +13,8 @@ const chip = "h-[25px] shrink-0 flex items-center gap-1.5 rounded-full pl-1 pr-2
 const idle = "bg-white border-[var(--tc-border)] text-[var(--tc-text)] hover:bg-[var(--tc-input)]";
 const picked = "bg-[var(--tc-primary-soft)] border-[var(--tc-outgoing-border)] text-[var(--tc-primary)] font-semibold";
 
-export const MentionToolbar: React.FC<Props> = ({ people, text, onToggle }) => (
+export const MentionToolbar: React.FC<Props> = ({ people, text, onToggle }) => people.length === 0 ? null : (
   <div className="mx-3 lg:mx-[19px] mt-2 h-[37px] flex items-center gap-1.5 px-1.5 overflow-x-auto tc-scroll rounded-[7px] border border-[var(--tc-border)] bg-[var(--tc-canvas)]">
-    {people.length === 0 && (
-      <span className="px-1 text-[10px] text-[var(--tc-muted)] whitespace-nowrap">No other members to mention yet</span>
-    )}
     {people.length > 1 && (
       <button
         type="button"

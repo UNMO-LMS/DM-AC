@@ -6,6 +6,7 @@ import { formatChatTime } from "../../lib/chatUtils";
 import { ChatAvatar } from "./ChatAvatar";
 import { VoiceMessage } from "./VoiceMessage";
 import { MessageActions } from "./MessageActions";
+import { DeletedMessage } from "./DeletedMessage";
 import { fileUrl, isAudio, quoteText } from "./attachments";
 import { api } from "../../lib/api";
 import type { ChatMessage } from "../../types/chat.types";
@@ -28,7 +29,7 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
   const { reactToMessage, participants, messages } = useChat();
   const senderRole = participants.find((p) => String(p.userId) === message.senderId)?.role;
   const target = messages.find((m) => m.id === message.replyToMessageId);
-  const quoted = message.replyToMessageBody || quoteText(target);
+  const quoted = target?.isDeleted ? "This message was deleted" : message.replyToMessageBody || quoteText(target);
   const [resolving, setResolving] = useState(false);
 
   const isForwarded = message.content.startsWith("Forwarded:");
@@ -135,6 +136,14 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
         {isForwarded && <p className="text-[9px] italic text-[var(--tc-muted)] mb-0.5 ml-1">Forwarded</p>}
 
         <div tabIndex={0} className={`group relative flex outline-none ${isOwn ? "justify-end" : "justify-start"}`}>
+          {message.isDeleted ? (
+            <DeletedMessage
+              createdAt={message.createdAt}
+              isOwn={isOwn}
+              senderName={showHeader ? message.senderName : undefined}
+            />
+          ) : (
+          <>
           <div
             className={`relative min-w-0 ${
               isOwn
@@ -210,6 +219,8 @@ export const MessageBubble: React.FC<Props> = ({ message, isOwn, showHeader, onJ
           </div>
 
           <MessageActions message={message} isOwn={isOwn} />
+          </>
+          )}
         </div>
 
         {message.reactions.length > 0 && (

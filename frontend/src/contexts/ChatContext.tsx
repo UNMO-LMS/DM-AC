@@ -10,6 +10,7 @@ import React, {
 import toast from "react-hot-toast";
 import { machineChatService } from "../api/machineChatService";
 import { sortConversationsRecent, totalUnread } from "../lib/chatUtils";
+import { withDeletedPlaceholders } from "../components/chat/deletedMessages";
 import type {
   ChatMessage,
   ChatParticipant,
@@ -156,7 +157,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       const data = await machineChatService.getMessages(roomId);
       if (mountedRef.current) {
         setParticipants(data.participants);
-        setMessages(applyStatuses(data.messages, currentUserId, data.participants));
+        const merged = withDeletedPlaceholders(roomId, data.messages, data.hasMore);
+        setMessages(applyStatuses(merged, currentUserId, data.participants));
       }
       await machineChatService.markSeen(roomId);
       // Keep sidebar unread/order in sync when opening a conversation (not on silent poll).

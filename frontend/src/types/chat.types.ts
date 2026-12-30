@@ -45,6 +45,8 @@ export interface ChatMessage {
   myReactions?: string[];
   status: MessageStatus;
   createdAt: string;
+  /** Client-side placeholder for a message removed on the server. */
+  isDeleted?: boolean;
 }
 
 export interface ChatParticipant {
