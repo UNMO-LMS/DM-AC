@@ -26,28 +26,7 @@ const KPI_TARGET: Record<string, string> = {
   "Total Customers": "customers",
   "Total Quotations": "waves",
 };
-import { itemService } from "../../api/itemService";
-
-function useLowStock() {
-  const [rows, setRows] = useState<{ id: number | string; name: string; have: number; min: number }[]>([]);
-  useEffect(() => {
-    let live = true;
-    itemService.getAllWithInventory().then((items) => {
-      const low = items
-        .map((it) => ({
-          id: it.id,
-          name: String(it.itemName || it.itemTitle || it.itemId || "-"),
-          have: Number(it.inventory?.quantityOnHand ?? 0),
-          min: Number(it.minStockOnHand ?? it.minimum_stock_level ?? 0),
-        }))
-        .filter((r) => r.min > 0 && r.have < r.min)
-        .sort((a, b) => b.min - b.have - (a.min - a.have));
-      if (live) setRows(low.slice(0, 3));
-    }).catch(() => { /* the card still shows the count */ });
-    return () => { live = false; };
-  }, []);
-  return rows;
-}
+import { LowStockCard } from "./LowStockCard";
 
 function Spark({ points }: { points: number[] }) {
   if (points.length < 2) return null;
@@ -199,7 +178,6 @@ export function DriftTop({ greeting, today, search, tools, pills, onPill, shop, 
   // square root + floor, so small counts stay readable next to big ones
   const top = Math.sqrt(work[0]?.value || 1);
   const boxes = treemap(work.map((w) => Math.max(Math.sqrt(w.value), top * 0.28)), { x: 0, y: 0, w: 620, h: 300 });
-  const lowRows = useLowStock();
   const waiting = work.reduce((s, w) => s + w.value, 0) || 1;
   const figures = KPI_ORDER.map((t) => kpis.find((k) => k.title === t)).filter((k) => k !== undefined);
 
@@ -221,16 +199,19 @@ export function DriftTop({ greeting, today, search, tools, pills, onPill, shop, 
           {work.map(({ p, value }, i) => {
             const b = boxes[i];
             const target = TARGET[p.label];
+            if (p.label === "Low Stock Alert") {
+              return (
+                <LowStockCard key={p.label} value={value} percent={Math.round((value / waiting) * 100)} note={p.sub ?? ""} pills={work.map((w) => ({ label: SHORT[w.p.label], value: w.value }))} kpis={figures}
+                  to={p.to} className={`dr-cell dr-tint${i % 4}`}
+                  style={{ left: `${b.x / 6.2}%`, top: `${b.y / 3}%`, width: `${b.w / 6.2}%`, height: `${b.h / 3}%` }}
+                  onOpen={(e) => { if (!jumpTo(target.id, e)) onPill(p, e); }}
+                  go={<><target.Icon size={12} aria-hidden="true" />{target.name}</>} />
+              );
+            }
             return (
               <Link key={p.label} to={p.to} onClick={(e) => { if (!jumpTo(target.id, e)) onPill(p, e); }} title={p.sub} className={`dr-cell dr-tint${i % 4}`}
                 style={{ left: `${b.x / 6.2}%`, top: `${b.y / 3}%`, width: `${b.w / 6.2}%`, height: `${b.h / 3}%` }}>
                 <em>{Math.round((value / waiting) * 100)}%</em>
-                {p.label === "Low Stock Alert" && lowRows.length > 0 && (
-                  <ul className="dr-low">
-                    <li className="dr-low-head">Biggest shortfalls</li>
-                    {lowRows.map((r) => <li key={r.id}><span>{r.name}</span><strong>{num(r.have)} / {num(r.min)}</strong></li>)}
-                  </ul>
-                )}
                 <b><Count value={value} /></b>
                 <span>{SHORT[p.label]}</span>
                 <small>{p.sub}</small>

@@ -1,0 +1,15 @@
+.dr .dr-cell.ls-card { justify-content: stretch; }
+.dr .dr-cell.ls-card:hover { filter: none; }
+.ls-body { display: flex; flex: 1; flex-direction: column; gap: 4px; min-height: 0; color: inherit; text-decoration: none; }
+.ls-chart { flex: 1; min-height: 0; margin-top: 1.25rem; }
+.ls-chart p { margin: 0; font-size: 11px; color: var(--muted); }
+.ls-text { display: flex; flex-direction: column; gap: 4px; }
+.ls-tip { display: flex; flex-direction: column; max-width: 14rem; padding: .4rem .6rem; border-radius: .6rem; background: #17203a; color: #fff; font-size: 11px; }
+.ls-pager { position: absolute; right: .625rem; bottom: .5rem; display: flex; align-items: center; gap: 4px; }
+.ls-dots { display: flex; align-items: center; gap: 6px; }
+.dr .ls-pager button { padding: 0; border: 0; cursor: pointer; }
+.dr .ls-arrow { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: none; color: #64748b; }
+.dr .ls-arrow:hover { background: rgba(255, 255, 255, .8); color: #17203a; }
+.dr .ls-dot { position: relative; height: 9px; border-radius: 999px; background: rgba(100, 116, 139, .4); }
+.dr .ls-dot[aria-current="true"] { background: #17203a; }
+.ls-ripple { position: absolute; inset: 0; border-radius: 999px; background: rgba(23, 32, 58, .3); pointer-events: none; }
