@@ -7,6 +7,7 @@ import { ConversationSidebar } from "./ConversationSidebar";
 import { ForwardModal } from "./ForwardModal";
 import { MessageComposer } from "./MessageComposer";
 import { MessageList } from "./MessageList";
+import { OfflineGate } from "./OfflineGate";
 import { NewChatModal, NewGroupModal } from "./NewGroupModal";
 import { ChatTheme } from "./chatTheme";
 import { ContactPanel } from "./ContactPanel";
@@ -99,7 +100,7 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
                       onQueryChange={setQuery}
                       onClose={closeChat}
                     />
-                    <MessageList query={query ?? ""} />
+                    <OfflineGate><MessageList query={query ?? ""} /></OfflineGate>
                   </div>
                   <MessageComposer fullPage={!showPanel} />
                 </div>
@@ -142,7 +143,7 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
           {showFloatingThread && (
             <div className="tc-wall flex-1 flex flex-col min-h-0 w-full h-full">
               <ChatHeader compact onBack={handleBack} onCloseFloating={onCloseFloating} />
-              <MessageList />
+              <OfflineGate><MessageList /></OfflineGate>
               <MessageComposer />
             </div>
           )}

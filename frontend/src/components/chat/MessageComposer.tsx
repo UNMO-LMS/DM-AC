@@ -149,7 +149,7 @@ export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) 
   };
 
   const handleSend = useCallback(async () => {
-    if (!activeConversationId) return;
+    if (!activeConversationId || !navigator.onLine) return;
     const textToSend = text;
     const idsToSend = mentionUserIds.filter((id) => {
       const person = participants.find((p) => p.userId === id);

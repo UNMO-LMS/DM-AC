@@ -1,6 +1,6 @@
-# change19.ps1 - Team Chat: new double tick icon for delivered and read messages.
+# change20.ps1 - Team Chat: No Internet Connection screen.
 # Frontend only. Run from the Code2 folder.
-# Apply: .\change19.ps1     Undo: .\change19.ps1 -Undo
+# Apply: .\change20.ps1     Undo: .\change20.ps1 -Undo
 param([switch]$Undo)
 $ErrorActionPreference = "Stop"
 $root = (Get-Location).Path
@@ -9,41 +9,80 @@ function Lf([string]$s) { $s.Replace("`r`n", "`n") }
 
 
 $newFiles = [ordered]@{}
-$newFiles["frontend\src\components\chat\CheckAllIcon.tsx"] = (Lf @'
-import React, { useId } from "react";
+$newFiles["frontend\src\components\chat\OfflineGate.tsx"] = (Lf @'
+import React, { useSyncExternalStore } from "react";
+import { Button } from "antd";
+import { WifiOff } from "lucide-react";
+import toast from "react-hot-toast";
 
-/** Double tick (Material Line "check all"). Each copy needs its own mask id. */
-export const CheckAllIcon: React.FC<{ className?: string }> = ({ className }) => {
-  const mask = `tc-ticks-${useId().replace(/:/g, "")}`;
+const subscribe = (change: () => void) => {
+  window.addEventListener("online", change);
+  window.addEventListener("offline", change);
+  return () => {
+    window.removeEventListener("online", change);
+    window.removeEventListener("offline", change);
+  };
+};
+
+/** Covers the messages while the browser is offline. The list stays mounted, so the scroll place is kept. */
+export const OfflineGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const online = useSyncExternalStore(subscribe, () => navigator.onLine);
+
   return (
-    <svg className={className} style={{ width: 15, height: 15, flexShrink: 0 }} viewBox="0 0 24 24" aria-hidden="true">
-      <defs>
-        <mask id={mask}>
-          <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-            <path stroke="#fff" strokeWidth="2" d="M2 13.5l4 4l10.75 -10.75" />
-            <path stroke="#000" strokeWidth="6" d="M7.5 13.5l4 4l10.75 -10.75" />
-          </g>
-        </mask>
-      </defs>
-      <path fill="currentColor" d="M0 0h24v24H0z" mask={`url(#${mask})`} />
-      <path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M7.5 13.5l4 4l10.75 -10.75" />
-    </svg>
+    <div className="relative flex-1 min-h-0 flex flex-col">
+      {children}
+      {!online && (
+        <div role="status" className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 p-6 text-center bg-[var(--tc-canvas)]">
+          <span className="w-10 h-10 mb-1 flex items-center justify-center rounded-lg bg-[var(--tc-surface)] border border-[var(--tc-border)] text-[var(--tc-heading)]">
+            <WifiOff className="w-5 h-5" />
+          </span>
+          <p className="text-base font-semibold text-[var(--tc-heading)]">No Internet Connection</p>
+          <p className="max-w-xs text-sm text-[var(--tc-muted)]">It seems you are offline. Check your internet connection and try again.</p>
+          <Button
+            type="primary"
+            size="small"
+            className="mt-2"
+            onClick={() => {
+              if (!navigator.onLine) toast.error("Still offline", { id: "tc-offline" });
+              else window.dispatchEvent(new Event("online"));
+            }}
+          >
+            Try Again
+          </Button>
+        </div>
+      )}
+    </div>
   );
 };
 
 '@)
 $steps = @(
-@{ Name = "Message ticks"; File = "frontend\src\components\chat\MessageBubble.tsx"; Old = (Lf @'
-import { Check, CheckCheck, Download, FileText } from "lucide-react";
+@{ Name = "Chat: import"; File = "frontend\src\components\chat\ChatShell.tsx"; Old = (Lf @'
+import { MessageList } from "./MessageList";
+
 '@); New = (Lf @'
-import { Check, Download, FileText } from "lucide-react";
-import { CheckAllIcon as CheckCheck } from "./CheckAllIcon";
+import { MessageList } from "./MessageList";
+import { OfflineGate } from "./OfflineGate";
+
 '@) }
-@{ Name = "Chat list ticks"; File = "frontend\src\components\chat\ConversationListItem.tsx"; Old = (Lf @'
-import { Check, CheckCheck } from "lucide-react";
+@{ Name = "Full page chat: offline screen"; File = "frontend\src\components\chat\ChatShell.tsx"; Old = (Lf @'
+<MessageList query={query ?? ""} />
 '@); New = (Lf @'
-import { Check } from "lucide-react";
-import { CheckAllIcon as CheckCheck } from "./CheckAllIcon";
+<OfflineGate><MessageList query={query ?? ""} /></OfflineGate>
+'@) }
+@{ Name = "Floating chat: offline screen"; File = "frontend\src\components\chat\ChatShell.tsx"; Old = (Lf @'
+<MessageList />
+'@); New = (Lf @'
+<OfflineGate><MessageList /></OfflineGate>
+'@) }
+@{ Name = "Composer: keep the text while offline"; File = "frontend\src\components\chat\MessageComposer.tsx"; Old = (Lf @'
+  const handleSend = useCallback(async () => {
+    if (!activeConversationId) return;
+
+'@); New = (Lf @'
+  const handleSend = useCallback(async () => {
+    if (!activeConversationId || !navigator.onLine) return;
+
 '@) }
 )
 
