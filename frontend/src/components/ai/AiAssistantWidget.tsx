@@ -992,7 +992,7 @@ export const AiAssistantWidget: React.FC = () => {
       {!open && (
         <div
           className="fixed right-6 z-[80] select-none touch-none flex items-center justify-center"
-          style={{ top }}
+          style={{ top: location.pathname.startsWith("/app/chat") ? Math.min(top, window.innerHeight - 210) : top }}
         >
           {/* Subtle background glow */}
           <div className={`absolute -inset-1 rounded-full blur-sm pointer-events-none ${

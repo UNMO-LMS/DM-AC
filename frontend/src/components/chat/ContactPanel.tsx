@@ -7,12 +7,14 @@ import { ConversationAvatar } from "./ConversationAvatar";
 import { fileUrl } from "./attachments";
 import { uniquePeople } from "./uniquePeople";
 import { useHidden } from "./hiddenMessages";
+import { PanelSkeleton, Words, fx, usePanelReady } from "./panelFx";
 
 const heading = "flex items-center justify-between mb-2 text-[length:var(--tc-text-meta)] font-medium uppercase text-[var(--tc-muted)]";
 
-export const ContactPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+export const ContactPanel: React.FC<{ onClose: () => void; leaving?: boolean }> = ({ onClose, leaving }) => {
   const { activeConversation, conversations, messages, participants, selectConversation, currentUserId } = useChat();
   const hidden = useHidden(currentUserId);
+  const ready = usePanelReady(activeConversation?.id);
   const contact = activeConversation?.otherParticipants[0];
   if (!activeConversation || !contact) return null;
   const role = participants.find((p) => p.userId === contact.userId)?.role ?? contact.role;
@@ -25,8 +27,9 @@ export const ContactPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => 
   return (
     <aside
       aria-label="Contact information"
-      className="tc-panel absolute inset-y-0 right-0 z-30 w-full sm:w-[260px] md:shadow-[0_2px_8px_rgba(15,23,42,0.05)] lg:static lg:z-auto lg:shadow-none lg:w-[216px] shrink-0 flex flex-col min-h-0 bg-white border-l border-[var(--tc-border)] overflow-y-auto tc-scroll pb-24"
+      className={`${leaving ? "is-leaving " : ""}tc-panel absolute inset-y-0 right-0 z-30 w-full sm:w-[260px] md:shadow-[0_2px_8px_rgba(15,23,42,0.05)] lg:static lg:z-auto lg:shadow-none lg:w-[216px] shrink-0 flex flex-col min-h-0 bg-white border-l border-[var(--tc-border)] overflow-y-auto tc-scroll pb-24`}
     >
+      {!ready ? <PanelSkeleton /> : <>
       <div className="relative flex flex-col items-center px-4 pt-5 pb-4 border-b border-[var(--tc-divider)]">
         <button
           type="button"
@@ -36,15 +39,17 @@ export const ContactPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => 
         >
           <X className="w-3.5 h-3.5" />
         </button>
-        <ChatAvatar
-          name={activeConversation.displayName}
-          src={contact.profileImage}
-          avatarPresetId={contact.avatarPresetId}
-          className="[&>:first-child]:!w-16 [&>:first-child]:!h-16"
-        />
-        <div className="mt-2 text-[length:var(--tc-text-title)] font-bold text-[var(--tc-heading)] text-center">{activeConversation.displayName}</div>
-        {role && <div className="text-[length:var(--tc-text-small)] capitalize text-[var(--tc-muted)]">{role}</div>}
-        <div className="mt-2.5 flex gap-1.5">
+        <span className="tc-pop-avatar">
+          <ChatAvatar
+            name={activeConversation.displayName}
+            src={contact.profileImage}
+            avatarPresetId={contact.avatarPresetId}
+            className="[&>:first-child]:!w-16 [&>:first-child]:!h-16"
+          />
+        </span>
+        <div className="mt-2 text-[length:var(--tc-text-title)] font-bold text-[var(--tc-heading)] text-center"><Words text={activeConversation.displayName} delay={80} /></div>
+        {role && <div className="text-[length:var(--tc-text-small)] capitalize text-[var(--tc-muted)]"><Words text={String(role)} delay={180} /></div>}
+        <div className="tc-fx mt-2.5 flex gap-1.5" style={fx(260).style}>
           <Button size="small" disabled title="Mute is not available yet" icon={<BellOff className="w-2.5 h-2.5" />}>
             Mute
           </Button>
@@ -54,12 +59,12 @@ export const ContactPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => 
         </div>
       </div>
 
-      <section className="px-4 pt-3">
+      <section className="tc-fx px-4 pt-3" style={fx(340).style}>
         <div className={heading}>
           <span>Shared Files</span>
           <span className="font-semibold">{files.length}</span>
         </div>
-        {files.length === 0 && <p className="m-0 text-[length:var(--tc-text-small)] text-[var(--tc-subtle)]">No files shared yet</p>}
+        {files.length === 0 && <p className="m-0 text-[length:var(--tc-text-small)] text-[var(--tc-subtle)]"><Words text="No files shared yet" delay={440} /></p>}
         <div className="flex flex-col gap-[5px]">
           {files.map((f) => (
             <a
@@ -81,12 +86,12 @@ export const ContactPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => 
         </div>
       </section>
 
-      <section className="px-4 pt-4">
+      <section className="tc-fx px-4 pt-4" style={fx(460).style}>
         <div className={heading}>
           <span>Groups in Common</span>
           <span className="font-semibold">{groups.length}</span>
         </div>
-        {groups.length === 0 && <p className="m-0 text-[length:var(--tc-text-small)] text-[var(--tc-subtle)]">No groups in common</p>}
+        {groups.length === 0 && <p className="m-0 text-[length:var(--tc-text-small)] text-[var(--tc-subtle)]"><Words text="No groups in common" delay={560} /></p>}
         {groups.map((g) => (
           <button
             key={g.id}
@@ -104,6 +109,7 @@ export const ContactPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => 
           </button>
         ))}
       </section>
+      </>}
     </aside>
   );
 };

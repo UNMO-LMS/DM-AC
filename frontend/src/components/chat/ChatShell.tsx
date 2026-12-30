@@ -45,6 +45,23 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
     setClosing(true);
     closeTimer.current = window.setTimeout(() => selectConversation(null), 180);
   };
+  // chat-panel-fx: the panel stays mounted while its exit animation plays
+  const [panelLeaving, setPanelLeaving] = useState(false);
+  const panelTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(panelTimer.current), []);
+  const togglePanel = () => {
+    window.clearTimeout(panelTimer.current);
+    if (panelOpen && !panelLeaving) {
+      setPanelLeaving(true);
+      panelTimer.current = window.setTimeout(() => {
+        setPanelOpen(false);
+        setPanelLeaving(false);
+      }, 360);
+    } else {
+      setPanelLeaving(false);
+      setPanelOpen(true);
+    }
+  };
   const isDirect = activeConversation?.type === "direct";
   const showPanel = !isFloating && Boolean(activeConversation) && panelOpen;
 
@@ -95,8 +112,8 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
                 <div className={`flex-1 min-h-0 flex flex-col ${closing ? "tc-close" : ""}`}>
                   <div key={activeConversationId} className="tc-open flex-1 min-h-0 flex flex-col">
                     <ChatHeader
-                      panelOpen={panelOpen}
-                      onTogglePanel={() => setPanelOpen((v) => !v)}
+                      panelOpen={panelOpen && !panelLeaving}
+                      onTogglePanel={togglePanel}
                       query={query}
                       onQueryChange={setQuery}
                       onClose={closeChat}
@@ -137,7 +154,7 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
                 </div>
               )}
             </div>
-            {showPanel && (isDirect ? <ContactPanel onClose={() => setPanelOpen(false)} /> : <GroupPanel onClose={() => setPanelOpen(false)} />)}
+            {showPanel && (isDirect ? <ContactPanel leaving={panelLeaving} onClose={togglePanel} /> : <GroupPanel leaving={panelLeaving} onClose={togglePanel} />)}
             </ChatSplit>
           )}
 

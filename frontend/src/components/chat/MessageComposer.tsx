@@ -13,7 +13,7 @@ import { uniquePeople } from "./uniquePeople";
 import { ReplyPreviewStrip } from "./ReplyPreviewStrip";
 import type { ChatParticipant, MentionResult } from "../../types/chat.types";
 
-export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) => {
+export const MessageComposer: React.FC<{ fullPage?: boolean }> = () => {
   const {
     sendMessage,
     addAttachment,
@@ -170,7 +170,7 @@ export const MessageComposer: React.FC<{ fullPage?: boolean }> = ({ fullPage }) 
   if (!activeConversationId) return null;
 
   return (
-    <div className={`shrink-0 bg-white border-t border-[var(--tc-border)] relative ${fullPage ? "md:pr-[92px]" : ""}`}>
+    <div className="shrink-0 bg-white border-t border-[var(--tc-border)] relative">
       {!isDirect && <MentionToolbar people={others} text={text} onToggle={toggleChip} />}
       <ReplyPreviewStrip />
       <AttachmentPreview />
