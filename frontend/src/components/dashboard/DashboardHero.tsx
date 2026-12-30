@@ -15,7 +15,6 @@ import { DashboardCommand } from "./DashboardCommand";
 import { ProgressAction, type ProgressActionState } from "./ProgressAction";
 import { PebblesTop, type PebblesData } from "./PebblesTop";
 import { DriftTop } from "./DriftTop";
-import { BalancedTop } from "./BalancedTop";
 import { FreeLayout } from "./freeLayout";
 
 type Props = {
@@ -119,7 +118,7 @@ function Bellbox() {
 export function DashboardHero({ name, today, updatedAt, refreshState, onRefresh, onRefreshReset, pebbles }: Props) {
   const [searching, setSearching] = useState(false);
   const layout = useContext(FreeLayout);
-  const Free = layout === "balanced" ? BalancedTop : layout === "drift" ? DriftTop : PebblesTop;
+  const Free = layout === "drift" ? DriftTop : PebblesTop;
   const time = updatedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   const greeting = <h1><CutReveal text={`Hello ${name || "there"}`} /></h1>;
   const search = (

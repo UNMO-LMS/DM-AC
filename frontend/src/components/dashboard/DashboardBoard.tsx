@@ -8,7 +8,6 @@ import "./dashboardPresets.css";
 import { CardSkeleton } from "./CardSkeleton";
 import { PebblesSkeleton } from "./PebblesTop";
 import { DriftSkeleton } from "./DriftTop";
-import { BalancedSkeleton } from "./BalancedTop";
 import { FreeLayout } from "./freeLayout";
 
 const KEY = "ampra.dashboard.zones.v2";
@@ -51,7 +50,7 @@ type Template = {
 const top = (id: string, name: string, tone: Tone, palette: number, radius: string, fixed: Item[], extra: Record<string, Extra> = {}): Template =>
   ({ id, name, tone, palette, radius, fixed, extra, rows: [[6, 6]], wide: ["attention", "kpis"], first: [] });
 // Free-form layout: saari cheezein "hello" widget ke andar bikhri hoti hain
-const FREE = ["pebbles", "drift", "balanced"];
+const FREE = ["pebbles", "drift"];
 const inFree = (saved: Saved, id: string) => FREE.includes(saved.top.template) && id !== "hello" && saved.top.items.some(([x]) => x === id);
 const BIG = ["attention", "kpis", "gate", "stock", "heatmap", "reveal", "feedback", "hello"];
 
@@ -70,7 +69,6 @@ const TEMPLATES: Record<Zone, Template[]> = {
       { hello: { tilt: -0.6 }, shop: { drop: 2.5, tilt: 1 }, attention: { tilt: 0.5 }, kpis: { drop: 3, tilt: -0.8 } }),
     top("pebbles", "Pebbles", "light", 5, "2rem", [["hello", 12], ["shop", 12], ["attention", 12], ["kpis", 12]]),
     top("drift", "Drift", "light", 5, "2rem", [["hello", 12], ["shop", 12], ["attention", 12], ["kpis", 12]]),
-    top("balanced", "Balanced Floating", "light", 5, "1.5rem", [["hello", 12], ["shop", 12], ["attention", 12], ["kpis", 12]]),
   ],
   bottom: [
     { id: "classic", name: "Classic", palette: 6, rows: [[6, 6]], wide: [...BIG, "currency", "flow"], first: [] },
@@ -107,17 +105,20 @@ type Config = { template: string; items: Item[]; palette: number; mode: Mode; se
 type Saved = Record<Zone, Config>;
 
 function fresh(zone: Zone, ids: string[]): Config {
-  const t = TEMPLATES[zone].find((x) => x.id === "balanced") ?? TEMPLATES[zone][0];
+  const t = TEMPLATES[zone][0];
   return { template: t.id, items: pack(ids, t), palette: t.palette, mode: "auto", seed: 1, cards: {}, tone: t.tone ?? "light" };
 }
 function load(): Saved {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || "null");
     if (s?.top?.items?.some(([id]: Item) => id === "hello") && s?.bottom?.items) {
-      if (!localStorage.getItem("ampra.dashboard.balanced")) {
-        Object.assign(s.top, { template: "balanced", palette: 5, tone: "light", cards: {} });
+      // the removed "Balanced Floating" layout moves to Command
+      if (s.top.template === "balanced") {
+        const t = TEMPLATES.top[0];
+        const mine = s.top.items.map(([id]: Item) => id);
+        const other = s.bottom.items.map(([id]: Item) => id);
+        Object.assign(s.top, { template: t.id, items: pack(withExtras(mine, t.id, other), t), palette: t.palette, tone: "light", cards: {} });
         localStorage.setItem(KEY, JSON.stringify(s));
-        localStorage.setItem("ampra.dashboard.balanced", "1");
       }
       if (s.top.template === "command" && !localStorage.getItem(EXTRA_KEY)) {
         const have = [...s.top.items, ...s.bottom.items].map(([id]: Item) => id);
@@ -130,7 +131,7 @@ function load(): Saved {
       return s;
     }
   } catch { /* storage blocked or bad data */ }
-  return { top: fresh("top", TOP), bottom: fresh("bottom", ALL.filter((id) => !TOP.includes(id) && !EXTRA.includes(id))) };
+  return { top: fresh("top", [...TOP, ...EXTRA]), bottom: fresh("bottom", ALL.filter((id) => !TOP.includes(id) && !EXTRA.includes(id))) };
 }
 
 type Board = {
@@ -148,7 +149,7 @@ export function DashboardBoard({ children }: { children: React.ReactNode }) {
 
   const store = (next: Saved) => {
     setSaved(next);
-    try { localStorage.setItem(KEY, JSON.stringify(next)); localStorage.setItem(EXTRA_KEY, "1"); localStorage.setItem("ampra.dashboard.balanced", "1"); } catch { /* storage blocked */ }
+    try { localStorage.setItem(KEY, JSON.stringify(next)); localStorage.setItem(EXTRA_KEY, "1"); } catch { /* storage blocked */ }
   };
   const change = (zone: Zone, next: Partial<Config>) => store({ ...saved, [zone]: { ...saved[zone], ...next } });
   const swap = (zone: Zone, a: string, b: string) => {
@@ -194,7 +195,7 @@ export function DashboardBoard({ children }: { children: React.ReactNode }) {
             <div className="dash-row">
               <b>Layout</b>
               {TEMPLATES[zone].map((t) => (
-                <button key={t.id} type="button" className={t.fixed ? (FREE.includes(t.id) ? `dx-thumb ${t.id === "balanced" ? "dx-thumb-balanced" : t.id === "drift" ? "dx-thumb-drift" : "dx-thumb-free"}` : "dx-thumb") : undefined} aria-pressed={t === template}
+                <button key={t.id} type="button" className={t.fixed ? (FREE.includes(t.id) ? `dx-thumb ${t.id === "drift" ? "dx-thumb-drift" : "dx-thumb-free"}` : "dx-thumb") : undefined} aria-pressed={t === template}
                   onClick={() => change(zone, { template: t.id, items: pack(zone === "top" ? withExtras(mine, t.id, other) : mine, t), palette: t.palette, tone: t.tone ?? "light", mode: "auto", cards: {} })}>
                   {t.fixed && (
                     <span aria-hidden="true">
@@ -305,7 +306,7 @@ export function DashboardBoardSkeleton() {
             return (
               <div key={id} {...look.data} className={`dash-widget span-${isFree ? 12 : span}`} style={look.style as React.CSSProperties}>
                 <div className="dash-widget-drag">
-                  <div className="dash-widget-body">{isFree ? (saved.top.template === "balanced" ? <BalancedSkeleton /> : saved.top.template === "drift" ? <DriftSkeleton /> : <PebblesSkeleton />) : <CardSkeleton id={id} />}</div>
+                  <div className="dash-widget-body">{isFree ? (saved.top.template === "drift" ? <DriftSkeleton /> : <PebblesSkeleton />) : <CardSkeleton id={id} />}</div>
                 </div>
               </div>
             );
