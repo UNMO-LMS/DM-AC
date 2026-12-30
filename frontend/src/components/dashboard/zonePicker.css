@@ -1,0 +1,14 @@
+/* The popup spans the whole clock row, so it never slides under the sidebar */
+.dr .dr-now { position: relative; }
+.dr .dr-zone { position: static; }
+.dr .dr-zone-pop { left: -.5rem; right: -.5rem; width: auto; min-width: 16rem; }
+.dr .dr-zone-pop input:focus-visible { outline: 2px solid #17203a; outline-offset: 1px; }
+.dr-zone-note { margin: .4rem .25rem 0; font-size: 10.5px; color: var(--muted); }
+.dr .dr-zone-pop ul { max-height: 15rem; }
+.dr .dr-zone-pop li button { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.dr .dr-zone-pop li button[aria-selected="true"] { background: var(--t0); }
+.dr-zone-place { display: flex; flex-direction: column; min-width: 0; }
+.dr-zone-place b { overflow: hidden; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.dr-zone-place small { font-size: 10.5px; color: var(--muted); }
+.dr-zone-time { font-variant-numeric: tabular-nums; color: var(--muted); }
+.dr .dr-zone .dr-zone-save:disabled { opacity: .5; cursor: default; }
