@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Info, MoreVertical, PanelRight, Phone, Pencil, Trash2, UserPlus, X, Search } from "lucide-react";
+import { Info, MoreVertical, PanelRight, Phone, Pencil, Trash2, UserPlus, X, Search, ImageOff, MessagesSquare } from "lucide-react";
 import { Button, Dropdown, Input, Modal, Tooltip } from "antd";
 import { useChat } from "../../contexts/ChatContext";
 import { formatLastSeen, isUserOnline } from "../../lib/chatUtils";
@@ -9,6 +9,8 @@ import { ConversationAvatar } from "./ConversationAvatar";
 import { PresenceLine } from "./PresenceLine";
 import { uniquePeople } from "./uniquePeople";
 import { SelectionBar } from "./SelectionBar";
+import { deleteAllRooms, deleteRoomMedia } from "./bulkDelete";
+import toast from "react-hot-toast";
 import { EmployeeAvatar } from "../shared/EmployeeAvatar";
 import { machineChatService } from "../../api/machineChatService";
 import type { ChatUser } from "../../types/chat.types";
@@ -26,7 +28,7 @@ interface Props {
 
 export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating, onClose, panelOpen, onTogglePanel, query = null, onQueryChange }) => {
   const navigate = useNavigate();
-  const { activeConversation, participants: rawParticipants, updateRoomName, refreshConversations, leaveRoom } = useChat();
+  const { activeConversation, participants: rawParticipants, updateRoomName, refreshConversations, leaveRoom, allConversations, currentUserId, selectConversation } = useChat();
   const participants = uniquePeople(rawParticipants);
   const [modal, modalHolder] = Modal.useModal();
   const [hovered, setHovered] = useState(false);
@@ -103,6 +105,35 @@ export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating, 
     } finally {
       setRenaming(false);
     }
+  };
+
+  const confirmDelete = (title: string, content: string, okText: string, onOk: () => unknown) => {
+    void modal.confirm({
+      title,
+      content,
+      okText,
+      className: "tc-confirm",
+      okButtonProps: { danger: true, type: "primary" },
+      onOk,
+      getContainer: onCloseFloating ? false : undefined,
+    });
+  };
+
+  const removeMedia = async (roomId: string) => {
+    try {
+      const count = await deleteRoomMedia(roomId, currentUserId);
+      toast.success(count ? `Media removed from ${count} message${count === 1 ? "" : "s"}` : "No media in this chat");
+    } catch {
+      toast.error("Could not delete all media. Please try again.");
+    }
+  };
+
+  const removeAll = async () => {
+    const failed = await deleteAllRooms(allConversations.map((c) => c.id));
+    void selectConversation(null);
+    await refreshConversations();
+    if (failed) toast.error(`${failed} chat${failed === 1 ? "" : "s"} could not be deleted`);
+    else toast.success("All chats deleted");
   };
 
   const glyph = { className: "w-[15px] h-[15px]", strokeWidth: 1.8 };
@@ -229,19 +260,43 @@ export const ChatHeader: React.FC<Props> = ({ compact, onBack, onCloseFloating, 
                 : []),
               ...(isGroup ? [{ type: "divider" as const }] : []),
               {
+                key: "media",
+                label: "Delete Media",
+                icon: <ImageOff className="w-3.5 h-3.5" />,
+                onClick: () =>
+                  confirmDelete(
+                    "Delete all media in this chat?",
+                    "Photos, files and voice messages (with their captions) will be hidden for you on this browser. Others can still see them.",
+                    "Delete Media",
+                    () => removeMedia(activeConversation.id),
+                  ),
+              },
+              {
                 key: "leave",
                 danger: true,
                 label: isGroup ? "Leave Group" : "Delete Chat",
                 icon: <Trash2 className="w-3.5 h-3.5" />,
-                onClick: () => {
-                  void modal.confirm({
-                    title: isGroup ? "Are you sure you want to leave this group?" : "Are you sure you want to delete this chat?",
-                    okText: isGroup ? "Leave" : "Delete",
-                    okButtonProps: { danger: true },
-                    onOk: () => leaveRoom(activeConversation.id),
-                    getContainer: onCloseFloating ? false : undefined,
-                  });
-                },
+                onClick: () =>
+                  confirmDelete(
+                    isGroup ? "Leave this group?" : "Delete this chat?",
+                    isGroup ? "You will stop receiving its messages." : "It will be removed from your chat list.",
+                    isGroup ? "Leave" : "Delete",
+                    () => leaveRoom(activeConversation.id),
+                  ),
+              },
+              { type: "divider" as const },
+              {
+                key: "delete-all",
+                danger: true,
+                label: "Delete All Chats",
+                icon: <MessagesSquare className="w-3.5 h-3.5" />,
+                onClick: () =>
+                  confirmDelete(
+                    `Delete all ${allConversations.length} chats?`,
+                    "Every direct chat will be removed and you will leave every group. This cannot be undone.",
+                    "Delete All",
+                    removeAll,
+                  ),
               },
             ],
           }}

@@ -6,16 +6,18 @@ import { ChatAvatar } from "./ChatAvatar";
 import { ConversationAvatar } from "./ConversationAvatar";
 import { fileUrl } from "./attachments";
 import { uniquePeople } from "./uniquePeople";
+import { useHidden } from "./hiddenMessages";
 
 const heading = "flex items-center justify-between mb-2 text-[length:var(--tc-text-meta)] font-medium uppercase text-[var(--tc-muted)]";
 
 export const ContactPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { activeConversation, conversations, messages, participants, selectConversation } = useChat();
+  const { activeConversation, conversations, messages, participants, selectConversation, currentUserId } = useChat();
+  const hidden = useHidden(currentUserId);
   const contact = activeConversation?.otherParticipants[0];
   if (!activeConversation || !contact) return null;
   const role = participants.find((p) => p.userId === contact.userId)?.role ?? contact.role;
 
-  const files = messages.flatMap((m) => m.attachments.map((a) => ({ ...a, key: `${m.id}-${a.url}` }))).reverse();
+  const files = messages.filter((m) => !hidden.has(m.id)).flatMap((m) => m.attachments.map((a) => ({ ...a, key: `${m.id}-${a.url}` }))).reverse();
   const groups = conversations.filter(
     (c) => c.type === "group" && c.otherParticipants.some((p) => p.userId === contact.userId)
   );

@@ -181,3 +181,12 @@
   @keyframes tc-panel-grow { from { opacity: 0; width: 0; } }
 }
 @media (prefers-reduced-motion: reduce) { .tc-root .tc-panel { animation: none; } }
+
+/* Delete menu and confirm dialog: soft red theme */
+.tc-menu .ant-dropdown-menu { background: #fff5f5; border: 1px solid #fadadd; }
+.tc-menu .ant-dropdown-menu-item:not(.ant-dropdown-menu-item-danger):hover { background: #fadadd; }
+.tc-menu .ant-dropdown-menu-item-danger:hover { background: #fadadd !important; color: #a8101c !important; }
+.tc-menu .ant-dropdown-menu-item-divider { background: #fadadd; }
+.tc-confirm :is(.ant-modal-content, .ant-modal-container) { background: #fff5f5; border: 1px solid #fadadd; }
+.tc-confirm .ant-btn-default { background: #fff; border-color: #fadadd; }
+.tc-confirm .ant-btn-default:hover { background: #fadadd !important; border-color: #fadadd !important; color: #a8101c !important; }
