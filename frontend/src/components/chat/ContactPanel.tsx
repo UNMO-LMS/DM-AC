@@ -23,7 +23,7 @@ export const ContactPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => 
   return (
     <aside
       aria-label="Contact information"
-      className="absolute inset-y-0 right-0 z-30 w-full sm:w-[260px] md:shadow-[0_2px_8px_rgba(15,23,42,0.05)] lg:static lg:z-auto lg:shadow-none lg:w-[216px] shrink-0 flex flex-col min-h-0 bg-white border-l border-[var(--tc-border)] overflow-y-auto tc-scroll pb-24"
+      className="tc-panel absolute inset-y-0 right-0 z-30 w-full sm:w-[260px] md:shadow-[0_2px_8px_rgba(15,23,42,0.05)] lg:static lg:z-auto lg:shadow-none lg:w-[216px] shrink-0 flex flex-col min-h-0 bg-white border-l border-[var(--tc-border)] overflow-y-auto tc-scroll pb-24"
     >
       <div className="relative flex flex-col items-center px-4 pt-5 pb-4 border-b border-[var(--tc-divider)]">
         <button
