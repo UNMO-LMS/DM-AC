@@ -85,7 +85,7 @@ export function Dropdown({ open, onOpenChange, label, triggerClass, trigger, cla
 export function NewMenuItems({ onEvent, close }: { onEvent: () => void; close: () => void }) {
   return (
     <>
-      <button type="button" role="menuitem" onClick={() => { close(); window.location.href = "mailto:"; }}>
+      <button type="button" role="menuitem" onClick={() => { close(); window.open("/app/mail/compose", "_blank", "noopener"); }}>
         <Mail aria-hidden /> Mail
       </button>
       <button type="button" role="menuitem" onClick={() => { close(); onEvent(); }}>

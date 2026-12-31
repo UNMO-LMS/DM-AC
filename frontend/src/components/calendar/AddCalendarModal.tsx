@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button, ColorPicker, ConfigProvider, Input, Modal, Select } from "antd";
 import {
-  Cake, CalendarDays, CalendarPlus, ChevronDown, Globe, Menu, PartyPopper, Pencil, Sparkles, Trash2, Upload, X,
+  Cake, CalendarDays, CalendarPlus, ChevronDown, Menu, PartyPopper, Pencil, Trash2, Upload, X,
   type LucideIcon,
 } from "lucide-react";
 import { showSuccessToast } from "../ui/CustomToast";
@@ -12,13 +12,11 @@ import {
 import { CHARMS } from "./calendarCharms";
 import "./addCalendarModal.css";
 
-type Section = "recommended" | "edit" | "blank" | "web" | "file" | "holidays" | "birthdays";
+type Section = "edit" | "blank" | "file" | "holidays" | "birthdays";
 
 const NAV: { key: Section; label: string; icon: LucideIcon; divider?: boolean }[] = [
-  { key: "recommended", label: "Recommended", icon: Sparkles },
   { key: "edit", label: "Edit my calendars", icon: Pencil, divider: true },
   { key: "blank", label: "Create blank calendar", icon: CalendarPlus },
-  { key: "web", label: "Subscribe from web", icon: Globe },
   { key: "file", label: "Upload from file", icon: Upload, divider: true },
   { key: "holidays", label: "Holidays", icon: PartyPopper },
   { key: "birthdays", label: "Birthdays", icon: Cake },
@@ -28,13 +26,6 @@ const COLORS: [string, string][] = [
   ["Dark red", "#A52A2A"], ["Red", "#DC3545"], ["Orange", "#F97316"], ["Yellow", "#FACC15"], ["Brown", "#925D32"],
   ["Green", "#10B981"], ["Dark green", "#15803D"], ["Teal", "#0D9488"], ["Cyan", "#0891B2"], ["Blue", "#0284C7"],
   ["Dark blue", "#1D4ED8"], ["Purple", "#6D28D9"], ["Violet", "#A855F7"], ["Pink", "#DB2777"], ["Grey", "#64748B"],
-];
-
-const RECOMMENDED = [
-  { name: "Deliveries", color: "#0D9488", charm: "Truck", text: "Shipment and delivery dates" },
-  { name: "Production", color: "#F97316", charm: "Wrench", text: "Job and machine planning" },
-  { name: "Team leave", color: "#6D28D9", charm: "Beach", text: "Who is away and when" },
-  { name: "Meetings", color: "#0284C7", charm: "Conversation", text: "Customer and team meetings" },
 ];
 
 const HOLIDAYS = ["Pakistan", "United Arab Emirates", "Saudi Arabia", "United Kingdom", "United States", "China"];
@@ -48,17 +39,16 @@ export function AddCalendarModal({ open, onClose }: { open: boolean; onClose: ()
   const [section, setSection] = useState<Section>("blank");
   const [navOpen, setNavOpen] = useState(false);
   const [draft, setDraft] = useState(EMPTY);
-  const [url, setUrl] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState("");
 
   const patch = (next: Partial<typeof EMPTY>) => { setDraft((d) => ({ ...d, ...next })); setError(""); };
   const go = (next: Section) => { setSection(next); setNavOpen(false); setError(""); };
 
-  const reset = () => { setDraft(EMPTY); setUrl(""); setFile(null); setError(""); setSection("blank"); setNavOpen(false); };
+  const reset = () => { setDraft(EMPTY); setFile(null); setError(""); setSection("blank"); setNavOpen(false); };
   const close = () => { reset(); onClose(); };
 
-  const dirty = JSON.stringify(draft) !== JSON.stringify(EMPTY) || url !== "" || file !== null;
+  const dirty = JSON.stringify(draft) !== JSON.stringify(EMPTY) || file !== null;
   const requestClose = () => {
     if (!dirty) return close();
     confirm.confirm({
@@ -80,7 +70,6 @@ export function AddCalendarModal({ open, onClose }: { open: boolean; onClose: ()
     const name = draft.name.trim();
     if (!name) return setError("Calendar name likhein.");
     if (calendarNameTaken(name)) return setError("Is naam ka calendar pehle se maujood hai.");
-    if (section === "web" && !/^(https?|webcal):\/\/\S+\.\S+/i.test(url.trim())) return setError("Sahi link likhein, jaise https://example.com/calendar.ics");
     if (section === "file" && !file?.name.toLowerCase().endsWith(".ics")) return setError(".ics file select karein.");
     create(draft);
     close();
@@ -197,12 +186,6 @@ export function AddCalendarModal({ open, onClose }: { open: boolean; onClose: ()
         {addTo}
       </>
     ),
-    recommended: (
-      <>
-        <p className="acm-info">Ready-made calendars for your daily work.</p>
-        <div className="acm-cards">{RECOMMENDED.map((r) => toggleCard(r.name, r.color, r.charm, r.text))}</div>
-      </>
-    ),
     edit: calendars.length ? (
       <>
         <p className="acm-info">Name, color badlein ya calendar delete karein. Changes foran save hote hain.</p>
@@ -213,14 +196,6 @@ export function AddCalendarModal({ open, onClose }: { open: boolean; onClose: ()
         <p>Aap ne abhi koi calendar nahi banaya.</p>
         <Button type="primary" onClick={() => go("blank")}>Create blank calendar</Button>
       </div>
-    ),
-    web: (
-      <>
-        <p className="acm-info">{PENDING}</p>
-        <Input className="acm-url" value={url} placeholder="Calendar link (.ics)" aria-label="Calendar link" onChange={(e) => { setUrl(e.target.value); setError(""); }} />
-        {nameInput}
-        {addTo}
-      </>
     ),
     file: (
       <>
@@ -249,7 +224,7 @@ export function AddCalendarModal({ open, onClose }: { open: boolean; onClose: ()
   };
 
   const title = NAV.find((n) => n.key === section)!.label;
-  const hasForm = section === "blank" || section === "web" || section === "file";
+  const hasForm = section === "blank" || section === "file";
 
   return (
     <ConfigProvider theme={{ token: { colorPrimary: "#A80000", borderRadius: 6 } }}>
@@ -276,11 +251,6 @@ export function AddCalendarModal({ open, onClose }: { open: boolean; onClose: ()
                 </button>
               </div>
             ))}
-            <div className="acm-more">
-              <p>Looking for additional calendars?</p>
-              <button type="button" className="acm-link" onClick={() => go("recommended")}>Yes</button>
-              <button type="button" className="acm-link" onClick={requestClose}>No</button>
-            </div>
           </nav>
 
           <section className="acm-main">

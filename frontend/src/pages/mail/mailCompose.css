@@ -1,0 +1,27 @@
+.mc { display: flex; flex-direction: column; height: 100vh; background: #f5f5f5; font: 14px "Segoe UI", system-ui, sans-serif; color: #242424; }
+.mc button { cursor: pointer; border-radius: 6px; padding: 6px 10px; }
+.mc button:hover:not(:disabled) { background: #ebebeb; }
+.mc-tabs { position: relative; display: flex; gap: 6px; padding: 8px 24px 6px; }
+.mc-tabs > button.is-on { font-weight: 600; box-shadow: inset 0 -2px #0f6cbd; }
+.mc-menu { position: absolute; top: 44px; left: 24px; z-index: 5; display: flex; flex-direction: column; min-width: 200px; padding: 4px; background: #fff; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+.mc .mc-menu button { text-align: left; }
+.mc-ribbon { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 24px 12px; padding: 6px 10px; background: #fff; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+.mc-ribbon select { border: 1px solid #d1d1d1; border-radius: 6px; padding: 4px 8px; }
+.mc-ribbon input[type="color"] { width: 26px; height: 22px; vertical-align: middle; }
+.mc-pen { display: block; width: 16px; height: 16px; border-radius: 99px; border: 1px solid #999; }
+.mc-pen.is-on { box-shadow: 0 0 0 2px #0f6cbd; }
+.mc-sheet { flex: 1; display: flex; flex-direction: column; min-height: 0; margin: 0 24px 12px; padding: 8px 24px; background: #fff; border: 1px solid #e0e0e0; border-radius: 10px; overflow: auto; }
+.mc-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid #e0e0e0; }
+.mc-row input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; }
+.mc .mc-send { background: #0f6cbd; color: #fff; padding: 8px 22px; }
+.mc .mc-send:hover:not(:disabled) { background: #115ea3; }
+.mc .mc-send:disabled { background: #f0f0f0; color: #bdbdbd; cursor: default; }
+.mc-files { flex-wrap: wrap; }
+.mc .mc-files button { border: 1px solid #d1d1d1; }
+.mc-canvas { width: 100%; flex-shrink: 0; margin-top: 8px; border: 1px dashed #999; background: #fff; touch-action: none; cursor: crosshair; }
+.mc-body { flex: 1; min-height: 200px; padding: 16px 0; outline: none; line-height: 1.5; }
+.mc-body ul { list-style: disc; padding-left: 24px; }
+.mc-body ol { list-style: decimal; padding-left: 24px; }
+.mc-body a { color: #0f6cbd; text-decoration: underline; }
+.mc-body td { border: 1px solid #999; padding: 4px 8px; }
+@media print { .mc { height: auto; } .mc-tabs, .mc-ribbon, .mc-send { display: none !important; } .mc-sheet { border: 0; overflow: visible; } }

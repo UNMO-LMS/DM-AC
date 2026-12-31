@@ -1,3 +1,4 @@
+import MailCompose from "./pages/mail/MailCompose";
 import { openPagesOnBoard } from "./lib/embedBoard";
 import { useState, useCallback, useEffect, lazy, Suspense } from "react";
 import { createBrowserRouter, RouterProvider, Routes, Route, Navigate, useParams, useLocation } from "react-router-dom";
@@ -489,6 +490,7 @@ function AppRoutes() {
         <Route path="/pdf-setup" element={<PdfSetupRedirect />} />
         <Route path="/settings/toast-demo" element={<ToastDemoPage />} />
         <Route path="/support" element={<SupportPage />} />
+        <Route path="/mail/compose" element={<MailCompose />} />
 
         {/* Auth Modules */}
         <Route element={<AuthRouteShell />}>

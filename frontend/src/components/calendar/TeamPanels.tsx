@@ -32,7 +32,7 @@ function CountUp({ value }: { value: number }) {
   const current = useRef(0);
   useEffect(() => {
     const c = animate(current.current, value, {
-      duration: 0.8,
+      duration: 1.8,
       ease: [0.16, 1, 0.3, 1],
       onUpdate: (v) => {
         current.current = v;

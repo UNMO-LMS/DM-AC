@@ -60,3 +60,7 @@
 .gc-drawer.gc-drawer .evs-nav__days .evs-today { flex: 1; font-weight: 600; }
 .gc-drawer.gc-drawer .evs-nav__days button:hover { border-color: #A00000 !important; color: #A00000 !important; background: #fdecec !important; }
 .gc-drawer.gc-drawer .evs-nav__items { margin-top: 8px; padding-top: 6px; border-top: 1px solid #e2e8f0; }
+
+/* change1-panel-gap: only .gc-panel scrolls, so no reserved strip and the header stays on top */
+.gc-drawer.gc-drawer.gc-drawer .evs-body { overflow: visible; scrollbar-gutter: auto; }
+.gc-drawer.gc-drawer.gc-drawer .gc-panel { scrollbar-width: thin; }

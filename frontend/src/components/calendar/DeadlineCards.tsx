@@ -1,5 +1,5 @@
-import { useId, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useEffect, useId, useState } from "react";
+import { animate, AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight, ChevronDown, Clock } from "lucide-react";
 import type { CalendarEvent } from "../../types/calendar.types";
 import { Shimmer } from "./InsightsSkeletons";
@@ -17,7 +17,18 @@ const timing = (due: Date) => {
 };
 
 /** Har card ka border alag (aur aahista) speed se ghoomta hai. */
-const SPEEDS = [14, 19, 16, 22];
+const SPEEDS = [24, 30, 27, 33];
+
+function DaysCount({ value }: { value: number }) {
+  const reduced = useReducedMotion();
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (reduced) return;
+    const c = animate(0, value, { duration: 1.8, ease: [0.16, 1, 0.3, 1], onUpdate: setShown });
+    return () => c.stop();
+  }, [value, reduced]);
+  return <>{reduced ? value : Math.round(shown)}</>;
+}
 
 function DeadlineCard({ event, index, onOpen }: { event: CalendarEvent; index: number; onOpen: (ev: CalendarEvent) => void }) {
   const [open, setOpen] = useState(false);
@@ -25,6 +36,7 @@ function DeadlineCard({ event, index, onOpen }: { event: CalendarEvent; index: n
   const detailsId = useId();
   const due = new Date(event.startAt);
   const { tone, pill, when } = timing(due);
+  const days = Math.round((startOfDay(due) - startOfDay(new Date())) / DAY);
   const details: [string, string][] = [
     ["Assigned to", event.assignedUser?.fullName || "Unassigned"],
     ["Priority", event.priority || "Not set"],
@@ -45,7 +57,7 @@ function DeadlineCard({ event, index, onOpen }: { event: CalendarEvent; index: n
           <span className="dl-text">
             <span className="dl-title" title={event.title}>{event.title}</span>
             <span className="dl-date">{due.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</span>
-            <span className="dl-day">{due.toLocaleDateString("en-GB", { weekday: "long" })}, {when}</span>
+            <span className="dl-day">{due.toLocaleDateString("en-GB", { weekday: "long" })}, {days < -1 ? <><DaysCount value={-days} /> days late</> : days > 1 ? <>in <DaysCount value={days} /> days</> : when}</span>
           </span>
           <span className="dl-side">
             <span className="dl-pill">{pill}</span>

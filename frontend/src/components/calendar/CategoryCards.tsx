@@ -47,12 +47,12 @@ export function CategoryCards({ types, layers, counts, onToggle, renderCount }: 
               <span aria-hidden className="cc-face" />
               <span className="cc-body">
                 <span className="cc-stage">
-                  <span className="cc-icon" style={{ color, background: `color-mix(in srgb, ${color} 12%, white)` }}><Icon /></span>
+                  <span className="cc-icon" style={{ color }}><Icon /></span>
                   <span className="cc-count">{renderCount(counts[i])}</span>
                   <span className="cc-bar">
                     <motion.span style={{ background: color }} initial={{ width: 0 }} animate={{ width: `${share}%` }} transition={{ duration: 0.7 }} />
                   </span>
-                  <span className="cc-share">{share}% of all items</span>
+                  <span className="cc-share">{renderCount(share)}% of all items</span>
                 </span>
                 <span className="cc-foot">
                   <span className="min-w-0 flex-1">

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import toast from "react-hot-toast";
-import { Calendar, CalendarDays, CalendarPlus, ChevronDown, Clock, Columns2, Filter, Grid3x3, List, Printer, Share2 } from "lucide-react";
+import { Calendar, CalendarDays, CalendarPlus, ChevronDown, Clock, Columns2, Filter, Grid3x3, List, Share2 } from "lucide-react";
 import type { CalendarEventType, CalendarViewMode } from "../../types/calendar.types";
 import { DayMenuItems, Dropdown, FilterMenuItems, NewMenuItems, type Layers } from "./CalendarMenus";
 
@@ -110,10 +110,6 @@ export const CalendarToolbar: React.FC<Props> = (p) => {
         <button type="button" className="ol-item ol-share" onClick={share} title="Copy link to this calendar">
           <Share2 aria-hidden />
           <span>Share</span>
-        </button>
-        <button type="button" className="ol-item" onClick={() => window.print()}>
-          <Printer aria-hidden />
-          <span>Print</span>
         </button>
         <select
           aria-label="Calendar view"

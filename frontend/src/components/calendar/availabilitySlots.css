@@ -26,3 +26,14 @@
 .av-go { width: 1rem; height: 1rem; flex-shrink: 0; color: #a00000; opacity: 0; transform: translateY(4px); transition: opacity .2s, transform .2s; }
 .av-person:hover .av-go, .av-person:focus-visible .av-go { opacity: 1; transform: none; }
 .av-empty { padding: 1.5rem 0; text-align: center; font-size: .8rem; color: #71717a; }
+
+/* change3-light-slot */
+.av-slot[aria-pressed="true"] { border-color: #f3b4b4; background: #fdecec; box-shadow: 0 8px 18px -14px rgba(160,0,0,.35); }
+.av-slot[aria-pressed="true"] b { color: #a00000; }
+.av-slot[aria-pressed="true"] span { color: #7f1d1d; }
+
+/* change4-slot-hover */
+.av-slot.av-slot { transition: box-shadow .25s ease, border-color .25s ease, background-color .25s ease; }
+.av-slot.av-slot:hover { border-color: #f3b4b4; background: #fef6f6; box-shadow: 0 12px 24px -16px rgba(160,0,0,.4); }
+.av-slot.av-slot[aria-pressed="true"]:hover { border-color: #ea9a9a; background: #fbe3e3; }
+@media (prefers-reduced-motion: reduce) { .av-slot.av-slot { transition: none; } }
