@@ -6,6 +6,7 @@ import { MessagesSkeleton } from "./ChatSkeleton";
 import { TypingIndicator } from "./TypingIndicator";
 import { useTyper } from "../../lib/chatTyping";
 import { useHidden } from "./hiddenMessages";
+import { GroupIntro } from "./GroupIntro";
 
 /** Detect system/event messages that should render as a centered pill, not a bubble */
 function isSystemMessage(content: string): boolean {
@@ -18,7 +19,7 @@ function isSystemMessage(content: string): boolean {
   );
 }
 
-export const MessageList: React.FC<{ query?: string }> = ({ query = "" }) => {
+export const MessageList: React.FC<{ query?: string; onShowInfo?: () => void }> = ({ query = "", onShowInfo }) => {
   const { messages, messagesPending, currentUserId, activeConversationId } = useChat();
   const bottomRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -87,10 +88,11 @@ export const MessageList: React.FC<{ query?: string }> = ({ query = "" }) => {
       ref={containerRef}
       className="flex-1 overflow-y-auto px-3 lg:px-[18px] pt-4 pb-10 relative tc-scroll"
     >
+      {!needle && <GroupIntro onShowInfo={onShowInfo} />}
       {needle && visible.length === 0 ? (
         <div className="h-full flex items-center justify-center text-[length:var(--tc-text-body)] text-[var(--tc-muted)]">No matching messages</div>
       ) : shown.length === 0 ? (
-        <div className="h-full flex items-center justify-center text-[length:var(--tc-text-body)] text-slate-500">
+        <div className="py-10 flex items-center justify-center text-[length:var(--tc-text-body)] text-slate-500">
           No messages yet. Say hello!
         </div>
       ) : (

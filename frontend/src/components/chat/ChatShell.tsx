@@ -119,7 +119,7 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
                       onQueryChange={setQuery}
                       onClose={closeChat}
                     />
-                    <OfflineGate><MessageList query={query ?? ""} /></OfflineGate>
+                    <OfflineGate><MessageList query={query ?? ""} onShowInfo={panelOpen ? undefined : togglePanel} /></OfflineGate>
                   </div>
                   <MessageComposer fullPage={!showPanel} />
                 </div>
