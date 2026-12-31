@@ -5,7 +5,6 @@ import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 import { useActivityHeartbeat } from "../../hooks/useActivityHeartbeat";
 import { prefetchCalendar } from "../../lib/calendarCache";
-import { SupportCenterModal } from "../support/SupportCenterModal";
 import { ScrollTopButton } from "./ScrollTopButton";
 import {
   DASHBOARD_BG_URL,
@@ -29,7 +28,6 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, show
   const embed = isEmbedMode();
   useActivityHeartbeat();
   const showBg = Boolean(showHeader && !hideHeader) && !embed;
-  const [isSupportOpen, setIsSupportOpen] = useState(false);
 
   const [isFullScreen, setIsFullScreen] = useState(() => typeof document !== "undefined" && !!document.fullscreenElement);
 
@@ -49,11 +47,6 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, show
     return () => window.clearTimeout(timer);
   }, []);
 
-  useEffect(() => {
-    const handleOpenSupport = () => setIsSupportOpen(true);
-    window.addEventListener("mrp:open-support", handleOpenSupport);
-    return () => window.removeEventListener("mrp:open-support", handleOpenSupport);
-  }, []);
 
   return (
     <div
@@ -79,8 +72,6 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, show
         </main>
         {!embed && <ScrollTopButton />}
       </div>
-
-      {!embed && <SupportCenterModal isOpen={isSupportOpen} onClose={() => setIsSupportOpen(false)} />}
     </div>
   );
 };

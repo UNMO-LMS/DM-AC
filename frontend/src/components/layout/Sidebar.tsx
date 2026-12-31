@@ -285,8 +285,8 @@ const menuData: MenuItem[] = [
   {
     title: 'Support & Help',
     icon: Headphones,
-    url: '#support',
-    isSupportTrigger: true,
+    url: '/support',
+    isReactRoute: true,
   }
 ];
 
