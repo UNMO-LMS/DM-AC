@@ -13,6 +13,7 @@ import {
   splitPhoneNumber,
   type CustomerPhoneRecord,
 } from "../../lib/customerProfileUtils";
+import { TagField } from "../workflow/TagGate";
 
 export interface VendorDetailsProps {
   vendorName: string;
@@ -145,6 +146,7 @@ export const VendorDetailsCard: React.FC<VendorDetailsProps> = ({
         <div className="q-quotation-card__body-inner">
           <div className="q-quotation-card__body space-y-[14px]">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-[14px]">
+              <TagField sectionKey="vendor_information" fieldKey="vendor_name" label="Vendor Name">
               <div data-tutorial="entity-name">
                 <QInput
                   id="vp-vendor-name"
@@ -157,8 +159,10 @@ export const VendorDetailsCard: React.FC<VendorDetailsProps> = ({
                   onChange={onVendorNameChange}
                 />
               </div>
+              </TagField>
 
               {/* Phone Number — 50px box matching QInput + expandable Primary/Secondary */}
+              <TagField sectionKey="vendor_information" fieldKey="phone" label="Phone Number">
               <div data-tutorial="entity-phone" className="min-w-0">
                 <QFieldShell
                   id="vp-primary-phone"
@@ -309,7 +313,9 @@ export const VendorDetailsCard: React.FC<VendorDetailsProps> = ({
                   </div>
                 ) : null}
               </div>
+              </TagField>
 
+              <TagField sectionKey="vendor_information" fieldKey="email" label="Email Address">
               <div data-tutorial="entity-email">
                 <QInput
                   id="vp-email"
@@ -323,7 +329,9 @@ export const VendorDetailsCard: React.FC<VendorDetailsProps> = ({
                   onChange={onEmailChange}
                 />
               </div>
+              </TagField>
 
+              <TagField sectionKey="vendor_information" fieldKey="shipping_method" label="Shipping Method">
               <div data-tutorial="entity-shipping-method">
                 <QInput
                   id="vp-shipping-method"
@@ -336,7 +344,9 @@ export const VendorDetailsCard: React.FC<VendorDetailsProps> = ({
                   onChange={onShippingMethodChange}
                 />
               </div>
+              </TagField>
 
+              <TagField sectionKey="vendor_information" fieldKey="payment_terms" label="Payment Terms">
               <div data-tutorial="entity-payment-terms">
                 <QInput
                   id="vp-payment-terms"
@@ -347,7 +357,9 @@ export const VendorDetailsCard: React.FC<VendorDetailsProps> = ({
                   onChange={onPaymentTermsChange}
                 />
               </div>
+              </TagField>
 
+              <TagField sectionKey="vendor_information" fieldKey="speciality" label="Speciality">
               <div>
                 <QInput
                   id="vp-speciality"
@@ -358,7 +370,9 @@ export const VendorDetailsCard: React.FC<VendorDetailsProps> = ({
                   onChange={onSpecialityChange}
                 />
               </div>
+              </TagField>
 
+              <TagField sectionKey="vendor_information" fieldKey="lead_time_days" label="Lead Time (Days)">
               <div>
                 <QInput
                   id="vp-lead-time"
@@ -372,7 +386,9 @@ export const VendorDetailsCard: React.FC<VendorDetailsProps> = ({
                   }
                 />
               </div>
+              </TagField>
 
+              <TagField sectionKey="vendor_information" fieldKey="credit_limit" label="Credit Limit">
               <div>
                 <QInput
                   id="vp-credit-limit"
@@ -386,7 +402,9 @@ export const VendorDetailsCard: React.FC<VendorDetailsProps> = ({
                   }
                 />
               </div>
+              </TagField>
 
+              <TagField sectionKey="vendor_information" fieldKey="vendor_address" label="Vendor Address">
               <div>
                 <QInput
                   id="vp-vendor-address"
@@ -397,7 +415,9 @@ export const VendorDetailsCard: React.FC<VendorDetailsProps> = ({
                   onChange={onAddressChange}
                 />
               </div>
+              </TagField>
 
+              <TagField sectionKey="vendor_information" fieldKey="status" label="Status">
               <div>
                 <QuotationFieldSelect
                   label="Status"
@@ -410,6 +430,7 @@ export const VendorDetailsCard: React.FC<VendorDetailsProps> = ({
                   onChange={(val) => onStatusChange(val)}
                 />
               </div>
+              </TagField>
             </div>
 
             {/* Vendor Tags (full-width clean block outside .q-f so pills & search input stay clean) */}
@@ -431,6 +452,7 @@ export const VendorDetailsCard: React.FC<VendorDetailsProps> = ({
               />
             </div>
 
+            <TagField sectionKey="vendor_information" fieldKey="notes" label="Notes">
             <div>
               <QTextArea
                 id="vp-notes"
@@ -442,6 +464,7 @@ export const VendorDetailsCard: React.FC<VendorDetailsProps> = ({
                 onChange={onNotesChange}
               />
             </div>
+            </TagField>
           </div>
         </div>
       </div>

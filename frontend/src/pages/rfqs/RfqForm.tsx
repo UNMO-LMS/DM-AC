@@ -24,7 +24,8 @@ import { VendorAvatar } from "../../components/shared/VendorAvatar";
 import { RfqStatusPill } from "../../components/rfqs/RfqStatusPill";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
-import { TagGatedSection } from "../../components/shared/TagGatedSection";
+import { TagField, TagGate, TagGateProvider } from "../../components/workflow/TagGate";
+import { refreshScreenAccess } from "../../hooks/useScreenAccess";
 import { UnsavedChangesGuard } from "../../components/ui/UnsavedChangesGuard";
 import { showConfirmModal } from "../../components/ui/ConfirmModal";
 import { QuotationDesignProvider } from "../../components/quotations/design/QuotationDesignProvider";
@@ -177,6 +178,18 @@ export const RfqForm: React.FC = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const isEdit = Boolean(id);
+
+  /** Tag notices from an RFQ save; a 403 TAG_LOCKED becomes an error with the lock message. */
+  const readRfqSave = async (res: Response, fallback: string) => {
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data?.message || fallback);
+    for (const notice of (data?.tagNotices as string[] | undefined) || []) {
+      toast(notice, { icon: "🏷️", id: notice, duration: 6000 });
+    }
+    const rfqId = Number(data?.rfq?.id || id || 0);
+    if (rfqId) void refreshScreenAccess("rfq", rfqId);
+    return data;
+  };
   const [isDirty, setIsDirty] = useState(false);
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
@@ -836,9 +849,7 @@ export const RfqForm: React.FC = () => {
         body: JSON.stringify(payload),
       });
 
-      if (!res.ok) throw new Error("Failed to save RFQ");
-
-      const data = await res.json();
+      const data = await readRfqSave(res, "Failed to save RFQ");
       if (data?.rfq) {
         const nextNorm = normalizeRfqStatus(data.rfq.status || (dispatchEmail ? "Sent" : rfqRecordStatus));
         setRfqRecordStatus(
@@ -928,8 +939,7 @@ export const RfqForm: React.FC = () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      if (!res.ok) throw new Error("Failed to create RFQ");
-      const data = await res.json();
+      const data = await readRfqSave(res, "Failed to create RFQ");
       setIsDirty(false);
       setSaveState("saved");
       toast.success("RFQ created — fields will now autosave.");
@@ -970,11 +980,12 @@ export const RfqForm: React.FC = () => {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
-        if (!res.ok) throw new Error("Autosave failed");
+        await readRfqSave(res, "Autosave failed");
         setIsDirty(false);
         setSaveState("saved");
-      } catch {
+      } catch (err: any) {
         setSaveState("error");
+        if (err?.message && err.message !== "Autosave failed") toast.error(err.message, { id: "rfq-autosave-error" });
       }
     }, 1000);
     return () => window.clearTimeout(timer);
@@ -1008,6 +1019,7 @@ export const RfqForm: React.FC = () => {
   return (
     <DashboardLayout hideHeader>
       <UnsavedChangesGuard isDirty={isDirty} />
+      <TagGateProvider entityType="rfq" entityId={isEdit && id ? Number(id) : null}>
       <QuotationDesignProvider>
         <form
           id="rfq-form"
@@ -1078,7 +1090,7 @@ export const RfqForm: React.FC = () => {
                 {/* LEFT COLUMN: Details Card + Sticky Summary Card */}
                 <div className="q-left-col space-y-6 min-w-0">
                   {/* 1. Details Card (QuotationDetailsCard pattern) */}
-                  <TagGatedSection entityType="rfq" sectionKey="rfq_details" entityId={id ? Number(id) : null}>
+                  <TagGate sectionKey="rfq_details" label="Details" id="rfq_details">
                   <div className="q-quotation-card">
                     <QuotationCollapsibleCardHeader
                       collapsed={detailsCollapsed}
@@ -1093,6 +1105,7 @@ export const RfqForm: React.FC = () => {
                         <div className="q-quotation-card__body">
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-[9px] sm:gap-3">
                             <div className="space-y-[9px]">
+                              <TagField sectionKey="rfq_details" fieldKey="rfq_type" label="RFQ Type">
                               <QuotationFieldSelect
                                 label="RFQ Type"
                                 value={scope}
@@ -1105,6 +1118,8 @@ export const RfqForm: React.FC = () => {
                                   setIsDirty(true);
                                 }}
                               />
+                              </TagField>
+                              <TagField sectionKey="rfq_details" fieldKey="due_date" label="Due Date">
                               <QDatePicker
                                 label="Due Date"
                                 value={dueDate}
@@ -1113,6 +1128,7 @@ export const RfqForm: React.FC = () => {
                                   setIsDirty(true);
                                 }}
                               />
+                              </TagField>
                             </div>
                             <div className="space-y-[9px]">
                               <QuotationTextField
@@ -1121,6 +1137,7 @@ export const RfqForm: React.FC = () => {
                                 value={rfqNumber || "Auto-generated"}
                                 locked
                               />
+                              <TagField sectionKey="rfq_details" fieldKey="status" label="Status">
                               <QuotationFieldSelect
                                 label="Status"
                                 statusField
@@ -1137,16 +1154,18 @@ export const RfqForm: React.FC = () => {
                                   setIsDirty(true);
                                 }}
                               />
+                              </TagField>
                             </div>
                           </div>
                         </div>
                       </div>
                     </div>
                   </div>
-                  </TagGatedSection>
+                  </TagGate>
 
                   {/* 2. Sticky Summary Card (QuotationSummaryCard pattern) */}
                   <StickyWhenFits>
+                    <TagGate sectionKey="rfq_items" label="Summary" id="rfq_items">
                     <div className="q-quotation-card q-quotation-card--flush space-y-4">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
@@ -1435,12 +1454,14 @@ export const RfqForm: React.FC = () => {
                         </div>
                       )}
                     </div>
+                    </TagGate>
                   </StickyWhenFits>
                 </div>
 
                 {/* RIGHT COLUMN: Quotation Right Rail */}
                 <div ref={rightRailRef} className="q-quotation-right-rail min-w-0 scroll-mt-24">
                   {rightPanel === "add-items" && (
+                    <TagGate sectionKey="rfq_items" label="Item" chipPlacement="none">
                     <div className="q-quotation-card q-catalog-item-card">
                       <div className="q-cat-header q-quotation-card__header bg-[#8B0000] flex items-center justify-between text-white gap-2">
                         <h2 className="q-card-title truncate">
@@ -1549,9 +1570,11 @@ export const RfqForm: React.FC = () => {
                         </button>
                       </div>
                     </div>
+                    </TagGate>
                   )}
 
                   {rightPanel === "add-vendors" && (
+                    <TagGate sectionKey="rfq_vendors" label="Vendors" chipPlacement="none">
                     <div className="q-quotation-card q-catalog-item-card">
                       <div className="q-cat-header q-quotation-card__header bg-[#8B0000] flex items-center justify-between text-white gap-2">
                         <h2 className="q-card-title truncate">Select Vendors</h2>
@@ -1724,9 +1747,11 @@ export const RfqForm: React.FC = () => {
                         )}
                       </div>
                     </div>
+                    </TagGate>
                   )}
 
                   {rightPanel === "item-detail" && activeDetailItem && (
+                    <TagGate sectionKey="rfq_items" label="Item" chipPlacement="none">
                     <RfqItemDrawingsPanel
                       inspectorOnly
                       selectedItemId={activeDetailItem.itemId}
@@ -1785,11 +1810,13 @@ export const RfqForm: React.FC = () => {
                           });
                         }}
                       />
+                    </TagGate>
                   )}
 
                   {rightPanel === "overview" && (
                     <div className="space-y-6 q-quotation-right-stack--enter">
                       {/* Vendors (BCC) Card */}
+                      <TagGate sectionKey="rfq_vendors" label="Vendors" id="rfq_vendors">
                       <div className="q-quotation-card">
                         <QuotationCollapsibleCardHeader
                           collapsed={vendorsCollapsed}
@@ -1846,8 +1873,10 @@ export const RfqForm: React.FC = () => {
                           </div>
                         </div>
                       </div>
+                      </TagGate>
 
                       {/* File Attachments Card (Quotation-style dropzone + item drawings) */}
+                      <TagGate sectionKey="rfq_attachments" label="File Attachments" id="rfq_attachments">
                       <div className="q-quotation-card">
                         <QuotationCollapsibleCardHeader
                           collapsed={drawingsCollapsed}
@@ -1914,8 +1943,10 @@ export const RfqForm: React.FC = () => {
                           </div>
                         </div>
                       </div>
+                      </TagGate>
 
                       {/* Internal Notes Card (reused directly from Quotation) */}
+                      <TagGate sectionKey="rfq_notes" label="Internal Notes" id="rfq_notes">
                       <QuotationInternalNoteCard
                         note={internalNotes}
                         defaultCollapsed
@@ -1924,8 +1955,10 @@ export const RfqForm: React.FC = () => {
                           setIsDirty(true);
                         }}
                       />
+                      </TagGate>
 
                       {/* Email Preview Card */}
+                      <TagGate sectionKey="rfq_email" label="Email RFQ">
                       <div className="q-quotation-card">
                         <QuotationCollapsibleCardHeader
                           collapsed={emailPreviewCollapsed}
@@ -1955,6 +1988,7 @@ export const RfqForm: React.FC = () => {
                           </div>
                         </div>
                       </div>
+                      </TagGate>
                     </div>
                   )}
                 </div>
@@ -1962,6 +1996,7 @@ export const RfqForm: React.FC = () => {
             )}
 
             {activeTab === "email" && (
+              <TagGate sectionKey="rfq_email" label="Email RFQ" id="rfq_email">
               <div className="q-qe">
                 <header className="q-qe__head">
                   <div className="q-qe__head-copy">
@@ -2231,10 +2266,12 @@ export const RfqForm: React.FC = () => {
                   </aside>
                 </div>
               </div>
+              </TagGate>
             )}
           </div>
         </form>
       </QuotationDesignProvider>
+      </TagGateProvider>
       {isEdit && id && (
         <RfqEditHistoryDrawer
           open={showEditHistory}

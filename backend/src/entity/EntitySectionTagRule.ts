@@ -20,7 +20,8 @@ export type WorkflowEntityType =
   | "contract"
   | "sales_order"
   | "purchase_order"
-  | "sales_invoice";
+  | "sales_invoice"
+  | "rfq";
 
 @Entity("entity_section_tag_rules")
 @Unique("UQ_estr_target_tag", ["entityType", "sectionKey", "fieldKey", "requiredTagId"])

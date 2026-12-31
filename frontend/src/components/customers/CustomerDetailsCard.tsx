@@ -15,6 +15,7 @@ import {
   splitPhoneNumber,
   type CustomerPhoneRecord,
 } from "../../lib/customerProfileUtils";
+import { TagField } from "../workflow/TagGate";
 
 export interface CustomerDetailsProps {
   customerName: string;
@@ -139,6 +140,7 @@ export const CustomerDetailsCard: React.FC<CustomerDetailsProps> = ({
         <div className="q-quotation-card__body-inner">
           <div className="q-quotation-card__body space-y-[14px]">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-[14px]">
+              <TagField sectionKey="customer_information" fieldKey="customer_name" label="Customer Name">
               <div data-tutorial="entity-name">
                 <QInput
                   id="cp-customer-name"
@@ -152,7 +154,9 @@ export const CustomerDetailsCard: React.FC<CustomerDetailsProps> = ({
                   onChange={onCustomerNameChange}
                 />
               </div>
+              </TagField>
 
+              <TagField sectionKey="customer_information" fieldKey="customer_tier" label="Customer Tier">
               <div className="cp-tier-wrap" data-tier={customerTier || ""}>
                 <QFieldShell
                   id="cp-customer-tier"
@@ -169,8 +173,10 @@ export const CustomerDetailsCard: React.FC<CustomerDetailsProps> = ({
                   />
                 </QFieldShell>
               </div>
+              </TagField>
 
               {/* Phone Number — 50px box matching QInput + expandable Primary/Secondary */}
+              <TagField sectionKey="customer_information" fieldKey="phone" label="Phone Number">
               <div data-tutorial="entity-phone" className="min-w-0">
                 <QFieldShell
                   id="cp-primary-phone"
@@ -321,7 +327,9 @@ export const CustomerDetailsCard: React.FC<CustomerDetailsProps> = ({
                   </div>
                 ) : null}
               </div>
+              </TagField>
 
+              <TagField sectionKey="customer_information" fieldKey="email" label="Email Address">
               <div data-tutorial="entity-email">
                 <QInput
                   id="cp-email"
@@ -335,7 +343,9 @@ export const CustomerDetailsCard: React.FC<CustomerDetailsProps> = ({
                   onChange={onEmailChange}
                 />
               </div>
+              </TagField>
 
+              <TagField sectionKey="customer_information" fieldKey="keyword" label="Keyword">
               <div>
                 <QInput
                   id="cp-keyword"
@@ -350,7 +360,9 @@ export const CustomerDetailsCard: React.FC<CustomerDetailsProps> = ({
                   }
                 />
               </div>
+              </TagField>
 
+              <TagField sectionKey="customer_information" fieldKey="currency_code" label="Currency">
               <div>
                 <QuotationFieldSelect
                   label="Currency"
@@ -361,7 +373,9 @@ export const CustomerDetailsCard: React.FC<CustomerDetailsProps> = ({
                   onChange={(val) => onCurrencyChange(val)}
                 />
               </div>
+              </TagField>
 
+              <TagField sectionKey="customer_information" fieldKey="credit_limit" label="Credit Limit">
               <div>
                 <QInput
                   id="cp-credit-limit"
@@ -375,7 +389,9 @@ export const CustomerDetailsCard: React.FC<CustomerDetailsProps> = ({
                   }
                 />
               </div>
+              </TagField>
 
+              <TagField sectionKey="customer_information" fieldKey="payment_terms" label="Payment Terms">
               <div data-tutorial="entity-payment-terms">
                 <QInput
                   id="cp-payment-terms"
@@ -386,7 +402,9 @@ export const CustomerDetailsCard: React.FC<CustomerDetailsProps> = ({
                   onChange={onPaymentTermsChange}
                 />
               </div>
+              </TagField>
 
+              <TagField sectionKey="customer_information" fieldKey="shipping_method" label="Shipping Method">
               <div data-tutorial="entity-shipping-method">
                 <QInput
                   id="cp-shipping-method"
@@ -399,7 +417,9 @@ export const CustomerDetailsCard: React.FC<CustomerDetailsProps> = ({
                   onChange={onShippingMethodChange}
                 />
               </div>
+              </TagField>
 
+              <TagField sectionKey="customer_information" fieldKey="status" label="Status">
               <div>
                 <QuotationFieldSelect
                   label="Status"
@@ -411,8 +431,10 @@ export const CustomerDetailsCard: React.FC<CustomerDetailsProps> = ({
                   onChange={(val) => onStatusChange(val)}
                 />
               </div>
+              </TagField>
             </div>
 
+            <TagField sectionKey="customer_information" fieldKey="notes" label="Notes">
             <div>
               <QTextArea
                 id="cp-notes"
@@ -424,6 +446,7 @@ export const CustomerDetailsCard: React.FC<CustomerDetailsProps> = ({
                 onChange={onNotesChange}
               />
             </div>
+            </TagField>
           </div>
         </div>
       </div>

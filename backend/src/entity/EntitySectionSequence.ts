@@ -14,7 +14,8 @@ export type WorkflowEntityType =
   | "contract"
   | "sales_order"
   | "purchase_order"
-  | "sales_invoice";
+  | "sales_invoice"
+  | "rfq";
 
 /** Workflow order for gated sections — earlier sections must complete before later ones unlock. */
 @Entity("entity_section_sequences")

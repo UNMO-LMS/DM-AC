@@ -21,6 +21,12 @@ import { Contract } from "../../entity/Contract";
 import { loadWorkflowEntity } from "./entityWorkflowLoader";
 import { CONTRACT_REVIEWS, contractReviewStep, contractTagSnapshot } from "./contractWorkflowFields";
 import type { RecordState, StepState } from "./tagRuleResolver";
+import { Customer } from "../../entity/Customer";
+import { Vendor } from "../../entity/Vendor";
+import { RFQ } from "../../entity/RFQ";
+import { customerTagSnapshot, rfqTagSnapshot, vendorTagSnapshot } from "./recordTagCheck";
+import { isVendorNdaRequiredEnabled } from "../../config/vendorNdaFlags";
+import { isVendorEligibleForPurchase } from "../vendorNdaEligibility.service";
 
 export type LoadedRecord = {
   label: string;
@@ -347,6 +353,103 @@ const contractAdapter: RecordAdapter = {
   },
 };
 
+/* ------------------------------- customer / vendor ------------------------------- */
+
+/** Archived / inactive records have no open work. */
+const PARTY_CLOSED = new Set(["inactive", "archived", "blocked", "cancelled", "canceled"]);
+
+function describeCustomer(c: Customer): LoadedRecord {
+  return {
+    label: `Customer ${c.customerName || `#${c.id}`}`,
+    subtitle: c.customerCode || null,
+    closed: PARTY_CLOSED.has(norm(c.status)),
+    state: { values: customerTagSnapshot(c as any), sent: false },
+  };
+}
+
+const customerAdapter: RecordAdapter = {
+  async loadOne(id) {
+    const c = await AppDataSource.getRepository(Customer).findOne({ where: { id } });
+    return c ? describeCustomer(c) : null;
+  },
+  async loadOpen() {
+    const list = await AppDataSource.getRepository(Customer)
+      .createQueryBuilder("c")
+      .where("LOWER(COALESCE(c.status, '')) NOT IN (:...closed)", { closed: [...PARTY_CLOSED] })
+      .getMany();
+    return list.map((c) => ({ id: c.id, record: describeCustomer(c) }));
+  },
+  url(id, sectionKey) {
+    return withSection(`/customers/edit/${id}`, sectionKey);
+  },
+};
+
+/** Approved NDA (or grandfathered). No task while NDAs are not required. */
+function vendorNdaStep(v: Vendor): StepState | null {
+  if (!isVendorNdaRequiredEnabled()) return null;
+  if (isVendorEligibleForPurchase(v)) return { done: true, missing: [] };
+  const st = String(v.ndaStatus || "").replace(/^nda_/, "").replace(/_/g, " ").trim();
+  return { done: false, missing: [st ? `NDA ${st}: approve it` : "NDA not requested yet"] };
+}
+
+function describeVendor(v: Vendor): LoadedRecord {
+  return {
+    label: `Vendor ${v.vendorName || `#${v.id}`}`,
+    subtitle: v.vendorCode || null,
+    closed: PARTY_CLOSED.has(norm(v.status)),
+    state: { values: vendorTagSnapshot(v as any), sent: false, steps: { vendor_nda: vendorNdaStep(v) } },
+  };
+}
+
+const vendorAdapter: RecordAdapter = {
+  async loadOne(id) {
+    const v = await AppDataSource.getRepository(Vendor).findOne({ where: { id } });
+    return v ? describeVendor(v) : null;
+  },
+  async loadOpen() {
+    const list = await AppDataSource.getRepository(Vendor)
+      .createQueryBuilder("v")
+      .where("LOWER(COALESCE(v.status, '')) NOT IN (:...closed)", { closed: [...PARTY_CLOSED] })
+      .getMany();
+    return list.map((v) => ({ id: v.id, record: describeVendor(v) }));
+  },
+  url(id, sectionKey) {
+    return withSection(`/vendors/edit/${id}`, sectionKey);
+  },
+};
+
+/* ------------------------------- RFQ ------------------------------- */
+
+const RFQ_SENT = new Set(["sent", "answered", "closed", "completed"]);
+const RFQ_CLOSED = new Set(["closed", "completed", "cancelled", "canceled"]);
+
+function describeRfq(r: RFQ): LoadedRecord {
+  const st = norm(r.status);
+  return {
+    label: `RFQ ${r.rfqNumber || `#${r.id}`}`,
+    subtitle: r.subject || null,
+    closed: RFQ_CLOSED.has(st),
+    state: { values: rfqTagSnapshot(r as any), sent: RFQ_SENT.has(st) },
+  };
+}
+
+const rfqAdapter: RecordAdapter = {
+  async loadOne(id) {
+    const r = await AppDataSource.getRepository(RFQ).findOne({ where: { id } });
+    return r ? describeRfq(r) : null;
+  },
+  async loadOpen() {
+    const list = await AppDataSource.getRepository(RFQ)
+      .createQueryBuilder("r")
+      .where("LOWER(COALESCE(r.status, '')) NOT IN (:...closed)", { closed: [...RFQ_CLOSED] })
+      .getMany();
+    return list.map((r) => ({ id: r.id, record: describeRfq(r) }));
+  },
+  url(id, sectionKey) {
+    return withSection(`/rfqs/edit/${id}`, sectionKey);
+  },
+};
+
 /* ------------------------------- registry ------------------------------- */
 
 const ADAPTERS: Record<string, RecordAdapter> = {
@@ -354,6 +457,9 @@ const ADAPTERS: Record<string, RecordAdapter> = {
   sales_order: salesOrderAdapter,
   purchase_order: purchaseOrderAdapter,
   contract: contractAdapter,
+  customer: customerAdapter,
+  vendor: vendorAdapter,
+  rfq: rfqAdapter,
 };
 
 export function recordAdapter(entityType: string): RecordAdapter | null {

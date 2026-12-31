@@ -10,7 +10,8 @@ export type WorkflowEntityType =
   | "contract"
   | "sales_order"
   | "purchase_order"
-  | "sales_invoice";
+  | "sales_invoice"
+  | "rfq";
 
 /** Assign tags to the entire entity page (all sections). */
 export const FULL_PAGE_SECTION_KEY = "_full_page";
@@ -58,36 +59,48 @@ function quotationSection(
 
 export const ENTITY_SECTIONS: Record<WorkflowEntityType, SectionDef[]> = {
   customer: [
-    {
+    quotationSection({
       key: "customer_information",
-      label: "Customer Information",
-      fields: [
-        "customerName",
-        "phoneNo",
-        "emailAddress",
-        "shippingMethod",
-        "billingAddress",
-        "shippingAddress",
-        "paymentTerms",
-        "notes",
-        "industry",
-        "currencyCode",
-        "customerTier",
+      label: "Details",
+      layout: { tab: "Details", column: "left" },
+      fieldDefs: [
+        { key: "customer_name", label: "Customer Name", tracked: true },
+        { key: "customer_tier", label: "Customer Tier", type: "select" },
+        { key: "phone", label: "Phone Number", tracked: true },
+        { key: "email", label: "Email Address", tracked: true },
+        { key: "keyword", label: "Keyword" },
+        { key: "currency_code", label: "Currency", type: "select" },
+        { key: "credit_limit", label: "Credit Limit", type: "number" },
+        { key: "payment_terms", label: "Payment Terms", tracked: true },
+        { key: "shipping_method", label: "Shipping Method" },
+        { key: "status", label: "Status", type: "select" },
+        { key: "notes", label: "Notes", type: "textarea" },
       ],
-      requiredFields: ["customerName", "emailAddress"],
-    },
-    {
-      key: "billing_compliance_details",
-      label: "Billing & Compliance",
-      fields: ["paymentTerms", "billingAddress", "currencyCode", "customerTier"],
-      requiredFields: ["paymentTerms", "billingAddress"],
-    },
-    {
+    }),
+    quotationSection({
+      key: "customer_attachments",
+      label: "File Attachments",
+      layout: { tab: "Details", column: "left" },
+      fieldDefs: [{ key: "attachments", label: "Files", type: "file" }],
+    }),
+    quotationSection({
+      key: "customer_billing_address",
+      label: "Billing Address",
+      layout: { tab: "Details", column: "right" },
+      fieldDefs: [{ key: "billing_address", label: "Billing Address", type: "textarea", aliases: ["billing_address", "addresses"], tracked: true }],
+    }),
+    quotationSection({
       key: "point_of_contact",
       label: "Point of Contact",
-      fields: ["contacts", "pointOfContacts"],
-      requiredFields: [],
-    },
+      layout: { tab: "Details", column: "right" },
+      fieldDefs: [{ key: "contacts", label: "Contacts", type: "table", tracked: true }],
+    }),
+    quotationSection({
+      key: "customer_shipping_address",
+      label: "Shipping Address",
+      layout: { tab: "Details", column: "right" },
+      fieldDefs: [{ key: "shipping_address", label: "Shipping Address", type: "textarea" }],
+    }),
   ],
   quotation: [
     quotationSection({
@@ -186,27 +199,57 @@ export const ENTITY_SECTIONS: Record<WorkflowEntityType, SectionDef[]> = {
     }),
   ],
   vendor: [
-    {
+    quotationSection({
       key: "vendor_information",
-      label: "Vendor Information",
-      fields: [
-        "vendorName",
-        "vendorCode",
-        "pointOfContact",
-        "pointsOfContact",
-        "phoneNo",
-        "emailAddress",
-        "shippingMethod",
-        "address",
-        "shippingAddress",
-        "billingAddress",
-        "paymentTerms",
-        "speciality",
-        "lead_time_days",
-        "attachments",
+      label: "Details",
+      layout: { tab: "Details", column: "left" },
+      fieldDefs: [
+        { key: "vendor_name", label: "Vendor Name", tracked: true },
+        { key: "phone", label: "Phone Number", tracked: true },
+        { key: "email", label: "Email Address", tracked: true },
+        { key: "shipping_method", label: "Shipping Method" },
+        { key: "payment_terms", label: "Payment Terms", tracked: true },
+        { key: "speciality", label: "Speciality" },
+        { key: "lead_time_days", label: "Lead Time (Days)", type: "number" },
+        { key: "credit_limit", label: "Credit Limit", type: "number" },
+        { key: "vendor_address", label: "Vendor Address", type: "textarea" },
+        { key: "status", label: "Status", type: "select" },
+        { key: "notes", label: "Notes", type: "textarea" },
       ],
-      requiredFields: ["vendorName", "phoneNo", "emailAddress", "paymentTerms", "billingAddress"],
-    },
+    }),
+    quotationSection({
+      key: "vendor_nda",
+      label: "NDA / Supplier Assessment",
+      layout: { tab: "Details", column: "left" },
+      completion: "step",
+      finishedWhen: "The vendor's NDA (Supplier Assessment Form) is approved. Only when NDAs are required.",
+      fieldDefs: [],
+      extraFields: ["nda_status"],
+    }),
+    quotationSection({
+      key: "vendor_attachments",
+      label: "File Attachments",
+      layout: { tab: "Details", column: "left" },
+      fieldDefs: [{ key: "attachments", label: "Files", type: "file" }],
+    }),
+    quotationSection({
+      key: "vendor_billing_address",
+      label: "Billing Address",
+      layout: { tab: "Details", column: "right" },
+      fieldDefs: [{ key: "billing_address", label: "Billing Address", type: "textarea", aliases: ["billing_address", "addresses"], tracked: true }],
+    }),
+    quotationSection({
+      key: "vendor_contacts",
+      label: "Point of Contact",
+      layout: { tab: "Details", column: "right" },
+      fieldDefs: [{ key: "contacts", label: "Contacts", type: "table", tracked: true }],
+    }),
+    quotationSection({
+      key: "vendor_shipping_address",
+      label: "Shipping Address",
+      layout: { tab: "Details", column: "right" },
+      fieldDefs: [{ key: "shipping_address", label: "Shipping Address", type: "textarea" }],
+    }),
   ],
   contract: [
     quotationSection({
@@ -436,6 +479,53 @@ export const ENTITY_SECTIONS: Record<WorkflowEntityType, SectionDef[]> = {
       fieldDefs: [{ key: "notes", label: "Note", type: "textarea" }],
     }),
   ],
+  rfq: [
+    quotationSection({
+      key: "rfq_details",
+      label: "Details",
+      layout: { tab: "Details", column: "left" },
+      fieldDefs: [
+        { key: "rfq_type", label: "RFQ Type", type: "select", tracked: true },
+        { key: "due_date", label: "Due Date", type: "date", tracked: true },
+        { key: "status", label: "Status", type: "select" },
+      ],
+    }),
+    quotationSection({
+      key: "rfq_items",
+      label: "Summary (items)",
+      layout: { tab: "Details", column: "left" },
+      fieldDefs: [{ key: "items", label: "Items", type: "table", tracked: true }],
+    }),
+    quotationSection({
+      key: "rfq_vendors",
+      label: "Vendors",
+      layout: { tab: "Details", column: "right" },
+      fieldDefs: [{ key: "vendors", label: "Vendors", type: "table", tracked: true }],
+    }),
+    quotationSection({
+      key: "rfq_attachments",
+      label: "File Attachments",
+      layout: { tab: "Details", column: "right" },
+      fieldDefs: [{ key: "attachments", label: "Files", type: "file" }],
+    }),
+    quotationSection({
+      key: "rfq_notes",
+      label: "Internal Notes",
+      layout: { tab: "Details", column: "right" },
+      fieldDefs: [{ key: "internal_notes", label: "Note", type: "textarea" }],
+    }),
+    quotationSection({
+      key: "rfq_email",
+      label: "Email RFQ",
+      layout: { tab: "Details", column: "right" },
+      completion: "sent",
+      finishedWhen: "The RFQ is emailed to the vendors (status Sent or later).",
+      fieldDefs: [
+        { key: "subject", label: "Subject" },
+        { key: "message", label: "Message", type: "textarea" },
+      ],
+    }),
+  ],
   sales_invoice: [
     {
       key: "invoice_information",
@@ -504,6 +594,7 @@ export const ENTITY_CATEGORY_LABELS: Record<WorkflowEntityType, string> = {
   sales_order: "Sale Order",
   purchase_order: "Purchase Order",
   sales_invoice: "Sales Invoice",
+  rfq: "RFQ",
 };
 
 /**
@@ -513,12 +604,13 @@ export const ENTITY_CATEGORY_LABELS: Record<WorkflowEntityType, string> = {
  */
 export const ENTITY_TAG_SUPPORT: Record<WorkflowEntityType, "full" | "sections" | "planned"> = {
   quotation: "full",
-  customer: "sections",
-  vendor: "sections",
+  customer: "full",
+  vendor: "full",
   contract: "full",
   sales_order: "full",
   purchase_order: "full",
   sales_invoice: "planned",
+  rfq: "full",
 };
 
 export function usesTaskEngine(entityType: string): boolean {

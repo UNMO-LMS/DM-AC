@@ -7,7 +7,7 @@ import { PurchaseOrder } from "../entity/PurchaseOrder";
 import { Notification } from "../entity/Notification";
 import { User } from "../entity/User";
 import { logRecordHistory, broadcastDeletionNotification } from "../services/recordHistoryService";
-import { runWorkflowAfterSave } from "../services/workflow/runWorkflowAfterSave";
+import { afterRecordDelete, afterRecordSave, checkRecordSave } from "../services/workflow/recordTagCheck";
 import {
   linkCustomerToMatchingItems,
   listItemsForCustomer,
@@ -198,25 +198,13 @@ export const addCustomer = async (req: Request, res: Response) => {
       userId,
     });
 
-    try {
-      const wf = await runWorkflowAfterSave({
-        entityType: "customer",
-        entityId: newCustomer.id,
-        changedFields: Object.keys(req.body || {}),
-        userId,
-      });
-      res.status(200).json({
-        ok: true,
-        message: "Customer added successfully!",
-        customer: newCustomer,
-        workflowViolations: wf.violations,
-      });
-      return;
-    } catch (wfErr) {
-      console.warn("[Workflow] customer create failed", wfErr);
-    }
-
-    res.status(200).json({ ok: true, message: "Customer added successfully!", customer: newCustomer });
+    const workflowViolations = await afterRecordSave({
+      entityType: "customer",
+      entityId: newCustomer.id,
+      label: `Customer ${newCustomer.customerName || newCustomer.id}`,
+      userId,
+    });
+    res.status(200).json({ ok: true, message: "Customer added successfully!", customer: newCustomer, workflowViolations });
   } catch (err) {
     console.error("❌ Error adding customer:", err);
     res.status(500).json({ ok: false, message: "Internal server error" });
@@ -346,6 +334,18 @@ export const updateCustomer = async (req: Request, res: Response) => {
     if (typeof updateData.industry === "string") {
       updateData.industry = updateData.industry.trim() || null;
     }
+    const actorId = (req as any).userId || null;
+    const tagCheck = await checkRecordSave({
+      entityType: "customer",
+      entityId: customer.id,
+      before: customer,
+      after: { ...customer, ...updateData },
+      userId: actorId,
+    });
+    if (tagCheck.lock) {
+      return res.status(403).json({ ok: false, code: "TAG_LOCKED", message: tagCheck.lock });
+    }
+
     repo.merge(customer, updateData);
     const updatedCustomer = await repo.save(customer);
 
@@ -369,18 +369,14 @@ export const updateCustomer = async (req: Request, res: Response) => {
       });
     }
 
-    let workflowViolations: string[] = [];
-    try {
-      const wf = await runWorkflowAfterSave({
-        entityType: "customer",
-        entityId: updatedCustomer.id,
-        changedFields: Object.keys(updateData || {}),
-        userId,
-      });
-      workflowViolations = wf.violations;
-    } catch (wfErr) {
-      console.warn("[Workflow] customer update failed", wfErr);
-    }
+    const workflowViolations = await afterRecordSave({
+      entityType: "customer",
+      entityId: updatedCustomer.id,
+      label: `Customer ${updatedCustomer.customerName || updatedCustomer.id}`,
+      userId,
+      userRole: (req as any).userRole,
+      check: tagCheck,
+    });
 
     res.json({
       ok: true,
@@ -568,7 +564,9 @@ export const deleteCustomer = async (req: Request, res: Response) => {
     }
 
 
+    const removedCustomerId = customer.id;
     await customerRepo.remove(customer);
+    await afterRecordDelete("customer", removedCustomerId);
 
     const userId = (req as any).userId ? Number((req as any).userId) : null;
 

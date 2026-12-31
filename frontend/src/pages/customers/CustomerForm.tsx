@@ -20,8 +20,8 @@ import { ShinyButton } from "../../components/ui/shiny-button";
 import { showConfirmModal } from "../../components/ui/ConfirmModal";
 import { showSuccessToast } from "../../components/ui/CustomToast";
 import { isValidPhoneNumber } from "../../components/forms/PhoneInput";
-import { WorkflowPageTagsBanner } from "../../components/shared/WorkflowPageTagsBanner";
-import { TagGatedSection } from "../../components/shared/TagGatedSection";
+import { TagGate, TagGateProvider } from "../../components/workflow/TagGate";
+import { refreshScreenAccess } from "../../hooks/useScreenAccess";
 import { normalizeEntityImageUrl } from "../../components/shared/EntityAvatar";
 import { useTutorial } from "../../contexts/TutorialContext";
 import { TutorialChoicePopup } from "../../components/tutorial/TutorialChoicePopup";
@@ -475,20 +475,15 @@ export const CustomerForm: React.FC = () => {
 
       if (id) {
         const res = await api.put(`/api/customers/update/${id}`, payload);
-        if (res.data?.workflowViolations?.length) {
-          toast.error(
-            "You edited this customer without the required workflow tag. The assigned team has been notified.",
-            { duration: 6000 }
-          );
+        for (const notice of (res.data?.workflowViolations as string[] | undefined) || []) {
+          toast(notice, { icon: "🏷️", id: notice, duration: 6000 });
         }
+        void refreshScreenAccess("customer", Number(id));
         showSuccessToast("Customer updated successfully!");
       } else {
         const res = await api.post("/api/customers/add", payload);
-        if (res.data?.workflowViolations?.length) {
-          toast.error(
-            "You saved this customer without the required workflow tag. The assigned team has been notified.",
-            { duration: 6000 }
-          );
+        for (const notice of (res.data?.workflowViolations as string[] | undefined) || []) {
+          toast(notice, { icon: "🏷️", id: notice, duration: 6000 });
         }
         showSuccessToast("Customer saved successfully!");
       }
@@ -537,10 +532,10 @@ export const CustomerForm: React.FC = () => {
         entityLabel="adding a customer"
       />
 
+      <TagGateProvider entityType="customer" entityId={isEdit && id ? Number(id) : null}>
       <QuotationDesignProvider>
         <form id="quotation-form" ref={formRef} onSubmit={handleSaveSubmit} noValidate>
           <div className="w-full px-3 sm:px-6 pt-3 pb-4 sm:pt-4 sm:pb-5 max-w-full overflow-x-clip">
-            <WorkflowPageTagsBanner entityType="customer" />
 
             {/* Sticky Header Bar — Exact QuotationHeaderTabs rhythm & scale */}
             <div className="sticky top-0 z-30 -mx-3 sm:-mx-6 px-3 sm:px-6 pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-[#e2e8f0] bg-[#F8FAFC]/95 backdrop-blur-sm">
@@ -628,11 +623,7 @@ export const CustomerForm: React.FC = () => {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start w-full max-w-full">
                 {/* LEFT COLUMN: Details -> File Attachments -> Linked Items (Edit only) */}
                 <div className="q-left-col space-y-5 min-w-0">
-                  <TagGatedSection
-                    enabled
-                    entityType="customer"
-                    sectionKey="customer_information"
-                  >
+                  <TagGate sectionKey="customer_information" label="Details" id="customer_information">
                     <CustomerDetailsCard
                       customerName={customerName}
                       customerTier={customerTier}
@@ -705,9 +696,9 @@ export const CustomerForm: React.FC = () => {
                         setIsDirty(true);
                       }}
                     />
-                  </TagGatedSection>
+                  </TagGate>
 
-                  <div data-tutorial="entity-documents-section">
+                  <TagGate sectionKey="customer_attachments" label="File Attachments" id="customer_attachments" data-tutorial="entity-documents-section">
                     <QuotationFileAttachmentsCard
                       files={files}
                       readOnly={saving}
@@ -718,7 +709,7 @@ export const CustomerForm: React.FC = () => {
                         setIsDirty(true);
                       }}
                     />
-                  </div>
+                  </TagGate>
 
                   {id ? (
                     <CustomerLinkedItemsDirectory
@@ -731,6 +722,7 @@ export const CustomerForm: React.FC = () => {
 
                 {/* RIGHT COLUMN: Billing Address -> Point of Contact -> Shipping Address */}
                 <div className="q-quotation-right-rail space-y-5 min-w-0">
+                  <TagGate sectionKey="customer_billing_address" label="Billing Address" id="customer_billing_address">
                   <CustomerAddressesCard
                     addresses={savedAddresses}
                     error={errors.billingAddress}
@@ -747,12 +739,9 @@ export const CustomerForm: React.FC = () => {
                     }}
                     onSameAsBillingSync={(synced) => setSameAsBilling(synced)}
                   />
+                  </TagGate>
 
-                  <TagGatedSection
-                    enabled
-                    entityType="customer"
-                    sectionKey="point_of_contact"
-                  >
+                  <TagGate sectionKey="point_of_contact" label="Point of Contact" id="point_of_contact">
                     <CustomerContactsCard
                       contacts={contacts}
                       error={errors.pointsOfContact}
@@ -763,8 +752,9 @@ export const CustomerForm: React.FC = () => {
                         clearError("pointsOfContact");
                       }}
                     />
-                  </TagGatedSection>
+                  </TagGate>
 
+                  <TagGate sectionKey="customer_shipping_address" label="Shipping Address" id="customer_shipping_address">
                   <CustomerShippingAddressCard
                     addresses={savedAddresses}
                     sameAsBilling={sameAsBilling}
@@ -788,12 +778,14 @@ export const CustomerForm: React.FC = () => {
                       clearError("shippingAddress");
                     }}
                   />
+                  </TagGate>
                 </div>
               </div>
             )}
           </div>
         </form>
       </QuotationDesignProvider>
+      </TagGateProvider>
 
       {isEdit && id ? (
         <CommentDrawer

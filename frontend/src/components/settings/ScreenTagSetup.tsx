@@ -26,6 +26,9 @@ import {
 import { EmployeeAvatar } from "../shared/EmployeeAvatar";
 import type { SetupApi } from "../workflow/TagGate";
 import { QuotationSetupMirror } from "./QuotationSetupMirror";
+import { CustomerSetupMirror } from "./CustomerSetupMirror";
+import { VendorSetupMirror } from "./VendorSetupMirror";
+import { RfqSetupMirror } from "./RfqSetupMirror";
 import { PurchaseOrderSetupMirror } from "./PurchaseOrderSetupMirror";
 import { SalesOrderSetupMirror } from "./SalesOrderSetupMirror";
 
@@ -34,6 +37,9 @@ const MIRRORS: Record<string, ComponentType<{ setup: SetupApi }>> = {
   quotation: QuotationSetupMirror,
   sales_order: SalesOrderSetupMirror,
   purchase_order: PurchaseOrderSetupMirror,
+  customer: CustomerSetupMirror,
+  vendor: VendorSetupMirror,
+  rfq: RfqSetupMirror,
 };
 
 const PAGE_KEY = "_full_page";

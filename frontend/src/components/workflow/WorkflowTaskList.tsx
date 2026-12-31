@@ -34,6 +34,7 @@ function getWorkflowTaskFallbackUrl(t: WorkflowTask): string | null {
     else if (et.includes("job") || et.includes("machinist")) base = `/jobs${t.entityId ? `/edit/${t.entityId}` : ""}`;
     else if (et.includes("customer")) base = `/customers${t.entityId ? `/edit/${t.entityId}` : ""}`;
     else if (et.includes("vendor")) base = `/vendors${t.entityId ? `/edit/${t.entityId}` : ""}`;
+    else if (et === "rfq") base = `/rfqs${t.entityId ? `/edit/${t.entityId}` : ""}`;
   }
   if (!base) return null;
   if (t.sectionKey && !base.includes("section=")) {

@@ -264,7 +264,16 @@ export async function syncAllOpenRecords(entityType: string, actorId: number | n
   const adapter = usesTaskEngine(entityType) ? recordAdapter(entityType) : null;
   if (!adapter) return;
   const targets = await loadTargets(entityType);
-  if (!targets.size) return;
+  if (!targets.size) {
+    // The last tag was taken off this screen: nothing is owed any more.
+    const open = await tasksRepo().find({ where: { entityType, status: In([...OPEN]) } });
+    for (const task of open) {
+      task.status = "cancelled";
+      await tasksRepo().save(task);
+      await logEvent(task.id, "cancelled", { actorId });
+    }
+    return;
+  }
   const records = await adapter.loadOpen();
   const pick = createAssigneePicker();
   for (const { id, record } of records) {

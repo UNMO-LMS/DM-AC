@@ -700,6 +700,10 @@ export async function publicSubmitVendorNda(params: {
   );
 
   await notifyAdminsNdaSubmitted(vendor.id, vendor.vendorName);
+  // Workflow tags: the NDA task now reads "submitted: approve it".
+  void import("./workflow/workflowTaskEngine")
+    .then((m) => m.syncRecordTasks("vendor", vendor.id, null))
+    .catch((err) => console.warn("[Workflow] vendor NDA task sync failed", err));
 
   await logRecordHistory({
     recordType: "vendor",

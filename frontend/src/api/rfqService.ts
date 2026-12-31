@@ -14,7 +14,11 @@ export const rfqService = {
 
   save: async (payload: Partial<Rfq> & { rfqNumber: string; scope: string }): Promise<Rfq> => {
     const res = await api.post("/api/purchase-order/rfqs/save", payload);
-    return res.data?.rfq;
+    const rfq = res.data?.rfq;
+    if (rfq && typeof rfq === "object") {
+      Object.defineProperty(rfq, "tagNotices", { value: res.data?.tagNotices || [], enumerable: false });
+    }
+    return rfq;
   },
 
   updateStatus: async (id: number | string, status: string) => {

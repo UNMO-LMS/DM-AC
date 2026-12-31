@@ -1,3 +1,4 @@
+import { afterRecordDelete, afterRecordSave, checkRecordSave } from "../services/workflow/recordTagCheck";
 import { afterPurchaseOrderSave, checkPurchaseOrderSave } from "../services/workflow/purchaseOrderTagCheck";
 import { Request, Response } from "express";
 import fs from "fs";
@@ -2260,6 +2261,7 @@ export const purchaseOrderController = {
           nextStatusNorm === "sent" &&
           body.sendEmail !== false);
 
+      const rfqBeforeEdit: Record<string, any> | null = rfq ? { ...rfq } : null;
       if (rfq) {
         rfq.scope = scope;
         const preventRevertToDraft = historicStatuses.has(prevStatusNorm) && nextStatusNorm === "draft";
@@ -2286,9 +2288,22 @@ export const purchaseOrderController = {
         });
       }
 
+      const actorId = (req as any).userId ? Number((req as any).userId) : null;
+      const rfqTagCheck = await checkRecordSave({
+        entityType: "rfq",
+        entityId: rfqBeforeEdit?.id,
+        before: rfqBeforeEdit,
+        after: rfq,
+        userId: actorId,
+        touchedSections: shouldDispatchEmail ? ["rfq_email"] : [],
+      });
+      if (rfqTagCheck.lock) {
+        return res.status(403).json({ ok: false, code: "TAG_LOCKED", message: rfqTagCheck.lock });
+      }
+
       await repo.save(rfq);
 
-      const userId = (req as any).userId ? Number((req as any).userId) : null;
+      const userId = actorId;
       const nextSnapshot = snapshotFromRfq(rfq);
       if (rfq.id) {
         if (prevSnapshot) {
@@ -2402,7 +2417,17 @@ export const purchaseOrderController = {
         console.error("[RFQ] Error dispatching email:", err);
       }
 
-      return res.json({ ok: true, rfq });
+      const tagNotices = rfq.id
+        ? await afterRecordSave({
+            entityType: "rfq",
+            entityId: rfq.id,
+            label: `RFQ ${rfq.rfqNumber || rfq.id}`,
+            userId: actorId,
+            userRole: (req as any).userRole,
+            check: rfqTagCheck,
+          })
+        : [];
+      return res.json({ ok: true, rfq, tagNotices });
     } catch (err: any) {
       console.error("[RFQ] saveRfq error:", err);
       return res.status(500).json({ ok: false, message: err.message || "Failed to save RFQ" });
@@ -2462,9 +2487,27 @@ export const purchaseOrderController = {
         return res.status(400).json({ ok: false, message: "Cannot revert a sent RFQ back to Draft" });
       }
 
+      const statusActor = (req as any).userId ? Number((req as any).userId) : null;
+      const statusCheck = await checkRecordSave({
+        entityType: "rfq",
+        entityId: rfq.id,
+        before: { ...rfq },
+        after: { ...rfq, status },
+        userId: statusActor,
+      });
+      if (statusCheck.lock) {
+        return res.status(403).json({ ok: false, code: "TAG_LOCKED", message: statusCheck.lock });
+      }
       rfq.status = status;
       await repo.save(rfq);
-      return res.json({ ok: true, message: "Status updated", rfq });
+      const tagNotices = await afterRecordSave({
+        entityType: "rfq",
+        entityId: rfq.id,
+        label: `RFQ ${rfq.rfqNumber || rfq.id}`,
+        userId: statusActor,
+        check: statusCheck,
+      });
+      return res.json({ ok: true, message: "Status updated", rfq, tagNotices });
     } catch (err: any) {
       console.error("[RFQ] updateRfqStatus error:", err);
       return res.status(500).json({ ok: false, message: err.message || "Failed to update RFQ status" });
@@ -2497,6 +2540,7 @@ export const purchaseOrderController = {
       });
 
       await repo.remove(rfq);
+      await afterRecordDelete("rfq", id);
       return res.json({ ok: true, message: "RFQ deleted successfully" });
     } catch (err: any) {
       console.error("[RFQ] deleteRfq error:", err);

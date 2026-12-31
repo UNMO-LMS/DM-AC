@@ -21,8 +21,8 @@ import { showSuccessToast } from "../../components/ui/CustomToast";
 import { XeroLinkedBadge } from "../../components/ui/XeroLinkedBadge";
 import { isValidPhoneNumber } from "../../components/forms/PhoneInput";
 import type { Tag } from "../../components/forms/TagMultiSelect";
-import { WorkflowPageTagsBanner } from "../../components/shared/WorkflowPageTagsBanner";
-import { TagGatedSection } from "../../components/shared/TagGatedSection";
+import { TagGate, TagGateProvider } from "../../components/workflow/TagGate";
+import { refreshScreenAccess } from "../../hooks/useScreenAccess";
 import { normalizeEntityImageUrl } from "../../components/shared/EntityAvatar";
 import { useTutorial } from "../../contexts/TutorialContext";
 import { TutorialChoicePopup } from "../../components/tutorial/TutorialChoicePopup";
@@ -550,7 +550,11 @@ export const VendorForm: React.FC = () => {
 
       if (id) {
         const vendorId = Number(id);
-        await api.put(`/api/vendors/${vendorId}`, payload);
+        const res = await api.put(`/api/vendors/${vendorId}`, payload);
+        for (const notice of (res.data?.workflowViolations as string[] | undefined) || []) {
+          toast(notice, { icon: "🏷️", id: notice, duration: 6000 });
+        }
+        void refreshScreenAccess("vendor", vendorId);
         try {
           await persistVendorTags(vendorId);
         } catch {
@@ -700,10 +704,10 @@ export const VendorForm: React.FC = () => {
         entityLabel="adding a vendor"
       />
 
+      <TagGateProvider entityType="vendor" entityId={isEdit && id ? Number(id) : null}>
       <QuotationDesignProvider>
         <form id="quotation-form" className="vendor-form-page" ref={formRef} onSubmit={handleSaveSubmit} noValidate>
           <div className="w-full px-3 sm:px-6 pt-3 pb-4 sm:pt-4 sm:pb-5 max-w-full overflow-x-clip">
-            <WorkflowPageTagsBanner entityType="vendor" />
 
             {/* Sticky Header Bar — Exact QuotationHeaderTabs rhythm & scale */}
             <div className="sticky top-0 z-30 -mx-3 sm:-mx-6 px-3 sm:px-6 pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-[#e2e8f0] bg-[#F8FAFC]/95 backdrop-blur-sm">
@@ -800,11 +804,7 @@ export const VendorForm: React.FC = () => {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start w-full max-w-full">
                 {/* LEFT COLUMN: Details -> File Attachments -> Linked Items */}
                 <div className="q-left-col space-y-6 min-w-0">
-                  <TagGatedSection
-                    enabled
-                    entityType="vendor"
-                    sectionKey="vendor_information"
-                  >
+                  <TagGate sectionKey="vendor_information" label="Details" id="vendor_information">
                     <VendorDetailsCard
                       vendorName={vendorName}
                       phoneNumbers={phoneNumbers}
@@ -902,17 +902,22 @@ export const VendorForm: React.FC = () => {
                         return tag;
                       }}
                     />
-                  </TagGatedSection>
+                  </TagGate>
 
                   {isEdit && ndaVendor ? (
+                    <TagGate sectionKey="vendor_nda" label="NDA / Supplier Assessment" id="vendor_nda">
                     <VendorNdaPanel
                       vendor={ndaVendor}
                       vendorNdaEnabled={vendorNdaEnabled}
-                      onVendorRefresh={refreshVendorForNda}
+                      onVendorRefresh={async () => {
+                        await refreshVendorForNda();
+                        void refreshScreenAccess("vendor", Number(id));
+                      }}
                     />
+                    </TagGate>
                   ) : null}
 
-                  <div data-tutorial="entity-documents-section">
+                  <TagGate sectionKey="vendor_attachments" label="File Attachments" id="vendor_attachments" data-tutorial="entity-documents-section">
                     <QuotationFileAttachmentsCard
                       files={files}
                       readOnly={saving}
@@ -923,7 +928,7 @@ export const VendorForm: React.FC = () => {
                         setIsDirty(true);
                       }}
                     />
-                  </div>
+                  </TagGate>
 
                   {/* Linked Items Card — Edit mode only */}
                   {isEdit ? (
@@ -986,6 +991,7 @@ export const VendorForm: React.FC = () => {
 
                 {/* RIGHT COLUMN: Billing Address -> Point of Contact -> Shipping Address */}
                 <div className="q-quotation-right-rail space-y-6 min-w-0">
+                  <TagGate sectionKey="vendor_billing_address" label="Billing Address" id="vendor_billing_address">
                   <CustomerAddressesCard
                     addresses={savedAddresses}
                     error={errors.billingAddress}
@@ -1002,7 +1008,9 @@ export const VendorForm: React.FC = () => {
                     }}
                     onSameAsBillingSync={(synced) => setSameAsBilling(synced)}
                   />
+                  </TagGate>
 
+                  <TagGate sectionKey="vendor_contacts" label="Point of Contact" id="vendor_contacts">
                   <CustomerContactsCard
                     contacts={contacts}
                     error={errors.pointsOfContact}
@@ -1013,7 +1021,9 @@ export const VendorForm: React.FC = () => {
                       clearError("pointsOfContact");
                     }}
                   />
+                  </TagGate>
 
+                  <TagGate sectionKey="vendor_shipping_address" label="Shipping Address" id="vendor_shipping_address">
                   <CustomerShippingAddressCard
                     addresses={savedAddresses}
                     sameAsBilling={sameAsBilling}
@@ -1037,12 +1047,14 @@ export const VendorForm: React.FC = () => {
                       clearError("shippingAddress");
                     }}
                   />
+                  </TagGate>
                 </div>
               </div>
             )}
           </div>
         </form>
       </QuotationDesignProvider>
+      </TagGateProvider>
 
       {isEdit && id ? (
         <CommentDrawer

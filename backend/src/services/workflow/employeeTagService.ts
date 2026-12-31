@@ -102,6 +102,12 @@ export async function assignWorkflowTask(params: {
       case "purchase_order":
         actionUrl = `/purchase-orders/edit/${params.entityId}`;
         break;
+      case "vendor":
+        actionUrl = `/vendors/edit/${params.entityId}`;
+        break;
+      case "rfq":
+        actionUrl = `/rfqs/edit/${params.entityId}`;
+        break;
     }
   }
 

@@ -73,6 +73,8 @@ export function entityActionUrl(entityType: WorkflowEntityType, entityId: number
       return `/vendors/edit/${entityId}`;
     case "contract":
       return `/contracts/edit/${entityId}`;
+    case "rfq":
+      return `/rfqs/edit/${entityId}`;
     default:
       return "/";
   }

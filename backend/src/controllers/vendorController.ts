@@ -12,8 +12,7 @@ import { Like, In } from "typeorm";
 import { logRecordHistory, broadcastDeletionNotification } from "../services/recordHistoryService";
 import { vendorNdaFieldsForManualVendorCreate } from "../services/vendorNdaInsertDefaults.service";
 import { syncVendorProfileToSubcontractorMachine } from "../services/subcontractorMachineSync";
-import { changedKeys, runWorkflowAfterSave } from "../services/workflow/runWorkflowAfterSave";
-import { vendorWorkflowFieldSnapshot } from "../services/workflow/entityWorkflowLoader";
+import { afterRecordDelete, afterRecordSave, checkRecordSave } from "../services/workflow/recordTagCheck";
 import { pushAmpraCoreVendorNameToXero } from "../services/xeroMasterData.service";
 import { AccountingEntityMap } from "../entity/AccountingEntityMap";
 import { VendorTagAssignment } from "../entity/VendorTagAssignment";
@@ -364,21 +363,14 @@ export const addVendor = async (req: Request, res: Response) => {
             userId
         });
 
-        let workflowViolations: string[] = [];
-        let workflowTransitions: string[] = [];
-        try {
-            const wf = await runWorkflowAfterSave({
-                entityType: "vendor",
-                entityId: vendor.id,
-                changedFields: changedKeys(null, vendorWorkflowFieldSnapshot(vendor as unknown as Record<string, unknown>)),
-                userId,
-                userRole: (req as any).userRole,
-            });
-            workflowViolations = wf.violations;
-            workflowTransitions = wf.transitions || [];
-        } catch (wfErr) {
-            console.warn("[Workflow] vendor create failed", wfErr);
-        }
+        const workflowViolations = await afterRecordSave({
+            entityType: "vendor",
+            entityId: vendor.id,
+            label: `Vendor ${vendor.vendorName || vendor.id}`,
+            userId,
+            userRole: (req as any).userRole,
+        });
+        const workflowTransitions: string[] = [];
 
         res.json({ ok: true, vendor, workflowViolations, workflowTransitions });
     } catch (error) {
@@ -401,7 +393,6 @@ export const updateVendor = async (req: Request, res: Response) => {
             return res.status(404).json({ ok: false, message: "Vendor not found" });
         }
 
-        const workflowBefore = vendorWorkflowFieldSnapshot(vendor as unknown as Record<string, unknown>);
         const previousName = String(vendor.vendorName || "").trim();
 
         const body = { ...req.body };
@@ -475,6 +466,17 @@ export const updateVendor = async (req: Request, res: Response) => {
             body.attachments = serializeAttachments(body.attachments);
         }
 
+        const tagCheck = await checkRecordSave({
+            entityType: "vendor",
+            entityId: vendor.id,
+            before: vendor,
+            after: { ...vendor, ...body },
+            userId: (req as any).userId || null,
+        });
+        if (tagCheck.lock) {
+            return res.status(403).json({ ok: false, code: "TAG_LOCKED", message: tagCheck.lock });
+        }
+
         vendorRepo.merge(vendor, body);
         await vendorRepo.save(vendor);
 
@@ -507,21 +509,15 @@ export const updateVendor = async (req: Request, res: Response) => {
             });
         }
 
-        let workflowViolations: string[] = [];
-        let workflowTransitions: string[] = [];
-        try {
-            const wf = await runWorkflowAfterSave({
-                entityType: "vendor",
-                entityId: vendor.id,
-                changedFields: changedKeys(workflowBefore, vendorWorkflowFieldSnapshot(vendor as unknown as Record<string, unknown>)),
-                userId,
-                userRole: (req as any).userRole,
-            });
-            workflowViolations = wf.violations;
-            workflowTransitions = wf.transitions || [];
-        } catch (wfErr) {
-            console.warn("[Workflow] vendor update failed", wfErr);
-        }
+        const workflowViolations = await afterRecordSave({
+            entityType: "vendor",
+            entityId: vendor.id,
+            label: `Vendor ${vendor.vendorName || vendor.id}`,
+            userId,
+            userRole: (req as any).userRole,
+            check: tagCheck,
+        });
+        const workflowTransitions: string[] = [];
 
         res.json({ ok: true, vendor, workflowViolations, workflowTransitions });
     } catch (error) {
@@ -712,7 +708,9 @@ export const deleteVendor = async (req: Request, res: Response) => {
             return res.status(404).json({ ok: false, message: "Vendor not found" });
         }
 
+        const removedVendorId = vendor.id;
         await vendorRepo.remove(vendor);
+        await afterRecordDelete("vendor", removedVendorId);
 
         const userId = (req as any).userId ? Number((req as any).userId) : null;
         await logRecordHistory({

@@ -112,6 +112,8 @@ function entityUrl(entityType: string, entityId: number): string {
       return `/sales-orders/edit/${entityId}`;
     case "purchase_order":
       return `/purchase-orders/edit/${entityId}`;
+    case "rfq":
+      return `/rfqs/edit/${entityId}`;
     default:
       return "/";
   }
