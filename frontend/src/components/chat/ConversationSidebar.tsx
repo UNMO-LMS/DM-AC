@@ -6,11 +6,12 @@ import { useChat } from "../../contexts/ChatContext";
 import { ConversationListItem } from "./ConversationListItem";
 import { SidebarSkeleton } from "./ChatSkeleton";
 import { VanishSearch } from "./VanishSearch";
+import { ComposePanel, useCompose } from "./ComposePanel";
 import { sortConversationsRecent } from "../../lib/chatUtils";
 
 export const ConversationSidebar: React.FC = () => {
-  const { conversations, activeConversationId, selectConversation, setNewGroupOpen, setNewChatOpen, loading } =
-    useChat();
+  const { conversations, activeConversationId, selectConversation, loading } = useChat();
+  const { mode, show } = useCompose();
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState<"all" | "unread" | "direct" | "group">("all");
 
@@ -54,6 +55,7 @@ export const ConversationSidebar: React.FC = () => {
           : "Groups";
 
   if (loading) return <SidebarSkeleton />;
+  if (mode) return <ComposePanel key={mode} mode={mode} />;
 
   return (
     <div className="tc-list w-full h-full flex flex-col min-h-0">
@@ -74,8 +76,8 @@ export const ConversationSidebar: React.FC = () => {
             classNames={{ root: "tc-menu" }}
             menu={{
               items: [
-                { key: "chat", label: "New chat", icon: <MessageCircle className="w-3.5 h-3.5" />, onClick: () => setNewChatOpen(true) },
-                { key: "group", label: "New group", icon: <Users className="w-3.5 h-3.5" />, onClick: () => setNewGroupOpen(true) },
+                { key: "chat", label: "New chat", icon: <MessageCircle className="w-3.5 h-3.5" />, onClick: () => show("chat") },
+                { key: "group", label: "New group", icon: <Users className="w-3.5 h-3.5" />, onClick: () => show("group") },
               ],
             }}
           >

@@ -126,16 +126,18 @@ export const ThreadSkeleton: React.FC = () => (
 
 /** Matches the "Select a conversation" screen. */
 export const EmptyStateSkeleton: React.FC = () => (
-  <Flex {...busy} vertical align="center" justify="center" className="flex-1 min-h-0 p-8">
-    <Bone w={64} h={64} r={16} />
-    <Flex vertical align="center" gap={10} className="mt-5 mb-6">
-      <Bone w={180} h={16} />
-      <Bone w={280} />
-      <Bone w={190} />
-    </Flex>
-    <Flex gap={10}>
-      <Bone w={104} h={32} r={16} />
-      <Bone w={112} h={32} r={16} />
+  <Flex {...busy} vertical align="center" justify="center" className="flex-1 min-h-0 p-6">
+    <Flex vertical align="center" className="w-full max-w-[376px] px-8 py-7 bg-[var(--tc-surface)] border border-[var(--tc-border)] rounded-2xl">
+      <Bone w={54} h={54} r={27} />
+      <Flex vertical align="center" gap={10} className="mt-4 mb-5">
+        <Bone w={190} h={15} />
+        <Bone w={260} />
+        <Bone w={170} />
+      </Flex>
+      <Flex gap={10}>
+        <Bone w={124} h={30} r={6} />
+        <Bone w={104} h={30} r={6} />
+      </Flex>
     </Flex>
   </Flex>
 );

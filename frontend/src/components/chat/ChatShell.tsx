@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Lock, MessageCircle, Plus, Users } from "lucide-react";
+import { MessageSquarePlus, MessagesSquare, UserPlus } from "lucide-react";
 import { useChat } from "../../contexts/ChatContext";
 import { Button } from "antd";
 import { ChatHeader } from "./ChatHeader";
@@ -8,7 +8,7 @@ import { ForwardModal } from "./ForwardModal";
 import { MessageComposer } from "./MessageComposer";
 import { MessageList } from "./MessageList";
 import { OfflineGate } from "./OfflineGate";
-import { NewChatModal, NewGroupModal } from "./NewGroupModal";
+import { useCompose } from "./ComposePanel";
 import { ChatTheme } from "./chatTheme";
 import { ContactPanel } from "./ContactPanel";
 import { GroupPanel } from "./GroupPanel";
@@ -25,7 +25,8 @@ interface Props {
 }
 
 export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloatingView = "list" }) => {
-  const { activeConversation, activeConversationId, selectConversation, newChatOpen, setNewChatOpen, setNewGroupOpen, loading } = useChat();
+  const { activeConversation, activeConversationId, selectConversation, loading } = useChat();
+  const { mode: composeMode, show: showCompose } = useCompose();
   const [floatingView, setFloatingView] = useState<"list" | "thread">(initialFloatingView);
 
   const isFloating = mode === "floating";
@@ -104,7 +105,7 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
           )}
 
           {!isFloating && (
-            <ChatSplit list={<ConversationSidebar />} threadOpen={Boolean(activeConversationId)}>
+            <ChatSplit list={<ConversationSidebar />} threadOpen={Boolean(activeConversationId)} listNeeded={composeMode !== null}>
             <div className="tc-wall flex-1 flex flex-col min-w-0 min-h-0">
               {loading ? (
                 activeConversationId ? <ThreadSkeleton /> : <EmptyStateSkeleton />
@@ -123,32 +124,27 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
                   <MessageComposer fullPage={!showPanel} />
                 </div>
               ) : (
-                <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
-                  <div className="tc-stagger max-w-sm flex flex-col items-center">
-                    <div className="w-16 h-16 rounded-2xl bg-[color-mix(in_srgb,var(--tc-primary)_10%,transparent)] border border-[color-mix(in_srgb,var(--tc-primary)_15%,transparent)] flex items-center justify-center mb-5 shadow-xs">
-                      <MessageCircle className="w-8 h-8 text-[var(--tc-primary)]" />
+                <div className="flex-1 flex flex-col items-center justify-center text-center p-6">
+                  <div className="tc-pop w-full max-w-[376px] flex flex-col items-center px-8 py-7 bg-[var(--tc-surface)] border border-[var(--tc-border)] rounded-2xl shadow-sm">
+                    <div className="w-[54px] h-[54px] rounded-full bg-[var(--tc-primary-soft)] border border-[var(--tc-selected)] flex items-center justify-center mb-4">
+                      <MessagesSquare className="w-6 h-6 text-[var(--tc-primary)]" />
                     </div>
-                    
-                    <h2 className="text-lg font-semibold text-slate-900 mb-1.5 tracking-tight">
-                      Ampracore Team Chat
+
+                    <h2 className="m-0 mb-1.5 text-[17px] font-bold tracking-tight text-[var(--tc-heading)]">
+                      No conversation selected
                     </h2>
-                    
-                    <p className="text-[length:var(--tc-text-title)] text-slate-500 mb-6 leading-relaxed">
-                      Select a conversation from the sidebar or start a new chat with your team.
+
+                    <p className="m-0 mb-5 text-[12px] leading-[18px] text-[var(--tc-muted)]">
+                      Choose a work order group or direct message from the sidebar, or start a new shop-floor discussion.
                     </p>
 
-                    <div className="flex items-center gap-2.5">
-                      <Button type="primary" shape="round" icon={<Plus className="w-3.5 h-3.5" />} onClick={() => setNewChatOpen(true)}>
-                        New Chat
+                    <div className="flex flex-wrap justify-center gap-2.5">
+                      <Button type="primary" className="!h-[30px] !rounded-[6px] !text-[12px] !font-semibold" icon={<MessageSquarePlus className="w-3.5 h-3.5" />} onClick={() => showCompose("chat")}>
+                        Start New Chat
                       </Button>
-                      <Button shape="round" icon={<Users className="w-3.5 h-3.5" />} onClick={() => setNewGroupOpen(true)}>
+                      <Button className="!h-[30px] !rounded-[6px] !text-[12px] !font-semibold" icon={<UserPlus className="w-3.5 h-3.5" />} onClick={() => showCompose("group")}>
                         New Group
                       </Button>
-                    </div>
-
-                    <div className="mt-12 flex items-center gap-1.5 text-[length:var(--tc-text-body)] text-slate-400">
-                      <Lock className="w-3 h-3" />
-                      <span>Secure Internal Network</span>
                     </div>
                   </div>
                 </div>
@@ -169,8 +165,7 @@ export const ChatShell: React.FC<Props> = ({ mode, onCloseFloating, initialFloat
       </div>
 
       <ForwardModal inline={isFloating} />
-      <NewGroupModal inline={isFloating} />
-      <NewChatModal inline={isFloating} open={newChatOpen} onClose={() => setNewChatOpen(false)} />
+
     </ChatTheme>
   );
 };

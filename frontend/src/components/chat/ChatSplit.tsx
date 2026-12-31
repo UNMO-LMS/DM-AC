@@ -1,4 +1,4 @@
-import React, { useState, useSyncExternalStore } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
 import { Splitter } from "antd";
 
 /** Widths of the resizable conversation list, in pixels. */
@@ -35,16 +35,23 @@ interface Props {
   children: React.ReactNode;
   /** On a phone only one side shows: the thread when a chat is open, otherwise the list. */
   threadOpen: boolean;
+  /** A panel inside the list was asked for, so a collapsed list has to open again. */
+  listNeeded?: boolean;
 }
 
 /** Conversation list and thread with a draggable divider. Double-click the divider to reset it. */
-export const ChatSplit: React.FC<Props> = ({ list, children, threadOpen }) => {
+export const ChatSplit: React.FC<Props> = ({ list, children, threadOpen, listNeeded }) => {
   const narrow = useSyncExternalStore(subscribe, () => window.matchMedia(NARROW).matches);
   const [width, setWidth] = useState(savedWidth);
   const reset = () => {
     setWidth(LIST_WIDTH.initial);
     save(LIST_WIDTH.initial);
   };
+  useEffect(() => {
+    if (listNeeded && !narrow && width < LIST_WIDTH.min) reset();
+    // Only a new request reopens the list; collapsing it by hand must stay collapsed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listNeeded]);
 
   return (
     <Splitter
