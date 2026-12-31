@@ -1,3 +1,4 @@
+import { priorSegmentSetupIsComplete } from "../services/schedulingAssignmentMeta";
 import {
   applyFoRejectedRework,
   applySetupPieceCreditOnce,
@@ -224,16 +225,39 @@ describe("FO run-piece credit", () => {
     expect(reverseSetupPieceCreditIfPresent(a, j)).toBe(false);
   });
 
-  it("excludes process workcenters from setup credit and FO rework", () => {
+  it("FO reject rework lets setup restart (clears _setupCompletedByUserId, keeps it for notify)", () => {
     process.env.FO_RUN_PIECE_RULE = "true";
-    const j = job({ produced_qty: 0, ordered_qty: 10 });
+    const j = job({ ordered_qty: 5, produced_qty: 0, first_off_required: true });
     const a = assignment({
       firstOffRequired: true,
+      firstOffStatus: "pending",
+      schedulingStatus: "setup_ready",
+      notes: JSON.stringify({ _setupCompletedByUserId: 22, _setupResponsibleUserId: 22 }),
+    });
+    expect(applyFoRejectedRework(a, j)).toBe(true);
+    expect(a.schedulingStatus).toBe("setup_pending");
+    expect(priorSegmentSetupIsComplete(a.notes, a.schedulingStatus)).toBe(false);
+    const meta = JSON.parse(a.notes!);
+    expect(meta._setupCompletedByUserId).toBeUndefined();
+    expect(meta._foRejectedSetupByUserId).toBe(22);
+    expect(j.produced_qty).toBe(0);
+  });
+
+  it("process workcenters get the setup piece and FO rework like machines", () => {
+    process.env.FO_RUN_PIECE_RULE = "true";
+    const j = job({ produced_qty: 0, ordered_qty: 10, first_off_required: true });
+    const a = assignment({
+      firstOffRequired: true,
+      firstOffStatus: "approved",
+      schedulingStatus: "setup_ready",
       machine: { category: "process" } as any,
     });
+    expect(applySetupPieceCreditOnce(a, j)).toBe(true);
+    expect(j.produced_qty).toBe(1);
     expect(applySetupPieceCreditOnce(a, j)).toBe(false);
+    expect(j.produced_qty).toBe(1);
+    expect(applyFoRejectedRework(a, j)).toBe(true);
     expect(j.produced_qty).toBe(0);
-    expect(applyFoRejectedRework(a, j)).toBe(false);
   });
 
   it("qty=1 zero-run does not heal/credit produced until labor starts", async () => {

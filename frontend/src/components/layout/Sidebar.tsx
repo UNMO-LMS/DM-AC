@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { setSidebarOpen, resetSidebarMotion } from './sidebarMotion';
 import { Link, useLocation } from 'react-router-dom';
 import { teamOpsService } from '../../api/teamOpsService';
@@ -442,8 +443,8 @@ const MenuItemNode = React.memo(function MenuItemNode({ item, isSidebarHovered, 
           <div className="w-full">{content}</div>
         )}
 
-        {/* Flyout Submenu Dropdown */}
-        {item.submenu && isItemHovered && rect && (
+        {/* Flyout Submenu Dropdown (portaled so it isn't trapped under the sticky footer z-index) */}
+        {item.submenu && isItemHovered && rect && createPortal(
           <div
             className="fixed z-[500] bg-[#0a0000] border border-[#ff2a2a]/30 rounded-xl py-2 shadow-[0_0_12px_rgba(255,42,42,0.18)] flex flex-col gap-1 text-white before:content-[''] before:absolute before:-left-8 before:top-0 before:bottom-0 before:w-8"
             style={{
@@ -532,7 +533,8 @@ const MenuItemNode = React.memo(function MenuItemNode({ item, isSidebarHovered, 
                 </div>
               );
             })}
-          </div>
+          </div>,
+          document.body
         )}
       </div>
     </>

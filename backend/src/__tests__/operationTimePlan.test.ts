@@ -109,7 +109,7 @@ describe("operationTimePlan — FO_RUN_PIECE_RULE gate", () => {
     ).toBe(18);
     expect(
       runtimePlanFromRouting({ qty: 10, runPerPieceMinutes: 2, isProcess: true })
-    ).toBe(20);
+    ).toBe(18);
     expect(runtimePlanFromRouting({ qty: 1, runPerPieceMinutes: 2 })).toBeNull();
   });
 
@@ -214,10 +214,10 @@ describe("operationTimePlan — FO_RUN_PIECE_RULE gate", () => {
         assignedQuantity: 1,
         machine: { category: "process" },
       })
-    ).toBe(false);
+    ).toBe(true);
   });
 
-  it("excludes process workcenters from FO_RUN_PIECE_RULE runtime planning", () => {
+  it("applies FO_RUN_PIECE_RULE runtime planning to process workcenters like machines", () => {
     process.env.FO_RUN_PIECE_RULE = "true";
     expect(
       plannedEstimatedRuntimeMinutes({
@@ -225,15 +225,15 @@ describe("operationTimePlan — FO_RUN_PIECE_RULE gate", () => {
         runPerPieceMinutes: 2,
         isProcess: true,
       })
-    ).toBe(20);
+    ).toBe(18);
     expect(
       foRuleLaborRuntimePlan({
-        estimatedRuntimeMinutes: 20,
+        estimatedRuntimeMinutes: 18,
         assignedQuantity: 10,
         machine: { category: "process" },
         job: { ordered_qty: 10, produced_qty: 0 },
       })
-    ).toBeNull();
+    ).not.toBeNull();
     expect(
       foPlanAssumesApproved({
         firstOffRequired: true,
@@ -241,7 +241,7 @@ describe("operationTimePlan — FO_RUN_PIECE_RULE gate", () => {
         machine: { category: "process" },
         job: { first_off_required: true },
       })
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it("resolveAssignmentPlanningQty falls back to orderedQty when assignedQuantity is 0 or null", () => {

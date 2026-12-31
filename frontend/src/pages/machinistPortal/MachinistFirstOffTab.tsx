@@ -471,7 +471,7 @@ export const MachinistFirstOffTab: React.FC = () => {
                   {/* Card Actions Footer */}
                   <div className="p-3.5 bg-gray-50 border-t border-gray-100 flex items-center justify-between gap-2">
                     <Link
-                      to={`/machinist-portal/operations/${a.job?.job_number || a.job?.id || a.id}`}
+                      to={`/machinist-portal/operations/${a.id}`}
                       className="inline-flex items-center gap-1 text-xs font-bold text-gray-700 hover:text-gray-900 hover:underline"
                     >
                       <Eye className="w-3.5 h-3.5" /> View Operation

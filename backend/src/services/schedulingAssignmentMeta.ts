@@ -218,7 +218,6 @@ function applyFoRunPieceSetupCreditBaselineFloor(
     readSetupPieceCredited,
     isZeroRunShopFloorAssignment,
   } = require("./operationTimePlan") as typeof import("./operationTimePlan");
-  if (isProcessWorkcenter((assignment as any).machine)) return baseline;
   const foRequired = Boolean(assignment.firstOffRequired || assignment.job?.first_off_required);
   const foStatus = String(assignment.firstOffStatus ?? "").toLowerCase();
 
@@ -313,7 +312,6 @@ export function getBaselineProducedQtyForPartSwitch(assignment: {
   const { isProcessWorkcenter, readSetupPieceCredited } = require("./operationTimePlan") as typeof import("./operationTimePlan");
   if (!isFoRunPieceRuleEnabled()) return baseline;
   if (assignment.job?.is_fully_subcontracted) return baseline;
-  if (isProcessWorkcenter((assignment as any).machine)) return baseline;
   if (!readSetupPieceCredited(assignment.notes)) return baseline;
   if (laborStartedForSetupCreditSwitch(assignment)) return baseline;
   return Math.max(0, baseline - 1);

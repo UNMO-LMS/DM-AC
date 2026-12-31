@@ -1,6 +1,7 @@
 import "reflect-metadata";
 import { DataSource } from "typeorm";
 import { SalesOrderItemJobSubconAuditSubscriber } from "../subscribers/salesOrderItemJobSubconAuditSubscriber";
+import { SalesOrderItemJobInProgressSubscriber } from "../subscribers/salesOrderItemJobInProgressSubscriber";
 import { User } from "../entity/User";
 import { UserRoleHistory } from "../entity/UserRoleHistory";
 import { Customer } from "../entity/Customer";
@@ -311,5 +312,5 @@ export const AppDataSource = new DataSource({
     JobDimensionalRowChangeHistory,
     JobNcr,
   ],
-  subscribers: [SalesOrderItemJobSubconAuditSubscriber],
+  subscribers: [SalesOrderItemJobSubconAuditSubscriber, SalesOrderItemJobInProgressSubscriber],
 });

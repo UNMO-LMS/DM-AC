@@ -35,7 +35,7 @@ export function foRunPieceRuleApiFields(assignment?: {
 } {
   return {
     fo_run_piece_rule_enabled:
-      isFoRunPieceRuleEnabled() && !isProcessWorkcenter(assignment?.machine),
+      isFoRunPieceRuleEnabled(),
     setup_attempt_count: Math.max(1, Number(assignment?.setupAttemptCount) || 1),
     fo_attempt_count: Math.max(0, Number(assignment?.foAttemptCount) || 0),
   };
@@ -93,7 +93,7 @@ export function plannedEstimatedRuntimeMinutes(opts: {
   const perSafe = per > 0 ? per : 0;
   const qtySafe = qty > 0 ? qty : 0;
 
-  if (!isFoRunPieceRuleEnabled() || opts.isSubcontracted || opts.isProcess) {
+  if (!isFoRunPieceRuleEnabled() || opts.isSubcontracted) {
     if (!(perSafe > 0)) return 0;
     const rounded = Math.round(Math.max(0, qtySafe) * perSafe);
     return opts.legacyMinOne ? Math.max(1, rounded) : rounded;
@@ -251,7 +251,6 @@ export function foPlanAssumesApproved(input: {
 }): boolean {
   if (!isFoRunPieceRuleEnabled()) return false;
   if (input.job?.is_fully_subcontracted) return false;
-  if (isProcessWorkcenter(input.machine)) return false;
   const fo = resolveAssignmentFirstOff({
     firstOffRequired: input.firstOffRequired,
     firstOffDurationMinutes: input.firstOffDurationMinutes,
@@ -290,7 +289,6 @@ export function foRuleLaborRuntimePlan(assignment: {
 } | null {
   if (!isFoRunPieceRuleEnabled()) return null;
   if (assignment.job?.is_fully_subcontracted) return null;
-  if (isProcessWorkcenter(assignment.machine)) return null;
 
   const qtyRaw = asFiniteNumber(assignment.assignedQuantity);
   const qty =
@@ -332,7 +330,6 @@ export function isZeroRunShopFloorAssignment(assignment: {
 }): boolean {
   if (!isFoRunPieceRuleEnabled()) return false;
   if (assignment.job?.is_fully_subcontracted) return false;
-  if (isProcessWorkcenter(assignment.machine)) return false;
   const qtyRaw = asFiniteNumber(assignment.assignedQuantity);
   const qty =
     qtyRaw != null && qtyRaw > 0

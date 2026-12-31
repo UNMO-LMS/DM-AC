@@ -101,7 +101,7 @@ export const BallooningRunChatPanel: React.FC<Props> = ({
         />
       </div>
 
-      {!isDraft ? (
+      {!isDraft && hasDrawing && selectedVersionId != null ? (
         <div
           className="shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-2.5 dark:border-amber-900/40 dark:bg-amber-950/25"
           role="status"

@@ -1,11 +1,10 @@
 import { clearCalendarCache } from "../../lib/calendarCache";
 import React, { useState, useEffect } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
-import { Mail, Lock, Eye, EyeOff } from "lucide-react";
+import { Mail, Lock, Eye, EyeClosed, ArrowRight } from "lucide-react";
 import { AuthLayout } from "../../components/auth/AuthLayout";
 import { AuthInput } from "../../components/auth/AuthInput";
 import { AuthPrimaryButton } from "../../components/auth/AuthPrimaryButton";
-import { AuthGhostButton } from "../../components/auth/AuthGhostButton";
 import { AuthMessage } from "../../components/auth/AuthMessage";
 import { clearNetworkLock } from "../../lib/networkSessionLock";
 import { queueLoginSuccessToast } from "../../lib/appToast";
@@ -81,13 +80,16 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <AuthLayout
-      headline="Run the floor from one place"
-      tagline="Jobs, quality, scheduling and inventory — one system, built for how your team actually works."
-    >
-      <div className="fade-in" style={{ animationDelay: "0ms" }}>
-        <h2 className="text-xl font-semibold text-gray-900 mb-1">Sign in</h2>
-        <p className="text-sm text-gray-500 mb-6">Enter your credentials to access your dashboard.</p>
+    <AuthLayout activeTab="signin">
+      <div className="fade-in text-center" style={{ animationDelay: "0ms" }}>
+        <h2 className="text-[22px] font-bold text-[#0F172A] tracking-[-0.02em] leading-[1.25] mb-1.5">
+          Welcome back
+        </h2>
+        <p className="text-[13px] text-[#64748B] leading-[1.4]">
+          Sign in with your Ampracore credentials
+          <br />
+          to access your shift workspace.
+        </p>
       </div>
 
       {error && (
@@ -96,61 +98,68 @@ export const Login: React.FC = () => {
         </div>
       )}
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
         <div className="fade-in" style={{ animationDelay: "60ms" }}>
           <AuthInput
             icon={Mail}
-            label="Email address"
+            label="Work Email"
             type="email"
             required
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
+            placeholder="name@ampracore.com"
           />
         </div>
         <div className="fade-in" style={{ animationDelay: "120ms" }}>
           <AuthInput
             icon={Lock}
             label="Password"
+            labelRight={
+              <Link
+                to="/forgot-password"
+                className="text-[12px] text-[#990F0F] font-semibold hover:underline"
+              >
+                Forgot?
+              </Link>
+            }
             type={showPassword ? "text" : "password"}
             required
+            autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
-            containerClassName="mb-1.5"
+            placeholder="Enter Password"
             rightSlot={
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="text-gray-400 hover:text-gray-600 transition-colors p-1"
+                className="text-[#64748B] hover:text-[#0F172A] transition-colors p-0.5"
                 title={showPassword ? "Hide password" : "Show password"}
+                aria-label={showPassword ? "Hide password" : "Show password"}
               >
-                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                {showPassword ? <Eye size={16} strokeWidth={1.75} /> : <EyeClosed size={16} strokeWidth={1.75} />}
               </button>
             }
           />
-          <div className="flex justify-end mb-4">
-            <Link to="/forgot-password" className="text-xs text-[#A00000] font-medium hover:underline">
-              Forgot password?
-            </Link>
-          </div>
         </div>
-        <div className="fade-in" style={{ animationDelay: "180ms" }}>
+        <div className="fade-in pt-1" style={{ animationDelay: "180ms" }}>
           <AuthPrimaryButton type="submit" loading={loading} loadingText="Authenticating…">
-            Login
+            <span>Sign In to Workspace</span>
+            <ArrowRight size={16} strokeWidth={2.25} />
           </AuthPrimaryButton>
         </div>
       </form>
 
-      <p className="fade-in text-center text-sm text-gray-500 my-5" style={{ animationDelay: "220ms" }}>
-        Don't have an account?{" "}
-        <Link to="/signup" className="text-[#A00000] font-semibold hover:underline">
-          Register here
-        </Link>
-      </p>
-
-      <div className="fade-in border-t border-gray-200 pt-4" style={{ animationDelay: "260ms" }}>
-        <AuthGhostButton to="/machinist-portal">Login as Machinist</AuthGhostButton>
+      <div
+        className="fade-in border-t border-[#E2E8F0] pt-3.5 text-center"
+        style={{ animationDelay: "220ms" }}
+      >
+        <p className="text-[12.5px] text-[#64748B]">
+          Shop-floor operator?{" "}
+          <Link to="/machinist-portal" className="text-[#0F172A] font-semibold hover:underline">
+            Machinist login
+          </Link>
+        </p>
       </div>
     </AuthLayout>
   );

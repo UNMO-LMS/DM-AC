@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { UserCircle, X, ChevronDown, ChevronUp, Search } from "lucide-react";
+import { UserCircle, X, ChevronDown, ChevronUp, Search, Camera, Check, KeyRound } from "lucide-react";
+import { motion } from "framer-motion";
 import toast from "react-hot-toast";
-import { FormSection } from "../../components/forms/FormSection";
 import { TextField } from "../../components/reviews/ReviewFields";
 import { employeeService } from "../../api/employeeService";
 import { employeeDetailService } from "../../api/employeeDetailService";
@@ -305,43 +305,55 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({
 
   if (!isOpen) return null;
 
+  const inputClass =
+    "w-full h-[40px] px-3 rounded-[10px] border border-[#E2E8F0] bg-white text-[13px] text-[#0F172A] placeholder:text-[#94A3B8] outline-none transition-all focus:border-[#990F0F] focus:ring-2 focus:ring-[#990F0F]/10";
+  const readOnlyInputClass =
+    "w-full h-[40px] px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-[#475569] flex items-center cursor-default";
+  const labelClass = "block text-[12px] font-semibold text-[#1E293B] mb-1.5";
+
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-      <TagGatedSection entityType="employee" sectionKey="employee_profile_details" entityId={id ? Number(id) : null} className="w-full max-w-3xl">
-      <div className="bg-white rounded-2xl border border-gray-200/80 shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 bg-black/45 backdrop-blur-[3px] z-50 flex items-center justify-center p-4 overflow-y-auto font-['Inter',sans-serif]">
+      <TagGatedSection entityType="employee" sectionKey="employee_profile_details" entityId={id ? Number(id) : null} className="w-full max-w-[740px]">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.97, y: 8 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+        className="bg-white rounded-[20px] border border-[#E2E8F0] shadow-[0_24px_64px_rgba(15,23,42,0.18)] w-full max-w-[740px] max-h-[90vh] flex flex-col overflow-hidden"
+      >
 
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-          <div>
-            <h3 className="text-[18px] font-bold text-[#111827] tracking-tight">
-              {isEdit ? "Edit Employee Profile" : "Register New Employee"}
-            </h3>
-            <p className="text-[12.5px] text-gray-500 mt-0.5">
-              Configure profile information, designations and access privileges
-            </p>
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E2E8F0] bg-white">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] bg-[#FDF2F2] text-[#990F0F] border border-[#F8DFDF]">
+              <UserCircle className="w-5 h-5" strokeWidth={2} />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-[18px] font-bold text-[#0F172A] tracking-[-0.01em] leading-tight truncate">
+                {isEdit ? "Edit Employee Profile" : "Register New Employee"}
+              </h3>
+              <p className="text-[12px] text-[#64748B] mt-0.5 truncate">
+                Configure profile information, designations and access privileges
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-[#E2E8F0] text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8FAFC] transition-colors cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Content Form */}
-        <form onSubmit={handleSubmit} autoComplete="off" className="flex-1 overflow-y-auto p-6 space-y-5">
+        <form onSubmit={handleSubmit} autoComplete="off" className="flex-1 overflow-y-auto p-6 space-y-5 bg-white">
           {loading ? (
             <div className="flex items-center justify-center py-12">
-              <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#9E0000]" />
+              <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#990F0F]" />
             </div>
           ) : (
-            <FormSection
-              icon={<UserCircle className="w-5 h-5 text-gray-600" />}
-              title="Employee Details"
-              subtitle={isEdit ? "Configure details and system permissions" : "Create employee credentials and assign system access"}
-            >
+            <div className="space-y-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {!isEdit && (
                   <>
@@ -552,43 +564,61 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({
                 )}
                 {isEdit && (
                   <>
-                    <div className="md:col-span-2">
-                      <div className="flex items-center gap-4">
+                    <div className="md:col-span-2 rounded-[14px] border border-[#E2E8F0] bg-[#F8FAFC]/80 p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-4">
+                        <div className="flex items-center gap-4 min-w-0">
+                          <button
+                            type="button"
+                            onClick={() => fileRef.current?.click()}
+                            className="relative shrink-0 rounded-full group cursor-pointer"
+                            title="Upload avatar"
+                          >
+                            <div className="rounded-full ring-2 ring-[#E2E8F0] group-hover:ring-[#990F0F]/50 transition-all overflow-hidden">
+                              <EmployeeAvatar
+                                name={fullName || email || "Employee"}
+                                avatarUrl={avatarUrl}
+                                avatarPresetId={avatarPresetId}
+                                size="lg"
+                              />
+                            </div>
+                            <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-[#990F0F] text-white ring-2 ring-white shadow-sm">
+                              <Camera className="w-3 h-3" />
+                            </span>
+                          </button>
+                          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarPick} />
+                          <div className="min-w-0">
+                            <p className="text-[13px] font-bold text-[#0F172A]">Profile Avatar</p>
+                            <p className="text-[12px] text-[#64748B] mt-0.5">
+                              Upload a photo, choose a preset below, or use initials.
+                            </p>
+                          </div>
+                        </div>
+
                         <button
                           type="button"
                           onClick={() => fileRef.current?.click()}
-                          className="shrink-0"
-                          title="Upload avatar"
+                          className="inline-flex items-center gap-1.5 h-[34px] px-3.5 rounded-[9px] border border-[#E2E8F0] bg-white text-[12px] font-semibold text-[#0F172A] hover:bg-[#F1F5F9] transition-colors cursor-pointer shrink-0"
                         >
-                          <EmployeeAvatar
-                            name={fullName || email || "Employee"}
-                            avatarUrl={avatarUrl}
-                            avatarPresetId={avatarPresetId}
-                            size="lg"
-                          />
+                          <Camera className="w-3.5 h-3.5 text-[#64748B]" />
+                          Upload Photo
                         </button>
-                        <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarPick} />
-                        <div className="min-w-0">
-                          <label className="block text-xs font-semibold text-gray-500">Avatar</label>
-                          <div className="text-sm text-gray-700">
-                            Upload a photo, choose a preset, or use initials.
-                          </div>
-                        </div>
                       </div>
 
-                      <div className="grid grid-cols-4 sm:grid-cols-8 gap-2 mt-3">
+                      <div className="grid grid-cols-5 sm:grid-cols-8 gap-2.5 mt-4 pt-3.5 border-t border-[#E2E8F0]/80">
                         <button
                           type="button"
                           onClick={() => handlePresetPick(INITIALS_AVATAR_ID)}
-                          className={`rounded-full p-0.5 hover:ring-2 ring-[#A00000] ${
-                            isInitialsAvatar(avatarPresetId) && !avatarUrl && !avatarFile ? "ring-2" : ""
+                          className={`mx-auto rounded-full p-0.5 transition-all hover:scale-105 cursor-pointer ${
+                            isInitialsAvatar(avatarPresetId) && !avatarUrl && !avatarFile
+                              ? "ring-2 ring-[#990F0F] ring-offset-2"
+                              : "hover:ring-2 hover:ring-[#E2E8F0]"
                           }`}
                           title="No avatar — show name initials"
                           aria-label="No avatar"
                         >
                           <svg viewBox="0 0 36 36" className="w-9 h-9" aria-hidden>
-                            <circle cx="18" cy="18" r="14" fill="#fff" stroke="#E10600" strokeWidth="2.6" />
-                            <line x1="10" y1="26" x2="26" y2="10" stroke="#E10600" strokeWidth="2.6" strokeLinecap="round" />
+                            <circle cx="18" cy="18" r="14" fill="#fff" stroke="#DC2626" strokeWidth="2.4" />
+                            <line x1="10" y1="26" x2="26" y2="10" stroke="#DC2626" strokeWidth="2.4" strokeLinecap="round" />
                           </svg>
                         </button>
                         {PRESETS.map((p) => (
@@ -596,60 +626,70 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({
                             key={p.id}
                             type="button"
                             onClick={() => handlePresetPick(p.id)}
-                            className={`rounded-full p-0.5 hover:ring-2 ring-[#A00000] ${avatarPresetId === p.id ? "ring-2" : ""
-                              }`}
+                            className={`mx-auto rounded-full p-0.5 transition-all hover:scale-105 cursor-pointer ${
+                              avatarPresetId === p.id
+                                ? "ring-2 ring-[#990F0F] ring-offset-2"
+                                : "hover:ring-2 hover:ring-[#E2E8F0]"
+                            }`}
                             title={p.id}
                           >
-                            <img src={p.src} alt={p.id} className="w-9 h-9 rounded-full" />
+                            <img src={p.src} alt={p.id} className="w-9 h-9 rounded-full object-cover" />
                           </button>
                         ))}
                       </div>
                     </div>
+
                     <div>
-                      <label className="block text-sm font-semibold text-gray-700">Name</label>
+                      <label className={labelClass}>Full Name</label>
                       <input
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
-                        className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                        className={inputClass}
+                        placeholder="Enter full name"
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-semibold text-gray-700">Email</label>
-                      <p className="mt-1 text-sm text-gray-900">{email}</p>
+                      <label className={labelClass}>Work Email</label>
+                      <div className={readOnlyInputClass}>
+                        <span className="truncate">{email || "—"}</span>
+                      </div>
                     </div>
-                    <div>
-                      <label className="block text-sm font-semibold text-gray-700">Job Title</label>
-                      <select
-                        value={resolveOrgJobTitle(designation)?.title || designation || ""}
-                        onChange={(e) => {
-                          const title = e.target.value;
-                          const mapped = systemRoleForJobTitle(title);
-                          const isSelf = isEdit && currentUserId != null && Number(id) === currentUserId;
-                          if (isSelf && currentUserRole !== "director" && (mapped === "machinist" || title.toLowerCase().includes("operator") || title.toLowerCase().includes("machin"))) {
-                            toast.error("You cannot assign yourself a machinist job title or role. Another director or administrator must assign it.");
-                            return;
-                          }
-                          setDesignation(title);
-                          if (mapped) setRole(mapped);
-                        }}
-                        className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                        disabled={currentUserRole !== "director"}
-                      >
-                        {!resolveOrgJobTitle(designation) && designation ? (
-                          <option value={designation}>{designation} (custom)</option>
-                        ) : null}
-                        <option value="">Select job title…</option>
-                        {JOB_TITLE_GROUPS.map((g) => (
-                          <optgroup key={g.groupLabel} label={g.groupLabel}>
-                            {g.options.map((o) => (
-                              <option key={o.title} value={o.title}>
-                                {o.title}
-                              </option>
-                            ))}
-                          </optgroup>
-                        ))}
-                      </select>
-                      <p className="mt-1 text-[11px] text-gray-500">
+                    <div className="md:col-span-2">
+                      <label className={labelClass}>Job Title</label>
+                      <div className="relative">
+                        <select
+                          value={resolveOrgJobTitle(designation)?.title || designation || ""}
+                          onChange={(e) => {
+                            const title = e.target.value;
+                            const mapped = systemRoleForJobTitle(title);
+                            const isSelf = isEdit && currentUserId != null && Number(id) === currentUserId;
+                            if (isSelf && currentUserRole !== "director" && (mapped === "machinist" || title.toLowerCase().includes("operator") || title.toLowerCase().includes("machin"))) {
+                              toast.error("You cannot assign yourself a machinist job title or role. Another director or administrator must assign it.");
+                              return;
+                            }
+                            setDesignation(title);
+                            if (mapped) setRole(mapped);
+                          }}
+                          className={`${inputClass} appearance-none pr-9 disabled:bg-[#F8FAFC] disabled:text-[#64748B] disabled:cursor-not-allowed`}
+                          disabled={currentUserRole !== "director"}
+                        >
+                          {!resolveOrgJobTitle(designation) && designation ? (
+                            <option value={designation}>{designation} (custom)</option>
+                          ) : null}
+                          <option value="">Select job title…</option>
+                          {JOB_TITLE_GROUPS.map((g) => (
+                            <optgroup key={g.groupLabel} label={g.groupLabel}>
+                              {g.options.map((o) => (
+                                <option key={o.title} value={o.title}>
+                                  {o.title}
+                                </option>
+                              ))}
+                            </optgroup>
+                          ))}
+                        </select>
+                        <ChevronDown className="pointer-events-none w-4 h-4 text-[#64748B] absolute right-3 top-1/2 -translate-y-1/2" />
+                      </div>
+                      <p className="mt-1.5 text-[11px] text-[#64748B]">
                         Access follows job title ({formatSystemAccessRole(role)}
                         {alsoMachinistApproved && (role === "admin" || role === "director")
                           ? " + Machinist"
@@ -660,18 +700,29 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({
                     {(currentUserRole === "director" || currentUserRole === "admin") &&
                       (role === "admin" || role === "director") && (
                         <div className="md:col-span-2">
-                          <label className="flex items-start gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 cursor-pointer">
-                            <input
-                              type="checkbox"
-                              className="mt-1 rounded border-gray-300 text-[#A00000] focus:ring-[#A00000]"
-                              checked={alsoMachinistApproved}
-                              onChange={(e) => setAlsoMachinistApproved(e.target.checked)}
-                            />
+                          <label className="flex items-start gap-3 rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC]/80 px-4 py-3.5 cursor-pointer hover:border-[#CBD5E1] transition-colors select-none">
+                            <span className="relative mt-0.5 flex h-[17px] w-[17px] shrink-0 items-center justify-center">
+                              <input
+                                type="checkbox"
+                                className="peer sr-only"
+                                checked={alsoMachinistApproved}
+                                onChange={(e) => setAlsoMachinistApproved(e.target.checked)}
+                              />
+                              <span
+                                className={`h-[17px] w-[17px] rounded-[4px] border transition-colors flex items-center justify-center ${
+                                  alsoMachinistApproved
+                                    ? "bg-[#990F0F] border-[#990F0F] text-white"
+                                    : "bg-white border-[#CBD5E1]"
+                                }`}
+                              >
+                                {alsoMachinistApproved && <Check className="w-3 h-3" strokeWidth={3} />}
+                              </span>
+                            </span>
                             <span>
-                              <span className="block text-sm font-semibold text-gray-800">
+                              <span className="block text-[13px] font-semibold text-[#0F172A]">
                                 Also grant Machinist access
                               </span>
-                              <span className="block text-xs text-gray-500 mt-0.5">
+                              <span className="block text-[11.5px] text-[#64748B] mt-0.5">
                                 Shows as Admin &amp; Machinist (or Director &amp; Machinist) in the employees directory and unlocks the machinist portal.
                               </span>
                             </span>
@@ -681,15 +732,15 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({
 
                     {(role === "machinist" || alsoMachinistApproved) && isEdit ? (
                       <div className="md:col-span-2">
-                        <label className="block text-sm font-semibold text-gray-700 mb-2">Assign machines *</label>
-                        <div className="max-h-40 overflow-y-auto rounded-2xl border border-gray-200 p-3 bg-gray-50">
+                        <label className={labelClass}>Assign machines *</label>
+                        <div className="max-h-40 overflow-y-auto rounded-[12px] border border-[#E2E8F0] p-3 bg-[#F8FAFC]/80 space-y-1.5">
                           {availableMachines.length === 0 ? (
-                            <p className="text-xs text-gray-400">No machines available yet.</p>
+                            <p className="text-xs text-[#94A3B8]">No machines available yet.</p>
                           ) : (
                             availableMachines.map((machine) => (
                               <label
                                 key={machine.id}
-                                className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer py-1"
+                                className="flex items-center gap-2.5 text-[13px] text-[#334155] cursor-pointer py-1 px-1.5 rounded-lg hover:bg-white transition-colors"
                               >
                                 <input
                                   type="checkbox"
@@ -701,79 +752,84 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({
                                         : [...prev, machine.id]
                                     );
                                   }}
-                                  className="rounded border-gray-300 text-[#A00000] focus:ring-[#A00000]"
+                                  className="rounded border-[#CBD5E1] text-[#990F0F] focus:ring-[#990F0F]"
                                 />
                                 <span>{machine.name}</span>
                               </label>
                             ))
                           )}
                         </div>
-                        <p className="mt-2 text-xs text-gray-500">Machinists require at least one assigned machine.</p>
+                        <p className="mt-1.5 text-[11px] text-[#64748B]">Machinists require at least one assigned machine.</p>
                       </div>
                     ) : null}
+
                     <div>
-                      <label className="block text-sm font-semibold text-gray-700">Department</label>
+                      <label className={labelClass}>Department</label>
                       <input
                         value={designation || "—"}
                         readOnly
-                        className="mt-1 block w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-600"
+                        className="w-full h-[40px] px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-[#475569] outline-none"
                       />
-                      <p className="mt-1 text-[11px] text-gray-500">Same as job title.</p>
+                      <p className="mt-1 text-[11px] text-[#94A3B8]">Same as job title.</p>
                     </div>
                     <div>
-                      <label className="block text-sm font-semibold text-gray-700">Team</label>
+                      <label className={labelClass}>Team</label>
                       <input
                         value={managerName ? `${managerName}'s team` : team || "—"}
                         readOnly
-                        className="mt-1 block w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-600"
+                        className="w-full h-[40px] px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-[#475569] outline-none"
                       />
-                      <p className="mt-1 text-[11px] text-gray-500">
+                      <p className="mt-1 text-[11px] text-[#94A3B8]">
                         From hierarchy — under a manager’s team, or your own team if you lead reports.
                       </p>
                     </div>
                     <div>
-                      <label className="block text-sm font-semibold text-gray-700">Reporting manager name</label>
+                      <label className={labelClass}>Reporting Manager</label>
                       <input
                         value={managerName || "—"}
                         readOnly
-                        className="mt-1 block w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-600"
+                        className="w-full h-[40px] px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-[#475569] outline-none"
                       />
-                      <p className="mt-1 text-[11px] text-gray-500">
-                        Set on Hierarchy (drag under a manager). Not edited here.
+                      <p className="mt-1 text-[11px] text-[#94A3B8]">
+                        Set on Hierarchy (drag under a manager).
                       </p>
                     </div>
                     {clockStatus ? (
                       <div>
-                        <label className="block text-sm font-semibold text-gray-700">Clock status</label>
-                        <p className="mt-2 text-sm text-gray-600">
-                          <span
-                            className={`font-semibold ${clockStatus.toLowerCase().includes("clocked in") &&
-                              !clockStatus.toLowerCase().includes("not clocked")
-                              ? "text-emerald-700"
-                              : "text-gray-700"
-                              }`}
-                          >
-                            {clockStatus.toLowerCase().includes("clocked in") &&
-                              !clockStatus.toLowerCase().includes("not clocked")
-                              ? "Clocked in"
-                              : "Not clocked in"}
-                          </span>
-                          <span className="text-gray-400"> · {clockStatus}</span>
-                        </p>
+                        <label className={labelClass}>Clock Status</label>
+                        <div className={readOnlyInputClass}>
+                          {(() => {
+                            const clockedIn =
+                              clockStatus.toLowerCase().includes("clocked in") &&
+                              !clockStatus.toLowerCase().includes("not clocked");
+                            return (
+                              <span className="inline-flex items-center gap-2 text-[12.5px] font-semibold">
+                                <span
+                                  className={`h-2 w-2 rounded-full ${
+                                    clockedIn ? "bg-[#22C55E]" : "bg-[#94A3B8]"
+                                  }`}
+                                />
+                                <span className={clockedIn ? "text-[#15803D]" : "text-[#475569]"}>
+                                  {clockedIn ? "Clocked in" : "Not clocked in"}
+                                </span>
+                              </span>
+                            );
+                          })()}
+                        </div>
                       </div>
                     ) : null}
                     <div>
-                      <label className="block text-sm font-semibold text-gray-700">Break time (minutes)</label>
+                      <label className={labelClass}>Break Time (minutes)</label>
                       <input
                         type="number"
                         min={0}
                         max={480}
                         value={breakMinutes}
                         onChange={(e) => setBreakMinutes(e.target.value)}
-                        className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#A00000]/20 focus:border-[#A00000]"
+                        className={inputClass}
                       />
-                      <p className="mt-1 text-[11px] text-gray-500">
-                        Deducted once on the first clock-out of each day from worked time.
+                      <p className="mt-1 text-[11px] text-[#94A3B8]">
+                        Deducted once on the first clock-out of each day.
                       </p>
                     </div>
                     <TextField
@@ -783,31 +839,34 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({
                       placeholder="SkillName:Percentage, SkillName2:Percentage"
                     />
 
-                    <div className="md:col-span-2 border-t border-gray-200 my-2 pt-4">
-                      <h4 className="text-sm font-bold text-gray-800 mb-2">Manager Notes</h4>
+                    <div className="md:col-span-2 border-t border-[#E2E8F0] pt-4 mt-1">
+                      <label className="block text-[13px] font-bold text-[#0F172A] mb-2">
+                        Manager Notes
+                      </label>
                       <textarea
                         value={managerNotes}
                         onChange={(e) => setManagerNotes(e.target.value)}
-                        className="w-full h-24 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#A00000]/20 focus:border-[#A00000]"
+                        className="w-full h-24 rounded-[10px] border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-[13px] text-[#0F172A] placeholder:text-[#94A3B8] outline-none transition-all focus:border-[#990F0F] focus:ring-2 focus:ring-[#990F0F]/10"
                         placeholder="Enter confidential manager notes..."
                       />
                     </div>
                   </>
                 )}
               </div>
-            </FormSection>
+            </div>
           )}
         </form>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100 bg-gray-50/70 rounded-b-2xl">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-[#E2E8F0] bg-[#F8FAFC]">
           <div>
             {isEdit && id && currentUserRole === "director" && (
               <button
                 type="button"
                 onClick={() => setResetModalOpen(true)}
-                className="h-9 px-3.5 rounded-lg border border-gray-200 text-gray-700 text-[13px] font-semibold bg-white hover:bg-gray-50 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 h-[38px] px-4 rounded-full border border-[#E2E8F0] text-[#334155] text-[12.5px] font-semibold bg-white hover:bg-[#F1F5F9] transition-colors cursor-pointer"
               >
+                <KeyRound className="w-3.5 h-3.5 text-[#64748B]" />
                 Change Password
               </button>
             )}
@@ -816,7 +875,7 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="h-9 px-4 rounded-lg border border-gray-200 text-gray-700 text-[13px] font-semibold bg-white hover:bg-gray-50 transition-colors cursor-pointer"
+              className="h-[38px] px-4 rounded-full border border-[#E2E8F0] text-[#334155] text-[13px] font-semibold bg-white hover:bg-[#F1F5F9] transition-colors cursor-pointer"
             >
               Cancel
             </button>
@@ -824,14 +883,14 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({
               type="button"
               onClick={handleSubmit}
               disabled={saving}
-              className="h-9 px-4 rounded-lg bg-[#9E0000] text-white text-[13px] font-semibold hover:bg-[#820000] transition-colors shadow-[0_1px_2px_rgba(16,24,40,0.08)] disabled:opacity-50 cursor-pointer"
+              className="h-[38px] px-5 rounded-full bg-[#990F0F] text-white text-[13px] font-semibold hover:bg-[#7D0C0C] active:scale-[0.98] transition-all shadow-[0_2px_8px_rgba(153,15,15,0.2)] disabled:opacity-50 cursor-pointer"
             >
               {saving ? "Saving…" : isEdit ? "Save Employee" : "Add Employee"}
             </button>
           </div>
         </div>
 
-      </div>
+      </motion.div>
       </TagGatedSection>
 
       {isEdit && id && (

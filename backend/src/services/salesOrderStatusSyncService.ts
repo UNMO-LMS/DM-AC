@@ -310,6 +310,9 @@ export class SalesOrderStatusSyncService {
           currentStatus === "active" ||
           currentStatus === "processing";
         if (!inProgress && currentStatus !== "cancelled" && currentStatus !== "canceled") {
+          // Issue 126: never In Progress without a live job.
+          const { salesOrderHasLiveJob } = await import("./salesOrderInProgressRule");
+          if (!(await salesOrderHasLiveJob(salesOrderId))) return false;
           const previousStatus = salesOrder.status;
           salesOrder.status = "In Progress";
           await salesOrderRepo.save(salesOrder);

@@ -266,6 +266,7 @@ export const JobDimensionalTab: React.FC<Props> = ({
   }, [refreshAll]);
 
   const isDraft = detail?.status === "draft";
+  const isFinal = detail?.status === "final";
   const extractionInProgress = isExtractionActive(activeExtractionRun);
 
   const selectedAttachmentKey = useMemo(
@@ -1392,7 +1393,7 @@ export const JobDimensionalTab: React.FC<Props> = ({
       !extractionInProgress &&
       lastExtractionRun?.status === "failed" &&
       (activeExtractionRun == null || activeExtractionRun.status === "failed"),
-    viewingHistoryFinal: !isDraft,
+    viewingHistoryFinal: isFinal,
   });
 
   const feedMessages = useMemo(
@@ -1406,7 +1407,7 @@ export const JobDimensionalTab: React.FC<Props> = ({
         rejectReason: feedRejectReason,
         hasDrawing,
         extractionComplete: lastExtractionRun?.status === "completed",
-        viewingFinalizedReport: !isDraft,
+        viewingFinalizedReport: isFinal,
       }),
     [
       activeExtractionRun,

@@ -1,3 +1,4 @@
+import { isInProgressSoStatus, salesOrderHasLiveJob } from "../services/salesOrderInProgressRule";
 import { Request, Response } from "express";
 import { afterSalesOrderSave, checkSalesOrderSave } from "../services/workflow/salesOrderTagCheck";
 import { EntityManager, In, IsNull } from "typeorm";
@@ -697,7 +698,7 @@ export const createSalesOrder = async (req: Request, res: Response) => {
               });
               if (matchedItem) catItemId = matchedItem.id;
             }
-            return itemRepo.create({
+            const createdLine = itemRepo.create({
               salesOrder: newOrder,
               itemId: catItemId,
               itemTitle: resolveSalesOrderItemTitle(item),
@@ -736,6 +737,10 @@ export const createSalesOrder = async (req: Request, res: Response) => {
                     ? Number(item.quotationItemId)
                     : null,
             });
+            // Same guard as update: reserve_qty without a warehouse fulfillment_mode is not a
+            // reservation (it made new orders look stock-fulfilled → auto In Progress, no job).
+            normalizeSalesOrderLineWarehouseFields(createdLine);
+            return createdLine;
           })
         );
         await itemRepo.save(orderItems);
@@ -2704,6 +2709,12 @@ export const updateSalesOrder = async (req: Request, res: Response) => {
 
       const newlyAddedItemIdsFinal: number[] = (order as any).__newlyAddedItemIds || [];
       delete (order as any).__newlyAddedItemIds;
+
+      // Issue 126: In Progress only while the order has a live job (jobs made in this save count).
+      if (isInProgressSoStatus(order.status) && !(await salesOrderHasLiveJob(order.id, manager))) {
+        await manager.getRepository(SalesOrder).update({ id: order.id }, { status: "pending" } as any);
+        console.log(`[SalesOrderInProgressRule] SO ${order.id}: In Progress without a job → Pending`);
+      }
 
       const saved = await soRepo.findOne({
         where: { id: order.id },

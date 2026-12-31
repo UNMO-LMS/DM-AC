@@ -539,7 +539,6 @@ const SalesOrderFormScreen: React.FC = () => {
   const openSoDocumentPreview = useCallback(
     (kind: SoPreviewDocKind, docId?: number | null) => {
       if (!id) return;
-      setActiveTab("preview");
       const params = new URLSearchParams();
       params.set("doc", kind);
       if (docId != null && docId > 0) params.set("docId", String(docId));
@@ -661,7 +660,9 @@ const SalesOrderFormScreen: React.FC = () => {
     } else {
       opts = [...SALES_ORDER_STATUSES];
     }
-    if (!deliverableTimelinesReadyForInProgress && !alreadyInProgress) {
+    // Issue 126: In Progress is never picked by hand — the server sets it when the first job
+    // is created (Set up job / Create jobs / stock reservation).
+    if (!alreadyInProgress) {
       opts = opts.filter((s) => s !== "In Progress");
     }
     const alreadyCompleted = current === "completed" || current === "deliver" || current === "delivered";
@@ -669,7 +670,7 @@ const SalesOrderFormScreen: React.FC = () => {
       opts = opts.filter((s) => s !== "Completed");
     }
     return opts;
-  }, [isEdit, statusAtLoad, status, deliverableTimelinesReadyForInProgress]);
+  }, [isEdit, statusAtLoad, status]);
 
   const quotationStatusOptions = useMemo(
     () => statusOptions.map((s) => ({ value: s, label: s })),
@@ -4037,6 +4038,10 @@ const SalesOrderFormScreen: React.FC = () => {
   useEffect(() => {
     if (extensionOpen) return;
     if (!isEdit || !id || !isDirty || initialLoading || isOrderReadOnly) return;
+    // Moving into In Progress is only saved by the explicit flow (stock prompt Reserve / Skip,
+    // or no-stock save). Autosave must not persist it behind an open or dismissed prompt.
+    if (showStockModal) return;
+    if (isInProgressStatus(status) && !isInProgressStatus(statusAtLoad || "")) return;
     if (!isBlankSo && !customer) return;
     if (saving || isSavingRef.current) return;
     const timer = window.setTimeout(() => {
@@ -4044,7 +4049,7 @@ const SalesOrderFormScreen: React.FC = () => {
     }, 1200);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- driven by dirtyEpoch; save latest items from this render
-  }, [dirtyEpoch, isDirty, isEdit, id, initialLoading, isOrderReadOnly, saving, extensionOpen]);
+  }, [dirtyEpoch, isDirty, isEdit, id, initialLoading, isOrderReadOnly, saving, extensionOpen, showStockModal]);
 
   const handleSave = async (
     statusOverride?: string,
@@ -4180,6 +4185,40 @@ const SalesOrderFormScreen: React.FC = () => {
     });
   };
 
+  // Issue 126: the server moves the order to In Progress when its first job is created. Job
+  // creation paths (jobs panel, Set up job…) don't all refresh the header, so pull the status
+  // as soon as a live job shows up — otherwise a later autosave would send the stale Pending back.
+  useEffect(() => {
+    if (!isEdit || !id) return;
+    const hasLiveJob = (linkedJobs || []).some(
+      (j: any) => !["cancelled", "canceled"].includes(String(j?.status || "").toLowerCase())
+    );
+    if (!hasLiveJob) return;
+    const cur = toApiStatus(statusAtLoad || status);
+    if (cur !== "pending" && cur !== "draft") return;
+    let cancelled = false;
+    salesOrderService
+      .getById(id)
+      .then((o: any) => {
+        if (cancelled || !o?.status || !isInProgressStatus(String(o.status))) return;
+        const next = resolveStatusLabelFromApi(o.status);
+        setStatus(next);
+        setStatusAtLoad(next);
+      })
+      .catch(() => {
+        /* ignore */
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkedJobs, isEdit, id]);
+
+  // handleStatusChange is memoised; always call the latest handleSave so it sees loaded lines
+  // (a stale closure saved items=[] and deleted every SO line on Pending → In Progress).
+  const handleSaveRef = useRef(handleSave);
+  handleSaveRef.current = handleSave;
+
   const handleStatusChange = useCallback(
     (next: string) => {
       const previousLoaded = statusAtLoad || status;
@@ -4202,7 +4241,7 @@ const SalesOrderFormScreen: React.FC = () => {
         isInProgressStatus(next);
       if (movingToInProgress) {
         window.setTimeout(() => {
-          void handleSave(next, { force: true });
+          void handleSaveRef.current(next, { force: true });
         }, 0);
       }
     },
@@ -4780,7 +4819,20 @@ const SalesOrderFormScreen: React.FC = () => {
                             }}
                             onConfirm={() => void handleConfirmReservations()}
                             onSkip={() => void handleSkipReservations()}
-                            onDismiss={() => setShowStockModal(false)}
+                            onDismiss={() => {
+                              // Closing without Reserve / Skip = nothing decided: undo the unsaved
+                              // move to In Progress (issue 126) and drop the pending job offer.
+                              setShowStockModal(false);
+                              pendingJobOfferRef.current = false;
+                              pendingJobOfferArgsRef.current = null;
+                              if (
+                                statusAtLoad &&
+                                isInProgressStatus(status) &&
+                                !isInProgressStatus(statusAtLoad)
+                              ) {
+                                setStatus(statusAtLoad);
+                              }
+                            }}
                           />
                         ) : null}
                         {bulkJobMaterialize && id ? (

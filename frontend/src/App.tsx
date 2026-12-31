@@ -96,6 +96,7 @@ const SetupPage = lazy(() => import("./pages/settings/SetupPage").then((m) => ({
 const PdfSetupRedirect = lazy(() => import("./pages/settings/SetupPage").then((m) => ({ default: m.PdfSetupRedirect })));
 const ToastDemoPage = lazy(() => import("./pages/settings/ToastDemoPage").then((m) => ({ default: m.ToastDemoPage })));
 import { flushPendingLoginSuccessToast } from "./lib/appToast";
+import { AuthRouteShell } from "./components/auth/AuthLayout";
 
 
 /**
@@ -490,8 +491,10 @@ function AppRoutes() {
         <Route path="/support" element={<SupportPage />} />
 
         {/* Auth Modules */}
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
+        <Route element={<AuthRouteShell />}>
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+        </Route>
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/vendor-nda/:token" element={<VendorNdaPublicPage />} />

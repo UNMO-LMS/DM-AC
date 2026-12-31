@@ -42,6 +42,18 @@ export const SalesOrderPreviewScreen: React.FC<SalesOrderPreviewScreenProps> = (
     return Number.isFinite(n) && n > 0 ? n : null;
   });
 
+  const urlDoc = searchParams.get("doc");
+  const urlDocId = searchParams.get("docId");
+  useEffect(() => {
+    const nextKind = parseKind(urlDoc);
+    const parsedId = Number(urlDocId);
+    const nextId = Number.isFinite(parsedId) && parsedId > 0 ? parsedId : null;
+    setDocKind((prev) => (prev !== nextKind ? nextKind : prev));
+    if (nextId != null) {
+      setSelectedId((prev) => (prev !== nextId ? nextId : prev));
+    }
+  }, [urlDoc, urlDocId]);
+
   const [pdfData, setPdfData] = useState<ArrayBuffer | null>(null);
   const [pdfLoading, setPdfLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);

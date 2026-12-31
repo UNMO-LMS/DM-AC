@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 // change26: navigate moved to GroupPanel
-import { Info, MoreVertical, PanelRight, Phone, Pencil, Trash2, UserPlus, X, Search, ImageOff, MessagesSquare } from "lucide-react";
+import { MoreVertical, PanelRight, Phone, Pencil, Trash2, UserPlus, X, Search, ImageOff, MessagesSquare } from "lucide-react";
 import { Button, Dropdown, Input, Modal, Tooltip } from "antd";
 import { useChat } from "../../contexts/ChatContext";
 import { formatLastSeen, isUserOnline } from "../../lib/chatUtils";

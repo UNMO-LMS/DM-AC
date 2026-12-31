@@ -128,7 +128,7 @@ export async function reconcileMissingWipForProductionJob(parentJobId: number): 
         isProcess: openMainIsProc,
         legacyMinOne: true,
       });
-      if (isFoRunPieceRuleEnabled() && !isSub && !openMainIsProc) {
+      if (isFoRunPieceRuleEnabled() && !isSub) {
         openMain.runRulePlanned = true;
         openMain.notes = markNotesRunRulePlanned(openMain.notes);
       }
@@ -180,7 +180,7 @@ export async function reconcileMissingWipForProductionJob(parentJobId: number): 
       : template.estimatedRuntimeMinutes;
 
   const responsibleUserId = await resolveResponsibleUserIdForMachine(template.machine.id);
-  const markRule = isFoRunPieceRuleEnabled() && !isSub && !templateIsProc && perUnitFromOp > 0;
+  const markRule = isFoRunPieceRuleEnabled() && !isSub && perUnitFromOp > 0;
   const created = aRepo.create({
     job: firstOp,
     machine: template.machine,

@@ -281,7 +281,7 @@ export class RoutingService {
         isProcess,
       });
       const runRulePlanned =
-        isFoRunPieceRuleEnabled() && !isSubcontracted && !isProcess ? true : null;
+        isFoRunPieceRuleEnabled() && !isSubcontracted ? true : null;
 
       const sequence = operation.operationSequence;
       const subJobNumber = parentIdPrefix ? `${parentIdPrefix}.${sequence}` : null;

@@ -722,6 +722,11 @@ export const becomeMachinist = async (req: Request, res: Response) => {
     const existing = await reqRepo.findOne({ where: { userId, status: "pending" } });
     if (existing) return res.status(400).json({ ok: false, message: "You already have a pending request. Wait for director approval." });
 
+    const uniqueness = await assertUserUniqueness({ pin: pinStr, excludeUserId: userId });
+    if (uniqueness.ok === false) {
+      return res.status(uniqueness.status).json({ ok: false, message: uniqueness.message });
+    }
+
     const pinHash = await hashPassword(pinStr);
 
     if (user.role === "director") {

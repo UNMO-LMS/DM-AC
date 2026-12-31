@@ -65,7 +65,7 @@ function applyCardRuntimeMinutes(
     isSubcontracted,
     isProc
   );
-  if (isFoRunPieceRuleEnabled() && !isSubcontracted && !isProc) {
+  if (isFoRunPieceRuleEnabled() && !isSubcontracted) {
     row.runRulePlanned = true;
     row.notes = markNotesRunRulePlanned(row.notes);
   }
@@ -1084,7 +1084,7 @@ export async function switchProducedUnitsToNextOperation(
       });
       const nextIsProc = isProcessWorkcenter(templateAssignment.machine);
       const markNextRule =
-        isFoRunPieceRuleEnabled() && !nextIsSub && !nextIsProc && runtimePerUnit > 0;
+        isFoRunPieceRuleEnabled() && !nextIsSub && runtimePerUnit > 0;
       const newAssignment = aRepo.create({
         job: nextOpJob,
         machine: templateAssignment.machine,
@@ -1621,7 +1621,7 @@ export async function advanceCompletedPartToNextOperation(
     Operation: `Switched batch · ${part.partLabel}`,
   });
   const markAdvanceRule =
-    isFoRunPieceRuleEnabled() && !advanceSub && !advanceIsProc && runtimePerUnit > 0;
+    isFoRunPieceRuleEnabled() && !advanceSub && runtimePerUnit > 0;
   const created = assignmentRepo.create({
     job: nextOpJob,
     machine: template.machine,

@@ -22,8 +22,7 @@ function isRuleEligible(
 ): boolean {
   return (
     isFoRunPieceRuleEnabled() &&
-    !Boolean(job?.is_fully_subcontracted) &&
-    !isProcessWorkcenter(assignment?.machine)
+    !Boolean(job?.is_fully_subcontracted)
   );
 }
 
@@ -115,6 +114,9 @@ function clearLiveSetupAndLaborMarkers(notes: string | null | undefined): string
   const meta = parseAssignmentNotes(notes);
   delete meta._setupCompletedAt;
   delete meta._setupCompleted;
+  // Also a "setup done" signal (priorSegmentSetupIsComplete / isSetupCompleteOnAssignment):
+  // left in place, the reworked card could never restart setup after a First-Off reject.
+  delete meta._setupCompletedByUserId;
   delete meta._setupElapsedSeconds;
   delete meta._setupActualMinutesEntered;
   delete meta._pausedMsAtRuntimeStart;
@@ -133,7 +135,6 @@ export function applyFoRejectedRework(
   job: SalesOrderItemJob
 ): boolean {
   if (!isFoRunPieceRuleEnabled()) return false;
-  if (isProcessWorkcenter(assignment.machine)) return false;
 
   const fo = resolveAssignmentFirstOff({
     firstOffRequired: assignment.firstOffRequired,
@@ -150,9 +151,12 @@ export function applyFoRejectedRework(
   let notes = finalizeSessionsOnBreak(assignment.notes ?? null);
   const sessions = getTimeSessionsFromNotes(notes);
   const archiveKey = `fo_rejected_attempt_${nextFoAttempt}`;
+  const priorMeta = parseAssignmentNotes(notes);
   notes = mergeAssignmentNotes(notes, {
     [archiveKey]: sessions,
     _foRejectedReworkAt: new Date().toISOString(),
+    // Kept so the reject notification still reaches the operator who ran setup.
+    _foRejectedSetupByUserId: priorMeta._setupCompletedByUserId ?? null,
     _timeSessionsLog: [],
   });
 

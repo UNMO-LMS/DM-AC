@@ -110,6 +110,7 @@ export const SalesOrderJobsPanel: React.FC<Props> = ({
 }) => {
   const [jobs, setJobs] = useState<SalesOrderJob[]>([]);
   const [loading, setLoading] = useState(true);
+  const [jobsLoaded, setJobsLoaded] = useState(false);
   const [creatingFor, setCreatingFor] = useState<number | null>(null);
   const [isExpanded, setIsExpanded] = useState(false);
   const [stockPrompt, setStockPrompt] = useState<StockPromptState | null>(null);
@@ -140,6 +141,7 @@ export const SalesOrderJobsPanel: React.FC<Props> = ({
   const loadJobs = useCallback(async () => {
     if (!orderId) {
       setJobs([]);
+      setJobsLoaded(false);
       setLoading(false);
       return;
     }
@@ -147,8 +149,10 @@ export const SalesOrderJobsPanel: React.FC<Props> = ({
     try {
       const list = await salesOrderService.listJobs(orderId);
       setJobs(list);
+      setJobsLoaded(true);
       onJobsChange?.(list);
     } catch {
+      setJobsLoaded(false);
       toast.error("Failed to load associated jobs.");
     } finally {
       setLoading(false);
@@ -514,12 +518,15 @@ export const SalesOrderJobsPanel: React.FC<Props> = ({
     return sortJobsBySalesOrderLineOrder(filtered, items);
   }, [jobs, selectedLineId, selectedLinePendingSave, items]);
 
-  const availableLineItems = scopedItems.filter((it) => {
-    if (!it.id || itemHasJob(it.id)) return false;
-    const subtitle = String(it.itemSubtitle || "").trim();
-    if (subtitle === "__ADDITIONAL_COST__") return false;
-    return true;
-  });
+  const availableLineItems =
+    !orderId || !jobsLoaded
+      ? []
+      : scopedItems.filter((it) => {
+          if (!it.id || itemHasJob(it.id)) return false;
+          const subtitle = String(it.itemSubtitle || "").trim();
+          if (subtitle === "__ADDITIONAL_COST__") return false;
+          return true;
+        });
 
   const selectedLineTitle =
     selectedLineId != null

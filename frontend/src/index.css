@@ -14167,3 +14167,15 @@ a[data-items="add"]::before { content: ""; width: 14px; height: 14px; margin: 0;
   }
 }
 /* sidebar-snap:end */
+
+/* Prevent browser autofill blue highlight stripe inside AuthInput */
+.auth-input-field:-webkit-autofill,
+.auth-input-field:-webkit-autofill:hover,
+.auth-input-field:-webkit-autofill:focus,
+.auth-input-field:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+  box-shadow: 0 0 0 1000px #ffffff inset !important;
+  -webkit-text-fill-color: #0f172a !important;
+  caret-color: #0f172a;
+  transition: background-color 5000s ease-in-out 0s;
+}

@@ -399,10 +399,11 @@ export const QuotationCatalogItemInspector: React.FC<Props> = ({
         const available = Number(res.data.quantityAvailable ?? 0);
         inventoryCache.set(invKey, { onHand, reserved, available });
         setInventoryLive({ onHand, reserved, available, loading: false });
+        // Warehouse-wide reserved is display-only. Never write it into the line's reserve_qty:
+        // that field means "reserved for THIS line" and drives stock-fulfilled / SO status logic.
         onUpdateItem({
           quantityOnHand: onHand,
           available_stock: available,
-          reserve_qty: reserved,
         });
       })
       .catch(() => {
@@ -417,7 +418,7 @@ export const QuotationCatalogItemInspector: React.FC<Props> = ({
   }, [item.itemId, item.key, qty]);
 
   const onHand = inventoryLive.onHand ?? item.quantityOnHand ?? null;
-  const reserved = inventoryLive.reserved ?? item.reserve_qty ?? 0;
+  const reserved = inventoryLive.reserved ?? 0;
   const available = inventoryLive.available ?? item.available_stock ?? null;
   const inventoryLoading = inventoryLive.loading;
 

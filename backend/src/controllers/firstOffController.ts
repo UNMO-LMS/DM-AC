@@ -513,6 +513,7 @@ export const firstOffController = {
             const meta = typeof assignment.notes === "string" ? JSON.parse(assignment.notes) : assignment.notes;
             if (meta?.activeOperatorId) targetUserIds.add(Number(meta.activeOperatorId));
             if (meta?._setupCompletedByUserId) targetUserIds.add(Number(meta._setupCompletedByUserId));
+            if (meta?._foRejectedSetupByUserId) targetUserIds.add(Number(meta._foRejectedSetupByUserId));
             if (meta?.activeOperator?.id) targetUserIds.add(Number(meta.activeOperator.id));
           } catch {}
         }

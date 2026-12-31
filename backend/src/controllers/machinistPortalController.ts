@@ -766,7 +766,7 @@ export const machinistPortalController = {
         assignment.runRulePlanned =
           !hasProductionPart && operationJobRuntime > 0
             ? assignment.job.runRulePlanned ?? null
-            : isFoRunPieceRuleEnabled() && !isSubcontracted && !isProcess
+            : isFoRunPieceRuleEnabled() && !isSubcontracted
               ? true
               : null;
         runtimeRepairs.push(assignment);
@@ -1537,7 +1537,7 @@ export const machinistPortalController = {
           assignment.runRulePlanned =
             !hasProductionPart && operationJobRuntime > 0
               ? assignment.job.runRulePlanned ?? null
-              : isFoRunPieceRuleEnabled() && !isSubcontracted && !isProcess
+              : isFoRunPieceRuleEnabled() && !isSubcontracted
                 ? true
                 : null;
           let repairedJobToSave: SalesOrderItemJob | null = null;

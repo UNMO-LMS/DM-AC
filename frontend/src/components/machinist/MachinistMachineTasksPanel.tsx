@@ -195,7 +195,7 @@ export function MachinistMachineTasksPanel({
                     key={a.id}
                     type="button"
                     disabled={locked && role !== "active"}
-                    onClick={() => navigate(`/machinist-portal/operations/${a.job_number || a.id}`)}
+                    onClick={() => navigate(`/machinist-portal/operations/${a.id}`)}
                     className={`w-full text-left px-5 py-3.5 flex flex-wrap items-center gap-3 hover:bg-gray-50 transition-colors ${
                       locked && role !== "active" ? "opacity-70" : ""
                     }`}

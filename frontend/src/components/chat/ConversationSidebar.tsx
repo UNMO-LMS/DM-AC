@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Search, Plus, MessageCircle, Users } from "lucide-react";
+import { Plus, MessageCircle, Users } from "lucide-react";
 import { Button, Dropdown, Flex, Switch, Tag, Typography } from "antd";
 import { demoAvailable, isDemoOn, setDemoOn } from "../../api/demo/chatDemo";
 import { useChat } from "../../contexts/ChatContext";

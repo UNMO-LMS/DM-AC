@@ -1181,7 +1181,7 @@ export const MachinistDashboard: React.FC = () => {
                           <td className="px-3 py-3 text-gray-300">
                             <button
                                 type="button"
-                                onClick={() => navigate(`/machinist-portal/operations/${a.job_number || a.id}`)}
+                                onClick={() => navigate(`/machinist-portal/operations/${a.id}`)}
                                 className="p-1 rounded text-gray-400 hover:text-[#A00000] hover:bg-gray-100 transition-all"
                                 title="Open Operation"
                               >
@@ -1297,7 +1297,7 @@ export const MachinistDashboard: React.FC = () => {
                                       type="button"
                                       onClick={(e) => {
                                         e.stopPropagation();
-                                        navigate(`/machinist-portal/operations/${a.job_number || a.id}`);
+                                        navigate(`/machinist-portal/operations/${a.id}`);
                                       }}
                                       className="w-full mt-2 py-2 px-3 rounded-xl bg-[#A00000] hover:bg-[#850000] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all"
                                     >

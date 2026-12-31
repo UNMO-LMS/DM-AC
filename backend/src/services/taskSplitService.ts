@@ -62,7 +62,7 @@ export class TaskSplitService {
       isSubcontracted: isSub,
       isProcess: isProc,
     });
-    const markRule = isFoRunPieceRuleEnabled() && !isSub && !isProc;
+    const markRule = isFoRunPieceRuleEnabled() && !isSub;
 
     // 1. Update the original job and assignment
     job.ordered_qty = producedQty;

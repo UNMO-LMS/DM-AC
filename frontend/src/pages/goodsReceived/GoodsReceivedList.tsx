@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { ExternalLink, Mail, Paperclip, Pencil, Phone } from "lucide-react";
+import { Download, ExternalLink, Mail, Paperclip, Pencil, Phone } from "lucide-react";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import {
   ManagementListShell,
@@ -20,6 +20,7 @@ import {
   grnTotalsFromItems,
 } from "../../types/goodsReceipt.types";
 import { VendorPerformanceTab } from "../../components/goodsReceived/VendorPerformanceTab";
+import { NotificationBellButton } from "../../components/notifications/NotificationBellButton";
 import { formatGrnAttachmentUrl } from "../../components/goodsReceived/GrnAttachmentList";
 import { resolveGrnSourceLabel } from "../../lib/grnFormUtils";
 
@@ -573,20 +574,46 @@ export const GoodsReceivedList: React.FC = () => {
     : "Goods Received Management";
 
   if (activeTab === "vendors") {
+    const exportVendorPerformance = () =>
+      exportToCsv(
+        `vendor-performance-${new Date().toISOString().slice(0, 10)}`,
+        stats.vendorPerformance,
+        [
+          { header: "Vendor", value: (v) => v.vendorName },
+          { header: "GRNs", value: (v) => v.grnCount },
+          { header: "Received Qty", value: (v) => v.receivedQty },
+          { header: "Accepted", value: (v) => v.acceptedQty },
+          { header: "Rejected", value: (v) => v.rejectedQty },
+          { header: "Accept Rate", value: (v) => `${v.acceptanceRate}%` },
+          { header: "Reject Rate", value: (v) => `${v.rejectionRate}%` },
+        ]
+      );
+
     return (
       <DashboardLayout hideHeader>
-        <div className="p-4 sm:p-6 lg:p-8 w-full max-w-[1600px] mx-auto space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="w-full min-w-0 max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-7 py-5 flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 className="text-[22px] sm:text-[24px] font-bold text-[#111827] tracking-tight leading-tight">
                 {pageTitle}
               </h1>
-              <p className="text-[13px] text-gray-500 mt-0.5">
-                Vendor delivery and acceptance performance
-              </p>
+              {poFilterId && (
+                <p className="text-[12.5px] text-gray-500 mt-0.5 leading-snug">
+                  Vendor delivery and acceptance performance
+                </p>
+              )}
             </div>
-            <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+            <div className="flex items-center gap-2.5">
               {tabSwitcher}
+              <NotificationBellButton />
+              <button
+                type="button"
+                onClick={exportVendorPerformance}
+                className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg bg-white border border-gray-200 text-[13px] font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-300 transition-colors shadow-[0_1px_2px_rgba(16,24,40,0.03)] cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 text-gray-500" />
+                <span>Export</span>
+              </button>
               <button
                 type="button"
                 onClick={() => navigate("/goods-received/add")}

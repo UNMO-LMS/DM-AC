@@ -79,7 +79,7 @@ export const MachinistAssignmentCard: React.FC<Props> = ({ assignment }) => {
       <button
         type="button"
         disabled={!!assignment.is_locked || assignment.can_start === false}
-        onClick={() => navigate(`/machinist-portal/operations/${assignment.job_number || assignment.id}`)}
+        onClick={() => navigate(`/machinist-portal/operations/${assignment.id}`)}
         className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#A00000] hover:bg-[#8A0E1A] text-white rounded-xl text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {assignment.is_locked ? <Lock className="w-4 h-4" /> : <Play className="w-4 h-4" />}

@@ -1028,7 +1028,7 @@ export const schedulingController = {
             isSubcontracted: isSub,
             isProcess: isProc,
           });
-          if (isFoRunPieceRuleEnabled() && !isSub && !isProc) {
+          if (isFoRunPieceRuleEnabled() && !isSub) {
             assignRunRulePlanned = true;
             assignNotes = markNotesRunRulePlanned(assignNotes);
           }

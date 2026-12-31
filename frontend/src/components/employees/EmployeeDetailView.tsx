@@ -1,46 +1,29 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-import {
-  ArrowLeft,
-  Clock3,
-  Pencil,
-  Trash2,
-} from "lucide-react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Clock3, ExternalLink, X } from "lucide-react";
+import toast from "react-hot-toast";
 
-import { ReferenceLine } from "recharts";
-import { ProfileUserCard } from "./ProfileUserCard";
-import { CircularKpiCard } from "./CircularKpiCard";
-import { ProfileSideCalendar } from "./ProfileSideCalendar";
-import { ProfileActivityPanel } from "./ProfileActivityPanel";
-import { ProfileTaskPanel } from "./ProfileTaskPanel";
 import { DashboardLayout } from "../layout/DashboardLayout";
+import { NotificationBellButton } from "../notifications/NotificationBellButton";
+import { PinPad } from "../clock/PinPad";
 import { useEmployeeDetail } from "../../hooks/useEmployeeDetail";
 import { SelfProfileEditModal } from "../profile/SelfProfileEditModal";
 import { ProfileChangeRequestCard } from "../profile/ProfileChangeRequestCard";
 import { notifyProfileUpdated } from "../../lib/profileSync";
-import { UsageActivityCard } from "./UsageActivityCard";
-import { EmployeeDevicesPanel } from "./EmployeeDevicesPanel";
-import { EmployeeClockRecordsPanel } from "./EmployeeClockRecordsPanel";
-import { EmployeeWorkflowTagsPanel } from "./EmployeeWorkflowTagsPanel";
 import { EmployeeForm } from "../../pages/employees/EmployeeForm";
 import { PageSkeleton } from "../ui/Skeleton";
-import { EmployeeRolePills } from "./EmployeeRolePills";
-import { EmployeeStatusPill } from "./EmployeeStatusPill";
 import { employeeService } from "../../api/employeeService";
 import { employeeDetailService } from "../../api/employeeDetailService";
 import { profileService } from "../../api/profileService";
+import { clockService } from "../../api/clockService";
 import { showConfirmModal } from "../ui/ConfirmModal";
 import { showSuccessToast } from "../ui/CustomToast";
-import toast from "react-hot-toast";
+
+import { ProfileHeroBanner } from "./profile/ProfileHeroBanner";
+import { ProfileKpiCards, type ProfileKpiItem } from "./profile/ProfileKpiCards";
+import { ProfileTasksCard, type TaskStats } from "./profile/ProfileTasksCard";
+import { ProfileScreentimeDevicesCard } from "./profile/ProfileScreentimeDevicesCard";
+import { ProfileCalendarCard } from "./profile/ProfileCalendarCard";
 
 type ViewerRole = "director" | "admin" | "accountant" | "machinist";
 
@@ -48,28 +31,18 @@ function isPrivileged(role: ViewerRole) {
   return role === "director" || role === "admin";
 }
 
-function clampPct(v: unknown) {
-  const n = Number(v);
-  if (!Number.isFinite(n)) return 0;
-  return Math.max(0, Math.min(100, n));
+function formatHoursMinutes(val?: number | null): string {
+  if (val === undefined || val === null) return "0h 0m";
+  const n = Number(val);
+  if (!Number.isFinite(n) || n < 0) return "0h 0m";
+  const totalMinutes = Math.round(n * 60);
+  return `${Math.floor(totalMinutes / 60)}h ${totalMinutes % 60}m`;
 }
 
-function toYmd(d: Date) {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+function formatMinutesAsHM(totalMinutes: number): string {
+  const safe = Math.max(0, Math.round(totalMinutes || 0));
+  return `${Math.floor(safe / 60)}h ${safe % 60}m`;
 }
-
-function defaultClockExportRange() {
-  const now = new Date();
-  const from = new Date(now.getFullYear(), now.getMonth(), 1);
-  return { from: toYmd(from), to: toYmd(now) };
-}
-
-
-
-
 
 export function EmployeeDetailView({
   employeeId,
@@ -95,29 +68,31 @@ export function EmployeeDetailView({
     detail,
     setDetail,
     analytics,
-    activity,
     sideInfo,
     usage,
-    workflowTags,
-    
     loading,
     error,
   } = useEmployeeDetail(effectiveEmployeeId);
+
   const [selfEditOpen, setSelfEditOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
-  const [breakMinutesDraft, setBreakMinutesDraft] = useState<string>("0");
-  const [savingBreak, setSavingBreak] = useState(false);
-  const [editingBreak, setEditingBreak] = useState(false);
+  const [clockBusy, setClockBusy] = useState(false);
+  const [clockPinModalOpen, setClockPinModalOpen] = useState(false);
+  const [clockPinError, setClockPinError] = useState<string>("");
+  const [calendarRefreshKey, setCalendarRefreshKey] = useState(0);
   const [reviewingReq, setReviewingReq] = useState(false);
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
-  const [exportingCsv, setExportingCsv] = useState(false);
-  const [exportFrom, setExportFrom] = useState(() => defaultClockExportRange().from);
-  const [exportTo, setExportTo] = useState(() => defaultClockExportRange().to);
+  const [activeDeviceLabel, setActiveDeviceLabel] = useState<string | null>(null);
+  const [taskStats, setTaskStats] = useState<TaskStats>({ total: 0, completed: 0, open: 0 });
 
-  useEffect(() => {
-    if (detail) setBreakMinutesDraft(String(detail.breakMinutes ?? 0));
-  }, [detail?.id, detail?.breakMinutes]);
+  const handleTaskStatsChange = useCallback((stats: TaskStats) => {
+    setTaskStats(stats);
+  }, []);
+
+  const handleActiveDeviceChange = useCallback((label: string | null) => {
+    setActiveDeviceLabel(label);
+  }, []);
 
   const isTargetDirector = detail?.role === "director";
   const isViewerDirector = viewerRole === "director";
@@ -125,27 +100,9 @@ export function EmployeeDetailView({
     detail?.managerId && viewerUserId && String(detail.managerId) === String(viewerUserId)
   );
 
-  const canEditBreak = isTargetDirector
-    ? isViewerDirector
-    : isPrivileged(viewerRole) || (!isSelf && viewerRole !== "machinist");
-
-  const handleSaveBreakMinutes = async () => {
-    if (!detail) return;
-    const next = Math.max(0, Math.min(480, Math.round(Number(breakMinutesDraft) || 0)));
-    setSavingBreak(true);
-    try {
-      const res = await employeeService.updateBreakMinutes(detail.id, next);
-      const saved = Number(res?.breakMinutes ?? res?.user?.breakMinutes ?? next);
-      setBreakMinutesDraft(String(saved));
-      setDetail((prev) => (prev ? { ...prev, breakMinutes: saved } : prev));
-      setEditingBreak(false);
-      showSuccessToast(`Break time set to ${saved} minutes`);
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || "Failed to update break time");
-      setBreakMinutesDraft(String(detail.breakMinutes ?? 0));
-    } finally {
-      setSavingBreak(false);
-    }
+  const refreshDetail = async () => {
+    const updated = await employeeDetailService.getDetail(effectiveEmployeeId);
+    if (updated) setDetail(updated);
   };
 
   const handleDeleteEmployee = () => {
@@ -173,8 +130,7 @@ export function EmployeeDetailView({
     try {
       await profileService.approveChangeRequest(requestId);
       showSuccessToast("Profile changes approved successfully");
-      const updated = await employeeDetailService.getDetail(effectiveEmployeeId);
-      if (updated) setDetail(updated);
+      await refreshDetail();
     } catch (err: any) {
       toast.error(err?.response?.data?.message || "Failed to approve profile changes");
     } finally {
@@ -189,8 +145,7 @@ export function EmployeeDetailView({
       showSuccessToast("Profile change request rejected");
       setRejectModalOpen(false);
       setRejectReason("");
-      const updated = await employeeDetailService.getDetail(effectiveEmployeeId);
-      if (updated) setDetail(updated);
+      await refreshDetail();
     } catch (err: any) {
       toast.error(err?.response?.data?.message || "Failed to reject profile changes");
     } finally {
@@ -198,27 +153,108 @@ export function EmployeeDetailView({
     }
   };
 
-  const handleExportClockHistory = async () => {
-    if (!exportFrom || !exportTo) {
-      toast.error("Select a from and to date");
-      return;
-    }
+  const isClockedIn = Boolean(
+    detail?.liveStatus?.attendanceToday?.toLowerCase().includes("clocked in") &&
+      !detail?.liveStatus?.attendanceToday?.toLowerCase().includes("not clocked")
+  );
+
+  const handleOpenClockModal = () => {
+    setClockPinError("");
+    setClockPinModalOpen(true);
+  };
+
+  const handleClockPinSubmit = async (pin: string) => {
+    if (!detail) return;
+    setClockBusy(true);
+    setClockPinError("");
     try {
-      setExportingCsv(true);
-      await employeeDetailService.exportClockHistoryCsv(effectiveEmployeeId, {
-        from: exportFrom,
-        to: exportTo,
-      });
-      toast.success("Clock history CSV downloaded");
+      const verify = await clockService.validatePin(pin);
+      if (!verify?.ok) {
+        setClockPinError(verify?.message || "Invalid PIN. Please try again.");
+        return;
+      }
+      if (verify.userId != null && Number(verify.userId) !== Number(detail.id)) {
+        setClockPinError(`This PIN does not match ${detail.name}.`);
+        return;
+      }
+
+      if (isClockedIn) {
+        const res = await clockService.clockOut(Number(detail.id), null);
+        if (!res?.ok) {
+          setClockPinError(res?.message || "Unable to clock out.");
+          return;
+        }
+        showSuccessToast(res.message || "Clocked out successfully");
+      } else {
+        const res = await clockService.clockIn(Number(detail.id), null);
+        if (!res?.ok) {
+          setClockPinError(res?.message || "Unable to clock in.");
+          return;
+        }
+        showSuccessToast(res.message || "Clocked in successfully");
+      }
+
+      setClockPinModalOpen(false);
+      await refreshDetail();
+      setCalendarRefreshKey((k) => k + 1);
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || "Failed to download clock history CSV");
+      setClockPinError(
+        err?.response?.data?.message || err?.message || "Unable to verify PIN or update clock status"
+      );
     } finally {
-      setExportingCsv(false);
+      setClockBusy(false);
     }
   };
 
   const kpis = useMemo(() => analytics?.kpis, [analytics]);
-  const clockRecords = activity?.clockRecords ?? [];
+
+  const kpiItems: ProfileKpiItem[] = useMemo(() => {
+    const dailyUsage = usage?.dailyUsage ?? [];
+    const totalScreentimeMins = dailyUsage.reduce((sum, d) => sum + (d.activeMinutes || 0), 0);
+    const activeDaysCount = dailyUsage.filter((d) => (d.activeMinutes || 0) > 0).length;
+
+    const hoursVal = kpis ? formatHoursMinutes(kpis.totalWorkingHoursThisMonth) : "0h 0m";
+    const overtimeHrs = Math.round(Number(kpis?.overtimeHoursThisMonth ?? 0));
+
+    const hasEntitlement = kpis?.holidayEntitlement != null && kpis.holidayEntitlement > 0;
+    const leaveValue = hasEntitlement
+      ? `${kpis?.holidayRemaining ?? 0} days`
+      : `${kpis?.holidayRemaining ?? kpis?.leavesTakenThisMonth ?? 0} days`;
+    const leaveSub = hasEntitlement
+      ? `${kpis?.holidayRemaining ?? 0} / ${kpis?.holidayEntitlement} remaining`
+      : `${kpis?.leavesTakenThisMonth ?? 0} taken this month`;
+
+    return [
+      {
+        id: "hours",
+        label: "Hours This Month",
+        value: hoursVal,
+        subtitle: `${overtimeHrs}h overtime`,
+        variant: "hours",
+      },
+      {
+        id: "leave",
+        label: "Leave Balance",
+        value: leaveValue,
+        subtitle: leaveSub,
+        variant: "leave",
+      },
+      {
+        id: "screentime",
+        label: "Screentime (30d)",
+        value: formatMinutesAsHM(totalScreentimeMins),
+        subtitle: `${activeDaysCount} active days`,
+        variant: "screentime",
+      },
+      {
+        id: "tasks",
+        label: "Today's Tasks",
+        value: `${taskStats.open} open`,
+        subtitle: `${taskStats.completed} of ${taskStats.total} completed`,
+        variant: "tasks",
+      },
+    ];
+  }, [kpis, usage, taskStats]);
 
   if (loading) {
     return (
@@ -240,301 +276,149 @@ export function EmployeeDetailView({
     );
   }
 
-  // Non-directors cannot edit or delete a Director's profile
   const canEditOtherProfile = isTargetDirector
     ? isViewerDirector
     : isPrivileged(viewerRole) || isDirectManager;
   const canEditOwnProfile = isSelf || (viewerUserId != null && String(viewerUserId) === stringId);
   const showEditButton = canEditOtherProfile || canEditOwnProfile;
   const canDeleteTarget = !isSelf && (isTargetDirector ? isViewerDirector : isPrivileged(viewerRole));
-  const canExportClocks =
-    isSelf ||
-    isPrivileged(viewerRole) ||
-    (viewerUserId != null && String(viewerUserId) === stringId);
-
+  const canClockToggle = canEditOwnProfile || isPrivileged(viewerRole);
+  const canViewDevices = isSelf || viewerRole === "director" || viewerRole === "admin";
+  const canManageDevices = showEditButton && (isSelf || viewerRole === "director");
   const isActive = detail.status === "active";
-  const isClockedIn =
-    detail.liveStatus?.attendanceToday?.toLowerCase().includes("clocked in") &&
-    !detail.liveStatus?.attendanceToday?.toLowerCase().includes("not clocked");
+
+  const handleOpenEdit = () => {
+    const canAdminEdit = isTargetDirector ? isViewerDirector : isPrivileged(viewerRole);
+    if (canAdminEdit) {
+      setEditOpen(true);
+    } else {
+      setSelfEditOpen(true);
+    }
+  };
 
   return (
     <DashboardLayout hideHeader>
-      <div className="p-4 sm:p-6 md:p-8 max-w-[1600px] mx-auto w-full space-y-5">
-        {/* Top Header Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            {!isSelf && (
-              <button
-                type="button"
-                onClick={() => navigate("/employees")}
-                className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-gray-200 bg-white text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors shrink-0 cursor-pointer"
-                title="Back to Employee Directory"
-                aria-label="Back to Employee Directory"
-              >
-                <ArrowLeft className="w-4 h-4" />
-              </button>
-            )}
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-[20px] sm:text-[22px] font-bold text-[#111827] tracking-tight truncate">
-                  {detail.name}
-                </h1>
-                <EmployeeStatusPill
-                  status={detail.status === "active" ? "approved" : "blocked"}
-                />
-                <EmployeeRolePills
-                  role={detail.role}
-                  alsoMachinistApprovedAt={detail.alsoMachinistApproved ? "approved" : null}
-                />
-              </div>
-              <p className="text-[12.5px] text-gray-500 mt-0.5 truncate">
-                {detail.jobTitle || detail.department || "Employee Profile"}
-                {detail.employeeCode ? ` · ${detail.employeeCode}` : ""}
-              </p>
+      <div className="w-full min-w-0 max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-7 py-5 flex flex-col gap-4 font-['Inter',sans-serif]">
+        {/* Header matching ManagementListShell style across the app */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h1 className="text-[22px] sm:text-[24px] font-bold text-[#111827] tracking-tight leading-tight truncate">
+                Employee Profile
+              </h1>
+              {detail.employeeCode && (
+                <span className="inline-flex items-center rounded-full bg-[#FDF2F2] border border-[#F8DFDF] px-2.5 py-0.5 text-[11px] font-bold text-[#990F0F] shrink-0">
+                  {detail.employeeCode}
+                </span>
+              )}
             </div>
+            <p className="text-[12.5px] text-gray-500 mt-0.5 leading-snug truncate">
+              {detail.jobTitle || detail.department || detail.name}
+            </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {canDeleteTarget && (
-              <button
-                type="button"
-                onClick={handleDeleteEmployee}
-                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-red-200 bg-white text-red-600 text-[13px] font-semibold hover:bg-red-50 transition-colors cursor-pointer"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                Delete
-              </button>
-            )}
-            {showEditButton && (
-              <button
-                type="button"
-                onClick={() => {
-                  const canAdminEdit = isTargetDirector
-                    ? isViewerDirector
-                    : isPrivileged(viewerRole);
-                  if (canAdminEdit) {
-                    setEditOpen(true);
-                  } else {
-                    setSelfEditOpen(true);
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#9E0000] hover:bg-[#820000] text-white text-[13px] font-semibold transition-colors shadow-[0_1px_2px_rgba(16,24,40,0.08)] cursor-pointer"
-              >
-                <Pencil className="w-3.5 h-3.5" />
-                Edit Profile
-              </button>
-            )}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <NotificationBellButton />
           </div>
         </div>
-        {/* Pending Change Request Banner for Managers / Directors */}
-        {detail.pendingProfileChangeRequest && (isDirectManager || isPrivileged(viewerRole)) && (
-          <ProfileChangeRequestCard
-            employeeName={detail.name}
-            submittedAt={detail.pendingProfileChangeRequest.rawCreatedAt || detail.pendingProfileChangeRequest.createdAt}
-            profileImage={detail.avatarUrl}
-            avatarPresetId={detail.avatarPresetId}
-            currentValues={{
-              fullName: detail.name,
-              phone: sideInfo?.contactEmergency?.personalPhone,
-              designation: detail.jobTitle,
-              department: detail.department,
-              team: detail.team,
-              location: detail.location,
-              shiftLabel: detail.shiftLabel,
-              skills: sideInfo?.skills
-                ? JSON.stringify(sideInfo.skills)
-                : undefined,
-              profileImage: detail.avatarUrl,
-              avatarPresetId: detail.avatarPresetId,
-            }}
-            proposedChanges={detail.pendingProfileChangeRequest.proposedChanges}
-            onApprove={() => handleApproveChangeRequest(detail.pendingProfileChangeRequest!.id)}
-            onReject={() => setRejectModalOpen(true)}
-            busy={reviewingReq}
-            defaultExpanded
-          />
-        )}
 
-        {/* Pending Change Request Banner for Self */}
-        {detail.pendingProfileChangeRequest && isSelf && (
-          <div className="bg-amber-50 border border-amber-200 rounded-[10px] p-4 flex items-center gap-3 text-amber-900 shadow-sm">
-            <Clock3 className="w-5 h-5 text-amber-600 shrink-0" />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold text-amber-950">
-                Profile Update Pending Approval
-              </p>
-              <p className="text-xs text-amber-800 mt-0.5">
-                Your submitted profile updates are awaiting approval from your Line Manager{detail.managerName ? ` (${detail.managerName})` : ""}.
-              </p>
-            </div>
-          </div>
-        )}
-
-        
-        <div className="flex flex-col xl:flex-row gap-6">
-          {/* Left Column */}
-          <div className="w-full xl:w-[320px] 2xl:w-[350px] flex-shrink-0 flex flex-col gap-6">
-            <ProfileUserCard 
-              detail={detail}
-              isActive={isActive}
-              isClockedIn={!!isClockedIn}
-              canDeleteTarget={canDeleteTarget}
-              showEditButton={showEditButton}
-              canEditOtherProfile={canEditOtherProfile}
-              canEditOwnProfile={canEditOwnProfile}
-              onEdit={() => {
-                const canAdminEdit = isTargetDirector
-                  ? isViewerDirector
-                  : isPrivileged(viewerRole);
-                if (canAdminEdit) {
-                  setEditOpen(true);
-                } else {
-                  setSelfEditOpen(true);
-                }
+        {/* Main Content Stack */}
+        <div className="w-full space-y-4">
+          {/* Pending Change Request Banner for Managers / Directors */}
+          {detail.pendingProfileChangeRequest && (isDirectManager || isPrivileged(viewerRole)) && (
+            <ProfileChangeRequestCard
+              employeeName={detail.name}
+              submittedAt={
+                detail.pendingProfileChangeRequest.rawCreatedAt ||
+                detail.pendingProfileChangeRequest.createdAt
+              }
+              profileImage={detail.avatarUrl}
+              avatarPresetId={detail.avatarPresetId}
+              currentValues={{
+                fullName: detail.name,
+                phone: sideInfo?.contactEmergency?.personalPhone,
+                designation: detail.jobTitle,
+                department: detail.department,
+                team: detail.team,
+                location: detail.location,
+                shiftLabel: detail.shiftLabel,
+                skills: sideInfo?.skills ? JSON.stringify(sideInfo.skills) : undefined,
+                profileImage: detail.avatarUrl,
+                avatarPresetId: detail.avatarPresetId,
               }}
-              onDelete={handleDeleteEmployee}
-              isSelf={isSelf}
-              breakMinutesDraft={breakMinutesDraft}
-              setBreakMinutesDraft={setBreakMinutesDraft}
-              editingBreak={editingBreak}
-              setEditingBreak={setEditingBreak}
-              savingBreak={savingBreak}
-              handleSaveBreakMinutes={handleSaveBreakMinutes}
-              canEditBreak={canEditBreak}
+              proposedChanges={detail.pendingProfileChangeRequest.proposedChanges}
+              onApprove={() => handleApproveChangeRequest(detail.pendingProfileChangeRequest!.id)}
+              onReject={() => setRejectModalOpen(true)}
+              busy={reviewingReq}
+              defaultExpanded
             />
-            <ProfileActivityPanel activities={activity?.systemActivities || []} />
-          </div>
+          )}
 
-          {/* Middle Column */}
-          <div className="flex-1 min-w-0 flex flex-col gap-6">
-            {/* KPI row */}
-            {(() => {
-              const formatDisplayHours = (val?: number | null): string => {
-                if (val === undefined || val === null) return "0h 0m";
-                const n = Number(val);
-                if (!Number.isFinite(n) || n < 0) return "0h 0m";
-                const totalMinutes = Math.round(n * 60);
-                const hrs = Math.floor(totalMinutes / 60);
-                const mins = totalMinutes % 60;
-                return `${hrs}h ${mins}m`;
-              };
-return (
-                <div className="grid grid-cols-1 min-[420px]:grid-cols-2 xl:grid-cols-4 gap-4">
-                  <CircularKpiCard 
-                    label="Total Working Hours" 
-                    value={kpis ? formatDisplayHours(kpis.totalWorkingHoursThisMonth) : "—"} 
-                    subtitle="This month" 
-                    color="#9E0000" 
-                    percent={clampPct((Number(kpis?.totalWorkingHoursThisMonth) || 0) / 1.6)} 
-                  />
-                  <CircularKpiCard 
-                    label="Overtime Hours" 
-                    value={kpis ? formatDisplayHours(kpis.overtimeHoursThisMonth) : "—"} 
-                    subtitle="This month" 
-                    color="#4F46E5" 
-                    percent={clampPct(((Number(kpis?.overtimeHoursThisMonth) || 0) / 20) * 100)} 
-                  />
-                  <CircularKpiCard 
-                    label="Average Daily Hours" 
-                    value={kpis ? formatDisplayHours(kpis.averageDailyHours) : "—"} 
-                    subtitle="This month" 
-                    color="#10B981" 
-                    percent={clampPct(((Number(kpis?.averageDailyHours) || 0) / 8) * 100)} 
-                  />
-                  <CircularKpiCard 
-                    label="Remaining Holiday" 
-                    value={
-                      kpis && kpis.holidayEntitlement != null
-                        ? `${kpis.holidayRemaining ?? 0}/${kpis.holidayEntitlement} days`
-                        : kpis
-                          ? `${kpis.leavesTakenThisMonth} days`
-                          : "—"
-                    }
-                    subtitle="Remaining" 
-                    color="#D97706" 
-                    percent={kpis?.holidayEntitlement ? clampPct((Number(kpis.holidayRemaining) / Number(kpis.holidayEntitlement)) * 100) : 0} 
-                  />
-                </div>
-              );
-            })()}
-
-            {/* Productivity Chart */}
-            <div className="bg-white rounded-[12px] p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] border border-gray-200/90">
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <h3 className="font-semibold text-[16px] text-gray-900">Productivity Chart</h3>
-                  <p className="text-[12px] text-gray-400 mt-0.5">Monthly performance vs 86% target</p>
-                </div>
-              </div>
-              <div className="h-[240px]">
-                {(analytics?.productivityByMonth?.length ?? 0) > 0 ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={analytics!.productivityByMonth} margin={{ top: 10, right: 8, left: -20, bottom: 0 }}>
-                      <CartesianGrid vertical={false} stroke="#F3F4F6" />
-                      <XAxis dataKey="month" tick={{ fontSize: 12, fill: "#6B7280" }} axisLine={false} tickLine={false} />
-                      <YAxis tick={{ fontSize: 12, fill: "#6B7280" }} axisLine={false} tickLine={false} />
-                      <Tooltip
-                        cursor={{ fill: "#F9FAFB" }}
-                        formatter={(value: any) => [`${value ?? 0}%`, "Productivity"] as [string, string]}
-                        contentStyle={{ borderRadius: 8, border: "1px solid #e5e7eb", fontSize: 12 }}
-                      />
-                      <Bar dataKey="value" fill="#9E0000" radius={[6, 6, 0, 0]} barSize={26} />
-                      <ReferenceLine
-                        y={86}
-                        stroke="#10B981"
-                        strokeDasharray="3 3"
-                        label={{ value: "86% target", position: "insideTopRight", fill: "#059669", fontSize: 11 }}
-                      />
-                    </BarChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className="h-full rounded-lg border border-dashed border-gray-200 flex items-center justify-center text-sm text-gray-400">
-                    No productivity data yet
-                  </div>
-                )}
+          {/* Pending Change Request Banner for Self */}
+          {detail.pendingProfileChangeRequest && isSelf && (
+            <div className="bg-amber-50 border border-amber-200 rounded-[12px] p-4 flex items-center gap-3 text-amber-900">
+              <Clock3 className="w-5 h-5 text-amber-600 shrink-0" />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-bold text-amber-950">Profile Update Pending Approval</p>
+                <p className="text-xs text-amber-800 mt-0.5">
+                  Your submitted profile updates are awaiting approval from your Line Manager
+                  {detail.managerName ? ` (${detail.managerName})` : ""}.
+                </p>
               </div>
             </div>
+          )}
 
-            {/* Clock Records */}
-            <EmployeeClockRecordsPanel
-              records={clockRecords}
-              fromDate={exportFrom}
-              toDate={exportTo}
-              onFromDateChange={canExportClocks ? setExportFrom : undefined}
-              onToDateChange={canExportClocks ? setExportTo : undefined}
-              onExportCsv={canExportClocks ? handleExportClockHistory : undefined}
-              exportingCsv={exportingCsv}
-            />
-            
+          {/* Crimson Hero Banner */}
+          <ProfileHeroBanner
+            detail={detail}
+            isActive={isActive}
+            isClockedIn={isClockedIn}
+            activeDeviceLabel={activeDeviceLabel}
+            showEditButton={showEditButton}
+            canClockToggle={canClockToggle}
+            clockBusy={clockBusy}
+            canDeleteTarget={canDeleteTarget}
+            onClockToggle={handleOpenClockModal}
+            onEdit={handleOpenEdit}
+            onDelete={handleDeleteEmployee}
+          />
 
-          </div>
+          {/* 4 Soft-Tinted KPI Cards with Watermark Icons */}
+          <ProfileKpiCards items={kpiItems} />
 
-          {/* Right Column */}
-          <div className="w-full xl:w-[320px] 2xl:w-[350px] flex-shrink-0 flex flex-col gap-6">
-            <ProfileSideCalendar employeeId={effectiveEmployeeId} />
-            <EmployeeWorkflowTagsPanel tags={workflowTags} />
-            <ProfileTaskPanel employeeId={Number(effectiveEmployeeId)} canUpdate={isSelf} />
+          {/* Bottom 3-Column Bento Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <div className="lg:col-span-5">
+              <ProfileTasksCard
+                employeeId={Number(effectiveEmployeeId)}
+                canUpdate={isSelf}
+                onStatsChange={handleTaskStatsChange}
+              />
+            </div>
+
+            <div className="lg:col-span-4">
+              <ProfileScreentimeDevicesCard
+                employeeId={detail.id}
+                dailyUsage={usage?.dailyUsage ?? []}
+                loginCount30d={usage?.loginCount30d ?? 0}
+                avgDailyMinutes={usage?.avgDailyMinutes ?? 0}
+                canViewDevices={canViewDevices}
+                canManageDevices={canManageDevices}
+                onActiveDeviceChange={handleActiveDeviceChange}
+              />
+            </div>
+
+            <div className="lg:col-span-3">
+              <ProfileCalendarCard
+                employeeId={effectiveEmployeeId}
+                refreshKey={calendarRefreshKey}
+              />
+            </div>
           </div>
         </div>
-
-        {/* 
-{/* Devices currently / recently signed in */}
-        {(isSelf || viewerRole === "director") && (
-          <EmployeeDevicesPanel
-            employeeId={detail.id}
-            canView
-            canManage={showEditButton && (isSelf || viewerRole === "director")}
-          />
-        )}
-
-        {/* Screentime usage */}
-        <UsageActivityCard
-          dailyUsage={usage?.dailyUsage ?? []}
-          loginCount30d={usage?.loginCount30d ?? 0}
-          avgDailyMinutes={usage?.avgDailyMinutes ?? 0}
-        />
       </div>
 
+      {/* Self Profile Edit Modal */}
       {showEditButton && (
         <SelfProfileEditModal
           isOpen={selfEditOpen}
@@ -567,31 +451,88 @@ return (
         />
       )}
 
+      {/* Admin / Director Employee Edit Modal */}
       <EmployeeForm
         isOpen={editOpen}
         onClose={() => setEditOpen(false)}
         employeeId={Number(detail.id)}
         onSuccess={async () => {
           setEditOpen(false);
-          const updated = await employeeDetailService.getDetail(effectiveEmployeeId);
-          if (updated) setDetail(updated);
+          await refreshDetail();
         }}
       />
 
+      {/* Clock-In / Clock-Out PIN Verification Modal */}
+      {clockPinModalOpen && (
+        <div
+          className="fixed inset-0 bg-black/45 backdrop-blur-[2px] flex items-center justify-center z-50 p-4"
+          onClick={() => !clockBusy && setClockPinModalOpen(false)}
+        >
+          <div
+            className="bg-white rounded-[18px] border border-[#E2E8F0] p-6 w-full max-w-[380px] shadow-[0_24px_60px_rgba(15,23,42,0.18)] space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-[17px] font-bold text-[#0F172A] leading-tight">
+                  {isClockedIn ? "Clock Out" : "Clock In"}
+                </h3>
+                <p className="text-[12.5px] text-[#64748B] mt-0.5">
+                  Enter {isSelf ? "your" : `${detail.name}'s`} 4-digit PIN to{" "}
+                  {isClockedIn ? "clock out" : "clock in"}.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={clockBusy}
+                onClick={() => setClockPinModalOpen(false)}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A] transition-colors cursor-pointer"
+                aria-label="Close PIN modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <PinPad
+              mode={isClockedIn ? "out" : "in"}
+              onSubmit={(pin) => void handleClockPinSubmit(pin)}
+              error={clockPinError}
+              loading={clockBusy}
+              disabled={clockBusy}
+            />
+
+            <div className="pt-2 border-t border-[#F1F5F9] flex items-center justify-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setClockPinModalOpen(false);
+                  navigate("/clock-in");
+                }}
+                className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#64748B] hover:text-[#990F0F] transition-colors cursor-pointer"
+              >
+                <span>Open full Clock In / Out page</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Reject Profile Change Modal */}
       {rejectModalOpen && detail.pendingProfileChangeRequest && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-[12px] p-6 w-full max-w-md shadow-xl space-y-4">
-            <h3 className="text-lg font-bold text-gray-900">
-              Reject Profile Change Request
-            </h3>
+            <h3 className="text-lg font-bold text-gray-900">Reject Profile Change Request</h3>
             <p className="text-sm text-gray-600">
-              Are you sure you want to reject the profile change request from <span className="font-semibold">{detail.name}</span>? You can provide an optional reason below:
+              Are you sure you want to reject the profile change request from{" "}
+              <span className="font-semibold">{detail.name}</span>? You can provide an optional
+              reason below:
             </p>
             <textarea
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
               placeholder="Reason for declining (e.g. Please discuss with your manager first)"
-              className="w-full rounded-[6px] border border-black/20 p-3 text-sm focus:outline-none focus:ring-1 focus:ring-[#A00000]"
+              className="w-full rounded-[8px] border border-gray-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#990F0F]/20 focus:border-[#990F0F]"
               rows={3}
             />
             <div className="flex items-center justify-end gap-2 pt-2">
@@ -602,7 +543,7 @@ return (
                   setRejectReason("");
                 }}
                 disabled={reviewingReq}
-                className="px-4 py-2 rounded-[6px] border border-gray-200 text-sm font-semibold hover:bg-gray-50"
+                className="px-4 py-2 rounded-[8px] border border-gray-200 text-sm font-semibold hover:bg-gray-50 cursor-pointer"
               >
                 Cancel
               </button>
@@ -610,7 +551,7 @@ return (
                 type="button"
                 onClick={() => handleRejectChangeRequest(detail.pendingProfileChangeRequest!.id)}
                 disabled={reviewingReq}
-                className="px-4 py-2 rounded-[6px] bg-red-600 text-white text-sm font-semibold hover:bg-red-700 disabled:opacity-60"
+                className="px-4 py-2 rounded-[8px] bg-red-600 text-white text-sm font-semibold hover:bg-red-700 disabled:opacity-60 cursor-pointer"
               >
                 {reviewingReq ? "Rejecting…" : "Confirm Rejection"}
               </button>

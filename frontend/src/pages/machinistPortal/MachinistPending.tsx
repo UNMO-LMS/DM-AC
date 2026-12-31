@@ -148,7 +148,7 @@ export const MachinistPending: React.FC = () => {
                 return (
                   <div
                     key={a.id}
-                    onClick={() => navigate(`/machinist-portal/operations/${a.job_number || a.id}`)}
+                    onClick={() => navigate(`/machinist-portal/operations/${a.id}`)}
                     className={`bg-white rounded-2xl border-l-4 ${late ? "border-l-[#A00000]" : locked ? "border-l-gray-300" : "border-l-[#F59E0B]"} border border-gray-100 shadow-sm p-4 hover:shadow-md cursor-pointer transition-shadow`}
                   >
                     <div className="flex items-center justify-between gap-3 mb-2">

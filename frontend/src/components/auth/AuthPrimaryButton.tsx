@@ -18,7 +18,7 @@ export const AuthPrimaryButton: React.FC<Props> = ({
     <button
       {...rest}
       disabled={loading || disabled}
-      className={`w-full h-11 rounded-full bg-[#A00000] text-white font-medium text-sm transition-transform active:scale-[0.98] hover:bg-[#8C0000] disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2 ${className ?? ""}`}
+      className={`w-full h-[44px] rounded-full bg-[#990F0F] text-white font-semibold text-[13.5px] transition-all active:scale-[0.99] hover:bg-[#7D0C0C] disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-[0_2px_8px_rgba(153,15,15,0.2)] ${className ?? ""}`}
     >
       {loading && <Loader2 size={16} className="animate-spin" />}
       {loading ? loadingText ?? "Please wait…" : children}

@@ -1,10 +1,29 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  AlertCircle,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Loader2,
+  Lock,
+  LogIn,
+  LogOut,
+  RefreshCw,
+  Search,
+  Users,
+  Wrench,
+} from "lucide-react";
 import { PinPad } from "../../components/clock/PinPad";
+import { AttendanceRollupModal } from "../../components/clock/AttendanceRollupModal";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { TagGatedSection } from "../../components/shared/TagGatedSection";
+import { NotificationBellButton } from "../../components/notifications/NotificationBellButton";
 import { DashboardReportDownloadButton } from "../../components/reports/DashboardReportDownloadButton";
 import { clockService } from "../../api/clockService";
 import { employeeService } from "../../api/employeeService";
@@ -19,6 +38,7 @@ const CLOCK_AUTO_REFRESH_KEY = "clockInKioskAutoRefresh";
 const CLOCK_AUTO_REFRESH_MS = 60_000;
 
 type DeviceMode = "loading" | "kiosk" | "normal" | "unauthorized";
+type GreetingState = { text: string; tone: "success" | "warning" } | null;
 
 function todayDateStr() {
   return new Date().toLocaleDateString("en-CA", { timeZone: UK_TZ });
@@ -40,10 +60,54 @@ function formatDuration(mins?: number | null) {
   return (h > 0 ? `${h}h ` : "") + `${m}m`;
 }
 
+function elapsedSince(iso: string | undefined | null, nowMs: number) {
+  if (!iso) return "—";
+  const diffMins = Math.max(0, Math.floor((nowMs - new Date(iso).getTime()) / 60_000));
+  const h = Math.floor(diffMins / 60);
+  const m = diffMins % 60;
+  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+}
+
+function initials(name?: string) {
+  if (!name) return "E";
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || "")
+    .join("");
+}
+
 function isAdminOrDirector(role?: string) {
   const r = (role || "").toLowerCase();
   return r === "admin" || r === "director";
 }
+
+const MODE_OPTIONS: Array<{
+  id: ClockMode;
+  label: string;
+  icon: React.FC<{ className?: string }>;
+  activeClass: string;
+}> = [
+  {
+    id: "in",
+    label: "Clock-In",
+    icon: LogIn,
+    activeClass: "bg-[#9E0000] text-white shadow-sm",
+  },
+  {
+    id: "out",
+    label: "Clock-Out",
+    icon: LogOut,
+    activeClass: "bg-[#9E0000] text-white shadow-sm",
+  },
+  {
+    id: "machine_check",
+    label: "Machine Check",
+    icon: Wrench,
+    activeClass: "bg-[#111827] text-white shadow-sm",
+  },
+];
 
 export const ClockIn: React.FC = () => {
   const [deviceMode, setDeviceMode] = useState<DeviceMode>("loading");
@@ -52,23 +116,20 @@ export const ClockIn: React.FC = () => {
   const [clockMode, setClockMode] = useState<ClockMode>("in");
   const [pinError, setPinError] = useState<string | null>(null);
   const [pinLoading, setPinLoading] = useState(false);
-  const [greeting, setGreeting] = useState<string | null>(null);
+  const [greeting, setGreeting] = useState<GreetingState>(null);
   const [todaySessions, setTodaySessions] = useState<ClockSessionRow[]>([]);
   const [lastEmployeeId, setLastEmployeeId] = useState<number | null>(null);
+  const [lastEmployeeName, setLastEmployeeName] = useState<string | null>(null);
+
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [liveTime, setLiveTime] = useState("--:--");
+  const [liveSeconds, setLiveSeconds] = useState("--");
   const [liveDate, setLiveDate] = useState("--");
 
-  // Rollup Modal States
-  const [showRollupModal, setShowRollupModal] = useState(false);
-  const [rollupFromDate, setRollupFromDate] = useState("");
-  const [rollupToDate, setRollupToDate] = useState("");
-  const [rollupEmployeeFilter, setRollupEmployeeFilter] = useState("");
-  const [employees, setEmployees] = useState<Employee[]>([]);
-  const [rollupRecords, setRollupRecords] = useState<ClockSessionRecord[]>([]);
-  const [rollupLoading, setRollupLoading] = useState(false);
-  const [rollupExpanded, setRollupExpanded] = useState<Set<string>>(() => new Set());
-  const [rollupView, setRollupView] = useState<"attendance" | "machine_checks">("attendance");
+  // Live board
   const [liveBoard, setLiveBoard] = useState<ClockSessionRecord[]>([]);
+  const [boardSearch, setBoardSearch] = useState("");
+  const [boardRefreshing, setBoardRefreshing] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(() => {
     try {
       return localStorage.getItem(CLOCK_AUTO_REFRESH_KEY) !== "0";
@@ -78,11 +139,35 @@ export const ClockIn: React.FC = () => {
   });
   const [lastBoardRefresh, setLastBoardRefresh] = useState<Date | null>(null);
 
+  // Export dropdown
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const exportMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!exportMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
+        setExportMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [exportMenuOpen]);
+
+  // Rollup Modal States
+  const [showRollupModal, setShowRollupModal] = useState(false);
+  const [rollupFromDate, setRollupFromDate] = useState("");
+  const [rollupToDate, setRollupToDate] = useState("");
+  const [rollupEmployeeFilter, setRollupEmployeeFilter] = useState("");
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [rollupRecords, setRollupRecords] = useState<ClockSessionRecord[]>([]);
+  const [rollupLoading, setRollupLoading] = useState(false);
+  const [rollupView, setRollupView] = useState<"attendance" | "machine_checks">("attendance");
+
   const isKioskDevice = deviceMode === "kiosk";
   const pinReady = deviceMode === "kiosk" || deviceMode === "normal";
   useWakeLock(isKioskDevice);
   useKioskTokenRefresh(isKioskDevice);
-  // No nightly full reload on clock-in — it can interrupt a long-lived kiosk session after sleep.
 
   useEffect(() => {
     let cancelled = false;
@@ -118,6 +203,7 @@ export const ClockIn: React.FC = () => {
     if (!pinReady) return;
     const tick = () => {
       const now = new Date();
+      setNowMs(now.getTime());
       setLiveTime(
         now.toLocaleTimeString("en-GB", {
           timeZone: UK_TZ,
@@ -125,6 +211,15 @@ export const ClockIn: React.FC = () => {
           hour: "2-digit",
           minute: "2-digit",
         })
+      );
+      setLiveSeconds(
+        now
+          .toLocaleTimeString("en-GB", {
+            timeZone: UK_TZ,
+            hour12: false,
+            second: "2-digit",
+          })
+          .padStart(2, "0")
       );
       setLiveDate(
         now.toLocaleDateString("en-GB", {
@@ -137,7 +232,7 @@ export const ClockIn: React.FC = () => {
       );
     };
     tick();
-    const id = window.setInterval(tick, 15_000);
+    const id = window.setInterval(tick, 1_000);
     return () => window.clearInterval(id);
   }, [pinReady]);
 
@@ -153,14 +248,36 @@ export const ClockIn: React.FC = () => {
 
   const loadLiveBoard = useCallback(async () => {
     const today = todayDateStr();
+    setBoardRefreshing(true);
     try {
       const records = await clockService.getRecords({ from: today, to: today });
       setLiveBoard(records.filter((r) => r.date === today));
       setLastBoardRefresh(new Date());
     } catch {
       setLiveBoard([]);
+    } finally {
+      setBoardRefreshing(false);
     }
   }, []);
+
+  useEffect(() => {
+    if (!pinReady) return;
+    let cancelled = false;
+    const today = todayDateStr();
+    clockService
+      .getRecords({ from: today, to: today })
+      .then((records) => {
+        if (cancelled) return;
+        setLiveBoard(records.filter((r) => r.date === today));
+        setLastBoardRefresh(new Date());
+      })
+      .catch(() => {
+        if (!cancelled) setLiveBoard([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [pinReady]);
 
   useEffect(() => {
     try {
@@ -170,10 +287,23 @@ export const ClockIn: React.FC = () => {
     }
   }, [autoRefresh]);
 
-  const currentlyIn = React.useMemo(
-    () => liveBoard.filter((r) => r.clockInAt && !r.clockOutAt),
+  const currentlyIn = useMemo(
+    () =>
+      liveBoard.filter(
+        (r) =>
+          r.clockInAt &&
+          !r.clockOutAt &&
+          r.entryType !== "machine_check" &&
+          r.clockOutDisplay !== "Machine Check"
+      ),
     [liveBoard]
   );
+
+  const filteredCurrentlyIn = useMemo(() => {
+    const q = boardSearch.trim().toLowerCase();
+    if (!q) return currentlyIn;
+    return currentlyIn.filter((r) => (r.fullName || "").toLowerCase().includes(q));
+  }, [currentlyIn, boardSearch]);
 
   const handleLock = async () => {
     try {
@@ -181,7 +311,6 @@ export const ClockIn: React.FC = () => {
     } catch {
       /* ignore */
     }
-    // Clear kiosk_token only — then go to the deliberate unlock screen for this tablet
     window.location.href = "/app/kiosk/unlock";
   };
 
@@ -203,28 +332,41 @@ export const ClockIn: React.FC = () => {
       const userId = pinResult.userId;
       const fullName = pinResult.fullName || "Employee";
       setLastEmployeeId(userId);
+      setLastEmployeeName(fullName);
 
       if (clockMode === "in") {
         const result = await clockService.clockIn(userId, null, null);
         if (result.alreadyClockedIn) {
-          setGreeting(`Hi ${fullName}, you are already clocked in. Please clock out first.`);
+          setGreeting({
+            text: `Hi ${fullName}, you are already clocked in. Please clock out first.`,
+            tone: "warning",
+          });
           toast.error(result.message || "Already clocked in, clock out first");
           return;
         }
         if (!result.ok) throw new Error(result.message || "Clock-in failed");
         const h = new Date().getHours();
         const timeOfDay = h < 12 ? "Good Morning" : h < 17 ? "Good Afternoon" : "Good Evening";
-        setGreeting(`Hi ${fullName}, ${timeOfDay}! You have successfully clocked in.`);
+        setGreeting({
+          text: `Hi ${fullName}, ${timeOfDay}! You have successfully clocked in.`,
+          tone: "success",
+        });
         toast.success("Clocked in");
       } else if (clockMode === "machine_check") {
         const result = await clockService.machineCheck(userId, null, null);
         if (!result.ok) throw new Error(result.message || "Machine check failed");
-        setGreeting(`Hi ${fullName}, machine check recorded at ${formatTime(result.clockInAt)}.`);
+        setGreeting({
+          text: `Hi ${fullName}, machine check recorded at ${formatTime(result.clockInAt)}.`,
+          tone: "success",
+        });
         toast.success("Machine check recorded");
       } else {
         const result = await clockService.clockOut(userId, null, null);
         if (result.alreadyClockedOut) {
-          setGreeting(`Hi ${fullName}, you are already clocked out. Please clock in first.`);
+          setGreeting({
+            text: `Hi ${fullName}, you are already clocked out. Please clock in first.`,
+            tone: "warning",
+          });
           toast.error(result.message || "Already clocked out, clock in first");
           return;
         }
@@ -232,13 +374,16 @@ export const ClockIn: React.FC = () => {
         const dayMins = result.totalMinutesToday ?? result.totalMinutes ?? 0;
         const hrs = Math.floor(dayMins / 60);
         const m = dayMins % 60;
-        setGreeting(`Good Night, ${fullName}! Total working time today: ${hrs} h ${m} m.`);
+        setGreeting({
+          text: `Good Night, ${fullName}! Total working time today: ${hrs} h ${m} m.`,
+          tone: "success",
+        });
         toast.success(`Clocked out, ${hrs}h ${m}m today`);
       }
 
       await loadTodaySessions(userId);
       await loadLiveBoard();
-      window.setTimeout(() => setGreeting(null), 4000);
+      window.setTimeout(() => setGreeting(null), 5000);
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
@@ -249,11 +394,34 @@ export const ClockIn: React.FC = () => {
     }
   };
 
-  // Rollup Modal Handlers
+  const kioskRole = kioskUser?.role;
+  const loadRollupRecords = useCallback(
+    async (from: string, to: string, empFilter: string) => {
+      setRollupLoading(true);
+      try {
+        const filterUserId =
+          kioskRole === "admin" ? undefined : empFilter ? Number(empFilter) : undefined;
+        const records = await clockService.getRecords({
+          from: from || undefined,
+          to: to || undefined,
+          userId: filterUserId,
+        });
+        setRollupRecords(records);
+      } catch {
+        setRollupRecords([]);
+      } finally {
+        setRollupLoading(false);
+      }
+    },
+    [kioskRole]
+  );
+
   const handleOpenRollup = async () => {
     const today = new Date();
     const to = today.toISOString().slice(0, 10);
-    const from = new Date(today.setDate(today.getDate() - 7)).toISOString().slice(0, 10);
+    const fromDateObj = new Date(today);
+    fromDateObj.setDate(fromDateObj.getDate() - 7);
+    const from = fromDateObj.toISOString().slice(0, 10);
     setRollupToDate(to);
     setRollupFromDate(from);
     setRollupEmployeeFilter("");
@@ -262,30 +430,17 @@ export const ClockIn: React.FC = () => {
     if (kioskUser?.role === "director") {
       try {
         const list = await employeeService.getAll();
-        setEmployees(list.filter((u) => u.role === "machinist" || u.role === "admin" || u.role === "director"));
+        setEmployees(
+          list.filter(
+            (u) => u.role === "machinist" || u.role === "admin" || u.role === "director"
+          )
+        );
       } catch {
         setEmployees([]);
       }
     }
-    loadRollupRecords(from, to, "");
+    void loadRollupRecords(from, to, "");
   };
-
-  const loadRollupRecords = useCallback(async (from: string, to: string, empFilter: string) => {
-    setRollupLoading(true);
-    try {
-      const filterUserId = kioskUser?.role === "admin" ? undefined : empFilter ? Number(empFilter) : undefined;
-      const records = await clockService.getRecords({
-        from: from || undefined,
-        to: to || undefined,
-        userId: filterUserId,
-      });
-      setRollupRecords(records);
-    } catch {
-      setRollupRecords([]);
-    } finally {
-      setRollupLoading(false);
-    }
-  }, [kioskUser?.role]);
 
   useKioskAutoRefresh(
     async () => {
@@ -299,23 +454,93 @@ export const ClockIn: React.FC = () => {
     CLOCK_AUTO_REFRESH_MS
   );
 
-  const handleDownloadCsv = () => {
-    if (rollupRecords.length === 0) {
-      toast.error("No records to download");
+  const exportLiveBoardCsv = () => {
+    if (liveBoard.length === 0) {
+      toast.error("No records to export for today");
       return;
     }
     const headers = ["Employee", "Role", "Date", "Clocked In", "Clocked Out", "Entry Type", "Duration"];
-    const rows = rollupRecords.map((r) => {
+    const rows = liveBoard.map((r) => {
       const durationStr =
-        r.entryType === "machine_check" ? "—" : formatDuration(r.durationMinutes ?? r.totalMinutes);
+        r.entryType === "machine_check"
+          ? "—"
+          : formatDuration(r.durationMinutes ?? r.totalMinutes);
       const inTime = r.clockInAt
-        ? new Date(r.clockInAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: UK_TZ })
+        ? new Date(r.clockInAt).toLocaleTimeString("en-GB", {
+            hour: "2-digit",
+            minute: "2-digit",
+            timeZone: UK_TZ,
+          })
         : "—";
       const outTime =
         r.entryType === "machine_check" || r.clockOutDisplay === "Machine Check"
           ? "Machine Check"
           : r.clockOutAt
-            ? new Date(r.clockOutAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: UK_TZ })
+            ? new Date(r.clockOutAt).toLocaleTimeString("en-GB", {
+                hour: "2-digit",
+                minute: "2-digit",
+                timeZone: UK_TZ,
+              })
+            : "—";
+      return [
+        `"${r.fullName || ""}"`,
+        `"${r.role || ""}"`,
+        `"${r.date || ""}"`,
+        `"${inTime}"`,
+        `"${outTime}"`,
+        `"${r.entryType === "machine_check" ? "Machine Check" : "Attendance"}"`,
+        `"${durationStr}"`,
+      ].join(",");
+    });
+    const csvContent = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `time-clock-${todayDateStr()}.csv`);
+    link.style.visibility = "hidden";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast.success("CSV Downloaded");
+  };
+
+  const handleDownloadCsv = () => {
+    if (rollupRecords.length === 0) {
+      toast.error("No records to download");
+      return;
+    }
+    const headers = [
+      "Employee",
+      "Role",
+      "Date",
+      "Clocked In",
+      "Clocked Out",
+      "Entry Type",
+      "Duration",
+    ];
+    const rows = rollupRecords.map((r) => {
+      const durationStr =
+        r.entryType === "machine_check"
+          ? "—"
+          : formatDuration(r.durationMinutes ?? r.totalMinutes);
+      const inTime = r.clockInAt
+        ? new Date(r.clockInAt).toLocaleTimeString("en-GB", {
+            hour: "2-digit",
+            minute: "2-digit",
+            timeZone: UK_TZ,
+          })
+        : "—";
+      const outTime =
+        r.entryType === "machine_check" || r.clockOutDisplay === "Machine Check"
+          ? "Machine Check"
+          : r.clockOutAt
+            ? new Date(r.clockOutAt).toLocaleTimeString("en-GB", {
+                hour: "2-digit",
+                minute: "2-digit",
+                timeZone: UK_TZ,
+              })
             : "—";
       return [
         `"${r.fullName || ""}"`,
@@ -340,293 +565,452 @@ export const ClockIn: React.FC = () => {
     toast.success("CSV Downloaded");
   };
 
-  // One row per employee/day — expand only when that day has multiple clock-ins
-  const groupedRollup = React.useMemo(() => {
-    const byKey: Record<
-      string,
-      {
-        key: string;
-        fullName: string;
-        date: string;
-        sessions: ClockSessionRecord[];
-        firstIn: string;
-        lastOut: string | null;
-        stillOpen: boolean;
-        totalMinutes: number;
-      }
-    > = {};
-
-    const filteredRecords = rollupRecords.filter(r => 
-      rollupView === "machine_checks" 
-        ? (r.entryType === "machine_check" || r.clockOutDisplay === "Machine Check")
-        : (r.entryType !== "machine_check" && r.clockOutDisplay !== "Machine Check")
-    );
-
-    filteredRecords.forEach((r) => {
-      const key = `${r.fullName}|${r.date}`;
-      if (!byKey[key]) {
-        byKey[key] = {
-          key,
-          fullName: r.fullName,
-          date: r.date,
-          sessions: [],
-          firstIn: r.clockInAt,
-          lastOut: r.clockOutAt ?? null,
-          stillOpen: false,
-          totalMinutes: 0,
-        };
-      }
-      byKey[key].sessions.push(r);
-    });
-
-    return Object.keys(byKey)
-      .map((key) => {
-        const group = byKey[key];
-        group.sessions.sort(
-          (a, b) => new Date(a.clockInAt).getTime() - new Date(b.clockInAt).getTime()
-        );
-        group.firstIn = group.sessions[0]?.clockInAt || group.firstIn;
-        group.stillOpen = group.sessions.some((s) => !s.clockOutAt);
-        let lastOut: string | null = null;
-        for (const s of group.sessions) {
-          if (s.clockOutAt) {
-            if (!lastOut || new Date(s.clockOutAt).getTime() > new Date(lastOut).getTime()) {
-              lastOut = s.clockOutAt;
-            }
-          }
-        }
-        group.lastOut = group.stillOpen ? null : lastOut;
-        group.totalMinutes = group.sessions.reduce(
-          (sum, s) => sum + (s.durationMinutes ?? s.totalMinutes ?? 0),
-          0
-        );
-        return group;
-      })
-      .sort((a, b) => {
-        const d = b.date.localeCompare(a.date);
-        if (d !== 0) return d;
-        return a.fullName.localeCompare(b.fullName);
-      });
-  }, [rollupRecords, rollupView]);
-
-  const toggleRollupExpand = (key: string) => {
-    setRollupExpanded((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  };
-
-  const displaySessions = todaySessions.filter(s =>
+  const displaySessions = todaySessions.filter((s) =>
     clockMode === "machine_check"
-      ? (s.entryType === "machine_check" || s.clockOutDisplay === "Machine Check")
-      : (s.entryType !== "machine_check" && s.clockOutDisplay !== "Machine Check")
+      ? s.entryType === "machine_check" || s.clockOutDisplay === "Machine Check"
+      : s.entryType !== "machine_check" && s.clockOutDisplay !== "Machine Check"
   );
 
   const totalTodayMins = todaySessions
-    .filter(s => s.entryType !== "machine_check" && s.clockOutDisplay !== "Machine Check")
+    .filter((s) => s.entryType !== "machine_check" && s.clockOutDisplay !== "Machine Check")
     .reduce((sum, r) => sum + (r.durationMinutes ?? r.totalMinutes ?? 0), 0);
 
   const renderContent = () => {
     if (deviceMode === "loading") {
       return (
-        <div className="min-h-[calc(100vh-140px)] flex items-center justify-center p-4">
-          <p className="text-sm text-slate-500 font-medium">Loading Time Clock…</p>
+        <div className="min-h-[calc(100vh-140px)] flex flex-col items-center justify-center p-6 gap-3">
+          <div className="w-8 h-8 rounded-full border-2 border-gray-200 border-t-[#9E0000] animate-spin" />
+          <p className="text-[13px] text-gray-500 font-medium">Loading Time Clock…</p>
         </div>
       );
     }
 
     return (
       <TagGatedSection entityType="clock_in" sectionKey="clock_records">
-      <div className="max-w-4xl mx-auto py-8 px-4 flex flex-col items-center">
-        {/* Time Clock custom header inside content */}
-        <header className="w-full flex items-center justify-between border-b border-gray-200 pb-4 mb-8">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-[#9F111E] flex items-center justify-center shadow-inner">
-              <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </div>
-            <h1 className="text-lg font-bold tracking-wider text-slate-800 uppercase">Time Clock</h1>
-          </div>
-          <div className="flex items-center gap-2">
-            <DashboardReportDownloadButton />
-            <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={autoRefresh}
-                onChange={(e) => setAutoRefresh(e.target.checked)}
-                className="rounded border-slate-300 text-[#9F111E] focus:ring-[#9F111E]"
-              />
-              Auto-refresh
-            </label>
-            {isKioskDevice && (
-              <button
-                type="button"
-                onClick={handleLock}
-                className="px-4 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
-              >
-                Lock Access
-              </button>
-            )}
-          </div>
-        </header>
-
-        <div className="w-full max-w-lg flex flex-col gap-6">
-          <div className="mb-2 text-center">
-            <div className="text-5xl font-extrabold text-slate-800 tracking-tight tabular-nums">{liveTime}</div>
-            <div className="text-slate-500 text-xs uppercase tracking-wider font-semibold mt-2">{liveDate}</div>
-            {autoRefresh && lastBoardRefresh && (
-              <p className="text-[11px] text-emerald-700 font-semibold mt-2">
-                Live board · updated{" "}
-                {lastBoardRefresh.toLocaleTimeString("en-GB", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                  timeZone: UK_TZ,
-                })}
+        <div className="w-full min-w-0 max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-7 py-5 flex flex-col gap-4">
+          {/* Top Header Row — single clean header matching ManagementListShell */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-1">
+            <div>
+              <h1 className="text-[22px] sm:text-[24px] font-bold text-[#111827] tracking-tight leading-tight">
+                Time Clock
+              </h1>
+              <p className="text-[12.5px] text-gray-500 mt-0.5 leading-snug">
+                Shop-floor attendance, live active roster, and machine check terminal
               </p>
-            )}
-          </div>
-
-          <div className="bg-white w-full rounded-[24px] p-5 border border-gray-200 shadow-md">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
-                Currently clocked in
-              </h3>
-              <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">
-                {currentlyIn.length} active
-              </span>
-            </div>
-            {currentlyIn.length === 0 ? (
-              <p className="text-sm text-slate-400 text-center py-3">No one is clocked in right now.</p>
-            ) : (
-              <ul className="divide-y divide-slate-100 max-h-48 overflow-y-auto">
-                {currentlyIn.map((r) => (
-                  <li key={r.id} className="flex items-center justify-between py-2.5 gap-3">
-                    <span className="text-sm font-semibold text-slate-800 truncate">{r.fullName || "Employee"}</span>
-                    <span className="text-xs font-mono text-slate-500 shrink-0">since {formatTime(r.clockInAt)}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          <div className="bg-white w-full rounded-[32px] p-8 border border-gray-200 shadow-xl">
-            <div className="flex gap-2 mb-8 bg-slate-100 p-1.5 rounded-[16px]">
-              <button
-                type="button"
-                onClick={() => setClockMode("in")}
-                className={`flex-1 py-3.5 rounded-[12px] font-bold text-sm uppercase transition-all ${
-                  clockMode === "in" ? "bg-[#9F111E] text-white shadow-md" : "text-slate-500 hover:text-slate-700"
-                }`}
-              >
-                Clock-In
-              </button>
-              <button
-                type="button"
-                onClick={() => setClockMode("out")}
-                className={`flex-1 py-3.5 rounded-[12px] font-bold text-sm uppercase transition-all ${
-                  clockMode === "out" ? "bg-[#9F111E] text-white shadow-md" : "text-slate-500 hover:text-slate-700"
-                }`}
-              >
-                Clock-Out
-              </button>
-              <button
-                type="button"
-                onClick={() => setClockMode("machine_check")}
-                className={`flex-1 py-3.5 rounded-[12px] font-bold text-xs uppercase transition-all ${
-                  clockMode === "machine_check" ? "bg-slate-800 text-white shadow-md" : "text-slate-500 hover:text-slate-700"
-                }`}
-              >
-                Machine Check
-              </button>
             </div>
 
-            {clockMode === "machine_check" && (
-              <p className="text-xs text-slate-600 text-center -mt-4 mb-6 font-medium">
-                Logs a machine check timestamp only — no clock-out required. You can record multiple checks per day.
-              </p>
-            )}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <label
+                className="inline-flex items-center gap-2 h-9 px-3 rounded-lg bg-white border border-gray-200 text-[13px] font-medium text-gray-700 hover:bg-gray-50 transition-colors shadow-[0_1px_2px_rgba(16,24,40,0.03)] cursor-pointer select-none"
+                title="Automatically refresh live board every 60 seconds"
+              >
+                <span
+                  role="switch"
+                  aria-checked={autoRefresh}
+                  className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
+                    autoRefresh ? "bg-[#9E0000]" : "bg-gray-200"
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-sm transition-transform ${
+                      autoRefresh ? "translate-x-3.5" : "translate-x-0.5"
+                    }`}
+                  />
+                </span>
+                <input
+                  type="checkbox"
+                  checked={autoRefresh}
+                  onChange={(e) => setAutoRefresh(e.target.checked)}
+                  className="sr-only"
+                />
+                <span>Auto-refresh</span>
+              </label>
 
-            <PinPad onSubmit={handlePinSubmit} error={pinError || undefined} disabled={pinLoading} />
+              <button
+                type="button"
+                onClick={() => void loadLiveBoard()}
+                disabled={boardRefreshing}
+                className="inline-flex items-center justify-center h-9 w-9 rounded-lg bg-white border border-gray-200 text-gray-500 hover:text-gray-700 hover:bg-gray-50 hover:border-gray-300 transition-colors shadow-[0_1px_2px_rgba(16,24,40,0.03)] disabled:opacity-60 cursor-pointer"
+                title="Refresh live board"
+                aria-label="Refresh live board"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${boardRefreshing ? "animate-spin" : ""}`} />
+              </button>
 
-            {greeting && (
-              <div className="mt-6 p-4 rounded-xl bg-green-50 border border-green-200 text-green-700 text-sm font-semibold text-center shadow-sm">
-                {greeting}
+              {!isKioskDevice && <NotificationBellButton />}
+
+              <div ref={exportMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setExportMenuOpen((v) => !v)}
+                  className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg bg-white border border-gray-200 text-[13px] font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-300 transition-colors shadow-[0_1px_2px_rgba(16,24,40,0.03)] cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5 text-gray-500" />
+                  <span>Export</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-gray-400 transition-transform ${
+                      exportMenuOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                <DashboardReportDownloadButton
+                  renderTrigger={({ onClick: onReportClick, busy }) =>
+                    exportMenuOpen ? (
+                      <div className="absolute right-0 mt-1.5 w-52 rounded-xl bg-white border border-gray-200 shadow-lg py-1 z-30">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => {
+                            setExportMenuOpen(false);
+                            onReportClick();
+                          }}
+                          className="w-full text-left px-3.5 py-2.5 text-[13px] text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition-colors cursor-pointer flex items-center gap-2.5 border-b border-gray-100"
+                        >
+                          {busy ? (
+                            <Loader2 className="w-4 h-4 text-[#9E0000] animate-spin shrink-0" />
+                          ) : (
+                            <FileText className="w-4 h-4 text-[#9E0000] shrink-0" />
+                          )}
+                          <span className="font-medium">Download PDF Report</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setExportMenuOpen(false);
+                            exportLiveBoardCsv();
+                          }}
+                          className="w-full text-left px-3.5 py-2.5 text-[13px] text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer flex items-center gap-2.5"
+                        >
+                          <FileSpreadsheet className="w-4 h-4 text-gray-500 shrink-0" />
+                          <span className="font-medium">Export CSV ({liveBoard.length})</span>
+                        </button>
+                      </div>
+                    ) : null
+                  }
+                />
               </div>
-            )}
 
-            <p className="mt-6 text-xs text-slate-500 text-center font-medium">
-              To take a break: clock out, then clock in again when you return.
-            </p>
+              <button
+                type="button"
+                onClick={handleOpenRollup}
+                className="inline-flex items-center justify-center h-9 px-4 rounded-lg bg-[#9E0000] hover:bg-[#820000] text-white text-[13px] font-semibold transition-colors shadow-[0_1px_2px_rgba(16,24,40,0.08)] cursor-pointer"
+              >
+                View Rollup
+              </button>
 
+              {isKioskDevice && (
+                <button
+                  type="button"
+                  onClick={handleLock}
+                  className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#111827] hover:bg-gray-800 text-white text-[13px] font-semibold transition-colors shadow-[0_1px_2px_rgba(16,24,40,0.08)] cursor-pointer"
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  <span>Lock Access</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Main Balanced 2-Column Content (locked height — unaffected by active staff count) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            {/* LEFT: Live Clock + Currently Clocked-In Roster (scrolls internally) */}
+            <section className="lg:col-span-6 xl:col-span-7 flex flex-col bg-white rounded-xl border border-gray-200 shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden min-h-0 lg:relative">
+              <div className="lg:absolute lg:inset-0 flex flex-col min-h-0">
+                {/* Clean Live Time Strip inside left card */}
+                <div className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-5 py-5 border-b border-gray-100 bg-gray-50/50">
+                  <div>
+                    <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+                      <Clock className="w-3.5 h-3.5 text-[#9E0000]" />
+                      <span>UK Time ({UK_TZ})</span>
+                    </div>
+                    <div className="flex items-baseline gap-1 mt-1 tabular-nums leading-none">
+                      <span className="text-4xl sm:text-5xl font-bold text-[#111827] tracking-tight">
+                        {liveTime}
+                      </span>
+                      <span className="text-xl sm:text-2xl font-medium text-gray-400">
+                        :{liveSeconds}
+                      </span>
+                    </div>
+                    <p className="text-xs text-gray-500 font-medium mt-1.5">{liveDate}</p>
+                  </div>
+
+                  <div className="flex flex-col items-end gap-1.5">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                      {currentlyIn.length} clocked in
+                    </span>
+                    {lastBoardRefresh && (
+                      <span className="text-[11px] text-gray-400">
+                        Synced{" "}
+                        {lastBoardRefresh.toLocaleTimeString("en-GB", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          timeZone: UK_TZ,
+                        })}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Currently Clocked In Roster Header */}
+                <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-gray-100">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-[14px] font-bold text-[#111827]">
+                      Currently Clocked In
+                    </h2>
+                    <span className="text-xs text-gray-400 font-medium">
+                      ({filteredCurrentlyIn.length === currentlyIn.length
+                        ? `${currentlyIn.length} active`
+                        : `${filteredCurrentlyIn.length} of ${currentlyIn.length}`})
+                    </span>
+                  </div>
+
+                  {currentlyIn.length > 0 && (
+                    <div className="relative w-full sm:w-56">
+                      <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={boardSearch}
+                        onChange={(e) => setBoardSearch(e.target.value)}
+                        placeholder="Search active staff…"
+                        className="w-full h-9 rounded-lg bg-white border border-gray-200 pl-8 pr-3 text-[13px] text-gray-800 outline-none focus:border-[#9E0000]/50 focus:ring-2 focus:ring-[#9E0000]/10 transition-all"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Roster List — strictly scrolls within locked card height */}
+                <div className="flex-1 min-h-0 flex flex-col p-5 overflow-y-auto max-h-[340px] lg:max-h-none">
+                  {currentlyIn.length === 0 ? (
+                    <div className="flex-1 flex flex-col items-center justify-center rounded-lg border border-dashed border-gray-200 bg-gray-50/50 py-10 px-4 text-center">
+                      <Users className="w-8 h-8 text-gray-300 mb-2" />
+                      <p className="text-[13.5px] font-semibold text-gray-600">
+                        No one is clocked in right now
+                      </p>
+                      <p className="text-xs text-gray-400 mt-0.5">
+                        Clocked-in employees will appear here automatically.
+                      </p>
+                    </div>
+                  ) : filteredCurrentlyIn.length === 0 ? (
+                    <p className="text-[13px] text-gray-400 text-center py-8">
+                      No active employees match &ldquo;{boardSearch}&rdquo;.
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 content-start">
+                      {filteredCurrentlyIn.map((r) => (
+                        <div
+                          key={r.id}
+                          className="flex items-center justify-between gap-3 p-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 transition-colors"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="relative shrink-0">
+                              <div className="w-8 h-8 rounded-full bg-gray-100 border border-gray-200 text-[11px] font-semibold text-gray-700 flex items-center justify-center">
+                                {initials(r.fullName)}
+                              </div>
+                              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-white" />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-[13px] font-semibold text-[#111827] truncate">
+                                {r.fullName || "Employee"}
+                              </div>
+                              <div className="text-[11px] font-mono text-gray-500">
+                                In at {formatTime(r.clockInAt)}
+                              </div>
+                            </div>
+                          </div>
+                          <span className="shrink-0 px-2 py-0.5 rounded-md bg-gray-100 text-gray-700 text-[11px] font-semibold font-mono tabular-nums">
+                            {elapsedSince(r.clockInAt, nowMs)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </section>
+
+            {/* RIGHT: PIN Kiosk Terminal — dictates natural row height */}
+            <section className="lg:col-span-6 xl:col-span-5 flex flex-col bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+              <div className="mb-4">
+                <h2 className="text-[14px] font-bold text-[#111827]">PIN Terminal</h2>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Select an action and enter your 4-digit PIN
+                </p>
+              </div>
+
+              {/* Animated Mode Switcher */}
+              <div className="grid grid-cols-3 gap-1 mb-5 bg-gray-100 p-1 rounded-lg relative">
+                {MODE_OPTIONS.map((opt) => {
+                  const Icon = opt.icon;
+                  const active = clockMode === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        setClockMode(opt.id);
+                        setPinError(null);
+                      }}
+                      className={`relative py-2 px-2 rounded-md font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 z-10 cursor-pointer ${
+                        active ? "text-white" : "text-gray-600 hover:text-[#111827]"
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="clock-mode-active-pill"
+                          transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                          className={`absolute inset-0 rounded-md -z-10 ${opt.activeClass}`}
+                        />
+                      )}
+                      <Icon className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">{opt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <AnimatePresence mode="wait">
+                {clockMode === "machine_check" && (
+                  <motion.div
+                    key="mc-note"
+                    initial={{ opacity: 0, y: -3 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -3 }}
+                    className="mb-4 rounded-lg bg-gray-50 border border-gray-200 px-3 py-2 text-xs text-gray-600 text-center"
+                  >
+                    Logs a machine check timestamp only — no clock-out required.
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <PinPad
+                onSubmit={handlePinSubmit}
+                error={pinError || undefined}
+                disabled={pinLoading}
+                loading={pinLoading}
+                mode={clockMode}
+              />
+
+              <AnimatePresence>
+                {greeting && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    className={`mt-4 p-3 rounded-lg border text-[13px] font-medium flex items-start gap-2 ${
+                      greeting.tone === "success"
+                        ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                        : "bg-amber-50 border-amber-200 text-amber-900"
+                    }`}
+                  >
+                    {greeting.tone === "success" ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    ) : (
+                      <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                    )}
+                    <span>{greeting.text}</span>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <p className="mt-4 text-[11.5px] text-gray-500 text-center">
+                To take a break: clock out, then clock in again when you return.
+              </p>
+
+              {kioskUser && (
+                <div className="mt-4 pt-3.5 border-t border-gray-100 flex items-center justify-center gap-1.5 text-[11.5px] text-gray-400">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  <span>
+                    {isKioskDevice
+                      ? `Kiosk unlocked by ${kioskUser.fullName}`
+                      : `Signed in as ${kioskUser.fullName}`}
+                  </span>
+                </div>
+              )}
+            </section>
+          </div>
+
+          {/* Today's Sessions — full-width row below so it never distorts the PIN Terminal height */}
+          <AnimatePresence>
             {(displaySessions.length > 0 || lastEmployeeId) && (
-              <div className="mt-8 pt-6 border-t border-slate-200">
-                <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider mb-3">
-                  Today&apos;s sessions
-                </h3>
+              <motion.section
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                className="bg-white rounded-xl border border-gray-200 shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden"
+              >
+                <div className="flex items-center justify-between gap-2 px-5 py-3.5 border-b border-gray-100">
+                  <div>
+                    <h3 className="text-[14px] font-bold text-[#111827]">
+                      Today&apos;s {clockMode === "machine_check" ? "Machine Checks" : "Sessions"}
+                    </h3>
+                    {lastEmployeeName && (
+                      <p className="text-xs text-gray-500 mt-0.5">{lastEmployeeName}</p>
+                    )}
+                  </div>
+                  {clockMode !== "machine_check" && displaySessions.length > 0 && (
+                    <span className="px-2.5 py-1 rounded-md bg-[#9E0000]/[0.07] text-[#9E0000] text-xs font-semibold tabular-nums">
+                      Total: {formatDuration(totalTodayMins)}
+                    </span>
+                  )}
+                </div>
+
                 {displaySessions.length === 0 ? (
-                  <p className="text-sm text-slate-400 text-center py-4">No {clockMode === "machine_check" ? "machine checks" : "sessions"} yet today.</p>
+                  <p className="text-[13px] text-gray-400 text-center py-6">
+                    No {clockMode === "machine_check" ? "machine checks" : "sessions"} yet today.
+                  </p>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr className="text-xs uppercase text-slate-500 border-b border-slate-100">
-                          <th className="py-2 text-left font-semibold">{clockMode === "machine_check" ? "Time" : "In"}</th>
-                          <th className="py-2 text-left font-semibold">{clockMode === "machine_check" ? "Type" : "Out"}</th>
-                          <th className="py-2 text-right font-semibold">{clockMode === "machine_check" ? "" : "Duration"}</th>
+                  <div className="overflow-auto max-h-56">
+                    <table className="w-full text-[13px]">
+                      <thead className="sticky top-0 bg-gray-50 border-b border-gray-200">
+                        <tr className="text-[11px] uppercase tracking-wider text-gray-500">
+                          <th className="py-2.5 px-5 text-left font-semibold">
+                            {clockMode === "machine_check" ? "Time" : "Clock In"}
+                          </th>
+                          <th className="py-2.5 px-5 text-left font-semibold">
+                            {clockMode === "machine_check" ? "Type" : "Clock Out"}
+                          </th>
+                          {clockMode !== "machine_check" && (
+                            <th className="py-2.5 px-5 text-right font-semibold">Duration</th>
+                          )}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-gray-100">
                         {displaySessions.map((r) => (
-                          <tr key={r.id} className="align-middle hover:bg-slate-50/50">
-                            <td className="py-3 font-mono">{formatTime(r.clockInAt)}</td>
-                            <td className="py-3 font-mono">
-                              {r.entryType === "machine_check" || r.clockOutDisplay === "Machine Check"
-                                ? "Machine Check"
-                                : formatTime(r.clockOutAt)}
+                          <tr key={r.id} className="align-middle hover:bg-gray-50/70">
+                            <td className="py-2.5 px-5 font-mono text-gray-700 tabular-nums">
+                              {formatTime(r.clockInAt)}
                             </td>
-                            <td className="py-3 text-right font-mono font-semibold text-[#9F111E]">
-                              {r.entryType === "machine_check" ? "—" : formatDuration(r.durationMinutes ?? r.totalMinutes)}
+                            <td className="py-2.5 px-5 font-mono text-gray-700 tabular-nums">
+                              {r.entryType === "machine_check" ||
+                              r.clockOutDisplay === "Machine Check" ? (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-gray-100 text-gray-700 text-xs font-medium">
+                                  Machine Check
+                                </span>
+                              ) : r.clockOutAt ? (
+                                formatTime(r.clockOutAt)
+                              ) : (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold">
+                                  Active
+                                </span>
+                              )}
                             </td>
+                            {clockMode !== "machine_check" && (
+                              <td className="py-2.5 px-5 text-right font-mono font-semibold text-[#9E0000] tabular-nums">
+                                {formatDuration(r.durationMinutes ?? r.totalMinutes)}
+                              </td>
+                            )}
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
                 )}
-                {clockMode !== "machine_check" && displaySessions.length > 0 && (
-                  <p className="text-right text-sm font-bold text-[#9F111E] mt-4">
-                    Total today: {formatDuration(totalTodayMins)}
-                  </p>
-                )}
-              </div>
+              </motion.section>
             )}
-
-            <div className="mt-8 pt-6 border-t border-slate-200 text-center">
-              <button
-                type="button"
-                onClick={handleOpenRollup}
-                className="text-sm text-slate-500 font-semibold hover:text-[#9F111E] transition-colors flex items-center justify-center gap-2 mx-auto"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-                View Daily Record Rollup
-              </button>
-            </div>
-
-            {kioskUser && (
-              <p className="mt-6 text-xs text-slate-400 text-center border-t border-slate-100 pt-4 font-medium">
-                {isKioskDevice
-                  ? `Kiosk unlocked by ${kioskUser.fullName}`
-                  : `Signed in as ${kioskUser.fullName}`}
-              </p>
-            )}
-          </div>
+          </AnimatePresence>
         </div>
-      </div>
       </TagGatedSection>
     );
   };
@@ -638,283 +1022,40 @@ export const ClockIn: React.FC = () => {
   const page = (
     <div className={`w-full ${isKioskDevice ? "min-h-screen bg-[#F8FAFC]" : ""}`}>
       {deviceMode === "normal" && (
-        <div className="bg-amber-50 border-b border-amber-200 px-4 py-3 text-sm text-amber-900">
+        <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 text-xs text-amber-900">
           For a shop-floor tablet that should stay on Clock In, bookmark{" "}
           <a href="/app/kiosk/unlock" className="font-semibold underline">
             Kiosk unlock
           </a>{" "}
-          and sign in there once. Logging in through the main app expires about every 24 hours and can lock on WiFi
-          blips.
+          and sign in there once. Logging in through the main app expires about every 24 hours and
+          can lock on WiFi blips.
         </div>
       )}
+
       {renderContent()}
 
-        {/* Attendance Rollup Modal */}
-        {showRollupModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <div className="bg-white rounded-3xl p-8 w-full max-w-5xl max-h-[90vh] flex flex-col border border-slate-200 shadow-2xl">
-              <div className="flex items-center justify-between mb-6 border-b border-slate-100 pb-4">
-                <div>
-                  <h2 className="text-2xl font-bold text-slate-800">Attendance Rollup</h2>
-                  <p className="text-slate-500 text-sm mt-1">
-                    {kioskUser?.role === "admin" ? "Review your shift history" : "Review all employee shift history"}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowRollupModal(false)}
-                  className="p-2 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors"
-                >
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-
-              {/* Filters */}
-              <div className="flex flex-col gap-4 mb-6 bg-slate-50 p-4 rounded-2xl border border-slate-200">
-                <div className="flex gap-2 p-1.5 bg-slate-200/50 rounded-xl w-fit">
-                  <button
-                    onClick={() => setRollupView("attendance")}
-                    className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${rollupView === "attendance" ? "bg-white text-slate-800 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
-                  >
-                    Attendance
-                  </button>
-                  <button
-                    onClick={() => setRollupView("machine_checks")}
-                    className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${rollupView === "machine_checks" ? "bg-white text-slate-800 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
-                  >
-                    Machine Checks
-                  </button>
-                </div>
-                <div className="flex flex-wrap gap-4 items-end">
-                  <div className="flex-1 min-w-[140px]">
-                  <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">From Date</label>
-                  <input
-                    type="date"
-                    value={rollupFromDate}
-                    onChange={(e) => {
-                      setRollupFromDate(e.target.value);
-                      loadRollupRecords(e.target.value, rollupToDate, rollupEmployeeFilter);
-                    }}
-                    className="w-full h-11 rounded-xl bg-white border border-slate-300 px-3 text-sm text-slate-800 outline-none focus:ring-2 focus:ring-[#9F111E]/20 focus:border-[#9F111E] transition-all"
-                  />
-                </div>
-                <div className="flex-1 min-w-[140px]">
-                  <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">To Date</label>
-                  <input
-                    type="date"
-                    value={rollupToDate}
-                    onChange={(e) => {
-                      setRollupToDate(e.target.value);
-                      loadRollupRecords(rollupFromDate, e.target.value, rollupEmployeeFilter);
-                    }}
-                    className="w-full h-11 rounded-xl bg-white border border-slate-300 px-3 text-sm text-slate-800 outline-none focus:ring-2 focus:ring-[#9F111E]/20 focus:border-[#9F111E] transition-all"
-                  />
-                </div>
-
-                {kioskUser?.role === "director" && (
-                  <div className="flex-1 min-w-[200px]">
-                    <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">Employee Filter</label>
-                    <select
-                      value={rollupEmployeeFilter}
-                      onChange={(e) => {
-                        setRollupEmployeeFilter(e.target.value);
-                        loadRollupRecords(rollupFromDate, rollupToDate, e.target.value);
-                      }}
-                      className="w-full h-11 rounded-xl bg-white border border-slate-300 px-3 text-sm text-slate-800 outline-none focus:ring-2 focus:ring-[#9F111E]/20 focus:border-[#9F111E] transition-all"
-                    >
-                      <option value="">All employees</option>
-                      {employees.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.fullName} {u.role === "admin" ? "(Admin)" : u.role === "director" ? "(Director)" : ""}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => loadRollupRecords(rollupFromDate, rollupToDate, rollupEmployeeFilter)}
-                    className="h-11 px-6 rounded-xl bg-[#9F111E] text-white text-sm font-bold hover:bg-[#800d17] transition-all"
-                  >
-                    Query
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleDownloadCsv}
-                    className="h-11 px-5 rounded-xl bg-slate-800 text-white text-sm font-bold hover:bg-slate-900 transition-all flex items-center gap-1.5"
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                    </svg>
-                    CSV
-                  </button>
-                </div>
-                </div>
-              </div>
-
-              {/* Records Rollup Table */}
-              <div className="overflow-auto flex-1 min-h-[300px] min-w-0 border border-slate-200 rounded-2xl bg-white">
-                {rollupLoading ? (
-                  <div className="flex items-center justify-center h-full py-16 text-slate-400">
-                    Loading rollup records…
-                  </div>
-                ) : groupedRollup.length === 0 ? (
-                  <div className="flex items-center justify-center h-full py-16 text-slate-400">
-                    No attendance records found.
-                  </div>
-                ) : (
-                  <table className="w-full text-sm text-left border-collapse">
-                    <thead>
-                      <tr className="text-slate-500 font-semibold text-xs tracking-wider uppercase border-b border-slate-200 bg-slate-50">
-                        <th className="py-4 px-3 w-10" />
-                        <th className="py-4 px-4">Employee</th>
-                        <th className="py-4 px-4">Date</th>
-                        {rollupView === "machine_checks" ? (
-                          <>
-                            <th className="py-4 px-4">First Check</th>
-                            <th className="py-4 px-4">Last Check</th>
-                            <th className="py-4 px-4 text-right"></th>
-                            <th className="py-4 px-4">Total Checks</th>
-                          </>
-                        ) : (
-                          <>
-                            <th className="py-4 px-4">First Clock In</th>
-                            <th className="py-4 px-4">Last Clock Out</th>
-                            <th className="py-4 px-4 text-right">Total</th>
-                            <th className="py-4 px-4">Sessions</th>
-                          </>
-                        )}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {groupedRollup.map((group) => {
-                        const hasMultiple = group.sessions.length > 1;
-                        const isOpen = hasMultiple && rollupExpanded.has(group.key);
-                        const outLabel = group.stillOpen
-                          ? "Still in"
-                          : group.lastOut
-                            ? formatTime(group.lastOut)
-                            : "—";
-
-                        return (
-                          <React.Fragment key={group.key}>
-                            <tr className="hover:bg-slate-50 transition-colors align-middle">
-                              <td className="py-3 px-3">
-                                {hasMultiple ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => toggleRollupExpand(group.key)}
-                                    className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"
-                                    title={isOpen ? "Hide sessions" : "Show all sessions"}
-                                    aria-expanded={isOpen}
-                                  >
-                                    {isOpen ? (
-                                      <ChevronDown className="w-4 h-4" />
-                                    ) : (
-                                      <ChevronRight className="w-4 h-4" />
-                                    )}
-                                  </button>
-                                ) : (
-                                  <span className="inline-block w-7" aria-hidden />
-                                )}
-                              </td>
-                              <td className="py-3 px-4 font-semibold text-slate-800">{group.fullName}</td>
-                              <td className="py-3 px-4 text-slate-600 font-medium">{group.date}</td>
-                              {rollupView === "machine_checks" ? (
-                                <>
-                                  <td className="py-3 px-4 font-mono text-slate-600">
-                                    {formatTime(group.firstIn)}
-                                  </td>
-                                  <td className="py-3 px-4 font-mono text-slate-600">
-                                    {group.lastOut ? formatTime(group.lastOut) : formatTime(group.firstIn)}
-                                  </td>
-                                  <td className="py-3 px-4 text-right font-mono font-bold text-[#9F111E]">
-                                    
-                                  </td>
-                                  <td className="py-3 px-4">
-                                    {hasMultiple ? (
-                                      <button
-                                        type="button"
-                                        onClick={() => toggleRollupExpand(group.key)}
-                                        className="text-xs font-semibold text-[#9F111E] hover:underline"
-                                      >
-                                        {group.sessions.length} checks
-                                      </button>
-                                    ) : (
-                                      <span className="text-xs text-slate-500">1 check</span>
-                                    )}
-                                  </td>
-                                </>
-                              ) : (
-                                <>
-                                  <td className="py-3 px-4 font-mono text-slate-600">
-                                    {formatTime(group.firstIn)}
-                                  </td>
-                                  <td className="py-3 px-4 font-mono text-slate-600">{outLabel}</td>
-                                  <td className="py-3 px-4 text-right font-mono font-bold text-[#9F111E]">
-                                    {formatDuration(group.totalMinutes)}
-                                  </td>
-                                  <td className="py-3 px-4">
-                                    {hasMultiple ? (
-                                      <button
-                                        type="button"
-                                        onClick={() => toggleRollupExpand(group.key)}
-                                        className="text-xs font-semibold text-[#9F111E] hover:underline"
-                                      >
-                                        {group.sessions.length} sessions
-                                      </button>
-                                    ) : (
-                                      <span className="text-xs text-slate-500">1 session</span>
-                                    )}
-                                  </td>
-                                </>
-                              )}
-                            </tr>
-                            {isOpen &&
-                              group.sessions.map((s, sIdx) => (
-                                <tr key={s.id} className="bg-slate-50/80">
-                                  <td className="py-2.5 px-3" />
-                                  <td className="py-2.5 px-4 text-xs text-slate-500" colSpan={2}>
-                                    {rollupView === "machine_checks" ? `Check ${sIdx + 1}` : `Session ${sIdx + 1}`}
-                                  </td>
-                                  <td className="py-2.5 px-4 font-mono text-slate-600">
-                                    {formatTime(s.clockInAt)}
-                                  </td>
-                                  {rollupView === "machine_checks" ? (
-                                    <>
-                                      <td className="py-2.5 px-4" colSpan={3}></td>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <td className="py-2.5 px-4 font-mono text-slate-600">
-                                        {s.clockOutAt ? formatTime(s.clockOutAt) : "Open"}
-                                      </td>
-                                      <td className="py-2.5 px-4 text-right font-mono text-slate-700">
-                                        {formatDuration(s.durationMinutes ?? s.totalMinutes)}
-                                      </td>
-                                      <td className="py-2.5 px-4" />
-                                    </>
-                                  )}
-                                </tr>
-                              ))}
-                          </React.Fragment>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
+      <AttendanceRollupModal
+        open={showRollupModal}
+        onClose={() => setShowRollupModal(false)}
+        userRole={kioskUser?.role}
+        employees={employees}
+        records={rollupRecords}
+        loading={rollupLoading}
+        fromDate={rollupFromDate}
+        toDate={rollupToDate}
+        employeeFilter={rollupEmployeeFilter}
+        view={rollupView}
+        onFromDateChange={setRollupFromDate}
+        onToDateChange={setRollupToDate}
+        onEmployeeFilterChange={setRollupEmployeeFilter}
+        onViewChange={setRollupView}
+        onQuery={(from, to, emp) => void loadRollupRecords(from, to, emp)}
+        onDownloadCsv={handleDownloadCsv}
+      />
+    </div>
   );
 
-  // Normal admin session: full app chrome. Kiosk tablet: fullscreen, no sidebar.
+  // Normal admin session: sidebar + single Time Clock header (avoid Header.tsx fallback). Kiosk tablet: fullscreen.
   if (deviceMode === "normal") {
     return <DashboardLayout hideHeader>{page}</DashboardLayout>;
   }
