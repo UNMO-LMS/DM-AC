@@ -54,7 +54,7 @@ export function CalendarEventBlock({
         </div>
         <div className="flex items-center gap-1 shrink-0">
           {event.assignedUser ? (
-            <div className="w-4.5 h-4.5 rounded-full overflow-hidden shrink-0">
+            <div className="cal-who cal-who--sm">
               <EmployeeAvatar
                 name={event.assignedUser.fullName}
                 avatarUrl={event.assignedUser.profileImage ? normalizeEntityImageUrl(event.assignedUser.profileImage) : undefined}
@@ -112,7 +112,7 @@ export function CalendarEventBlock({
         <div className="flex items-center justify-between mt-1 pt-1 border-t border-gray-50">
           <p className="text-[9px] text-gray-400 font-medium truncate">{formatTimeRange(event)}</p>
           {event.assignedUser ? (
-            <div className="w-5.5 h-5.5 rounded-full overflow-hidden shrink-0">
+            <div className="cal-who">
               <EmployeeAvatar
                 name={event.assignedUser.fullName}
                 avatarUrl={event.assignedUser.profileImage ? normalizeEntityImageUrl(event.assignedUser.profileImage) : undefined}

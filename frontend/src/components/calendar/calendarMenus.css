@@ -42,3 +42,8 @@
 /* poora filter menu bina scroll ke nazar aaye */
 .cal-dd.cal-dd--filter { max-height: calc(100vh - 16px); }
 .cal-dd--filter button, .calx.calx-outlook .ol-strip .cal-dd--filter button { height: 40px !important; }
+
+/* change7-avatar: equal width and height, never squeezed */
+.cal-who.cal-who { flex: none; width: 24px; height: 24px; border-radius: 50%; overflow: hidden; }
+.cal-who.cal-who--sm { width: 20px; height: 20px; }
+.cal-who.cal-who > * { box-sizing: border-box; width: 100% !important; height: 100% !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important; border-radius: 50% !important; font-size: 9px !important; line-height: 1 !important; }

@@ -25,3 +25,12 @@
 .mc-body a { color: #0f6cbd; text-decoration: underline; }
 .mc-body td { border: 1px solid #999; padding: 4px 8px; }
 @media print { .mc { height: auto; } .mc-tabs, .mc-ribbon, .mc-send { display: none !important; } .mc-sheet { border: 0; overflow: visible; } }
+
+/* change6-tabs: same look as Calendar Insights */
+.mc .mc-tabs { gap: 4px; margin: 12px 24px 0; padding: 4px 4px 0; border: 1px solid #e4e4e7; border-bottom: 0; border-radius: 12px 12px 0 0; background: linear-gradient(#e4e4e7, #e4e4e7) bottom / 100% 1px no-repeat #fafaf9; }
+.mc .mc-tabs > button { height: 36px; padding: 0 14px; border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; font-size: 13px; color: #78716c; }
+.mc .mc-tabs > button:hover { background: rgba(231,229,228,.5); color: #44403c; }
+.mc .mc-tabs > button.is-on { border-color: #e4e4e7; background: #fff; color: #a00000; font-weight: 600; box-shadow: none; }
+.mc .mc-tabs > button:focus-visible { outline: 2px solid #a00000; outline-offset: -2px; }
+.mc .mc-ribbon { margin-top: 0; border: 1px solid #e4e4e7; border-top: 0; border-radius: 0 0 12px 12px; box-shadow: 0 4px 10px -8px rgba(28,25,23,.45); }
+.mc .mc-menu { top: 46px; left: 4px; }
