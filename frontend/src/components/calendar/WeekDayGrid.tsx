@@ -307,7 +307,7 @@ export function WeekDayGrid({
                     {hours.map((h) => (
                       <div
                         key={h}
-                        className="border-b border-[#F3F4F6]"
+                        className="border-b border-[#F3F4F6] cursor-pointer transition-colors duration-150 hover:bg-[#fef2f2]"
                         style={{ height: HOUR_HEIGHT }}
                       />
                     ))}
