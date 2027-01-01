@@ -1,9 +1,9 @@
-import React, { useState } from "react";
-import { ChevronDown, Loader2 } from "lucide-react";
+import React, { useRef, useState } from "react";
+import { ArrowLeft, ExternalLink, Plus, Upload, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { purchaseOrderService } from "../../api/purchaseOrderService";
 import { CommentInput } from "../../components/ui/CommentPanel/CommentInput";
-import { QuotationWorkflowScreenShell } from "../../components/quotations/QuotationWorkflowScreenShell";
+import "../quotations/quotationEmailFigma.css";
 
 export type PurchaseOrderEmailScreenProps = {
   purchaseOrderId: number;
@@ -12,6 +12,8 @@ export type PurchaseOrderEmailScreenProps = {
   vendorName?: string | null;
   onBack: () => void;
   onSent?: () => void;
+  /** PO ki File Attachments (sirf dekhne ke liye; server inhe email nahi karta). */
+  relatedFiles?: { name?: string; path: string }[];
 };
 
 function htmlToPlainText(html: string): string {
@@ -52,13 +54,20 @@ export const PurchaseOrderEmailScreen: React.FC<PurchaseOrderEmailScreenProps> =
   vendorName = "",
   onBack,
   onSent,
+  relatedFiles = [],
 }) => {
   const [to, setTo] = useState(vendorEmail || "");
-  const [showCcBcc, setShowCcBcc] = useState(false);
+  const [showCc, setShowCc] = useState(false);
+  const [showBcc, setShowBcc] = useState(false);
+  // Server sirf ek "attachment" leta hai aur wo auto PO PDF ki jagah jata hai.
+  const [customPdf, setCustomPdf] = useState<File | null>(null);
+  const uploadRef = useRef<HTMLInputElement>(null);
+  // "PO#0102" par dobara "PO#" na lage
+  const poLabel = `PO#${poNumber.replace(/^PO\s*[#-]?\s*/i, "")}`;
   const [cc, setCc] = useState("");
   const [bcc, setBcc] = useState("");
-  const [subject, setSubject] = useState(`Purchase PO#${poNumber}`);
-  const initialMessage = `Dear ${vendorName || "Vendor"},\n\nPlease find attached our Purchase · PO#${poNumber}\n\nKind regards,\nAdmin`;
+  const [subject, setSubject] = useState(`Purchase ${poLabel}`);
+  const initialMessage = `Dear ${vendorName || "Vendor"},\n\nPlease find attached our Purchase · ${poLabel}\n\nKind regards,\nAdmin`;
   const [messageHtml, setMessageHtml] = useState(() =>
     (initialMessage || "")
       .split(/\r?\n/)
@@ -82,6 +91,7 @@ export const PurchaseOrderEmailScreen: React.FC<PurchaseOrderEmailScreenProps> =
       if (bcc.trim()) form.append("bcc", bcc.trim());
       form.append("subject", subject.trim());
       form.append("message", textMsg.trim());
+      if (customPdf) form.append("attachment", customPdf);
       await purchaseOrderService.sendEmail(purchaseOrderId, form);
       toast.success("Purchase order emailed successfully.");
       onSent?.();
@@ -93,116 +103,142 @@ export const PurchaseOrderEmailScreen: React.FC<PurchaseOrderEmailScreenProps> =
     }
   };
 
-  const subtitle = `Send Purchase PO#${poNumber} directly to the customer with attached documentation`;
+  const openPath = (path: string) => window.open(path.startsWith("/") ? path : `/${path}`, "_blank", "noopener,noreferrer");
+  const autoPdfName = `PurchaseOrder-${poNumber}.pdf`;
+
+  const field = (id: string, label: string, value: string, onChange: (v: string) => void, type = "text", placeholder = "") => (
+    <div className="q-qe__fbox">
+      <label className="q-qe__flabel" htmlFor={id}>{label}</label>
+      <input id={id} type={type} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className="q-qe__finput" />
+    </div>
+  );
 
   return (
-    <QuotationWorkflowScreenShell
-      title="Email Purchase Order"
-      subtitle={subtitle}
-      onBack={onBack}
-      backLabel="Back to Details"
-      footer={
-        <div className="flex items-center justify-end gap-3 w-full">
-          <button
-            type="button"
-            onClick={onBack}
-            className="px-6 py-2 rounded-full border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
-          >
-            Cancel
+    <div className="q-qe">
+      <header className="q-qe__head">
+        <div className="q-qe__head-copy">
+          <h2 className="q-qe__title">Email Purchase Order</h2>
+          <p className="q-qe__sub">Send {poLabel} to {vendorName || "the vendor"} with the purchase order PDF attached</p>
+        </div>
+        <div className="q-qe__actions">
+          <button type="button" className="q-qe__link-btn" onClick={onBack}>
+            <ArrowLeft size={14} aria-hidden /> Back to Details
           </button>
-          <button
-            type="button"
-            onClick={handleSend}
-            disabled={sending}
-            className="inline-flex items-center gap-2 px-6 py-2 rounded-full bg-[#8B0000] text-white text-xs font-semibold hover:bg-[#720000] transition-colors shadow-sm disabled:opacity-50"
-          >
-            {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+          <button type="button" className="q-qe__btn q-qe__btn--ghost" onClick={onBack}>Cancel</button>
+          <button type="button" className="q-qe__btn q-qe__btn--primary" onClick={handleSend} disabled={sending}>
             {sending ? "Sending…" : "Send Email"}
           </button>
         </div>
-      }
-    >
-      <div className="space-y-4 max-w-3xl">
-        <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <label className="text-xs font-semibold text-gray-700">To</label>
-            <button
-              type="button"
-              onClick={() => setShowCcBcc(!showCcBcc)}
-              className="text-xs font-medium text-[#8B0000] hover:underline inline-flex items-center gap-1"
-            >
-              <span>Add Cc/Bcc</span>
-              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showCcBcc ? "rotate-180" : ""}`} />
-            </button>
+      </header>
+
+      <div className="q-qe__grid max-[900px]:!grid-cols-1">
+        <section className="q-qe__card q-qe__compose">
+          {field("po-email-to", "To", to, setTo, "email", "vendor@example.com")}
+          <div className="q-qe__cc-links">
+            {!showCc && <button type="button" className="q-qe__cc-link" onClick={() => setShowCc(true)}>Add Cc</button>}
+            {!showBcc && <button type="button" className="q-qe__cc-link" onClick={() => setShowBcc(true)}>Add Bcc</button>}
           </div>
-          <input
-            type="email"
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-            placeholder="vendor@example.com"
-            className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:ring-2 focus:ring-red-100 focus:border-[#8B0000]"
-          />
-        </div>
+          {showCc && field("po-email-cc", "Cc", cc, setCc, "text", "Optional cc emails...")}
+          {showBcc && field("po-email-bcc", "Bcc", bcc, setBcc, "text", "Optional bcc emails...")}
+          {(showCc || showBcc) && <p className="q-qe__sub">Note: Cc/Bcc are not delivered by the server yet.</p>}
+          {field("po-email-subject", "Subject", subject, setSubject)}
 
-        {showCcBcc && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-gray-50 rounded-xl border border-gray-100">
-            <div>
-              <label className="text-xs font-semibold text-gray-700 block mb-1">Cc</label>
-              <input
-                type="text"
-                value={cc}
-                onChange={(e) => setCc(e.target.value)}
-                placeholder="Optional cc emails..."
-                className="w-full px-3 py-2 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-[#8B0000]"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-gray-700 block mb-1">Bcc</label>
-              <input
-                type="text"
-                value={bcc}
-                onChange={(e) => setBcc(e.target.value)}
-                placeholder="Optional bcc emails..."
-                className="w-full px-3 py-2 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-[#8B0000]"
-              />
-            </div>
-          </div>
-        )}
-
-        <div>
-          <label className="text-xs font-semibold text-gray-700 block mb-1.5">Subject</label>
-          <input
-            type="text"
-            value={subject}
-            onChange={(e) => setSubject(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:ring-2 focus:ring-red-100 focus:border-[#8B0000]"
-          />
-        </div>
-
-        <div>
-          <label className="text-xs font-semibold text-gray-700 block mb-1.5">Message</label>
-          <div className="border border-gray-200 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-red-100 focus-within:border-[#8B0000]">
+          <div className="q-qe__editor">
             <CommentInput
               value={messageHtml}
               onChange={setMessageHtml}
               onPost={() => undefined}
+              placeholder="Add a message for your vendor..."
               hideSubmit
               hideHint
               variant="embedded"
-              tools={{
-                bold: true,
-                italic: true,
-                underline: true,
-                attachFile: false,
-                image: false,
-                emoji: false,
-                mention: false,
-              }}
+              tools={{ bold: true, italic: true, underline: true, attachFile: false, image: false, emoji: false, mention: false }}
               mentions={[]}
             />
           </div>
-        </div>
+        </section>
+
+        <aside className="q-qe__side">
+          <section className="q-qe__card">
+            <h3 className="q-qe__card-title">File Attachments</h3>
+            <input
+              ref={uploadRef}
+              type="file"
+              accept="application/pdf,.pdf"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                if (!/\.pdf$/i.test(file.name)) {
+                  toast.error("Only a PDF file can be attached.");
+                  return;
+                }
+                setCustomPdf(file);
+              }}
+            />
+            <div className="q-qe__upload-row">
+              <button type="button" className="q-qe__upload-input" onClick={() => uploadRef.current?.click()}>
+                <span>Upload a PDF</span>
+                <Upload size={14} aria-hidden />
+              </button>
+              <button type="button" className="q-qe__plus" aria-label="Add PDF" onClick={() => uploadRef.current?.click()}>
+                <Plus size={16} aria-hidden />
+              </button>
+            </div>
+            <p className="q-qe__sub">
+              {customPdf ? "Your PDF will be sent instead of the generated PO PDF." : "Optional. An uploaded PDF replaces the generated PO PDF."}
+            </p>
+            {customPdf && (
+              <div className="q-qe__tiles">
+                <div className="q-qe__tile">
+                  <button type="button" className="q-qe__tile-remove" aria-label={`Remove ${customPdf.name}`} onClick={() => setCustomPdf(null)}>
+                    <X size={12} aria-hidden />
+                  </button>
+                  <button type="button" className="q-qe__tile-thumb" aria-label={`Open ${customPdf.name}`} onClick={() => window.open(URL.createObjectURL(customPdf), "_blank")}>
+                    <ExternalLink size={16} aria-hidden />
+                  </button>
+                  <span className="q-qe__tile-name" title={customPdf.name}>{customPdf.name}</span>
+                </div>
+              </div>
+            )}
+          </section>
+
+          <section className="q-qe__card">
+            <h3 className="q-qe__card-title">Attachments from related records</h3>
+            <div className="q-qe__table" role="table">
+              <div className="q-qe__tr q-qe__tr--head" role="row">
+                <span role="columnheader">Type</span>
+                <span role="columnheader">Document</span>
+                <span role="columnheader" aria-hidden />
+              </div>
+              <div className="q-qe__tr" role="row">
+                <span className="q-qe__type">PO PDF</span>
+                <span className="q-qe__doc" title={autoPdfName}>{customPdf ? <s>{autoPdfName}</s> : autoPdfName}</span>
+                <span className="q-qe__row-actions">
+                  <button type="button" className="q-qe__open" aria-label="Open PO PDF" onClick={() => openPath(`/api/purchase-order/${purchaseOrderId}/pdf`)}>
+                    <ExternalLink size={13} aria-hidden />
+                  </button>
+                </span>
+              </div>
+              {relatedFiles.map((f) => {
+                const label = f.name || f.path.split("/").pop() || f.path;
+                return (
+                  <div key={f.path} className="q-qe__tr" role="row">
+                    <span className="q-qe__type">Not sent</span>
+                    <span className="q-qe__doc" title={label}>{label}</span>
+                    <span className="q-qe__row-actions">
+                      <button type="button" className="q-qe__open" aria-label={`Open ${label}`} onClick={() => openPath(f.path)}>
+                        <ExternalLink size={13} aria-hidden />
+                      </button>
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </aside>
       </div>
-    </QuotationWorkflowScreenShell>
+    </div>
   );
 };

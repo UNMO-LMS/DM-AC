@@ -2312,6 +2312,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
                 setActiveTab("details");
                 navigate(`/purchase-orders/edit/${id}`, { replace: true });
               }}
+              relatedFiles={files}
             />
           ) : null}
 
