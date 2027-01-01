@@ -127,7 +127,7 @@ export const InvoicePreviewModal: React.FC<Props> = ({
                 type="button"
                 onClick={handleSendToXero}
                 disabled={loadingPdf || sendingXero}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#0B6E8A] text-white text-sm font-semibold hover:bg-[#095a70] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#9E0000] text-white text-sm font-semibold hover:bg-[#850000] transition-colors disabled:opacity-50 cursor-pointer"
               >
                 <CloudUpload className="w-4 h-4" />
                 {sendingXero ? "Sending…" : "Send to Xero"}
@@ -138,7 +138,7 @@ export const InvoicePreviewModal: React.FC<Props> = ({
               onClick={() => void loadPreview({ refresh: true })}
               disabled={loadingPdf}
               title="Regenerate preview from current data (no new invoice)"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-gray-200 bg-white text-sm font-semibold text-gray-700 hover:border-[#9E0000]/40 hover:text-[#9E0000] hover:bg-[#FEF2F2]/40 transition-colors disabled:opacity-50 cursor-pointer"
             >
               <RefreshCw className={`w-4 h-4 ${loadingPdf ? "animate-spin" : ""}`} />
               Refresh PDF
@@ -147,7 +147,7 @@ export const InvoicePreviewModal: React.FC<Props> = ({
               type="button"
               onClick={handleDownload}
               disabled={!pdfUrl || loadingPdf || downloading}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-gray-200 bg-white text-sm font-semibold text-gray-700 hover:border-[#9E0000]/40 hover:text-[#9E0000] hover:bg-[#FEF2F2]/40 transition-colors disabled:opacity-50 cursor-pointer"
             >
               <Download className="w-4 h-4" />
               {downloading ? "Downloading…" : "Download"}
@@ -169,8 +169,32 @@ export const InvoicePreviewModal: React.FC<Props> = ({
 
         <div className="flex-1 min-h-0 bg-gray-100 p-2">
           {loadingPdf ? (
-            <div className="flex justify-center items-center h-full min-h-[60vh]">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#A00000]" />
+            <div
+              className="h-full w-full p-6 bg-gray-100 flex justify-center overflow-hidden"
+              role="status"
+              aria-label="Loading invoice PDF"
+            >
+              <div className="w-full max-w-3xl bg-white rounded-xl border border-gray-200 p-6 sm:p-8 flex flex-col gap-5 shadow-xs">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="space-y-2">
+                    <div className="ui-shimmer h-7 w-40 rounded-md" />
+                    <div className="ui-shimmer h-3.5 w-52 rounded" />
+                  </div>
+                  <div className="ui-shimmer h-12 w-28 rounded-lg" />
+                </div>
+                <div className="space-y-2.5 pt-2 border-t border-gray-100">
+                  <div className="ui-shimmer h-9 w-full rounded-md" />
+                  {[0, 1, 2, 3, 4].map((i) => (
+                    <div key={i} className="ui-shimmer h-8 w-full rounded-md" />
+                  ))}
+                </div>
+                <div className="mt-auto flex justify-end pt-4 border-t border-gray-100">
+                  <div className="w-52 space-y-2">
+                    <div className="ui-shimmer h-4 w-full rounded" />
+                    <div className="ui-shimmer h-6 w-full rounded-md" />
+                  </div>
+                </div>
+              </div>
             </div>
           ) : !pdfUrl ? (
             <div className="flex items-center justify-center h-full min-h-[60vh] text-sm text-gray-500">

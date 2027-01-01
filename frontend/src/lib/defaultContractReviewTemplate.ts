@@ -3,7 +3,7 @@ export const DEFAULT_CONTRACT_REVIEW_TEMPLATE = {
         title: "Commercial Review",
         fields: [
             { id: "haveWeManufacturedThesePartsBefore", label: "Have we manufactured these parts before?", type: "yes_no" },
-            { id: "quantityAvailableFromStock", label: "Quantity available from stock?", type: "text" },
+            { id: "quantityAvailableFromStock", label: "Quantity available from stock?", type: "number" },
             { id: "purchaseOrderMatchesQuotation", label: "Does Purchase Order match the quotation provided?", type: "yes_no", actionIfNo: "Discuss discrepancies with customer and requote if necessary" },
             { id: "drawingSupplied", label: "Has drawing been supplied?", type: "yes_no", actionIfNo: "Request copy of current drawing(s) from customer" },
             { id: "drawingRevisionMatchesPO", label: "Does drawing number and revision match PO?", type: "yes_no", actionIfNo: "Discuss discrepancies with customer and requote if necessary" },
@@ -21,7 +21,7 @@ export const DEFAULT_CONTRACT_REVIEW_TEMPLATE = {
             { id: "testingRequired", label: "Testing required?", type: "yes_no", actionIfYes: "Provide detail" },
             { id: "toolingAvailable", label: "Do we have all the appropriate tooling to complete this order?", type: "yes_no", actionIfNo: "Obtain quotes and order as required" },
             { id: "requiredRawMaterialSize", label: "What is the required raw material size?", type: "text" },
-            { id: "partsPerUnitMaterial", label: "No of parts to be produced per unit of material", type: "text" },
+            { id: "partsPerUnitMaterial", label: "No of parts to be produced per unit of material", type: "number" },
             { id: "subconOperationsRequired", label: "Are any subcon operations required to complete the order?", type: "yes_no", actionIfYes: "Provide detail" },
         ],
     },

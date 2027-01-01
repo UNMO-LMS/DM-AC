@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Box, ExternalLink, Loader2, Search, Settings } from "lucide-react";
+import { Box, ExternalLink, Loader2, Search } from "lucide-react";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { jobService } from "../../api/jobService";
@@ -11,7 +11,9 @@ import type { CatalogItem } from "../../types/quotation.types";
 export const CreateStockJobPage: React.FC = () => {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
+  const [dropdownOpen, setDropdownOpen] = useState(true);
   const [searching, setSearching] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
   const [options, setOptions] = useState<CatalogItem[]>([]);
   const [selected, setSelected] = useState<CatalogItem | null>(null);
   const [quantity, setQuantity] = useState(1);
@@ -24,17 +26,20 @@ export const CreateStockJobPage: React.FC = () => {
     hasRouting?: boolean;
   } | null>(null);
   const [creating, setCreating] = useState(false);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
+  const searchSeqRef = useRef(0);
 
   const runSearch = useCallback(async (term: string) => {
-    if (!term.trim()) {
-      setOptions([]);
-      return;
-    }
+    const seq = ++searchSeqRef.current;
     setSearching(true);
     try {
       const items = await jobService.searchStockAssemblies(term.trim());
-      setOptions(items as CatalogItem[]);
+      if (seq === searchSeqRef.current) {
+        setOptions(items as CatalogItem[]);
+        setHasSearched(true);
+      }
     } catch (err: unknown) {
+      if (seq !== searchSeqRef.current) return;
       const msg =
         err &&
         typeof err === "object" &&
@@ -42,14 +47,31 @@ export const CreateStockJobPage: React.FC = () => {
         (err as { response?: { data?: { message?: string } } }).response?.data?.message;
       toast.error((typeof msg === "string" && msg) || "Search failed");
     } finally {
-      setSearching(false);
+      if (seq === searchSeqRef.current) {
+        setSearching(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    const t = window.setTimeout(() => runSearch(query), 300);
+    if (!dropdownOpen || selected) return;
+    const delay = query.trim() ? 300 : 0;
+    const t = window.setTimeout(() => void runSearch(query), delay);
     return () => window.clearTimeout(t);
-  }, [query, runSearch]);
+  }, [query, dropdownOpen, selected, runSearch]);
+
+  useEffect(() => {
+    const handleMouseDown = (event: MouseEvent) => {
+      if (
+        searchContainerRef.current &&
+        !searchContainerRef.current.contains(event.target as Node)
+      ) {
+        setDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleMouseDown);
+    return () => document.removeEventListener("mousedown", handleMouseDown);
+  }, []);
 
   useEffect(() => {
     if (!selected?.id) {
@@ -110,12 +132,12 @@ export const CreateStockJobPage: React.FC = () => {
   const selectItem = (it: CatalogItem) => {
     setSelected(it);
     setQuery(it.itemName || it.itemTitle || String(it.id));
-    setOptions([]);
+    setDropdownOpen(false);
   };
 
   const bomMissing = cost?.hasBom === false || cost?.hasRouting === false;
   const canCreate = Boolean(selected?.id) && !creating && !bomMissing;
-  const searchOpen = !selected && options.length > 0;
+  const searchOpen = dropdownOpen && !selected && (options.length > 0 || (hasSearched && !searching));
 
   return (
     <DashboardLayout hideHeader>
@@ -164,7 +186,7 @@ export const CreateStockJobPage: React.FC = () => {
               <div className="q-quotation-card__body-wrap">
                 <div className="q-quotation-card__body-inner">
                   <div className="q-quotation-card__body space-y-[9px]">
-                    <div>
+                    <div ref={searchContainerRef}>
                       <div
                         className={`q-field-box relative ${getQuotationFieldFillClass(query)} ${
                           searchOpen ? "q-field-box--open" : ""
@@ -177,8 +199,20 @@ export const CreateStockJobPage: React.FC = () => {
                           id="stock-job-assembly-search"
                           type="search"
                           value={query}
+                          onFocus={() => {
+                            if (!selected) setDropdownOpen(true);
+                          }}
+                          onClick={() => {
+                            if (!selected) setDropdownOpen(true);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Escape") {
+                              setDropdownOpen(false);
+                            }
+                          }}
                           onChange={(e) => {
                             setQuery(e.target.value);
+                            setDropdownOpen(true);
                             if (
                               selected &&
                               e.target.value !== (selected.itemName || selected.itemTitle)
@@ -208,32 +242,40 @@ export const CreateStockJobPage: React.FC = () => {
                         </p>
                       )}
 
-                      {!selected && options.length > 0 ? (
-                        <ul className="mt-2 border border-[#e2e8f0] rounded-[6px] bg-white divide-y divide-[#f1f5f9] max-h-60 overflow-y-auto m-0 p-0 list-none shadow-sm">
-                          {options.map((it) => (
-                            <li key={it.id}>
-                              <button
-                                type="button"
-                                onClick={() => selectItem(it)}
-                                className="w-full text-left px-3 py-2.5 hover:bg-[#f9fafb] flex items-center gap-3 transition-colors"
-                              >
-                                <div className="w-8 h-8 rounded-md bg-[#f3f4f6] flex items-center justify-center shrink-0">
-                                  <Box className="w-4 h-4 text-[#6b7280]" />
-                                </div>
-                                <div className="min-w-0">
-                                  <p className="font-semibold text-[#111827] truncate m-0 text-[11px]">
-                                    {it.itemName || it.itemTitle}
-                                  </p>
-                                  {it.itemSubtitle ? (
-                                    <p className="text-[9px] text-[#6b7280] truncate m-0 mt-0.5">
-                                      {it.itemSubtitle}
+                      {searchOpen ? (
+                        options.length > 0 ? (
+                          <ul className="mt-2 border border-[#e2e8f0] rounded-[6px] bg-white divide-y divide-[#f1f5f9] max-h-60 overflow-y-auto m-0 p-0 list-none shadow-sm">
+                            {options.map((it) => (
+                              <li key={it.id}>
+                                <button
+                                  type="button"
+                                  onClick={() => selectItem(it)}
+                                  className="w-full text-left px-3 py-2.5 hover:bg-[#f9fafb] flex items-center gap-3 transition-colors"
+                                >
+                                  <div className="w-8 h-8 rounded-md bg-[#f3f4f6] flex items-center justify-center shrink-0">
+                                    <Box className="w-4 h-4 text-[#6b7280]" />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <p className="font-semibold text-[#111827] truncate m-0 text-[11px]">
+                                      {it.itemName || it.itemTitle}
                                     </p>
-                                  ) : null}
-                                </div>
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
+                                    {it.itemSubtitle ? (
+                                      <p className="text-[9px] text-[#6b7280] truncate m-0 mt-0.5">
+                                        {it.itemSubtitle}
+                                      </p>
+                                    ) : null}
+                                  </div>
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <div className="mt-2 border border-[#e2e8f0] rounded-[6px] bg-white px-3 py-3 text-[11px] text-[#6b7280] shadow-sm">
+                            {query.trim()
+                              ? `No assembly components matching "${query.trim()}".`
+                              : "No assembly components found in Inventory v2."}
+                          </div>
+                        )
                       ) : null}
                     </div>
 
@@ -269,6 +311,7 @@ export const CreateStockJobPage: React.FC = () => {
                               onClick={() => {
                                 setSelected(null);
                                 setQuery("");
+                                setDropdownOpen(true);
                               }}
                               className="text-[10px] font-semibold text-[#6b7280] hover:text-[#111827]"
                             >
@@ -306,8 +349,7 @@ export const CreateStockJobPage: React.FC = () => {
 
           <div className="min-w-0 q-quotation-right-rail space-y-4">
             <section className="q-quotation-card q-quotation-card--flush">
-              <div className="q-card-header flex items-center gap-2">
-                <Settings className="w-4 h-4 text-[#A00000]" />
+              <div className="q-card-header">
                 <h2 className="q-card-title-lg m-0">Job summary</h2>
               </div>
               <div className="space-y-2 w-full" style={{ padding: "var(--q-card-body-pad)" }}>

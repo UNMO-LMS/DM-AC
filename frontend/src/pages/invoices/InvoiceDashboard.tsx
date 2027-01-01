@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { CloudDownload, Eye, Link2, RefreshCw } from "lucide-react";
+import { CloudDownload, ExternalLink, Link2, RefreshCw } from "lucide-react";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { TagGatedSection } from "../../components/shared/TagGatedSection";
@@ -17,7 +17,6 @@ import { calculateTrendData } from "../../lib/trendUtils";
 import { exportToCsv } from "../../lib/exportCsv";
 import { getAvatarColor, initialsOf } from "../../lib/tableConfig";
 import type { Invoice } from "../../types/invoice.types";
-import { InvoicePreviewModal } from "./InvoicePreviewModal";
 import { ConnectInvoiceToSalesOrderModal } from "./ConnectInvoiceToSalesOrderModal";
 
 const STATUS_STYLE: Record<string, { bg: string; text: string; dot: string }> = {
@@ -84,9 +83,11 @@ export const InvoiceDashboard: React.FC = () => {
   const [activeFilter, setActiveFilter] = useState("all");
   const [syncingXero, setSyncingXero] = useState(false);
   const [fetchingXero, setFetchingXero] = useState(false);
-  const [previewId, setPreviewId] = useState<number | null>(null);
-  const [previewNumber, setPreviewNumber] = useState<string | null>(null);
   const [connectTarget, setConnectTarget] = useState<Invoice | null>(null);
+
+  const openInvoiceInNewTab = useCallback((invoiceId: number) => {
+    window.open(`/app/invoices/${invoiceId}`, "_blank", "noopener,noreferrer");
+  }, []);
 
   const refetch = useCallback(async () => {
     setLoading(true);
@@ -147,8 +148,32 @@ export const InvoiceDashboard: React.FC = () => {
   if (loading) {
     return (
       <DashboardLayout hideHeader>
-        <div className="flex items-center justify-center h-full min-h-[60vh] p-12">
-          <div className="animate-spin rounded-full h-11 w-11 border-b-2 border-[#9E0000]" />
+        <div className="flex w-full flex-col gap-4 p-4 sm:p-6" role="status" aria-label="Loading invoices">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-2">
+              <div className="ui-shimmer h-7 w-52 rounded-md" />
+              <div className="ui-shimmer h-4 w-72 rounded-md" />
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="ui-shimmer h-9 w-28 rounded-lg" />
+              <div className="ui-shimmer h-9 w-40 rounded-lg" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div key={i} className="ui-shimmer h-24 rounded-2xl" />
+            ))}
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="ui-shimmer h-10 flex-1 rounded-lg" />
+            <div className="ui-shimmer h-10 w-40 rounded-lg" />
+          </div>
+          <div className="space-y-2">
+            <div className="ui-shimmer h-10 rounded-lg" />
+            {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="ui-shimmer h-12 rounded-lg" />
+            ))}
+          </div>
         </div>
       </DashboardLayout>
     );
@@ -361,22 +386,19 @@ export const InvoiceDashboard: React.FC = () => {
         >
           <button
             type="button"
-            title="Preview"
-            aria-label="Preview invoice"
-            onClick={() => {
-              setPreviewNumber(inv.invoice_number);
-              setPreviewId(inv.id);
-            }}
-            className="p-1.5 rounded-md text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors cursor-pointer"
+            title="Open invoice details in new tab"
+            aria-label="Open invoice details in new tab"
+            onClick={() => openInvoiceInNewTab(inv.id)}
+            className="p-1.5 rounded-md text-gray-500 hover:text-[#9E0000] hover:bg-[#FEF2F2] transition-colors cursor-pointer"
           >
-            <Eye className="w-4 h-4" />
+            <ExternalLink className="w-4 h-4" />
           </button>
           {!inv.sales_order_id ? (
             <button
               type="button"
               title="Connect to Sales Order"
               onClick={() => setConnectTarget(inv)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-amber-300 bg-amber-50 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#9E0000]/30 bg-[#FEF2F2] text-[11px] font-semibold text-[#9E0000] hover:bg-[#FEE2E2] transition-colors cursor-pointer"
             >
               <Link2 className="w-3.5 h-3.5" />
               Connect / Create SO
@@ -417,7 +439,7 @@ export const InvoiceDashboard: React.FC = () => {
             setSyncingXero(false);
           }
         }}
-        className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-gray-200 bg-white text-[13px] font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition-colors cursor-pointer"
+        className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-gray-200 bg-white text-[13px] font-semibold text-gray-700 hover:border-[#9E0000]/40 hover:text-[#9E0000] hover:bg-[#FEF2F2]/40 disabled:opacity-50 transition-colors cursor-pointer"
         title="Pull ACCREC invoices from Xero into AmpraCore"
       >
         <RefreshCw className={`w-3.5 h-3.5 ${syncingXero ? "animate-spin" : ""}`} />
@@ -446,7 +468,7 @@ export const InvoiceDashboard: React.FC = () => {
             setFetchingXero(false);
           }
         }}
-        className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-gray-200 bg-white text-[13px] font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition-colors cursor-pointer"
+        className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#9E0000] hover:bg-[#850000] text-white text-[13px] font-semibold disabled:opacity-50 transition-colors cursor-pointer"
       >
         <CloudDownload className="w-3.5 h-3.5" />
         {fetchingXero ? "Fetching…" : "Fetch All Invoices"}
@@ -494,22 +516,11 @@ export const InvoiceDashboard: React.FC = () => {
         data={sortedInvoices}
         columns={columns}
         getRowKey={(inv) => inv.id}
-        onRowClick={(inv) => {
-          setPreviewNumber(inv.invoice_number);
-          setPreviewId(inv.id);
-        }}
+        onRowClick={(inv) => openInvoiceInNewTab(inv.id)}
         pageSize={12}
         emptyTitle="No invoices found"
         emptyDescription="Try clearing your search term or selecting a different status."
       />
-
-      {previewId != null && (
-        <InvoicePreviewModal
-          invoiceId={previewId}
-          invoiceNumber={previewNumber}
-          onClose={() => setPreviewId(null)}
-        />
-      )}
 
       {connectTarget && (
         <ConnectInvoiceToSalesOrderModal

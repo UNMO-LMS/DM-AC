@@ -23,7 +23,6 @@ export type StockAssemblySearchRow = {
  */
 export async function searchStockAssemblyComponents(term: string): Promise<StockAssemblySearchRow[]> {
   const searchTerm = String(term || "").trim();
-  if (!searchTerm) return [];
 
   const itemRepo = AppDataSource.getRepository(Item);
   const lowerQ = searchTerm.toLowerCase();
@@ -39,23 +38,32 @@ export async function searchStockAssemblyComponents(term: string): Promise<Stock
   let listQuery = itemRepo
     .createQueryBuilder("item")
     .where("item.inventory_category = :assembliesCategory")
-    .andWhere("COALESCE(item.inventory_v2_listed, 0) = 1")
-    .andWhere(
+    .andWhere("COALESCE(item.inventory_v2_listed, 0) = 1");
+
+  if (searchTerm) {
+    listQuery = listQuery.andWhere(
       new Brackets((qb) => {
         qb.where("item.itemName LIKE :search")
           .orWhere("item.itemId LIKE :search")
           .orWhere("item.itemSubtitle LIKE :search")
           .orWhere("item.description LIKE :search");
       })
-    )
-    .setParameters(searchParams);
+    );
+  }
+
+  listQuery = listQuery.setParameters(searchParams);
 
   listQuery = andWhereExcludeGroupParents(listQuery, "item")
-    .andWhere("(item.status IS NULL OR item.status IN (:...quotableStatuses))")
-    .addOrderBy(
+    .andWhere("(item.status IS NULL OR item.status IN (:...quotableStatuses))");
+
+  if (searchTerm) {
+    listQuery = listQuery.addOrderBy(
       "CASE WHEN LOWER(item.itemName) = :lowerQ THEN 1 WHEN LOWER(item.itemName) LIKE :startsWith THEN 2 WHEN LOWER(item.itemName) LIKE :wordStarts THEN 3 WHEN LOWER(item.itemId) = :lowerQ THEN 4 WHEN LOWER(item.itemId) LIKE :startsWith THEN 5 WHEN LOWER(COALESCE(item.itemSubtitle, '')) LIKE :startsWith THEN 6 WHEN LOWER(item.itemName) LIKE :search THEN 7 ELSE 8 END",
       "ASC"
     );
+  } else {
+    listQuery = listQuery.addOrderBy("item.itemName", "ASC");
+  }
 
   const items = await listQuery.addOrderBy("item.id", "DESC").take(50).getMany();
 
@@ -67,6 +75,8 @@ export async function searchStockAssemblyComponents(term: string): Promise<Stock
     itemSubtitle: item.itemSubtitle ?? null,
     inventory_category: item.inventory_category || ASSEMBLIES_COMPONENT_CATEGORY,
   }));
+
+  if (!searchTerm) return rows;
 
   return sortBySearchRelevance(rows, searchTerm, (it) => [
     { text: it.itemName, weight: 1.0 },

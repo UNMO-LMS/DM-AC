@@ -42,14 +42,36 @@ export function TextField({
     : readOnly
       ? `${inputClass} bg-gray-50 text-gray-700 cursor-default`
       : inputClass;
+  const isNumber = type === "number";
+  const handleChange = (raw: string) => {
+    if (!isNumber) {
+      onChange(raw);
+      return;
+    }
+    // Strip any non-numeric characters while allowing at most one decimal point.
+    const cleaned = raw.replace(/[^0-9.]/g, "");
+    const parts = cleaned.split(".");
+    const sanitized = parts.length > 2 ? `${parts[0]}.${parts.slice(1).join("")}` : cleaned;
+    onChange(sanitized);
+  };
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!isNumber) return;
+    if (["e", "E", "+", "-"].includes(e.key)) {
+      e.preventDefault();
+    }
+  };
   return (
     <div>
       <FieldLabel>{label}</FieldLabel>
       <input
         type={type}
+        inputMode={isNumber ? "decimal" : undefined}
+        min={isNumber ? 0 : undefined}
+        step={isNumber ? "any" : undefined}
         required={required}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => handleChange(e.target.value)}
+        onKeyDown={handleKeyDown}
         placeholder={placeholder}
         readOnly={readOnly}
         maxLength={maxLength}

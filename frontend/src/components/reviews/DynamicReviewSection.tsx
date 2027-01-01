@@ -2,6 +2,11 @@ import React from "react";
 import { ReviewGrid, TextAreaField, TextField, YesNoNaSelect, YesNoSelect } from "./ReviewFields";
 import type { YesNo } from "../../types/contract.types";
 
+const KNOWN_NUMERIC_FIELD_IDS = new Set([
+  "quantityAvailableFromStock",
+  "partsPerUnitMaterial",
+]);
+
 interface TemplateField {
   id: string;
   label: string;
@@ -107,6 +112,12 @@ export const DynamicReviewSection: React.FC<Props> = ({
         />
       );
     }
+    const effectiveType =
+      field.type === "number" || KNOWN_NUMERIC_FIELD_IDS.has(field.id)
+        ? "number"
+        : field.type === "date"
+          ? "date"
+          : "text";
     return (
       <TextField
         key={field.id}
@@ -114,7 +125,7 @@ export const DynamicReviewSection: React.FC<Props> = ({
         value={values[field.id] || ""}
         invalid={isInvalid(field.id)}
         onChange={(v) => handleChange(field.id, v)}
-        type={field.type === "number" ? "number" : field.type === "date" ? "date" : "text"}
+        type={effectiveType}
         hint={field.hint}
       />
     );

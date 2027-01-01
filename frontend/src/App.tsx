@@ -18,6 +18,7 @@ const EstimationSessionPage = lazy(() => import("./pages/estimation/EstimationSe
 const SalesOrderForm = lazy(() => import("./pages/salesOrders/SalesOrderForm").then((m) => ({ default: m.SalesOrderForm })));
 const SalesOrderDashboard = lazy(() => import("./pages/salesOrders/SalesOrderDashboard").then((m) => ({ default: m.SalesOrderDashboard })));
 const InvoiceDashboard = lazy(() => import("./pages/invoices/InvoiceDashboard").then((m) => ({ default: m.InvoiceDashboard })));
+const InvoiceDetailPage = lazy(() => import("./pages/invoices/InvoiceDetailPage").then((m) => ({ default: m.InvoiceDetailPage })));
 const PurchaseOrderForm = lazy(() => import("./pages/purchaseOrders/PurchaseOrderForm").then((m) => ({ default: m.PurchaseOrderForm })));
 const PurchaseOrderDashboard = lazy(() => import("./pages/purchaseOrders/PurchaseOrderDashboard").then((m) => ({ default: m.PurchaseOrderDashboard })));
 import { LegacyWrapper } from "./components/layout/LegacyWrapper";
@@ -152,6 +153,7 @@ function AppRoutes() {
       routeTitle("/sales-orders/add", "Create Sales Order") ||
       routeTitle("/sales-orders/edit", "Edit Sales Order") ||
       routeTitle("/sales-orders", "Sales Orders") ||
+      routeTitle("/invoices/", "Invoice Details") ||
       routeTitle("/invoices", "Invoices") ||
       routeTitle("/purchase-orders/add", "Create Purchase Order") ||
       routeTitle("/purchase-orders/edit", "Edit Purchase Order") ||
@@ -285,6 +287,7 @@ function AppRoutes() {
         {/* Invoices Module */}
         <Route path="/invoices" element={<InvoiceDashboard />} />
         <Route path="/invoices/list" element={<InvoiceDashboard />} />
+        <Route path="/invoices/:id" element={<RemountByParam Component={InvoiceDetailPage} />} />
 
         {/* Purchase Orders Module */}
         <Route path="/purchase-orders" element={<PurchaseOrderDashboard />} />
