@@ -562,10 +562,11 @@ export const AiAssistantWidget: React.FC = () => {
   }, [open, activeSessionId, status?.enabled]);
 
   useEffect(() => {
+    // AI welcome keeps the top in view; chats stick to the latest message
     if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+      scrollRef.current.scrollTop = messages.length || supportMode ? scrollRef.current.scrollHeight : 0;
     }
-  }, [messages, sending, adminTyping]);
+  }, [messages, sending, adminTyping, supportMode]);
 
   /** Filled further down, once sendMessage exists. */
   const askAiRef = useRef<(question: string) => void>(() => {});
@@ -1450,7 +1451,7 @@ export const AiAssistantWidget: React.FC = () => {
                     {supportMode ? "Live Support" : "AmpraCore AI"}
                   </h3>
                   <span className="text-[10px] text-white/80 block leading-tight truncate">
-                    {supportMode ? "Connected with Support Team" : "AI Assistant"}
+                    {supportMode ? "Support Team" : "AI Assistant"}
                   </span>
                 </div>
               </div>
@@ -1519,7 +1520,7 @@ export const AiAssistantWidget: React.FC = () => {
               )}
 
               {/* Date Pill Header */}
-              {messages.length === 0 && (
+              {messages.length === 0 && supportMode && (
                 <div className="sc-divider"><span>{formatConversationDateHeader(messages)}</span></div>
               )}
 

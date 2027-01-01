@@ -14,8 +14,8 @@
 .ms-track:not(.ms-on) .ms-ai .ms-led { background: #ff4d4d; box-shadow: 0 0 6px #ff4330; }
 .ms-on .ms-live { color: #065f46; }
 .ms-on .ms-live .ms-led { background: #4ade80; box-shadow: 0 0 6px #16a34a; }
-.ms-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.ms-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; background: #fff;
+.ms-chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 4px; scrollbar-width: thin; }
+.ms-chip { flex-shrink: 0; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; background: #fff;
   border: 1px solid #a7f3d0; color: #065f46; font-size: 11px; font-weight: 600; text-align: left;
   transition: background .15s, transform .15s; animation: ms-in .3s cubic-bezier(.22,1,.36,1) backwards; }
 .ms-chip:nth-child(2) { animation-delay: .05s; }

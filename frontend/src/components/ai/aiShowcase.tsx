@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { AlertTriangle, Activity, BarChart3, Copy, HelpCircle, ListChecks, MessageSquare, ShoppingCart, Sparkles, Users } from "lucide-react";
+import { AlertTriangle, Activity, BarChart3, Copy, HelpCircle, ListChecks, MessageSquare, RotateCcw, ShoppingCart, Sparkles, Users } from "lucide-react";
 import "./aiShowcase.css";
 
 const CARDS = [
@@ -11,17 +11,90 @@ const CARDS = [
   { icon: Users, title: "Customers", note: "Browse the list", ask: "List customers" },
 ];
 
+const DEMO_QUESTION = "Which jobs are overdue right now?";
+const DEMO_ANSWER = "AmpraCore AI looks through your jobs and lists the late ones here in the chat, so you can open them right away.";
+
+/* Demo steps: 0 idle, 1 select the question, 2 toolbar, 3 menu, 4 answer */
+const STEP_MS = [0, 900, 1100, 1100];
+
+function Showcase({ disabled, onAsk }: { disabled?: boolean; onAsk: (question: string) => void }) {
+  const [step, setStep] = useState(0);
+  const [typed, setTyped] = useState(0);
+
+  useEffect(() => {
+    if (step === 0 || step === 4) return;
+    const timer = window.setTimeout(() => setStep((s) => s + 1), STEP_MS[step]);
+    return () => window.clearTimeout(timer);
+  }, [step]);
+
+  useEffect(() => {
+    if (step !== 4 || typed >= DEMO_ANSWER.length) return;
+    const timer = window.setTimeout(() => setTyped((n) => n + 1), 25);
+    return () => window.clearTimeout(timer);
+  }, [step, typed]);
+
+  return (
+    <div className="as-stage">
+      <div className="as-beam" aria-hidden />
+      <div className="as-floor" aria-hidden />
+      <div className="as-box">
+        <div className="as-box-head">
+          <span>How to use AI in AmpraCore</span>
+          {step === 0 ? (
+            <button type="button" className="as-magic" onClick={() => setStep(1)}>
+              <Sparkles className="w-3 h-3" /> Click to see magic
+            </button>
+          ) : (
+            <button type="button" className="as-magic" onClick={() => { setStep(0); setTyped(0); }}>
+              <RotateCcw className="w-3 h-3" /> Reset
+            </button>
+          )}
+        </div>
+        <div className="as-question">
+          <i aria-hidden />
+          <span className={step >= 1 && step < 4 ? "as-selected" : ""}>{DEMO_QUESTION}</span>
+        </div>
+
+        {step === 2 && (
+          <div className="as-float as-tools" aria-hidden>
+            <b>B</b><b><em>I</em></b><b><u>U</u></b><span><Sparkles className="w-3 h-3" /> AI</span>
+          </div>
+        )}
+        {step === 3 && (
+          <div className="as-float as-list" aria-hidden>
+            <span className="as-list-input">Ask anything to AI...</span>
+            <span>Summarize</span>
+            <span className="as-list-on">Answer the question</span>
+          </div>
+        )}
+        {step === 4 && (
+          <div className="as-answer">
+            <p aria-live="polite">{DEMO_ANSWER.slice(0, typed)}</p>
+            {typed >= DEMO_ANSWER.length && (
+              <button type="button" disabled={disabled} onClick={() => onAsk(DEMO_QUESTION)}>Ask it now</button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function AiWelcome({ name, disabled, onAsk }: { name: string; disabled?: boolean; onAsk: (question: string) => void }) {
   return (
     <div className="as-hero">
       <div className="as-stars" aria-hidden><i /><i /><i /></div>
-      <span className="as-badge"><Sparkles className="w-3 h-3" /> AmpraCore AI</span>
-      <h4 className="as-title">Hello {name}!</h4>
-      <p className="as-sub">Ask about your orders, jobs, inventory or customers.</p>
+      <span className="as-badge">AI Assistant</span>
+      <h4 className="as-title">Hello {name}, ask your AI assistant</h4>
+      <p className="as-sub">Find answers about your orders, jobs, inventory and customers, right from this chat.</p>
+
+      <Showcase disabled={disabled} onAsk={onAsk} />
+
+      <h5 className="as-heading">What can you do with AmpraCore AI?</h5>
       <div className="as-cards">
         {CARDS.map(({ icon: Icon, title, note, ask }) => (
           <button key={title} type="button" className="as-card" disabled={disabled} onClick={() => onAsk(ask)}>
-            <Icon className="w-4 h-4 as-card-icon" />
+            <Icon className="w-4 h-4 as-card-icon" strokeWidth={1.5} />
             <span className="as-card-title">{title}</span>
             <span className="as-card-note">{note}</span>
           </button>
