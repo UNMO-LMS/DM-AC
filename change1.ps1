@@ -1,246 +1,291 @@
-# change9.ps1 - Live Support chat list + End Chat fix (frontend only, needs change8)
+# change1.ps1 - AI / Live Support switch, support suggestion chips, "Ask AI" button (frontend only)
 $ErrorActionPreference = 'Stop'
 $root = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $dir = 'frontend/src/components/ai'
 $widget = "$dir/AiAssistantWidget.tsx"
-$sync = "$dir/useSupportSync.ts"
+$rows = "$dir/supportChatUi.tsx"
 
 if (-not (Test-Path (Join-Path $root $widget))) { throw "Run this from the Code2 folder ($widget not found in $root)." }
 $current = [IO.File]::ReadAllText((Join-Path $root $widget))
-if (-not $current.Contains('supportChatUi')) { throw 'Run change8.ps1 first.' }
-if ($current.Contains('supportChats')) { Write-Host 'change9 is already applied.' -ForegroundColor Yellow; return }
+if (-not $current.Contains('supportChats')) { throw 'Earlier Live Support changes are missing. Pull the latest code first.' }
+if ($current.Contains('supportSwitch')) { Write-Host 'This change is already applied.' -ForegroundColor Yellow; return }
 
 $files = @{}
 $crlf = @{}
-function Edit-Code([string]$file, [string]$old, [string]$new) {
+function Open-Code([string]$file) {
     if (-not $files.ContainsKey($file)) {
         $text = [IO.File]::ReadAllText((Join-Path $root $file), [Text.Encoding]::UTF8)
         $crlf[$file] = $text.Contains("`r`n")
         $files[$file] = $text.Replace("`r`n", "`n")
     }
+}
+function Count-Code([string]$text, [string]$part) {
+    return $text.Split([string[]]@($part), [StringSplitOptions]::None).Count - 1
+}
+function Edit-Code([string]$file, [string]$old, [string]$new) {
+    Open-Code $file
     $old = $old.Replace("`r`n", "`n")
     $new = $new.Replace("`r`n", "`n")
-    $found = $files[$file].Split([string[]]@($old), [StringSplitOptions]::None).Count - 1
+    $found = Count-Code $files[$file] $old
     if ($found -ne 1) { throw "Expected 1 match, found $found in $file. No files were changed. Code: $($old.Split("`n")[0])" }
     $files[$file] = $files[$file].Replace($old, $new)
 }
-
-# ========== Module 1: support chat list ==========
-$listTsx = @'
-import { useEffect, useState } from "react";
-import { supportApiService } from "../../api/supportApiService";
-
-export interface SupportChat { id: number; title: string; updatedAt: string; ended?: boolean }
-
-const key = (email?: string) => `support_chats_v1:${email || ""}`;
-
-function readChats(email?: string): SupportChat[] {
-  try { return JSON.parse(localStorage.getItem(key(email)) || "[]"); } catch { return []; }
+# Replaces everything from $start up to (not including) $end
+function Edit-Range([string]$file, [string]$start, [string]$end, [string]$new) {
+    Open-Code $file
+    $text = $files[$file]
+    $start = $start.Replace("`r`n", "`n")
+    $end = $end.Replace("`r`n", "`n")
+    if ((Count-Code $text $start) -ne 1) { throw "Start anchor not unique in $file. No files were changed." }
+    $a = $text.IndexOf($start, [StringComparison]::Ordinal)
+    $b = $text.IndexOf($end, $a, [StringComparison]::Ordinal)
+    if ($b -lt 0) { throw "End anchor not found in $file. No files were changed." }
+    $files[$file] = $text.Substring(0, $a) + $new.Replace("`r`n", "`n") + "`n`n" + $text.Substring($b)
 }
 
-/** Keeps the first title of a chat and updates its time / ended state. */
-export function saveSupportChat(email: string | undefined, id: number, title: string, ended = false) {
-  const all = readChats(email);
-  const old = all.find((c) => c.id === id);
-  const next = { id, title: old?.title || title.slice(0, 60) || `Support chat #${id}`, updatedAt: new Date().toISOString(), ended };
-  try { localStorage.setItem(key(email), JSON.stringify([next, ...all.filter((c) => c.id !== id)].slice(0, 30))); } catch { /* storage unavailable */ }
-}
+# ========== Module 1: switch, suggestion chips, Ask AI button ==========
+$switchTsx = @'
+import { Headphones, Sparkles } from "lucide-react";
+import "./supportSwitch.css";
 
-export const isEndedChat = (email: string | undefined, id: number) => readChats(email).some((c) => c.id === id && c.ended);
-
-export function SupportChatList({ email, activeId, refreshKey, search, onOpen }: {
-  email?: string;
-  activeId: number | null;
-  refreshKey: string;
-  search: string;
-  onOpen: (chat: SupportChat) => void;
+export function ModeSwitch({ support, disabled, onChange }: {
+  support: boolean;
+  disabled?: boolean;
+  onChange: (support: boolean) => void;
 }) {
-  const [chats, setChats] = useState<SupportChat[]>([]);
-
-  useEffect(() => {
-    let cancelled = false;
-    const merge = (server: SupportChat[]) => {
-      const map = new Map(server.map((c) => [c.id, c]));
-      readChats(email).forEach((c) => {
-        const s = map.get(c.id);
-        map.set(c.id, s ? { ...s, ended: s.ended || c.ended } : c);
-      });
-      return [...map.values()].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
-    };
-    setChats(merge([]));
-    if (email) {
-      void supportApiService.getConversations(email).then((res) => {
-        if (cancelled) return;
-        setChats(merge(res.conversations.map((c) => ({
-          id: c.id,
-          title: c.title || c.snippet || `Support chat #${c.id}`,
-          updatedAt: c.updatedAt || c.createdAt,
-          ended: c.status !== "open",
-        }))));
-      });
-    }
-    return () => { cancelled = true; };
-  }, [email, refreshKey]);
-
-  const shown = chats.filter((c) => c.title.toLowerCase().includes(search.trim().toLowerCase()));
   return (
-    <div className="flex-1 overflow-y-auto px-2 py-1 space-y-1 custom-emerald-scrollbar">
-      {shown.length === 0 && <div className="px-2 py-4 text-xs text-gray-400 text-center">No previous chats</div>}
-      {shown.map((c) => (
-        <button key={c.id} type="button" onClick={() => onOpen(c)}
-          className={`sc-row w-full text-left px-2.5 py-2 rounded-xl transition-colors hover:bg-emerald-100 ${c.id === activeId ? "bg-emerald-100" : ""}`}>
-          <span className="block truncate text-xs font-medium text-gray-800">{c.title}</span>
-          <span className="flex justify-between text-[10px] text-gray-400">
-            <span className={c.ended ? "" : "text-emerald-600"}>{c.ended ? "Ended" : "Open"}</span>
-            <span>{new Date(c.updatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
-          </span>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={support}
+      aria-label="Live Support"
+      title={support ? "Switch to AI Assistant" : "Switch to Live Support"}
+      disabled={disabled}
+      onClick={() => onChange(!support)}
+      className={`ms-track ${support ? "ms-on" : ""}`}
+    >
+      <span className="ms-knob" aria-hidden />
+      <span className="ms-option ms-ai"><i className="ms-led" />AI</span>
+      <span className="ms-option ms-live"><i className="ms-led" />Support</span>
+    </button>
+  );
+}
+
+const SUGGESTIONS = [
+  "I need help with a job or work order",
+  "Inventory quantity looks wrong",
+  "I cannot find a sales order",
+  "I am getting an error on this screen",
+];
+
+export function SupportSuggestions({ onPick }: { onPick: (text: string) => void }) {
+  return (
+    <div className="ms-chips" role="group" aria-label="Suggested questions">
+      {SUGGESTIONS.map((text) => (
+        <button key={text} type="button" className="ms-chip" onClick={() => onPick(text)}>
+          <Headphones className="w-3 h-3 shrink-0" />
+          {text}
         </button>
       ))}
     </div>
   );
 }
+
+export function AskAiButton({ onClick }: { onClick: () => void }) {
+  return (
+    <div className="sc-row flex justify-end">
+      <button type="button" className="ms-ask" onClick={onClick}>
+        <Sparkles className="w-3.5 h-3.5 shrink-0" />
+        Ask AI Assistant
+      </button>
+    </div>
+  );
+}
 '@
 
-# ========== Module 2: an ended chat must not come back by itself ==========
-Edit-Code $sync @'
-import { useEffect } from "react";
-'@ @'
-import { useEffect } from "react";
-import { isEndedChat } from "./supportChats";
-'@
-Edit-Code $sync "const toThreadMessage =" "export const toThreadMessage ="
-Edit-Code $sync @'
-        setTyping(!!res.adminTyping);
-'@ @'
-        if (!conversationId && res.conversationId && isEndedChat(email, res.conversationId)) return;
-        setTyping(!!res.adminTyping);
+$switchCss = @'
+.ms-track { position: relative; display: grid; grid-template-columns: 48px 76px; flex-shrink: 0; padding: 3px;
+  border-radius: 999px; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.18);
+  box-shadow: inset 0 0 6px rgba(0,0,0,.45); user-select: none; }
+.ms-track:disabled { opacity: .55; cursor: not-allowed; }
+.ms-track:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.ms-knob { position: absolute; top: 3px; left: 3px; width: 48px; height: 24px; border-radius: 999px;
+  background: linear-gradient(#fff, #e5e7eb); box-shadow: 0 2px 5px rgba(0,0,0,.35);
+  transition: transform .25s cubic-bezier(.22,1,.36,1), width .25s cubic-bezier(.22,1,.36,1); }
+.ms-on .ms-knob { width: 76px; transform: translateX(48px); }
+.ms-option { position: relative; display: flex; align-items: center; justify-content: center; gap: 5px; height: 24px;
+  font-size: 11px; font-weight: 700; color: rgba(255,255,255,.85); transition: color .2s; }
+.ms-led { width: 7px; height: 7px; border-radius: 50%; background: rgba(160,160,160,.7); transition: background .2s, box-shadow .2s; }
+.ms-track:not(.ms-on) .ms-ai { color: #8b0000; }
+.ms-track:not(.ms-on) .ms-ai .ms-led { background: #ff4d4d; box-shadow: 0 0 6px #ff4330; }
+.ms-on .ms-live { color: #065f46; }
+.ms-on .ms-live .ms-led { background: #4ade80; box-shadow: 0 0 6px #16a34a; }
+.ms-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ms-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; background: #fff;
+  border: 1px solid #a7f3d0; color: #065f46; font-size: 11px; font-weight: 600; text-align: left;
+  transition: background .15s, transform .15s; animation: ms-in .3s cubic-bezier(.22,1,.36,1) backwards; }
+.ms-chip:nth-child(2) { animation-delay: .05s; }
+.ms-chip:nth-child(3) { animation-delay: .1s; }
+.ms-chip:nth-child(4) { animation-delay: .15s; }
+.ms-chip:hover { background: #ecfdf5; transform: translateY(-1px); }
+.ms-ask { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; color: #fff;
+  background: #8b0000; font-size: 11px; font-weight: 700; box-shadow: 0 4px 12px -4px rgba(139,0,0,.55);
+  transition: transform .15s, background .15s; }
+.ms-ask:hover { background: #700000; transform: translateY(-1px); }
+@keyframes ms-in { from { opacity: 0; transform: translateY(8px) scale(.96); } }
+@media (prefers-reduced-motion: reduce) {
+  .ms-knob, .ms-chip, .ms-ask { transition: none; animation: none; }
+}
 '@
 
-# ========== Module 3: End Chat + open an old chat ==========
+# ========== Module 2: widget logic ==========
 Edit-Code $widget @'
-import { useSupportSync } from "./useSupportSync";
+import { EmojiPicker, FileThumb, SupportTyping, withDayDividers } from "./supportChatUi";
 '@ @'
-import { toThreadMessage, useSupportSync } from "./useSupportSync";
-import { SupportChatList, saveSupportChat, type SupportChat } from "./supportChats";
+import { EmojiPicker, FileThumb, SupportTyping, withDayDividers } from "./supportChatUi";
+import { AskAiButton, ModeSwitch, SupportSuggestions } from "./supportSwitch";
+'@
+
+Edit-Code $widget @'
+  // Attachment state for Live Support chat
+'@ @'
+  /** Support question waiting to be sent to the AI once the panel has switched over. */
+  const [pendingAiQuestion, setPendingAiQuestion] = useState("");
+
+  // Attachment state for Live Support chat
+'@
+
+# forceAi: a question sent through "Ask AI" must not bounce back to support
+Edit-Code $widget @'
+  const sendMessage = async (rawText: string) => {
+'@ @'
+  const sendMessage = async (rawText: string, forceAi = false) => {
 '@
 Edit-Code $widget @'
-  const startSupportChat = async () => {
+    const isHandoff = !supportMode && (
 '@ @'
-  const endSupportChat = async () => {
-    if (supportConversationId) {
-      const first = messages.find((m) => m.role === "user")?.content || "";
-      saveSupportChat(user?.email, supportConversationId, first, true);
-    }
-    setSupportTicketClosed(true);
-    setSupportConversationId(null);
-    setAttachedFile(null);
-    setInput("");
-    setMessages([]);
-    await supportApiService.resetConversation(user?.email);
+    const isHandoff = !forceAi && !supportMode && (
+'@
+
+Edit-Code $widget @'
+  const send = () => {
+    void sendMessage(input);
   };
+'@ @'
+  useEffect(() => {
+    if (!pendingAiQuestion || supportMode || !sessionReady) return;
+    setPendingAiQuestion("");
+    void sendMessage(pendingAiQuestion, true);
+  }, [pendingAiQuestion, supportMode, sessionReady]);
 
-  const openSupportChat = async (chat: SupportChat) => {
-    setMessages([]);
-    setSupportConversationId(chat.id);
-    setSupportTicketClosed(!!chat.ended);
-    const res = await supportApiService.getMessages(chat.id, user?.email);
-    if (res.ok) {
-      setMessages(res.messages.filter((m) => m.senderType !== "system").map(toThreadMessage));
-    }
+  const send = () => {
+    void sendMessage(input);
   };
-
-  const startSupportChat = async () => {
-'@
-# AI and Live Support no longer share messages
-Edit-Code $widget @'
-    setMessages((prev) => [...prev, infoMsg]);
-    if (initialPrompt) {
-'@ @'
-    setMessages([infoMsg]);
-    if (initialPrompt) {
-'@
-Edit-Code $widget @'
-    const infoMsg: ChatMessage = {
-      role: "system",
-      content: "Switched back to AmpraCore AI Assistant.",
-      timestamp: formatCurrentTime(),
-      createdAt: new Date().toISOString(),
-    };
-    setMessages((prev) => [...prev, infoMsg]);
-'@ @'
-    setMessages([]);
-    void startNewChat();
-'@
-Edit-Code $widget @'
-        if (res.data?.conversation_id) {
-'@ @'
-        const chatId = res.data?.conversation_id || supportConversationId;
-        if (chatId) saveSupportChat(user?.email, chatId, text || fileToSend?.name || "");
-        if (res.data?.conversation_id) {
 '@
 
-# ========== Module 4: sidebar and closed-chat card ==========
 Edit-Code $widget @'
-              {supportMode && (
-              <div className="bg-emerald-500/10
+  const composerBusy = sending || uploadingAttachment;
 '@ @'
-              {supportMode && !supportTicketClosed && (
-              <div className="bg-emerald-500/10
+  const composerBusy = sending || uploadingAttachment;
+  const lastSupportQuestion = supportMode
+    ? ([...messages].reverse().find((m) => m.role === "user")?.content || "")
+        .split("\n")
+        .filter((line) => !line.startsWith("\u{1F4CE}"))
+        .join("\n")
+        .trim()
+    : "";
+  const askAi = (question: string) => {
+    setSupportTicketClosed(false);
+    setPendingAiQuestion(question);
+    switchToAi();
+  };
 '@
-Edit-Code $widget @'
-                  onClick={() => {
-                    setSupportTicketClosed(false);
-                    switchToAi();
-                  }}
-                  className="text-xs text-gray-500
-'@ @'
-                  onClick={() => void endSupportChat()}
-                  className="text-xs text-gray-500
-'@
-Edit-Code $widget @'
-              <div className="flex-1 overflow-y-auto px-2 pb-2 space-y-1 custom-red-scrollbar">
-                {sessionsLoading ? (
-'@ @'
-              {supportMode && (
-                <SupportChatList
-                  email={user?.email}
-                  activeId={supportConversationId}
-                  refreshKey={`${supportConversationId}-${supportTicketClosed}-${messages.length}`}
-                  search={historySearch}
-                  onOpen={(c) => void openSupportChat(c)}
-                />
-              )}
-              <div className={`flex-1 overflow-y-auto px-2 pb-2 space-y-1 custom-red-scrollbar ${supportMode ? "hidden" : ""}`}>
-                {sessionsLoading ? (
-'@
-Edit-Code $widget @'
-<p className="text-sm text-gray-500 mb-2 font-medium">This support ticket has been closed.</p>
+
+# ========== Module 3: header switch ==========
+Edit-Range $widget @'
+                {supportMode ? (
                   <button
+                    type="button"
                     onClick={() => {
                       setSupportTicketClosed(false);
-                      switchToAi();
-                    }}
 '@ @'
-<p className="text-sm text-gray-500 mb-2 font-medium">This chat has ended.</p>
-                  <button type="button" onClick={switchToAi} className="mr-2 px-4 py-2 rounded-full text-sm font-medium text-gray-600 hover:bg-gray-100">
-                    Back to AI
-                  </button>
-                  <button
-                    onClick={() => void startSupportChat()}
+                {!sidebarOpen && (
+'@ @'
+                <ModeSwitch
+                  support={supportMode}
+                  disabled={composerBusy}
+                  onChange={(toSupport) => {
+                    if (toSupport) {
+                      connectToSupport();
+                    } else {
+                      setSupportTicketClosed(false);
+                      switchToAi();
+                    }
+                  }}
+                />
 '@
 
-# ---------- All matches passed: back up, then write ----------
-$backup = Join-Path $root ".patch-backup/change9-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+# ========== Module 4: Ask AI inside the chat + suggestions above the input ==========
+Edit-Code $widget @'
+              {supportMode && adminTyping && !supportTicketClosed && <SupportTyping />}
+'@ @'
+              {lastSupportQuestion && !composerBusy && !supportTicketClosed && (
+                <AskAiButton onClick={() => askAi(lastSupportQuestion)} />
+              )}
+
+              {supportMode && adminTyping && !supportTicketClosed && <SupportTyping />}
+'@
+
+Edit-Code $widget @'
+                <div className="space-y-1.5">
+                  {/* Hidden file input for support attachments */}
+'@ @'
+                <div className="space-y-1.5">
+                  {supportMode && !input.trim() && !composerBusy && (
+                    <SupportSuggestions
+                      onPick={(text) => {
+                        setInput(text);
+                        textareaRef.current?.focus();
+                      }}
+                    />
+                  )}
+
+                  {/* Hidden file input for support attachments */}
+'@
+
+# ========== Module 5: bubbles slide in from their own side ==========
+Edit-Code $rows @'
+        <div className="sc-row">
+          {render(m, idx)}
+'@ @'
+        <div className={`sc-row ${m.role === "user" ? "sc-from-right" : m.role === "system" ? "" : "sc-from-left"}`}>
+          {render(m, idx)}
+'@
+Edit-Code "$dir/supportChat.css" @'
+@keyframes sc-in { from { opacity: 0; transform: translateY(8px); } }
+'@ @'
+.sc-from-right { animation: sc-right .35s cubic-bezier(.22,1,.36,1); }
+.sc-from-left { animation: sc-left .35s cubic-bezier(.22,1,.36,1); }
+@keyframes sc-right { from { opacity: 0; transform: translate(20px, 12px) scale(.96); } }
+@keyframes sc-left { from { opacity: 0; transform: translate(-20px, 12px) scale(.96); } }
+@keyframes sc-in { from { opacity: 0; transform: translateY(8px); } }
+'@
+Edit-Code "$dir/supportChat.css" @'
+  .sc-row, .sc-pop, .sc-dots i { animation: none; }
+'@ @'
+  .sc-row, .sc-from-right, .sc-from-left, .sc-pop, .sc-dots i { animation: none; }
+'@
+
+# ---------- All matches passed: write ----------
 foreach ($file in $files.Keys) {
-    $copy = Join-Path $backup $file
-    New-Item -ItemType Directory -Force -Path (Split-Path $copy) | Out-Null
-    Copy-Item (Join-Path $root $file) $copy
     $out = $files[$file]
     if ($crlf[$file]) { $out = $out.Replace("`n", "`r`n") }
     [IO.File]::WriteAllText((Join-Path $root $file), $out, $utf8)
     Write-Host "updated  $file" -ForegroundColor Green
 }
-[IO.File]::WriteAllText((Join-Path $root "$dir/supportChats.tsx"), $listTsx, $utf8)
-Write-Host "created  $dir/supportChats.tsx" -ForegroundColor Green
-Write-Host "change9 applied. Backup: $backup" -ForegroundColor Cyan
+[IO.File]::WriteAllText((Join-Path $root "$dir/supportSwitch.tsx"), $switchTsx, $utf8)
+Write-Host "created  $dir/supportSwitch.tsx" -ForegroundColor Green
+[IO.File]::WriteAllText((Join-Path $root "$dir/supportSwitch.css"), $switchCss, $utf8)
+Write-Host "created  $dir/supportSwitch.css" -ForegroundColor Green
+Write-Host 'Done. Restart the frontend dev server if it does not refresh by itself.' -ForegroundColor Cyan

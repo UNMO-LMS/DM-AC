@@ -72,7 +72,7 @@ export function withDayDividers<T extends Msg>(
         {showDivider && (
           <div className="sc-divider" role="separator"><span>{dayLabel(date as Date)}</span></div>
         )}
-        <div className="sc-row">
+        <div className={`sc-row ${m.role === "user" ? "sc-from-right" : m.role === "system" ? "" : "sc-from-left"}`}>
           {render(m, idx)}
           {supportMode && (m.role === "user" || m.role === "support") && <Reactions id={key} mine={m.role === "user"} />}
         </div>

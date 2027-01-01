@@ -34,6 +34,7 @@ import { supportApiService } from "../../api/supportApiService";
 import { toThreadMessage, useSupportSync } from "./useSupportSync";
 import { SupportChatList, saveSupportChat, type SupportChat } from "./supportChats";
 import { EmojiPicker, FileThumb, SupportTyping, withDayDividers } from "./supportChatUi";
+import { AskAiButton, ModeSwitch, SupportSuggestions } from "./supportSwitch";
 import { api } from "../../lib/api";
 import systemIcon from "../../assets/system-icon.png";
 import dogAvatar from "../../assets/avatars/avatar-2.png";
@@ -403,6 +404,9 @@ export const AiAssistantWidget: React.FC = () => {
   const [supportConversationId, setSupportConversationId] = useState<number | null>(null);
   const [supportTicketClosed, setSupportTicketClosed] = useState(false);
 
+  /** Support question waiting to be sent to the AI once the panel has switched over. */
+  const [pendingAiQuestion, setPendingAiQuestion] = useState("");
+
   // Attachment state for Live Support chat
   const [attachedFile, setAttachedFile] = useState<File | null>(null);
   const chatFileInputRef = useRef<HTMLInputElement>(null);
@@ -753,14 +757,14 @@ export const AiAssistantWidget: React.FC = () => {
     return (s.title || "").toLowerCase().includes(historySearch.trim().toLowerCase());
   });
 
-  const sendMessage = async (rawText: string) => {
+  const sendMessage = async (rawText: string, forceAi = false) => {
     const text = rawText.trim();
     if ((!text && !attachedFile) || sending || uploadingAttachment) return;
     const currentTime = formatCurrentTime();
     const nowIso = new Date().toISOString();
     setInput("");
 
-    const isHandoff = !supportMode && (
+    const isHandoff = !forceAi && !supportMode && (
       /\b(human|support person|support team|support agent|live agent|customer service|help desk|representative|talk to someone|talk to a person|real person)\b/i.test(text) ||
       /\b(connect\s+(me\s+)?(to|with)\s+support)\b/i.test(text) ||
       /\b(speak\s+with\s+support)\b/i.test(text) ||
@@ -946,6 +950,12 @@ export const AiAssistantWidget: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    if (!pendingAiQuestion || supportMode || !sessionReady) return;
+    setPendingAiQuestion("");
+    void sendMessage(pendingAiQuestion, true);
+  }, [pendingAiQuestion, supportMode, sessionReady]);
+
   const send = () => {
     void sendMessage(input);
   };
@@ -984,6 +994,18 @@ export const AiAssistantWidget: React.FC = () => {
   const panelTop = clampTop(Math.min(top, window.innerHeight - 620));
   const panelWidth = sidebarOpen ? 680 : 410;
   const composerBusy = sending || uploadingAttachment;
+  const lastSupportQuestion = supportMode
+    ? ([...messages].reverse().find((m) => m.role === "user")?.content || "")
+        .split("\n")
+        .filter((line) => !line.startsWith("\u{1F4CE}"))
+        .join("\n")
+        .trim()
+    : "";
+  const askAi = (question: string) => {
+    setSupportTicketClosed(false);
+    setPendingAiQuestion(question);
+    switchToAi();
+  };
   const canDrop = supportMode && !supportTicketClosed && !composerBusy;
   const pickFile = (f?: File | null) => {
     if (!f) return;
@@ -1425,30 +1447,18 @@ export const AiAssistantWidget: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-1.5 relative shrink-0">
-                {supportMode ? (
-                  <button
-                    type="button"
-                    onClick={() => {
+                <ModeSwitch
+                  support={supportMode}
+                  disabled={composerBusy}
+                  onChange={(toSupport) => {
+                    if (toSupport) {
+                      connectToSupport();
+                    } else {
                       setSupportTicketClosed(false);
                       switchToAi();
-                    }}
-                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-xs transition-all animate-pulse shrink-0 whitespace-nowrap"
-                    title="Live Support Active • Click to switch back to AI"
-                  >
-                    <Headphones className="w-3.5 h-3.5 shrink-0" />
-                    <span>Support Active</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => connectToSupport()}
-                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold border border-white/20 shadow-xs transition-all shrink-0 whitespace-nowrap"
-                    title="Connect with Human Support Specialist"
-                  >
-                    <Headphones className="w-3.5 h-3.5 shrink-0" />
-                    <span>Live Support</span>
-                  </button>
-                )}
+                    }
+                  }}
+                />
 
                 {!sidebarOpen && (
                   <button
@@ -1838,6 +1848,10 @@ export const AiAssistantWidget: React.FC = () => {
                 );
               })}
 
+              {lastSupportQuestion && !composerBusy && !supportTicketClosed && (
+                <AskAiButton onClick={() => askAi(lastSupportQuestion)} />
+              )}
+
               {supportMode && adminTyping && !supportTicketClosed && <SupportTyping />}
 
               {/* AI typing indicator — never shown while uploading to Live Support */}
@@ -1875,6 +1889,15 @@ export const AiAssistantWidget: React.FC = () => {
                 </div>
               ) : (
                 <div className="space-y-1.5">
+                  {supportMode && !input.trim() && !composerBusy && (
+                    <SupportSuggestions
+                      onPick={(text) => {
+                        setInput(text);
+                        textareaRef.current?.focus();
+                      }}
+                    />
+                  )}
+
                   {/* Hidden file input for support attachments */}
                   <input
                     ref={chatFileInputRef}

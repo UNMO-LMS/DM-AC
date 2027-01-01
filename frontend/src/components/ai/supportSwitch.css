@@ -1,0 +1,32 @@
+.ms-track { position: relative; display: grid; grid-template-columns: 48px 76px; flex-shrink: 0; padding: 3px;
+  border-radius: 999px; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.18);
+  box-shadow: inset 0 0 6px rgba(0,0,0,.45); user-select: none; }
+.ms-track:disabled { opacity: .55; cursor: not-allowed; }
+.ms-track:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.ms-knob { position: absolute; top: 3px; left: 3px; width: 48px; height: 24px; border-radius: 999px;
+  background: linear-gradient(#fff, #e5e7eb); box-shadow: 0 2px 5px rgba(0,0,0,.35);
+  transition: transform .25s cubic-bezier(.22,1,.36,1), width .25s cubic-bezier(.22,1,.36,1); }
+.ms-on .ms-knob { width: 76px; transform: translateX(48px); }
+.ms-option { position: relative; display: flex; align-items: center; justify-content: center; gap: 5px; height: 24px;
+  font-size: 11px; font-weight: 700; color: rgba(255,255,255,.85); transition: color .2s; }
+.ms-led { width: 7px; height: 7px; border-radius: 50%; background: rgba(160,160,160,.7); transition: background .2s, box-shadow .2s; }
+.ms-track:not(.ms-on) .ms-ai { color: #8b0000; }
+.ms-track:not(.ms-on) .ms-ai .ms-led { background: #ff4d4d; box-shadow: 0 0 6px #ff4330; }
+.ms-on .ms-live { color: #065f46; }
+.ms-on .ms-live .ms-led { background: #4ade80; box-shadow: 0 0 6px #16a34a; }
+.ms-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ms-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; background: #fff;
+  border: 1px solid #a7f3d0; color: #065f46; font-size: 11px; font-weight: 600; text-align: left;
+  transition: background .15s, transform .15s; animation: ms-in .3s cubic-bezier(.22,1,.36,1) backwards; }
+.ms-chip:nth-child(2) { animation-delay: .05s; }
+.ms-chip:nth-child(3) { animation-delay: .1s; }
+.ms-chip:nth-child(4) { animation-delay: .15s; }
+.ms-chip:hover { background: #ecfdf5; transform: translateY(-1px); }
+.ms-ask { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; color: #fff;
+  background: #8b0000; font-size: 11px; font-weight: 700; box-shadow: 0 4px 12px -4px rgba(139,0,0,.55);
+  transition: transform .15s, background .15s; }
+.ms-ask:hover { background: #700000; transform: translateY(-1px); }
+@keyframes ms-in { from { opacity: 0; transform: translateY(8px) scale(.96); } }
+@media (prefers-reduced-motion: reduce) {
+  .ms-knob, .ms-chip, .ms-ask { transition: none; animation: none; }
+}
