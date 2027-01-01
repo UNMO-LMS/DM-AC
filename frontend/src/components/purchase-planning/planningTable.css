@@ -21,3 +21,34 @@
 @media (prefers-reduced-motion: reduce) {
   .items-fp .fp-split > .pp-panel { animation-duration: 1ms; }
 }
+
+/* pp-ui-v1:begin */
+/* Selected (red) row: SO badge safed background, red text */
+.items-fp.pp-fp .fp-list tbody tr[class*="bg-[#FFF8F8]"] td button.pp-so { background: #fff !important; color: #a00000 !important; }
+.items-fp.pp-fp .fp-list tbody tr td div.pp-so-pop,
+.items-fp.pp-fp .fp-list tbody tr td div.pp-so-pop * { color: #252833 !important; }
+
+/* Table aur panel alag boxes, panel par saaf border + halka shadow */
+.items-fp.pp-fp .fp-split.pp-split { gap: 12px; border: 0; background: transparent; box-shadow: none; }
+.items-fp.pp-fp .fp-split.pp-split > .fp-list { background: #fff; border: 1px solid #E1E4E9; }
+.items-fp.pp-fp .fp-split > .pp-panel {
+  border: 1px solid #C5CAD3;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(16, 24, 40, .08), 0 10px 28px rgba(16, 24, 40, .14);
+}
+@media (max-width: 1279px) {
+  .items-fp.pp-fp .fp-split > .pp-panel { border-radius: 12px 0 0 12px; box-shadow: -10px 0 30px rgba(16, 24, 40, .22); }
+}
+
+/* On hand / Incoming / Reserved / Type cards */
+.items-fp.pp-fp .pp-panel .pp-tile {
+  background: #fff;
+  border: 1px solid #D5D9E0;
+  border-left: 3px solid #A00000;
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .08), 0 4px 12px rgba(16, 24, 40, .08);
+}
+.items-fp.pp-fp .pp-panel .pp-tile > p:first-child { color: #4B5563; }
+.items-fp.pp-fp .pp-panel .pp-tile > p + p { font-size: 20px; line-height: 26px; font-weight: 700; color: #111827; }
+/* pp-ui-v1:end */

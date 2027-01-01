@@ -7,7 +7,7 @@ export const purchasePlanningTutorial: TutorialConfig = {
       target: '[data-tutorial="pp-header"]',
       title: "Purchase Planning",
       content:
-        "This screen rolls up material demand from every open Production job. You do not check each job one by one — demand is aggregated per material, then netted against stock and open purchase orders.",
+        "This screen rolls up material demand from every open Production job. You do not check each job one by one; demand is aggregated per material, then netted against stock and open purchase orders.",
     },
     {
       target: '[data-tutorial="pp-agent"]',
@@ -19,7 +19,7 @@ export const purchasePlanningTutorial: TutorialConfig = {
       target: '[data-tutorial="pp-legend"]',
       title: "Purchase vs Manufacture",
       content:
-        "Blue = Purchase (Buy materials — raise a PO). Purple = Manufacture (Make items — produce in-house). Catalog item type drives this. Batchable means the same material is needed on 2+ sales orders within the batch window.",
+        "Blue = Purchase (Buy materials; raise a PO). Purple = Manufacture (Make items; produce in-house). Catalog item type drives this. Batchable means the same material is needed on 2+ sales orders within the batch window.",
     },
     {
       target: '[data-tutorial="pp-stats"]',
@@ -49,7 +49,7 @@ export const purchasePlanningTutorial: TutorialConfig = {
       target: '[data-tutorial="pp-batchable"]',
       title: "Batch / bulk buy (materials across jobs)",
       content:
-        "Batching is by BOM material, not finished goods. Example: three jobs for different chairs all need Screws — raise one bulk PO. Filter “Batchable” to see only those opportunities.",
+        "Batching is by BOM material, not finished goods. Example: three jobs for different chairs all need Screws; raise one bulk PO. Filter “Batchable” to see only those opportunities.",
     },
     {
       target: '[data-tutorial="pp-detail"]',

@@ -87,7 +87,7 @@ export function clearPlanningPoDraft(): void {
 export function buildPlanningPoNote(line: DemandLine): string {
   const soList = [...new Set(line.linkedSalesOrders.map((s: LinkedSalesOrderDemand) => s.soNumber))].join(", ");
   if (line.isBatchable) {
-    return `Consolidated purchase for ${line.itemName} — batch covering ${line.linkedSalesOrders.length} job requirement(s) across SO(s): ${soList}.`;
+    return `Consolidated purchase for ${line.itemName}, batch covering ${line.linkedSalesOrders.length} job requirement(s) across SO(s): ${soList}.`;
   }
-  return `Purchase planning — ${line.itemName} for SO(s): ${soList}.`;
+  return `Purchase planning: ${line.itemName} for SO(s): ${soList}.`;
 }

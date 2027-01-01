@@ -19,13 +19,13 @@ export function SalesOrderCountBadge({
           e.stopPropagation();
           setOpen((v) => !v);
         }}
-        className="text-[11px] font-semibold text-[#A33A3A] bg-[#FDE2E2] px-2.5 py-[3px] rounded-[10px] hover:bg-[#FBD0D0] cursor-pointer transition-colors"
+        className="pp-so text-[11px] font-semibold text-[#A33A3A] bg-[#FDE2E2] px-2.5 py-[3px] rounded-[10px] hover:bg-[#FBD0D0] cursor-pointer transition-colors"
       >
         {count} SO{count === 1 ? "" : "s"}
       </button>
       {open && (
         <div
-          className="absolute z-20 left-0 mt-2 w-64 bg-white border border-gray-200 rounded-xl shadow-lg p-3 text-left"
+          className="pp-so-pop absolute z-20 left-0 mt-2 w-64 bg-white border border-gray-200 rounded-xl shadow-lg p-3 text-left"
           onClick={(e) => e.stopPropagation()}
         >
           <p className="text-[11px] font-bold text-gray-500 uppercase mb-2">Linked sales orders</p>

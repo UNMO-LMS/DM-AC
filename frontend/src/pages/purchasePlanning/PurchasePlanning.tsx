@@ -245,7 +245,7 @@ export const PurchasePlanning: React.FC = () => {
 
         {showLegend && showGuide && agentSummary ? (
           <PlanningAgentGuide
-            summary={agentSummary}
+            summary={agentSummary.replace(/\s*\u2014\s*/g, "; ")}
             actionCount={stats.shortfallCount}
             onShowAction={() => selectFilter("shortfall")}
             onDismiss={() => setShowGuide(false)}

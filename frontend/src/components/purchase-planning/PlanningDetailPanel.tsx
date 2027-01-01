@@ -6,7 +6,7 @@ import { PlanningSupplyChart, PlanningSoBreakdownChart } from "./PlanningDetailC
 import { ProcurementBadge } from "./PlanningTypeLegend";
 
 function formatDate(value: string | null): string {
-  if (!value) return "—";
+  if (!value) return "-";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return value;
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -88,7 +88,7 @@ export function PlanningDetailPanel({
           </div>
           <div>
             <p className="text-[11px] font-bold uppercase text-[#A00000] mb-1">Agent insight</p>
-            <p className="text-xs text-gray-700 leading-relaxed">{line.agentInsight}</p>
+            <p className="text-xs text-gray-700 leading-relaxed">{line.agentInsight.replace(/\s*\u2014\s*/g, "; ")}</p>
           </div>
         </div>
 
@@ -96,19 +96,19 @@ export function PlanningDetailPanel({
         <PlanningSoBreakdownChart line={line} />
 
         <div className="grid grid-cols-2 gap-3 text-sm">
-          <div className="bg-gray-50 rounded-xl p-3">
+          <div className="pp-tile">
             <p className="text-[11px] uppercase font-bold text-gray-400">On hand</p>
             <p className="font-semibold text-gray-900 mt-1">{fmtQty(line.onHandQty)}</p>
           </div>
-          <div className="bg-gray-50 rounded-xl p-3">
+          <div className="pp-tile">
             <p className="text-[11px] uppercase font-bold text-gray-400">Incoming</p>
             <p className="font-semibold text-gray-900 mt-1">{fmtQty(line.incomingQty)}</p>
           </div>
-          <div className="bg-gray-50 rounded-xl p-3">
+          <div className="pp-tile">
             <p className="text-[11px] uppercase font-bold text-gray-400">Reserved</p>
             <p className="font-semibold text-gray-900 mt-1">{fmtQty(line.reservedQty)}</p>
           </div>
-          <div className="bg-gray-50 rounded-xl p-3">
+          <div className="pp-tile">
             <p className="text-[11px] uppercase font-bold text-gray-400">Type</p>
             <ProcurementBadge action={line.procurementAction} itemType={line.itemType} compact />
           </div>
@@ -116,13 +116,13 @@ export function PlanningDetailPanel({
 
         {line.isBatchable && (
           <div className="rounded-xl bg-amber-50 border border-amber-100 px-3 py-2 text-xs text-amber-900">
-            Batch opportunity — same material needed on multiple sales orders within the batching window. Consider one consolidated purchase.
+            Batch opportunity: same material needed on multiple sales orders within the batching window. Consider one consolidated purchase.
           </div>
         )}
 
         {line.needsManualReview && (
           <div className="rounded-xl bg-orange-50 border border-orange-100 px-3 py-2 text-xs text-orange-900">
-            Partial subcontract on one or more jobs — verify quantities before purchasing.
+            Partial subcontract on one or more jobs, verify quantities before purchasing.
           </div>
         )}
 
