@@ -100,7 +100,7 @@ export const IntegrationsPage: React.FC = () => {
     return String(r.entity_type || "").toLowerCase() === filterValue.toLowerCase();
   }, []);
 
-  if (loading) {
+  if (loading && !xeroStatus && !quickbooksStatus) {
     return (
       <DashboardLayout hideHeader>
         <PageSkeleton />
@@ -110,6 +110,36 @@ export const IntegrationsPage: React.FC = () => {
 
   const oauthLive =
     provider === "xero" ? Boolean(xeroStatus?.oauthLive) : connectedCount > 0;
+
+  const isInfoView = ["external", "realms", "oauth"].includes(activeFilter);
+  const connections: any[] = providerStatus?.connections ?? [];
+  const infoRow = (i: number, name: string, code: string, type: string, status: string) =>
+    ({
+      id: -(i + 1),
+      provider,
+      entity_type: type,
+      mrp_id: 0,
+      mrp_name: name,
+      mrp_code: code,
+      external_id: code,
+      external_name: status,
+    }) as unknown as MappingRow;
+
+  const infoRows: MappingRow[] =
+    activeFilter === "external"
+      ? external.map((e, i) => {
+          const match = mappings.find((m) => m.external_id === e.id);
+          return infoRow(i, e.name, e.code || e.id, `external ${entity.slice(0, -1)}`, match ? `Linked to ${match.mrp_name}` : "Not linked");
+        })
+      : connections.map((c, i) => {
+          const failure = c.lastAuthFailure;
+          const issue = typeof failure === "string" ? failure : failure?.reason;
+          const status =
+            activeFilter === "oauth"
+              ? `${oauthLive ? "Live" : "Offline"}${issue ? ` - last issue: ${issue}` : ""}`
+              : c.hasRefreshToken ? "Refresh token saved" : "Reconnect needed";
+          return infoRow(i, c.tenantName || c.companyName || "-", c.tenantId || c.realmId, provider === "xero" ? "tenant" : "company", status);
+        });
 
   const kpiCards: ManagementKpiCardItem[] = [
     {
@@ -131,7 +161,7 @@ export const IntegrationsPage: React.FC = () => {
       activeBackground: "linear-gradient(135deg, #16A34A 0%, #15803D 100%)",
     },
     {
-      id: "vendor",
+      id: "external",
       label: "External Rows",
       count: external.length,
       amount: `From ${provider}`,
@@ -140,7 +170,7 @@ export const IntegrationsPage: React.FC = () => {
       activeBackground: "linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)",
     },
     {
-      id: "customer",
+      id: "realms",
       label: "Connected Realms",
       count: connectedCount,
       amount: provider === "xero" ? "Tenants" : "Companies",
@@ -250,6 +280,14 @@ export const IntegrationsPage: React.FC = () => {
         </div>
       ),
     },
+  ];
+
+  const infoColumns: ManagementTableColumn<MappingRow>[] = [
+    { header: "Name", className: "min-w-[200px]", sortValue: (r) => r.mrp_name || "", cell: (r) => <span className="font-semibold text-[#111827]">{r.mrp_name}</span> },
+    { header: "ID / Code", sortValue: (r) => r.mrp_code || "", cell: (r) => <span className="font-semibold text-[#9E0000] break-all">{r.mrp_code}</span> },
+    { header: "Type", sortValue: (r) => r.entity_type, cell: (r) => <span className="capitalize">{r.entity_type}</span> },
+    { header: "Status", sortValue: (r) => r.external_name || "", cell: (r) => r.external_name },
+    { header: "Provider", sortValue: (r) => r.provider, cell: (r) => <span className="uppercase">{r.provider}</span> },
   ];
 
   const subtitleParts: string[] = [];
@@ -428,18 +466,22 @@ export const IntegrationsPage: React.FC = () => {
         kpiCards={kpiCards}
         activeKpiId={activeFilter}
         onKpiSelect={(id) => {
-          // External Rows / Realms / OAuth sirf info cards hain
-          if (id === "all") setActiveFilter("all");
           if (id === "item") selectFilter("item");
+          else setActiveFilter(id);
         }}
         searchPlaceholder="Search mappings..."
         searchPredicate={searchPredicate}
-        statusOptions={STATUS_OPTIONS}
+        statusOptions={
+          isInfoView
+            ? [...STATUS_OPTIONS, { value: activeFilter, label: kpiCards.find((c) => c.id === activeFilter)?.label || "" }]
+            : STATUS_OPTIONS
+        }
         activeStatus={activeFilter}
         onStatusChange={selectFilter}
-        statusPredicate={statusPredicate}
-        data={mappings}
-        columns={columns}
+        statusPredicate={isInfoView ? () => true : statusPredicate}
+        data={isInfoView ? infoRows : mappings}
+        tableLoading={loading}
+        columns={isInfoView ? infoColumns : columns}
         getRowKey={(r) => r.id}
         ledgerStyle
         emptyTitle={error ? "External sync unavailable" : "No entity mappings found"}

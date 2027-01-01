@@ -89,6 +89,8 @@ interface ManagementListShellProps<T> {
   pageSize?: number;
   /** Inventory ke Transaction Ledger jaisa table: sorting, rows per page, boxed pager. */
   ledgerStyle?: boolean;
+  /** Sirf table rows par shimmer; header aur cards apni jagah rehte hain. */
+  tableLoading?: boolean;
   emptyTitle?: string;
   emptyDescription?: string;
 }
@@ -135,6 +137,7 @@ export function ManagementListShell<T>({
   onRowClick,
   pageSize = 12,
   ledgerStyle = false,
+  tableLoading = false,
   emptyTitle = "No records found",
   emptyDescription = "Try adjusting your search or status filter.",
 }: ManagementListShellProps<T>) {
@@ -416,7 +419,17 @@ export function ManagementListShell<T>({
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {paginatedRows.length === 0 ? (
+              {tableLoading ? (
+                Array.from({ length: 8 }, (_, row) => (
+                  <tr key={`shimmer-${row}`} aria-hidden>
+                    {columns.map((_col, idx) => (
+                      <td key={idx} className="px-4 py-3 border-r border-slate-200 last:border-r-0">
+                        <div className="ui-shimmer h-5 rounded-md" />
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              ) : paginatedRows.length === 0 ? (
                 <tr>
                   <td colSpan={columns.length} className="px-6 py-14 text-center">
                     <div className="text-sm font-semibold text-gray-800">{emptyTitle}</div>
