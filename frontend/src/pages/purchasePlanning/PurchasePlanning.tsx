@@ -10,6 +10,8 @@ import { PlanningRow } from "../../components/purchase-planning/PlanningRow";
 import { PlanningDetailPanel } from "../../components/purchase-planning/PlanningDetailPanel";
 import { PlanningAgentGuide } from "../../components/purchase-planning/PlanningAgentGuide";
 import { PlanningTypeLegend } from "../../components/purchase-planning/PlanningTypeLegend";
+import { PlanningFilterTabs } from "../../components/purchase-planning/PlanningFilterTabs";
+import { PlanningKpiSkeleton, PlanningTableSkeleton } from "../../components/purchase-planning/PlanningSkeleton";
 import { useFormTutorial } from "../../components/tutorial/useFormTutorial";
 import { purchasePlanningTutorial } from "../../lib/tutorials/purchasePlanning.tutorial";
 
@@ -248,10 +250,14 @@ export const PurchasePlanning: React.FC = () => {
           </div>
         )}
 
-        <PlanningKpiCards cards={kpiCards} activeId={filter} onSelect={selectFilter} />
+        {loading && demandLines.length === 0 ? (
+          <PlanningKpiSkeleton />
+        ) : (
+          <PlanningKpiCards cards={kpiCards} activeId={filter} onSelect={selectFilter} />
+        )}
 
         {loading && demandLines.length === 0 ? (
-          <div className="text-gray-600 py-12 text-center">Computing demand aggregation…</div>
+          <PlanningTableSkeleton />
         ) : error ? (
           <div className="bg-red-50 text-red-700 p-4 rounded-xl border border-red-100">{error}</div>
         ) : demandLines.length === 0 ? (
@@ -266,22 +272,11 @@ export const PurchasePlanning: React.FC = () => {
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div data-tutorial="pp-filters" className="flex max-w-full overflow-x-auto gap-0.5 p-[3px] rounded-[9px] bg-[#EEEEF0]">
-                {FILTER_TABS.map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    data-tutorial={tab.id === "batchable" ? "pp-batchable" : undefined}
-                    aria-pressed={filter === tab.id}
-                    onClick={() => selectFilter(tab.id)}
-                    className={`h-[30px] px-3 rounded-[7px] whitespace-nowrap text-[12px] cursor-pointer transition-colors duration-150 ${
-                      filter === tab.id ? "bg-[#A90000] text-white font-semibold" : "text-[#555B66] font-medium hover:bg-white/70"
-                    }`}
-                  >
-                    {tab.label} ({applyFilter(demandLines, tab.id).length})
-                  </button>
-                ))}
-              </div>
+              <PlanningFilterTabs
+                tabs={FILTER_TABS.map((tab) => ({ ...tab, count: applyFilter(demandLines, tab.id).length }))}
+                active={filter}
+                onSelect={selectFilter}
+              />
               <label className="flex items-center gap-2 h-9 w-full sm:w-[260px] px-2.5 rounded-[9px] border border-[#E5E7EB] bg-white focus-within:border-[#A90000]/50 transition-colors duration-150">
                 <Search className="w-3.5 h-3.5 shrink-0 text-[#858B95]" />
                 <input
@@ -301,7 +296,7 @@ export const PurchasePlanning: React.FC = () => {
             <div className="flex flex-col lg:flex-row gap-3 min-h-0 items-stretch lg:items-start">
               <div
                 data-tutorial="pp-table"
-                className="w-full lg:flex-1 min-w-0 bg-white rounded-[11px] border border-[#E5E7EB] shadow-[0_1px_3px_rgba(0,0,0,0.025)] overflow-hidden"
+                className="w-full lg:flex-1 min-w-0 bg-white rounded-xl border border-[#E5E7EB] shadow-[0_4px_16px_rgba(16,24,40,0.06)] overflow-hidden"
               >
                 {filteredLines.length === 0 ? (
                   <p className="p-8 text-center text-gray-500 text-sm">No items match this filter or search.</p>
@@ -313,7 +308,7 @@ export const PurchasePlanning: React.FC = () => {
                           <col key={c.label} style={{ width: c.width }} />
                         ))}
                       </colgroup>
-                      <thead className="bg-[#F5F5F6] border-b border-[#E5E7EB]">
+                      <thead className="bg-[#FAFAFB] border-b border-[#E5E7EB]">
                         <tr>
                           {COLUMNS.map((c, i) => {
                             const isNet = c.label === "Net Required";
@@ -322,8 +317,8 @@ export const PurchasePlanning: React.FC = () => {
                               <th
                                 key={c.label}
                                 aria-sort={isNet ? (netSort === "desc" ? "descending" : "ascending") : undefined}
-                                className={`h-12 px-2 text-[11px] font-semibold uppercase tracking-[0.3px] ${
-                                  i === 0 ? "text-left pl-5" : "text-center"
+                                className={`h-11 px-3 text-[11px] font-semibold uppercase tracking-[0.4px] ${
+                                  i === 0 ? "text-left pl-5" : i <= 4 ? "text-right" : "text-center"
                                 } ${isNet ? "text-[#B91C1C]" : "text-[#626772]"}`}
                               >
                                 {isNet ? (
@@ -343,7 +338,7 @@ export const PurchasePlanning: React.FC = () => {
                           })}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#ECEEF1]">
+                      <tbody className="divide-y divide-[#F0F1F3]">
                         {filteredLines.map((line) => (
                           <PlanningRow
                             key={line.itemId}

@@ -1,524 +1,345 @@
-# change1.ps1 - Attachments har jagah GRN jaisi nayi Chrome window mein (zoom + Download)
+# change2.ps1 - Purchase Planning: layout wala shimmer, naye filter tabs, behtar table
 # Sirf frontend. Backup nahi banta.
-# Run (Code2 folder se):  powershell -ExecutionPolicy Bypass -File .\change1.ps1
+# Run (Code2 folder se):  powershell -ExecutionPolicy Bypass -File .\change2.ps1
 $ErrorActionPreference = 'Stop'
 
 $root = if (Test-Path (Join-Path $PSScriptRoot 'frontend\src')) { $PSScriptRoot } else { (Get-Location).Path }
 $src = Join-Path $root 'frontend\src'
-if (-not (Test-Path (Join-Path $src 'main.tsx'))) { throw 'frontend\src nahi mila. Script ko Code2 folder mein rakho.' }
-
-$helper = Join-Path $src 'lib\openAttachmentWindow.ts'
-if (Test-Path $helper) { Write-Host 'Patch pehle se applied hai.' -ForegroundColor Yellow; return }
+$dir = Join-Path $src 'components\purchase-planning'
+$pagePath = Join-Path $src 'pages\purchasePlanning\PurchasePlanning.tsx'
+$rowPath = Join-Path $dir 'PlanningRow.tsx'
+if (-not (Test-Path $pagePath)) { throw 'PurchasePlanning.tsx nahi mila. Script ko Code2 folder mein rakho.' }
+if (Test-Path (Join-Path $dir 'PlanningSkeleton.tsx')) { Write-Host 'Patch pehle se applied hai.' -ForegroundColor Yellow; return }
 
 $utf8 = New-Object System.Text.UTF8Encoding($false)
-$files = [ordered]@{}
-$crlf = @{}
+function LF([string]$s) { $s.Replace("`r`n", "`n") }
 $errors = @()
 
-function LF([string]$s) { $s.Replace("`r`n", "`n") }
-function Edit([string]$file, [string]$old, [string]$new, [int]$count = 1) {
-  if (-not $files.Contains($file)) {
-    $path = Join-Path $src $file
-    if (-not (Test-Path $path)) { $script:errors += "$file : file nahi mili"; return }
-    $raw = [IO.File]::ReadAllText($path)
-    $crlf[$file] = $raw.Contains("`r`n")
-    $files[$file] = LF $raw
-  }
+$pageRaw = [IO.File]::ReadAllText($pagePath)
+$page = LF $pageRaw
+function Edit([string]$old, [string]$new) {
   $o = LF $old
-  $found = $files[$file].Split([string[]]@($o), [StringSplitOptions]::None).Length - 1
-  if ($found -ne $count) { $script:errors += "$file : code match nahi hua ($found/$count): $($o.Trim().Split("`n")[0])"; return }
-  $files[$file] = $files[$file].Replace($o, (LF $new))
+  $found = $script:page.Split([string[]]@($o), [StringSplitOptions]::None).Length - 1
+  if ($found -ne 1) { $script:errors += "PurchasePlanning.tsx : code match nahi hua: $($o.Trim().Split("`n")[0])"; return }
+  $script:page = $script:page.Replace($o, (LF $new))
 }
 
+Edit (@'
+import { PlanningTypeLegend } from "../../components/purchase-planning/PlanningTypeLegend";
+'@ + "`n") (@'
+import { PlanningTypeLegend } from "../../components/purchase-planning/PlanningTypeLegend";
+import { PlanningFilterTabs } from "../../components/purchase-planning/PlanningFilterTabs";
+import { PlanningKpiSkeleton, PlanningTableSkeleton } from "../../components/purchase-planning/PlanningSkeleton";
+'@ + "`n")
+Edit (@'
+        <PlanningKpiCards cards={kpiCards} activeId={filter} onSelect={selectFilter} />
+'@ + "`n") (@'
+        {loading && demandLines.length === 0 ? (
+          <PlanningKpiSkeleton />
+        ) : (
+          <PlanningKpiCards cards={kpiCards} activeId={filter} onSelect={selectFilter} />
+        )}
+'@ + "`n")
+$rx = '<div className="text-gray-600 py-12 text-center">Computing demand aggregation[^<]*</div>'
+if ([regex]::Matches($page, $rx).Count -ne 1) { $errors += 'PurchasePlanning.tsx : loading text nahi mila' }
+else { $page = [regex]::Replace($page, $rx, '<PlanningTableSkeleton />') }
+Edit (@'
+              <div data-tutorial="pp-filters" className="flex max-w-full overflow-x-auto gap-0.5 p-[3px] rounded-[9px] bg-[#EEEEF0]">
+                {FILTER_TABS.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    data-tutorial={tab.id === "batchable" ? "pp-batchable" : undefined}
+                    aria-pressed={filter === tab.id}
+                    onClick={() => selectFilter(tab.id)}
+                    className={`h-[30px] px-3 rounded-[7px] whitespace-nowrap text-[12px] cursor-pointer transition-colors duration-150 ${
+                      filter === tab.id ? "bg-[#A90000] text-white font-semibold" : "text-[#555B66] font-medium hover:bg-white/70"
+                    }`}
+                  >
+                    {tab.label} ({applyFilter(demandLines, tab.id).length})
+                  </button>
+                ))}
+              </div>
+'@ + "`n") (@'
+              <PlanningFilterTabs
+                tabs={FILTER_TABS.map((tab) => ({ ...tab, count: applyFilter(demandLines, tab.id).length }))}
+                active={filter}
+                onSelect={selectFilter}
+              />
+'@ + "`n")
+Edit (@'
+bg-white rounded-[11px] border border-[#E5E7EB] shadow-[0_1px_3px_rgba(0,0,0,0.025)] overflow-hidden
+'@) (@'
+bg-white rounded-xl border border-[#E5E7EB] shadow-[0_4px_16px_rgba(16,24,40,0.06)] overflow-hidden
+'@)
+Edit (@'
+bg-[#F5F5F6] border-b border-[#E5E7EB]
+'@) (@'
+bg-[#FAFAFB] border-b border-[#E5E7EB]
+'@)
+Edit (@'
+className={`h-12 px-2 text-[11px] font-semibold uppercase tracking-[0.3px] ${
+                                  i === 0 ? "text-left pl-5" : "text-center"
+                                }
+'@) (@'
+className={`h-11 px-3 text-[11px] font-semibold uppercase tracking-[0.4px] ${
+                                  i === 0 ? "text-left pl-5" : i <= 4 ? "text-right" : "text-center"
+                                }
+'@)
+Edit (@'
+divide-y divide-[#ECEEF1]
+'@) (@'
+divide-y divide-[#F0F1F3]
+'@)
 
-# ===== Common preview / upload (Items, Contracts, etc) =====
-Edit 'components\shared\AttachmentPreview.tsx' (@'
-import React, { useMemo, useRef, useState, useEffect, useCallback } from "react";
-'@ + "`n") (@'
-import { openAttachmentWindow } from "../../lib/openAttachmentWindow";
-import React, { useMemo, useRef, useState, useEffect, useCallback } from "react";
-'@ + "`n") 1
-Edit 'components\shared\AttachmentPreview.tsx' (@'
-window.open(resolvedPath, "_blank", "noopener,noreferrer");
-'@) (@'
-openAttachmentWindow(resolvedPath, label);
-'@) 1
-Edit 'components\forms\FileUpload.tsx' (@'
-import React, { useRef } from "react";
-'@ + "`n") (@'
-import { openAttachmentWindow } from "../../lib/openAttachmentWindow";
-import React, { useRef } from "react";
-'@ + "`n") 1
-Edit 'components\forms\FileUpload.tsx' (@'
-window.open(f.preview, "_blank")
-'@) (@'
-openAttachmentWindow(f.preview, f.file.name)
-'@) 1
+# PlanningRow.tsx poori replace hoti hai, is liye pehle check ke us mein koi aur change to nahi
+$rowRaw = [IO.File]::ReadAllText($rowPath)
+$sha = [Security.Cryptography.SHA256]::Create()
+$hash = -join ($sha.ComputeHash($utf8.GetBytes((LF $rowRaw))) | ForEach-Object { $_.ToString('x2') })
+if ($hash -ne '10fba8ea474c0ce6f7110aa46ee5cf4707e0fa0aece6b8d9a98f08b91f2817c8') { $errors += 'PlanningRow.tsx GitHub wale code se mukhtalif hai' }
 
-# ===== Quotation / PO / SO / Vendor / Customer / RFQ attachment card =====
-Edit 'components\quotations\QuotationItemAttachmentsField.tsx' (@'
-import React, { useEffect, useMemo, useRef, useState } from "react";
-'@ + "`n") (@'
-import { openAttachmentWindow } from "../../lib/openAttachmentWindow";
-import React, { useEffect, useMemo, useRef, useState } from "react";
-'@ + "`n") 1
-Edit 'components\quotations\QuotationItemAttachmentsField.tsx' (@'
-                <a
-                  href={selectedPath}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="q-item-attachments__preview-open"
-                >
-                  Open in new tab
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-'@ + "`n") (@'
-                <button
-                  type="button"
-                  onClick={() => openAttachmentWindow(selectedPath, selected.name)}
-                  className="q-item-attachments__preview-open"
-                >
-                  View
-                  <ExternalLink className="w-3 h-3" />
-                </button>
-'@ + "`n") 1
-Edit 'components\quotations\QuotationItemAttachmentsField.tsx' (@'
-                    <a
-                      href={selectedPath}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[#8B0000] hover:underline text-[10px]"
-                    >
-                      Download / open file
-                    </a>
-'@ + "`n") (@'
-                    <button
-                      type="button"
-                      onClick={() => openAttachmentWindow(selectedPath, selected.name)}
-                      className="text-[#8B0000] hover:underline text-[10px]"
-                    >
-                      Download / open file
-                    </button>
-'@ + "`n") 1
-
-# ===== Vendor =====
-Edit 'components\vendors\VendorNdaPanel.tsx' (@'
-import React, { useCallback, useEffect, useState } from "react";
-'@ + "`n") (@'
-import { openAttachmentWindow } from "../../lib/openAttachmentWindow";
-import React, { useCallback, useEffect, useState } from "react";
-'@ + "`n") 1
-Edit 'components\vendors\VendorNdaPanel.tsx' (@'
-onClick={async () => {
-                      try {
-                        const res = await api.get(`/api/vendors/${vendor.id}/nda/signed-pdf`, {
-                          responseType: "blob",
-                        });
-                        const url = URL.createObjectURL(res.data);
-                        window.open(url, "_blank", "noopener,noreferrer");
-                      } catch {
-                        toast.error("Could not open signed PDF");
-                      }
-                    }}
-'@ + "`n") (@'
-onClick={() =>
-                        openAttachmentWindow(
-                          async () => (await api.get(`/api/vendors/${vendor.id}/nda/signed-pdf`, { responseType: "blob" })).data,
-                          "Signed-NDA.pdf",
-                        )}
-'@ + "`n") 1
-Edit 'components\vendors\VendorNdaPanel.tsx' (@'
-onClick={async () => {
-                                  try {
-                                    const res = await api.get(
-                                      `/api/vendors/${vendor.id}/nda/attachments`,
-                                      { params: { key: f.storageKey }, responseType: "blob" }
-                                    );
-                                    const url = URL.createObjectURL(res.data);
-                                    window.open(url, "_blank", "noopener,noreferrer");
-                                  } catch {
-                                    toast.error("Could not open attachment");
-                                  }
-                                }}
-'@ + "`n") (@'
-onClick={() =>
-                                    openAttachmentWindow(
-                                      async () =>
-                                        (await api.get(`/api/vendors/${vendor.id}/nda/attachments`, { params: { key: f.storageKey }, responseType: "blob" })).data,
-                                      f.originalName || f.storageKey || "Attachment",
-                                    )}
-'@ + "`n") 1
-Edit 'components\vendors\VendorNdaSubmissionAnswers.tsx' (@'
-import React from "react";
-'@ + "`n") (@'
-import { openAttachmentWindow } from "../../lib/openAttachmentWindow";
-import React from "react";
-'@ + "`n") 1
-Edit 'components\vendors\VendorNdaSubmissionAnswers.tsx' (@'
-  const openAttachment = async (storageKey: string) => {
-    if (!vendorId) return;
-    try {
-      const res = await api.get(`/api/vendors/${vendorId}/nda/attachments`, {
-        params: { key: storageKey },
-        responseType: "blob",
-      });
-      const url = URL.createObjectURL(res.data);
-      window.open(url, "_blank", "noopener,noreferrer");
-    } catch {
-      toast.error("Could not open attachment");
-    }
-  };
-'@ + "`n") (@'
-  const openAttachment = (storageKey: string) => {
-    if (!vendorId) return;
-    openAttachmentWindow(
-      async () =>
-        (await api.get(`/api/vendors/${vendorId}/nda/attachments`, { params: { key: storageKey }, responseType: "blob" })).data,
-      storageKey.split("/").pop() || "Attachment",
-    );
-  };
-'@ + "`n") 1
-Edit 'components\vendors\VendorNdaSubmissionAnswers.tsx' (@'
-onClick={() => void openAttachment(f.storageKey!)}
-'@) (@'
-onClick={() => openAttachment(f.storageKey!)}
-'@) 2
-Edit 'components\vendors\VendorNdaSubmissionAnswers.tsx' (@'
-import toast from "react-hot-toast";
-'@ + "`n") '' 1
-Edit 'pages\vendors\VendorPreviewPage.tsx' (@'
-import React, { useCallback, useEffect, useRef, useState } from "react";
-'@ + "`n") (@'
-import { openAttachmentWindow } from "../../lib/openAttachmentWindow";
-import React, { useCallback, useEffect, useRef, useState } from "react";
-'@ + "`n") 1
-Edit 'pages\vendors\VendorPreviewPage.tsx' (@'
-onClick={() => setViewer({ files, index: i })}
-'@) (@'
-onClick={() => openAttachmentWindow(file.url, file.name)}
-'@) 1
-Edit 'pages\vendors\VendorPreviewPage.tsx' (@'
-setViewer({ files: [{ url, name }], index: 0 });
-'@) (@'
-openAttachmentWindow(url, name);
-'@) 1
-Edit 'pages\vendors\VendorPreviewPage.tsx' (@'
-const link = (e.target as HTMLElement).closest?.("a[href]");
-'@ + "`n") (@'
-if (e.defaultPrevented) return;
-    const link = (e.target as HTMLElement).closest?.("a[href]");
-'@ + "`n") 1
-
-# ===== Quotation =====
-Edit 'pages\quotations\QuotationDocuments.tsx' (@'
-import React, { useCallback, useRef, useState } from "react";
-'@ + "`n") (@'
-import { openAttachmentWindow } from "../../lib/openAttachmentWindow";
-import React, { useCallback, useRef, useState } from "react";
-'@ + "`n") 1
-Edit 'pages\quotations\QuotationDocuments.tsx' (@'
-  window.open(url, "_blank", "noopener,noreferrer");
-'@ + "`n") (@'
-  openAttachmentWindow(url, path.split("/").pop() || "Attachment");
-'@ + "`n") 1
-Edit 'pages\quotations\QuotationEmailScreen.tsx' (@'
-import React, { useMemo, useRef, useState } from "react";
-'@ + "`n") (@'
-import { openAttachmentWindow } from "../../lib/openAttachmentWindow";
-import React, { useMemo, useRef, useState } from "react";
-'@ + "`n") 1
-Edit 'pages\quotations\QuotationEmailScreen.tsx' (@'
-  window.open(url, "_blank", "noopener,noreferrer");
-'@ + "`n") (@'
-  openAttachmentWindow(url, path.split("/").pop() || "Attachment");
-'@ + "`n") 1
-Edit 'pages\quotations\QuotationItemsCanvas.tsx' (@'
-import { AppSelect } from "../../components/ui/app-combobox";
-'@ + "`n") (@'
-import { openAttachmentWindow } from "../../lib/openAttachmentWindow";
-import { AppSelect } from "../../components/ui/app-combobox";
-'@ + "`n") 1
-Edit 'pages\quotations\QuotationItemsCanvas.tsx' (@'
-window.open(lineDocument.startsWith("/") ? lineDocument : `/${lineDocument}`, "_blank")
-'@) (@'
-openAttachmentWindow(lineDocument.startsWith("/") ? lineDocument : `/${lineDocument}`, lineDocument.split("/").pop() || "Attachment")
-'@) 1
-
-# ===== Purchase Order =====
-Edit 'pages\purchaseOrders\PurchaseOrderDocuments.tsx' (@'
-import React, { useCallback, useRef, useState } from "react";
-'@ + "`n") (@'
-import { openAttachmentWindow } from "../../lib/openAttachmentWindow";
-import React, { useCallback, useRef, useState } from "react";
-'@ + "`n") 1
-Edit 'pages\purchaseOrders\PurchaseOrderDocuments.tsx' (@'
-  window.open(url, "_blank", "noopener,noreferrer");
-'@ + "`n") (@'
-  openAttachmentWindow(url, path.split("/").pop() || "Attachment");
-'@ + "`n") 1
-Edit 'pages\purchaseOrders\PurchaseOrderEmailScreen.tsx' (@'
-import React, { useRef, useState } from "react";
-'@ + "`n") (@'
-import { openAttachmentWindow } from "../../lib/openAttachmentWindow";
-import React, { useRef, useState } from "react";
-'@ + "`n") 1
-Edit 'pages\purchaseOrders\PurchaseOrderEmailScreen.tsx' (@'
-const openPath = (path: string) => window.open(path.startsWith("/") ? path : `/${path}`, "_blank", "noopener,noreferrer");
-'@) (@'
-const openPath = (path: string, name: string) => openAttachmentWindow(path.startsWith("/") ? path : `/${path}`, name);
-'@) 1
-Edit 'pages\purchaseOrders\PurchaseOrderEmailScreen.tsx' (@'
-onClick={() => window.open(URL.createObjectURL(customPdf), "_blank")}
-'@) (@'
-onClick={() => openAttachmentWindow(URL.createObjectURL(customPdf), customPdf.name)}
-'@) 1
-Edit 'pages\purchaseOrders\PurchaseOrderEmailScreen.tsx' (@'
-openPath(`/api/purchase-order/${purchaseOrderId}/pdf`)
-'@) (@'
-openPath(`/api/purchase-order/${purchaseOrderId}/pdf`, autoPdfName)
-'@) 1
-Edit 'pages\purchaseOrders\PurchaseOrderEmailScreen.tsx' (@'
-onClick={() => openPath(f.path)}
-'@) (@'
-onClick={() => openPath(f.path, label)}
-'@) 1
-
-# ===== Sales Order =====
-Edit 'pages\salesOrders\SalesOrderEmailScreen.tsx' (@'
-import React, { useMemo, useRef, useState } from "react";
-'@ + "`n") (@'
-import { openAttachmentWindow } from "../../lib/openAttachmentWindow";
-import React, { useMemo, useRef, useState } from "react";
-'@ + "`n") 1
-Edit 'pages\salesOrders\SalesOrderEmailScreen.tsx' (@'
-  window.open(url, "_blank", "noopener,noreferrer");
-'@ + "`n") (@'
-  openAttachmentWindow(url, path.split("/").pop() || "Attachment");
-'@ + "`n") 1
-
-# ===== RFQ =====
-Edit 'pages\rfqs\RfqForm.tsx' (@'
-import { PageSkeleton } from "@/components/ui/PageSkeleton";
-'@ + "`n") (@'
-import { openAttachmentWindow } from "../../lib/openAttachmentWindow";
-import { PageSkeleton } from "@/components/ui/PageSkeleton";
-'@ + "`n") 1
-Edit 'pages\rfqs\RfqForm.tsx' (@'
-window.open(
-                                    f.path.startsWith("/") ? f.path : `/${f.path}`,
-                                    "_blank",
-                                    "noopener,noreferrer"
-                                  )
-'@) (@'
-openAttachmentWindow(f.path.startsWith("/") ? f.path : `/${f.path}`, f.name || f.path.split("/").pop() || "Attachment")
-'@) 1
-Edit 'pages\rfqs\RfqForm.tsx' (@'
-window.open(
-                                        f.path.startsWith("/") ? f.path : `/${f.path}`,
-                                        "_blank",
-                                        "noopener,noreferrer"
-                                      )
-'@) (@'
-openAttachmentWindow(f.path.startsWith("/") ? f.path : `/${f.path}`, f.name || f.path.split("/").pop() || "Attachment")
-'@) 1
-
-# ===== App start (upload links) =====
-Edit 'main.tsx' (@'
-import { initNumberInputWheelGuard } from './lib/numberInputWheelGuard'
-'@ + "`n") (@'
-import { initNumberInputWheelGuard } from './lib/numberInputWheelGuard'
-import { installAttachmentLinkHandler } from './lib/openAttachmentWindow'
-'@ + "`n") 1
-Edit 'main.tsx' (@'
-initNumberInputWheelGuard()
-'@ + "`n") (@'
-initNumberInputWheelGuard()
-installAttachmentLinkHandler()
-'@ + "`n") 1
-
-# ===== Build fix: EmployeeAttendancePage mein PageSkeleton do baar import tha =====
-$emp = 'pages\employees\EmployeeAttendancePage.tsx'
-$empPath = Join-Path $src $emp
-if (Test-Path $empPath) {
-  $t = [IO.File]::ReadAllText($empPath)
-  $dup = 'import { PageSkeleton } from "../../components/ui/Skeleton";'
-  if ($t.Contains('from "@/components/ui/PageSkeleton"') -and $t.Contains($dup)) {
-    Edit $emp ($dup + "`n") ''
-  }
-}
-
-# ===== Write (sirf tab jab sab match ho) =====
 if ($errors.Count) {
-  Write-Host 'Koi file change nahi hui. Code match nahi hua:' -ForegroundColor Red
+  Write-Host 'Koi file change nahi hui:' -ForegroundColor Red
   $errors | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
   exit 1
 }
 
-$helperCode = @'
-const LEVELS = [50, 75, 100, 125, 150];
+$skeleton = @'
+const bar = (cls: string) => <span className={`ui-shimmer block rounded-md ${cls}`} />;
 
-const TYPES: Record<string, string> = {
-  pdf: "application/pdf",
-  png: "image/png",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  gif: "image/gif",
-  webp: "image/webp",
-  bmp: "image/bmp",
-  svg: "image/svg+xml",
-  txt: "text/plain",
-  csv: "text/plain",
-};
+const CARDS = [
+  "bg-[#F9E9E9]",
+  "bg-[#EFF6FF]",
+  "bg-[#F5F3FF]",
+  "bg-[#FEF2F2]",
+  "bg-[#FFFBEB]",
+];
 
-const CSS = `
-  body { margin: 0; height: 100vh; display: flex; flex-direction: column; font-family: Inter, system-ui, sans-serif; background: #f1f5f9; }
-  header { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: #fff; border-bottom: 1px solid #e2e8f0; }
-  .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; color: #0f172a; }
-  .zoom { display: inline-flex; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; }
-  .zoom button { min-width: 46px; height: 30px; border: 0; border-left: 1px solid #cbd5e1; background: #fff; font-size: 12px; font-variant-numeric: tabular-nums; cursor: pointer; }
-  .zoom button:first-child { border-left: 0; }
-  .zoom button[aria-pressed="true"] { background: #A00000; color: #fff; }
-  .download { font-size: 12px; font-weight: 600; color: #A00000; text-decoration: none; }
-  main { flex: 1; min-height: 0; overflow: auto; display: flex; }
-  iframe { width: 100%; height: 100%; border: 0; background: #fff; }
-  img { margin: auto; max-width: 100%; max-height: 100%; }
-  p { margin: auto; font-size: 14px; color: #475569; }
-`;
-
-const extOf = (value: string) => value.split(/[?#]/)[0].split(".").pop()?.toLowerCase() ?? "";
-
-/** source: file ka URL, ya function jo Blob laye (protected API ke liye). */
-export function openAttachmentWindow(source: string | (() => Promise<Blob>), name: string) {
-  const url = typeof source === "string" ? source : "";
-  // Bahar ki site wali file CORS ki wajah se fetch nahi hoti, seedha tab kholo
-  if (/^https?:/i.test(url) && new URL(url).origin !== window.location.origin) {
-    window.open(url, "_blank", "noopener,noreferrer");
-    return;
-  }
-  const width = Math.round(window.outerWidth * 0.85);
-  const height = Math.round(window.outerHeight * 0.9);
-  const left = window.screenX + Math.round((window.outerWidth - width) / 2);
-  const top = window.screenY + Math.round((window.outerHeight - height) / 2);
-  // Click ke foran baad kholna zaroori hai, warna popup blocker rok deta hai
-  const popup = window.open("", "_blank", `popup,width=${width},height=${height},left=${left},top=${top}`);
-  if (!popup) {
-    if (url) window.open(url, "_blank");
-    else window.alert("Popup blocked hai. Browser mein popups allow karein.");
-    return;
-  }
-
-  const doc = popup.document;
-  const add = <K extends keyof HTMLElementTagNameMap>(parent: Node, tag: K, text = "") => {
-    const el = doc.createElement(tag);
-    el.textContent = text;
-    parent.appendChild(el);
-    return el;
-  };
-
-  doc.title = name;
-  add(doc.head, "style", CSS);
-  const header = add(doc.body, "header");
-  add(header, "span", name).className = "name";
-  const group = add(header, "div");
-  group.className = "zoom";
-  const download = add(header, "a", "Download");
-  download.className = "download";
-  const main = add(doc.body, "main");
-  add(main, "p", "Loading...");
-
-  let type: string | undefined = TYPES[extOf(name)] ?? TYPES[extOf(url)];
-  let blobUrl = "";
-  let zoom = 100;
-
-  const render = () => {
-    main.textContent = "";
-    if (!type) {
-      add(main, "p", "Preview available nahi, Download use karein.");
-    } else if (type.startsWith("image/")) {
-      const img = add(main, "img");
-      img.src = blobUrl;
-      img.alt = name;
-      img.style.setProperty("zoom", String(zoom / 100));
-    } else {
-      // Chrome PDF viewer zoom sirf load par parhta hai, is liye iframe dobara banta hai
-      const frame = add(main, "iframe");
-      frame.title = name;
-      if (type === "application/pdf") {
-        frame.src = `${blobUrl}#zoom=${zoom}`;
-      } else {
-        frame.src = blobUrl;
-        frame.style.setProperty("zoom", String(zoom / 100));
-      }
-    }
-  };
-
-  LEVELS.forEach((level) => {
-    const button = add(group, "button", `${level}%`);
-    button.type = "button";
-    button.setAttribute("aria-label", `Zoom to ${level}%`);
-    button.setAttribute("aria-pressed", String(level === zoom));
-    button.addEventListener("click", () => {
-      zoom = level;
-      group.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
-      if (blobUrl) render();
-    });
-  });
-
-  const load =
-    typeof source === "string"
-      ? fetch(source, { credentials: "include" }).then((r) => {
-          // text/html ka matlab file nahi mili (app ka index page aa gaya)
-          if (!r.ok || r.headers.get("content-type")?.includes("text/html")) throw new Error(String(r.status));
-          return r.blob();
-        })
-      : source();
-
-  load
-    .then((blob) => {
-      if (popup.closed) return;
-      if (!type && Object.values(TYPES).includes(blob.type)) type = blob.type;
-      const makeUrl = (popup as Window & typeof globalThis).URL;
-      blobUrl = makeUrl.createObjectURL(type ? new Blob([blob], { type }) : blob);
-      download.href = blobUrl;
-      const ext = Object.keys(TYPES).find((key) => TYPES[key] === type);
-      download.download = !ext || TYPES[extOf(name)] ? name : `${name}.${ext}`;
-      render();
-    })
-    .catch(() => {
-      main.textContent = "";
-      add(main, "p", "File load nahi ho saki.");
-    });
+/** KPI cards jaisi shakal wala shimmer. */
+export function PlanningKpiSkeleton() {
+  return (
+    <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-5 gap-2" aria-hidden>
+      {CARDS.map((tone) => (
+        <div key={tone} className={`flex items-start justify-between gap-2 min-h-[66px] rounded-[9px] px-3 py-2 ${tone}`}>
+          <div className="space-y-2.5 pt-0.5">
+            {bar("h-2.5 w-24")}
+            {bar("h-5 w-9")}
+          </div>
+          {bar("h-2.5 w-14 mt-0.5")}
+        </div>
+      ))}
+    </div>
+  );
 }
 
-/** target="_blank" wale upload links bhi isi window mein kholta hai. */
-export function installAttachmentLinkHandler() {
-  document.addEventListener(
-    "click",
-    (e) => {
-      if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      const link = (e.target as Element | null)?.closest?.('a[target="_blank"]');
-      const href = link?.getAttribute("href") ?? "";
-      if (!link || link.hasAttribute("download") || !/(^|\/)uploads\//.test(href)) return;
-      e.preventDefault();
-      const file = href.split(/[?#]/)[0].split("/").pop() || "Attachment";
-      openAttachmentWindow(href, file);
-    },
-    true,
+/** Tabs, search, table aur footer ki jagah same layout ka shimmer. */
+export function PlanningTableSkeleton() {
+  return (
+    <div className="space-y-3" role="status" aria-busy="true" aria-label="Loading purchase planning">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex gap-1 p-1 rounded-xl bg-[#EEEEF1]">
+          {["w-16", "w-24", "w-28", "w-24", "w-24"].map((w, i) => (
+            <span key={i} className={`ui-shimmer block h-8 rounded-lg ${w}`} />
+          ))}
+        </div>
+        {bar("h-9 w-full sm:w-[260px]")}
+      </div>
+      <div className="bg-white rounded-xl border border-[#E5E7EB] overflow-x-auto">
+        <div className="min-w-[940px]">
+          <div className="grid grid-cols-[34%_12%_9%_10%_12%_10%_13%] items-center h-11 bg-[#FAFAFB] border-b border-[#E5E7EB]">
+            <div className="pl-5">{bar("h-2.5 w-20")}</div>
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="px-3 flex justify-end">{bar("h-2.5 w-14")}</div>
+            ))}
+            <div className="flex justify-center">{bar("h-2.5 w-16")}</div>
+            <div className="flex justify-center">{bar("h-2.5 w-12")}</div>
+          </div>
+          {[0, 1, 2, 3, 4, 5].map((row) => (
+            <div key={row} className="grid grid-cols-[34%_12%_9%_10%_12%_10%_13%] items-center h-[76px] border-b border-[#F0F1F3] last:border-0">
+              <div className="flex items-center gap-3 pl-5">
+                {bar("h-10 w-10 shrink-0 !rounded-lg")}
+                <div className="space-y-2">
+                  {bar(row % 2 ? "h-3 w-44" : "h-3 w-56")}
+                  {bar("h-2.5 w-32")}
+                  {bar("h-4 w-20 !rounded-full")}
+                </div>
+              </div>
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="px-3 flex justify-end">{bar("h-3 w-8")}</div>
+              ))}
+              <div className="flex justify-center">{bar("h-6 w-10 !rounded-full")}</div>
+              <div className="flex justify-center">{bar("h-7 w-24 !rounded-full")}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+      {bar("h-2.5 w-72")}
+    </div>
   );
 }
 '@
 
-[IO.File]::WriteAllText($helper, (LF $helperCode) + "`n", $utf8)
-Write-Host 'Naya: lib\openAttachmentWindow.ts'
+$tabs = @'
+import { motion, useReducedMotion } from "framer-motion";
+import type { PlanningFilter } from "../../types/purchasePlanning.types";
 
-$old = Join-Path $src 'components\goodsReceived\openAttachmentWindow.ts'
-[IO.File]::WriteAllText($old, "export { openAttachmentWindow } from `"../../lib/openAttachmentWindow`";`n", $utf8)
-Write-Host 'Updated: components\goodsReceived\openAttachmentWindow.ts'
-
-foreach ($file in $files.Keys) {
-  $text = $files[$file]
-  if ($crlf[$file]) { $text = $text.Replace("`n", "`r`n") }
-  [IO.File]::WriteAllText((Join-Path $src $file), $text, $utf8)
-  Write-Host "Updated: $file"
+interface Tab {
+  id: PlanningFilter;
+  label: string;
+  count: number;
 }
+
+/** Segmented control: selected pill ek tab se doosre tab tak slide karti hai. */
+export function PlanningFilterTabs({
+  tabs,
+  active,
+  onSelect,
+}: {
+  tabs: Tab[];
+  active: PlanningFilter;
+  onSelect: (id: PlanningFilter) => void;
+}) {
+  const reduceMotion = useReducedMotion();
+
+  return (
+    <div data-tutorial="pp-filters" className="flex max-w-full overflow-x-auto gap-1 p-1 rounded-xl bg-[#EEEEF1] border border-[#E4E5E9]">
+      {tabs.map((tab) => {
+        const selected = tab.id === active;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            data-tutorial={tab.id === "batchable" ? "pp-batchable" : undefined}
+            aria-pressed={selected}
+            onClick={() => onSelect(tab.id)}
+            className={`relative h-8 px-3 rounded-lg whitespace-nowrap text-[12px] font-semibold cursor-pointer transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A90000]/50 ${
+              selected ? "text-white" : "text-[#555B66] hover:text-[#A90000] hover:bg-[#FCE8E8]"
+            }`}
+          >
+            {selected ? (
+              <motion.span
+                layoutId="pp-filter-pill"
+                className="absolute inset-0 rounded-lg bg-gradient-to-b from-[#C01414] to-[#970000] shadow-[0_2px_8px_rgba(169,0,0,0.28)]"
+                transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 34 }}
+              />
+            ) : null}
+            <span className="relative z-10 inline-flex items-center gap-1.5">
+              {tab.label}
+              <span
+                className={`min-w-[20px] h-[18px] px-1.5 inline-flex items-center justify-center rounded-full text-[10.5px] tabular-nums ${
+                  selected ? "bg-white/20 text-white" : "bg-white text-[#626772]"
+                }`}
+              >
+                {tab.count}
+              </span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+'@
+
+$row = @'
+import type { DemandLine } from "../../types/purchasePlanning.types";
+import { SalesOrderCountBadge } from "./SalesOrderCountBadge";
+import { PlanningItemCell } from "./PlanningItemCell";
+import { openPlanningPurchaseOrderDraft } from "../../lib/planningPurchaseOrderDraft";
+
+function fmtQty(n: number): string {
+  if (Number.isInteger(n)) return String(n);
+  return n.toFixed(2);
+}
+
+export function PlanningRow({
+  line,
+  selected,
+  onSelect,
+}: {
+  line: DemandLine;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  const distinctSoCount = new Set(line.linkedSalesOrders.map((o) => o.soId)).size;
+  const isPurchase = line.procurementAction === "purchase";
+
+  return (
+    <tr
+      onClick={onSelect}
+      aria-selected={selected}
+      className={`cursor-pointer transition-colors duration-150 ${
+        selected
+          ? "bg-[#FDECEC] shadow-[inset_3px_0_0_#A90000]"
+          : "even:bg-[#FCFCFD] hover:bg-[#FFF5F5] hover:shadow-[inset_3px_0_0_#F0A3A3]"
+      }`}
+    >
+      <td className="pl-5 pr-2 py-3 align-middle">
+        <PlanningItemCell line={line} />
+      </td>
+      <td className="px-3 py-3 text-right text-[13px] font-semibold tabular-nums text-[#30343B]">{fmtQty(line.totalRequiredQty)}</td>
+      <td className={`px-3 py-3 text-right text-[13px] tabular-nums ${line.onHandQty > 0 ? "text-[#30343B]" : "text-[#A3A8B1]"}`}>
+        {fmtQty(line.onHandQty)}
+      </td>
+      <td className={`px-3 py-3 text-right text-[13px] tabular-nums ${line.incomingQty > 0 ? "font-semibold text-[#2563EB]" : "text-[#A3A8B1]"}`}>
+        {fmtQty(line.incomingQty)}
+      </td>
+      <td className="px-3 py-3 text-right">
+        <span
+          className={`inline-flex min-w-[40px] justify-end rounded-md px-2 py-0.5 text-[13px] font-bold tabular-nums ${
+            line.netRequiredQty > 0 ? "bg-[#FEECEC] text-[#B00000]" : "text-[#A3A8B1]"
+          }`}
+        >
+          {fmtQty(line.netRequiredQty)}
+        </span>
+      </td>
+      <td className="px-2 py-3 text-center">
+        {distinctSoCount > 0 ? (
+          <SalesOrderCountBadge count={distinctSoCount} orders={line.linkedSalesOrders} />
+        ) : (
+          <span className="text-xs text-gray-400">__EMDASH__</span>
+        )}
+      </td>
+      <td className="px-2 py-3 text-center" onClick={(e) => e.stopPropagation()}>
+        {line.netRequiredQty <= 0 ? (
+          <span className="inline-flex items-center justify-center h-6 px-2.5 rounded-full text-[11px] font-semibold whitespace-nowrap border border-[#86EFAC] bg-[#F0FDF4] text-[#16A34A]">Covered</span>
+        ) : line.procurementAction === "manufacture" ? (
+          <span className="inline-flex items-center justify-center h-6 px-2.5 rounded-full text-[11px] font-semibold whitespace-nowrap border border-purple-100 bg-purple-50 text-purple-700">
+            Plan production
+          </span>
+        ) : line.isBatchable ? (
+          <button
+            type="button"
+            onClick={() => openPlanningPurchaseOrderDraft(line)}
+            className="inline-flex items-center justify-center h-6 px-2.5 rounded-full text-[11px] font-semibold whitespace-nowrap bg-[#A90000] text-white hover:bg-[#850000] cursor-pointer transition-colors"
+          >
+            Batch {distinctSoCount} orders __ARROW__
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => isPurchase ? openPlanningPurchaseOrderDraft(line) : undefined}
+            className="inline-flex items-center justify-center h-6 px-2.5 rounded-full text-[11px] font-semibold whitespace-nowrap bg-[#A90000] text-white hover:bg-[#850000] cursor-pointer transition-colors"
+          >
+            Create PO
+          </button>
+        )}
+      </td>
+    </tr>
+  );
+}
+'@
+$row = $row.Replace('__EMDASH__', [string][char]0x2014).Replace('__ARROW__', [string][char]0x2192)
+
+function Save([string]$path, [string]$text, [bool]$crlf) {
+  $t = (LF $text).TrimEnd("`n") + "`n"
+  if ($crlf) { $t = $t.Replace("`n", "`r`n") }
+  [IO.File]::WriteAllText($path, $t, $utf8)
+  Write-Host "Saved: $path"
+}
+$win = $pageRaw.Contains("`r`n")
+Save $pagePath $page $win
+Save $rowPath $row $win
+Save (Join-Path $dir 'PlanningFilterTabs.tsx') $tabs $win
+Save (Join-Path $dir 'PlanningSkeleton.tsx') $skeleton $win
 Write-Host 'Done. Browser mein Ctrl+F5 karein.' -ForegroundColor Green

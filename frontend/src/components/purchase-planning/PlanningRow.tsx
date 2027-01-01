@@ -23,27 +23,40 @@ export function PlanningRow({
   return (
     <tr
       onClick={onSelect}
-      className={`cursor-pointer transition-colors ${
-        selected ? "bg-red-50/70" : "hover:bg-[#FAFAFB]"
+      aria-selected={selected}
+      className={`cursor-pointer transition-colors duration-150 ${
+        selected
+          ? "bg-[#FDECEC] shadow-[inset_3px_0_0_#A90000]"
+          : "even:bg-[#FCFCFD] hover:bg-[#FFF5F5] hover:shadow-[inset_3px_0_0_#F0A3A3]"
       }`}
     >
-      <td className="pl-5 pr-2 py-2 align-middle">
+      <td className="pl-5 pr-2 py-3 align-middle">
         <PlanningItemCell line={line} />
       </td>
-      <td className="px-2 py-2 text-center text-[12px] tabular-nums text-[#424650]">{fmtQty(line.totalRequiredQty)}</td>
-      <td className="px-2 py-2 text-center text-[12px] tabular-nums text-[#626873]">{fmtQty(line.onHandQty)}</td>
-      <td className={`px-2 py-2 text-center text-[12px] tabular-nums ${line.incomingQty > 0 ? "text-[#DC2626]" : "text-[#626873]"}`}>
+      <td className="px-3 py-3 text-right text-[13px] font-semibold tabular-nums text-[#30343B]">{fmtQty(line.totalRequiredQty)}</td>
+      <td className={`px-3 py-3 text-right text-[13px] tabular-nums ${line.onHandQty > 0 ? "text-[#30343B]" : "text-[#A3A8B1]"}`}>
+        {fmtQty(line.onHandQty)}
+      </td>
+      <td className={`px-3 py-3 text-right text-[13px] tabular-nums ${line.incomingQty > 0 ? "font-semibold text-[#2563EB]" : "text-[#A3A8B1]"}`}>
         {fmtQty(line.incomingQty)}
       </td>
-      <td className="px-2 py-2 text-center text-[12px] font-medium tabular-nums text-[#C00000]">{fmtQty(line.netRequiredQty)}</td>
-      <td className="px-2 py-2 text-center">
+      <td className="px-3 py-3 text-right">
+        <span
+          className={`inline-flex min-w-[40px] justify-end rounded-md px-2 py-0.5 text-[13px] font-bold tabular-nums ${
+            line.netRequiredQty > 0 ? "bg-[#FEECEC] text-[#B00000]" : "text-[#A3A8B1]"
+          }`}
+        >
+          {fmtQty(line.netRequiredQty)}
+        </span>
+      </td>
+      <td className="px-2 py-3 text-center">
         {distinctSoCount > 0 ? (
           <SalesOrderCountBadge count={distinctSoCount} orders={line.linkedSalesOrders} />
         ) : (
           <span className="text-xs text-gray-400">—</span>
         )}
       </td>
-      <td className="px-2 py-2 text-center" onClick={(e) => e.stopPropagation()}>
+      <td className="px-2 py-3 text-center" onClick={(e) => e.stopPropagation()}>
         {line.netRequiredQty <= 0 ? (
           <span className="inline-flex items-center justify-center h-6 px-2.5 rounded-full text-[11px] font-semibold whitespace-nowrap border border-[#86EFAC] bg-[#F0FDF4] text-[#16A34A]">Covered</span>
         ) : line.procurementAction === "manufacture" ? (
