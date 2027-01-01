@@ -1,9 +1,10 @@
 import { useEffect } from "react";
+import { isEndedChat } from "./supportChats";
 import type { Dispatch, SetStateAction } from "react";
 import { supportApiService } from "../../api/supportApiService";
 import type { SupportMessageItem } from "../../api/supportApiService";
 
-const POLL_MS = 4000;
+const POLL_MS = 2500;
 
 export const supportFileUrl = (path?: string | null) =>
   !path ? null : path.startsWith("http") ? path : `/api/support-system${path.startsWith("/") ? "" : "/"}${path}`;
@@ -19,7 +20,7 @@ interface ThreadMessage {
   fileName?: string | null;
 }
 
-const toThreadMessage = (m: SupportMessageItem): ThreadMessage => ({
+export const toThreadMessage = (m: SupportMessageItem): ThreadMessage => ({
   id: `support-${m.id}`,
   role: m.senderType === "user" ? "user" : "support",
   senderName: m.senderType === "user" ? undefined : m.senderName || "Support Specialist",
@@ -37,6 +38,7 @@ interface Options<T> {
   setConversationId: (id: number) => void;
   setMessages: Dispatch<SetStateAction<T[]>>;
   setClosed: (closed: boolean) => void;
+  setTyping: (typing: boolean) => void;
 }
 
 /** Admin replies are fetched over REST, so they arrive even without a WebSocket. */
@@ -47,6 +49,7 @@ export function useSupportSync<T extends ThreadMessage>({
   setConversationId,
   setMessages,
   setClosed,
+  setTyping,
 }: Options<T>) {
   useEffect(() => {
     if (!active || (!conversationId && !email)) return;
@@ -59,6 +62,8 @@ export function useSupportSync<T extends ThreadMessage>({
       try {
         const res = await supportApiService.getMessages(conversationId, email);
         if (cancelled || !res.ok) return;
+        if (!conversationId && res.conversationId && isEndedChat(email, res.conversationId)) return;
+        setTyping(!!res.adminTyping);
         if (!conversationId && res.conversationId) setConversationId(res.conversationId);
 
         setMessages((prev) => {
@@ -89,6 +94,7 @@ export function useSupportSync<T extends ThreadMessage>({
     return () => {
       cancelled = true;
       window.clearInterval(timer);
+      setTyping(false);
     };
-  }, [active, conversationId, email, setConversationId, setMessages, setClosed]);
+  }, [active, conversationId, email, setConversationId, setMessages, setClosed, setTyping]);
 }

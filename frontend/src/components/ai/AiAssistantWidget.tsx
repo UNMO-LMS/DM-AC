@@ -31,7 +31,9 @@ import {
   type AiChatSessionSummary,
 } from "../../api/aiService";
 import { supportApiService } from "../../api/supportApiService";
-import { useSupportSync } from "./useSupportSync";
+import { toThreadMessage, useSupportSync } from "./useSupportSync";
+import { SupportChatList, saveSupportChat, type SupportChat } from "./supportChats";
+import { EmojiPicker, FileThumb, SupportTyping, withDayDividers } from "./supportChatUi";
 import { api } from "../../lib/api";
 import systemIcon from "../../assets/system-icon.png";
 import dogAvatar from "../../assets/avatars/avatar-2.png";
@@ -405,7 +407,18 @@ export const AiAssistantWidget: React.FC = () => {
   const [attachedFile, setAttachedFile] = useState<File | null>(null);
   const chatFileInputRef = useRef<HTMLInputElement>(null);
 
+  const [adminTyping, setAdminTyping] = useState(false);
+  const [dragging, setDragging] = useState(false);
+
+  // Console test: dispatchEvent(new CustomEvent("support-typing", { detail: true }))
+  useEffect(() => {
+    const onTyping = (e: Event) => setAdminTyping(!!(e as CustomEvent).detail);
+    window.addEventListener("support-typing", onTyping);
+    return () => window.removeEventListener("support-typing", onTyping);
+  }, []);
+
   useSupportSync({
+    setTyping: setAdminTyping,
     active: open && supportMode && !supportTicketClosed,
     conversationId: supportConversationId,
     email: user?.email,
@@ -424,7 +437,7 @@ export const AiAssistantWidget: React.FC = () => {
       timestamp: formatCurrentTime(),
       createdAt: new Date().toISOString(),
     };
-    setMessages((prev) => [...prev, infoMsg]);
+    setMessages([infoMsg]);
     if (initialPrompt) {
       setInput(initialPrompt);
     }
@@ -436,13 +449,8 @@ export const AiAssistantWidget: React.FC = () => {
     setSupportMode(false);
     setSupportConversationId(null);
     setSupportTicketClosed(false);
-    const infoMsg: ChatMessage = {
-      role: "system",
-      content: "Switched back to AmpraCore AI Assistant.",
-      timestamp: formatCurrentTime(),
-      createdAt: new Date().toISOString(),
-    };
-    setMessages((prev) => [...prev, infoMsg]);
+    setMessages([]);
+    void startNewChat();
   };
 
   const chatBubbleHidden =
@@ -550,7 +558,7 @@ export const AiAssistantWidget: React.FC = () => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages, sending]);
+  }, [messages, sending, adminTyping]);
 
   const firstName = (status?.userName || "").trim().split(/\s+/)[0] || "there";
 
@@ -579,6 +587,29 @@ export const AiAssistantWidget: React.FC = () => {
     (e.target as HTMLElement).releasePointerCapture?.(e.pointerId);
     if (d && !d.moved) {
       setOpen(true);
+    }
+  };
+
+  const endSupportChat = async () => {
+    if (supportConversationId) {
+      const first = messages.find((m) => m.role === "user")?.content || "";
+      saveSupportChat(user?.email, supportConversationId, first, true);
+    }
+    setSupportTicketClosed(true);
+    setSupportConversationId(null);
+    setAttachedFile(null);
+    setInput("");
+    setMessages([]);
+    await supportApiService.resetConversation(user?.email);
+  };
+
+  const openSupportChat = async (chat: SupportChat) => {
+    setMessages([]);
+    setSupportConversationId(chat.id);
+    setSupportTicketClosed(!!chat.ended);
+    const res = await supportApiService.getMessages(chat.id, user?.email);
+    if (res.ok) {
+      setMessages(res.messages.filter((m) => m.senderType !== "system").map(toThreadMessage));
     }
   };
 
@@ -789,6 +820,8 @@ export const AiAssistantWidget: React.FC = () => {
       setUploadingAttachment(false);
 
       if (res.ok) {
+        const chatId = res.data?.conversation_id || supportConversationId;
+        if (chatId) saveSupportChat(user?.email, chatId, text || fileToSend?.name || "");
         if (res.data?.conversation_id) {
           setSupportConversationId(res.data.conversation_id);
         }
@@ -798,7 +831,7 @@ export const AiAssistantWidget: React.FC = () => {
           timestamp: formatCurrentTime(),
           createdAt: new Date().toISOString(),
         };
-        setMessages([...updatedMessages, sysMsg]);
+        setMessages((prev) => [...prev, sysMsg]);
       } else {
         const errMsg: ChatMessage = {
           role: "system",
@@ -806,7 +839,7 @@ export const AiAssistantWidget: React.FC = () => {
           timestamp: formatCurrentTime(),
           createdAt: new Date().toISOString(),
         };
-        setMessages([...updatedMessages, errMsg]);
+        setMessages((prev) => [...prev, errMsg]);
       }
       return;
     }
@@ -951,6 +984,15 @@ export const AiAssistantWidget: React.FC = () => {
   const panelTop = clampTop(Math.min(top, window.innerHeight - 620));
   const panelWidth = sidebarOpen ? 680 : 410;
   const composerBusy = sending || uploadingAttachment;
+  const canDrop = supportMode && !supportTicketClosed && !composerBusy;
+  const pickFile = (f?: File | null) => {
+    if (!f) return;
+    if (f.size > 50 * 1024 * 1024) {
+      alert("Attachment must be under 50 MB.");
+      return;
+    }
+    setAttachedFile(f);
+  };
 
   return (
     <>
@@ -1000,11 +1042,32 @@ export const AiAssistantWidget: React.FC = () => {
       {/* Main chat panel with optional history sidebar */}
       {open && (
         <div
-          className={`fixed right-5 z-[95] max-w-[calc(100vw-1.5rem)] h-[610px] max-h-[calc(100vh-2rem)] rounded-[24px] shadow-2xl flex overflow-hidden animate-in fade-in slide-in-from-bottom-4 ${
+          className={`fixed right-5 z-[95] max-w-[calc(100vw-1.5rem)] h-[610px] max-h-[calc(100vh-2rem)] rounded-[24px] shadow-2xl flex overflow-hidden sc-panel animate-in fade-in slide-in-from-bottom-4 ${
             supportMode
               ? "bg-emerald-50/95 border border-emerald-200/80"
               : "bg-[#F8F3EC] border border-gray-200"
           }`}
+          onDragOver={(e) => {
+            if (!e.dataTransfer.types.includes("Files")) return;
+            e.preventDefault();
+            if (canDrop) setDragging(true);
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false);
+          }}
+          onDrop={(e) => {
+            if (!e.dataTransfer.types.includes("Files")) return;
+            e.preventDefault();
+            setDragging(false);
+            if (canDrop) pickFile(e.dataTransfer.files[0]);
+          }}
+          onPaste={(e) => {
+            const f = e.clipboardData.files[0];
+            if (f && canDrop) {
+              e.preventDefault();
+              pickFile(f);
+            }
+          }}
           style={{
             top: panelTop,
             width: panelWidth,
@@ -1015,8 +1078,8 @@ export const AiAssistantWidget: React.FC = () => {
           }}
         >
           {/* History sidebar — matches Figma AI Chat middle column */}
-          {sidebarOpen && (
-            <aside className="w-[260px] shrink-0 bg-[#FAFAFA] border-r border-[#E5E5E5] flex flex-col">
+          {dragging && canDrop && <div className="sc-drop">Drop the file to attach it</div>}
+            <aside className={`sc-side ${sidebarOpen ? "" : "sc-side-closed"} shrink-0 bg-[#FAFAFA] border-r border-[#E5E5E5] flex flex-col`}>
               <div className="px-3.5 pt-4 pb-2 space-y-2.5">
                 <div className="relative">
                   <img
@@ -1036,10 +1099,10 @@ export const AiAssistantWidget: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => void (supportMode ? startSupportChat() : startNewChat())}
-                  className="w-full flex items-center gap-2.5 px-1 py-1.5 text-left text-sm font-medium text-gray-900 hover:opacity-80 transition-opacity"
+                  className={`group w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-sm font-medium text-gray-900 transition-all active:scale-[0.98] ${supportMode ? "hover:bg-emerald-100 hover:text-emerald-900" : "hover:bg-red-50 hover:text-[#8B0000]"}`}
                 >
                   <span className="w-5 h-5 shrink-0 overflow-hidden flex items-center justify-center">
-                    <img src={iconEdit} alt="" className="w-5 h-5" />
+                    <img src={iconEdit} alt="" className="w-5 h-5 transition-transform group-hover:-rotate-12 group-hover:scale-110" />
                   </span>
                   New Chat
                 </button>
@@ -1126,25 +1189,31 @@ export const AiAssistantWidget: React.FC = () => {
                 </div>
               )}
 
-              {supportMode && (
+              {supportMode && !supportTicketClosed && (
               <div className="bg-emerald-500/10 border-b border-emerald-500/20 px-4 py-2 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   <span className="text-xs font-medium text-emerald-500">Live Support Active</span>
                 </div>
                 <button
-                  onClick={() => {
-                    setSupportTicketClosed(false);
-                    switchToAi();
-                  }}
-                  className="text-xs text-zinc-400 hover:text-white transition-colors"
+                  onClick={() => void endSupportChat()}
+                  className="text-xs text-gray-500 px-2 py-1 rounded-md hover:bg-red-50 hover:text-red-700 transition-colors"
                 >
                   End Chat
                 </button>
               </div>
             )}
 
-              <div className="flex-1 overflow-y-auto px-2 pb-2 space-y-1 custom-red-scrollbar">
+              {supportMode && (
+                <SupportChatList
+                  email={user?.email}
+                  activeId={supportConversationId}
+                  refreshKey={`${supportConversationId}-${supportTicketClosed}-${messages.length}`}
+                  search={historySearch}
+                  onOpen={(c) => void openSupportChat(c)}
+                />
+              )}
+              <div className={`flex-1 overflow-y-auto px-2 pb-2 space-y-1 custom-red-scrollbar ${supportMode ? "hidden" : ""}`}>
                 {sessionsLoading ? (
                   <div className="flex items-center justify-center py-6 text-gray-400 gap-1.5 text-xs">
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1314,7 +1383,6 @@ export const AiAssistantWidget: React.FC = () => {
                 </button>
               </div>
             </aside>
-          )}
 
           {/* Chat column */}
           <div className="flex-1 min-w-0 flex flex-col">
@@ -1432,11 +1500,9 @@ export const AiAssistantWidget: React.FC = () => {
               )}
 
               {/* Date Pill Header */}
-              <div className="text-center my-2">
-                <span className="inline-block px-5 py-1.5 rounded-full bg-white/90 backdrop-blur-sm border border-gray-200/80 text-xs font-medium text-gray-600 shadow-sm">
-                  {formatConversationDateHeader(messages)}
-                </span>
-              </div>
+              {messages.length === 0 && (
+                <div className="sc-divider"><span>{formatConversationDateHeader(messages)}</span></div>
+              )}
 
               {/* Empty State Welcome */}
               {messages.length === 0 && (
@@ -1447,7 +1513,7 @@ export const AiAssistantWidget: React.FC = () => {
               )}
 
               {/* Message History List */}
-              {messages.map((m, idx) => {
+              {withDayDividers(messages, supportMode, (m, idx) => {
                 if (m.role === "system") {
                   return (
                     <div key={m.id || idx} className="flex justify-center my-2">
@@ -1772,6 +1838,8 @@ export const AiAssistantWidget: React.FC = () => {
                 );
               })}
 
+              {supportMode && adminTyping && !supportTicketClosed && <SupportTyping />}
+
               {/* AI typing indicator — never shown while uploading to Live Support */}
               {sending && !supportMode && (
                 <div className="flex justify-start items-end gap-1.5">
@@ -1794,12 +1862,12 @@ export const AiAssistantWidget: React.FC = () => {
             <div className="p-3.5 bg-transparent shrink-0">
               {supportTicketClosed ? (
                 <div className="text-center py-3 bg-white rounded-[24px] border border-gray-200/90 shadow-md">
-                  <p className="text-sm text-gray-500 mb-2 font-medium">This support ticket has been closed.</p>
+                  <p className="text-sm text-gray-500 mb-2 font-medium">This chat has ended.</p>
+                  <button type="button" onClick={switchToAi} className="mr-2 px-4 py-2 rounded-full text-sm font-medium text-gray-600 hover:bg-gray-100">
+                    Back to AI
+                  </button>
                   <button
-                    onClick={() => {
-                      setSupportTicketClosed(false);
-                      switchToAi();
-                    }}
+                    onClick={() => void startSupportChat()}
                     className="px-5 py-2 bg-[#8B0000] hover:bg-[#730000] text-white rounded-full text-sm font-bold transition-all shadow-md"
                   >
                     Start New Chat
@@ -1834,9 +1902,7 @@ export const AiAssistantWidget: React.FC = () => {
                           : "bg-red-50 border-[#8B0000]/20 text-[#8B0000]"
                       }`}
                     >
-                      <Paperclip
-                        className={`w-3.5 h-3.5 shrink-0 ${supportMode ? "text-emerald-700/70" : "text-[#8B0000]/70"}`}
-                      />
+                      <FileThumb file={attachedFile} />
                       <span className="truncate flex-1" title={attachedFile.name}>
                         {attachedFile.name}
                       </span>
@@ -1875,6 +1941,9 @@ export const AiAssistantWidget: React.FC = () => {
                     >
                       <Paperclip className="w-4 h-4" />
                     </button>
+                    {supportMode && (
+                      <EmojiPicker inputRef={textareaRef} value={input} onChange={setInput} disabled={composerBusy} />
+                    )}
                     <textarea
                       ref={textareaRef}
                       rows={1}

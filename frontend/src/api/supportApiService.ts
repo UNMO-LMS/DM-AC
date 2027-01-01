@@ -64,7 +64,7 @@ export const supportApiService = {
     conversationId?: number | null,
     userEmail?: string,
     userCompanyKey?: string
-  ): Promise<{ ok: boolean; conversationId?: number; messages: SupportMessageItem[]; conversationStatus?: string }> {
+  ): Promise<{ ok: boolean; conversationId?: number; messages: SupportMessageItem[]; conversationStatus?: string; adminTyping?: boolean }> {
     try {
       const headers: Record<string, string> = {
         'x-company-key': userCompanyKey || 'mrp-default-tenant',
@@ -98,6 +98,7 @@ export const supportApiService = {
         conversationId: data.conversation_id || conversationId || undefined,
         messages: data.messages || data.data || [],
         conversationStatus: data.status || 'open',
+        adminTyping: Boolean(data.adminTyping ?? data.admin_typing ?? data.isTyping),
       };
     } catch (err) {
       console.error('[SupportAPI] getMessages error:', err);
