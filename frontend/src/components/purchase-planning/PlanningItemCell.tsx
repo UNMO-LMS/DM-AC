@@ -1,3 +1,4 @@
+import { AlertTriangle } from "lucide-react";
 import { AttachmentPreview } from "../shared/AttachmentPreview";
 import { getItemPreviewSource } from "../../lib/itemDetailUtils";
 import { resolveItemSecondaryDescription } from "../../lib/catalogItemDisplay";
@@ -14,14 +15,14 @@ export function PlanningItemCell({ line }: { line: DemandLine }) {
     });
 
   return (
-    <div className="flex items-start gap-3 min-w-[220px]">
-      <div className="w-11 h-11 rounded-xl bg-gray-100 border border-gray-200 flex items-center justify-center shrink-0 overflow-hidden">
+    <div className="flex items-start gap-2.5 min-w-0">
+      <div className="w-8 h-8 rounded-lg bg-gray-100 border border-gray-200 flex items-center justify-center shrink-0 overflow-hidden">
         {preview ? (
           <AttachmentPreview
             path={preview}
             name={line.itemName}
             className="w-full h-full"
-            thumbnailClassName="w-11 h-11 object-cover rounded-xl"
+            thumbnailClassName="w-8 h-8 object-cover rounded-lg"
             showName={false}
             showHoverPreview
             compact
@@ -31,14 +32,19 @@ export function PlanningItemCell({ line }: { line: DemandLine }) {
         )}
       </div>
       <div className="min-w-0">
-        <p className="font-medium text-sm text-gray-900 leading-snug">{line.itemName}</p>
+        <p className="font-semibold text-[12.5px] leading-4 text-[#252833] break-words">{line.itemName}</p>
         {description ? (
-          <p className="text-xs text-gray-500 mt-0.5 line-clamp-2 leading-relaxed">{description}</p>
+          <p className="text-[11px] leading-[15px] text-[#737983] mt-0.5 line-clamp-2">{description}</p>
         ) : null}
-        <ProcurementBadge action={line.procurementAction} itemType={line.itemType} />
+        <div className="flex flex-wrap gap-1.5">
+          <ProcurementBadge action={line.procurementAction} itemType={line.itemType} />
         {line.needsManualReview && (
-          <p className="text-[10px] text-amber-700 mt-1 font-medium">Manual review · partial subcontract</p>
+          <span className="inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded bg-[#FFF7E8] text-[10.5px] font-semibold text-[#9A4D16]">
+            <AlertTriangle className="w-3 h-3" />
+            Manual review · partial subcontract
+          </span>
         )}
+        </div>
       </div>
     </div>
   );

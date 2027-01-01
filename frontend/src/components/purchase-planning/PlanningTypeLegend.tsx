@@ -1,9 +1,9 @@
-import { ShoppingCart, Factory, Layers, Package } from "lucide-react";
+import { ShoppingCart, Factory, Layers, Package, X } from "lucide-react";
 import type { ProcurementAction } from "../../types/purchasePlanning.types";
 
 const ACTION_STYLES: Record<ProcurementAction, string> = {
-  purchase: "bg-blue-50 text-blue-800 border-blue-200",
-  manufacture: "bg-purple-50 text-purple-800 border-purple-200",
+  purchase: "bg-[#EFF6FF] text-[#315CA8]",
+  manufacture: "bg-[#F5F0FF] text-[#7041B9]",
 };
 
 const ACTION_LABELS: Record<ProcurementAction, string> = {
@@ -27,7 +27,7 @@ export function ProcurementBadge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide border ${ACTION_STYLES[action]}`}
+      className={`inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded text-[10.5px] font-semibold ${ACTION_STYLES[action]}`}
       title={itemType || undefined}
     >
       {ACTION_ICONS[action]}
@@ -36,57 +36,67 @@ export function ProcurementBadge({
   );
 }
 
-export function PlanningTypeLegend() {
+const DEFINITIONS = [
+  {
+    title: "Purchase (Buy)",
+    text: "Raw materials and bought parts ordered on a PO from a vendor.",
+    Icon: ShoppingCart,
+    tone: "bg-[#EFF6FF] text-[#315CA8]",
+  },
+  {
+    title: "Manufacture (Make)",
+    text: "Sub-assemblies produced on the shop floor; plan a production run.",
+    Icon: Factory,
+    tone: "bg-[#F5F0FF] text-[#7041B9]",
+  },
+  {
+    title: "Batchable",
+    text: "Shared BOM material across 2+ jobs/SOs consolidated into one bulk PO.",
+    Icon: Layers,
+    tone: "bg-[#FFF7E8] text-[#A16207]",
+  },
+  {
+    title: "Net required",
+    text: "Job demand minus on-hand stock minus incoming PO quantity (floor 0).",
+    Icon: Package,
+    tone: "bg-[#EAFBF1] text-[#16834A]",
+  },
+];
+
+export function PlanningTypeLegend({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <div
-      data-tutorial="pp-legend"
-      className="rounded-2xl border border-gray-200 bg-gradient-to-br from-slate-50 to-white p-4 shadow-sm"
+      id="pp-how-to-read"
+      inert={!open}
+      className={`grid transition-all duration-200 ease-out motion-reduce:transition-none ${
+        open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0 -mb-3"
+      }`}
     >
-      <p className="text-xs font-bold uppercase tracking-wide text-gray-500 mb-3">How to read this screen</p>
-      <div className="grid sm:grid-cols-2 gap-3 text-sm">
-        <div className="flex gap-3 items-start">
-          <div className="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
-            <ShoppingCart className="w-4 h-4" />
+      <div className="overflow-hidden min-h-0">
+        <div data-tutorial="pp-legend" className="rounded-[4px] border border-[#E9EBEF] bg-white px-3 pt-2.5 pb-3">
+          <div className="flex items-center justify-between gap-2 mb-2.5">
+            <p className="text-[11px] font-bold uppercase tracking-[0.35px] text-[#A8101B]">How to read this screen</p>
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-0.5 text-[#777777] hover:text-gray-900 cursor-pointer"
+              aria-label="Close how to read"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
-          <div>
-            <p className="font-semibold text-gray-900">Purchase (Buy materials)</p>
-            <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
-              Catalog types like Buy Only / Buy Sell — raw materials and bought parts you order on a PO from a vendor.
-            </p>
-          </div>
-        </div>
-        <div className="flex gap-3 items-start">
-          <div className="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
-            <Factory className="w-4 h-4" />
-          </div>
-          <div>
-            <p className="font-semibold text-gray-900">Manufacture (Make items)</p>
-            <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
-              Make Only / Make Sell — sub-assemblies you produce on the shop floor; plan a production run, not a PO.
-            </p>
-          </div>
-        </div>
-        <div className="flex gap-3 items-start">
-          <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
-            <Layers className="w-4 h-4" />
-          </div>
-          <div>
-            <p className="font-semibold text-gray-900">Batchable (materials across jobs)</p>
-            <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
-              Same BOM <em>material</em> needed on 2+ jobs or sales orders within your selected window
-              (1 week → 6 months). Finished goods may differ — we consolidate the shared material into one bulk PO.
-            </p>
-          </div>
-        </div>
-        <div className="flex gap-3 items-start">
-          <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-            <Package className="w-4 h-4" />
-          </div>
-          <div>
-            <p className="font-semibold text-gray-900">Net required</p>
-            <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
-              Job demand minus on-hand stock minus incoming PO quantity (never below zero).
-            </p>
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-3 items-start">
+            {DEFINITIONS.map(({ title, text, Icon, tone }) => (
+              <div key={title} className="flex items-start gap-[9px] min-w-0">
+                <div className={`w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${tone}`}>
+                  <Icon className="w-3.5 h-3.5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[11.5px] font-bold leading-4 text-[#252833]">{title}</p>
+                  <p className="text-[11px] leading-[15px] text-[#737983]">{text}</p>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>

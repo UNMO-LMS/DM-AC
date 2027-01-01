@@ -1,49 +1,50 @@
-import { Bot, Sparkles, X } from "lucide-react";
+import { Bot, X } from "lucide-react";
 
 /**
- * Live agent summary strip — guided walkthrough is handled by driver.js Tour (FormTourButton).
+ * Live agent summary strip — guided walkthrough is handled by driver.js Tour (header button).
  */
 export function PlanningAgentGuide({
   summary,
+  actionCount,
+  onShowAction,
   onDismiss,
 }: {
   summary: string;
+  actionCount: number;
+  onShowAction: () => void;
   onDismiss?: () => void;
 }) {
   return (
     <div
       data-tutorial="pp-agent"
-      className="rounded-2xl border border-[#A00000]/20 bg-gradient-to-br from-red-50/90 via-white to-amber-50/50 p-5 shadow-sm relative overflow-hidden"
+      className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 min-h-[48px] px-3 py-2 rounded-md bg-white border border-[#ECEEF1]"
     >
-      <div className="absolute top-0 right-0 w-32 h-32 bg-[#A00000]/5 rounded-full blur-2xl pointer-events-none" />
-      <div className="flex items-start gap-4 relative">
-        <div className="w-12 h-12 rounded-2xl bg-[#A00000] text-white flex items-center justify-center shrink-0 shadow-md">
-          <Bot className="w-6 h-6" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center justify-between gap-2 mb-1">
-            <p className="text-sm font-bold text-gray-900 flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-[#A00000]" />
-              MRP Planning Agent
-            </p>
-            {onDismiss && (
-              <button
-                type="button"
-                onClick={onDismiss}
-                className="p-1 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-white/80"
-                aria-label="Dismiss agent summary"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-          <p className="text-sm text-gray-700 leading-relaxed">{summary}</p>
-          <p className="text-xs text-gray-500 mt-2">
-            Prefer a step-by-step walkthrough? Use <span className="font-semibold text-[#A00000]">Take a Tour</span> in
-            the header — it highlights each section on this page.
-          </p>
-        </div>
+      <div className="w-7 h-7 rounded-[5px] bg-[#A8101B] text-white flex items-center justify-center shrink-0">
+        <Bot className="w-4 h-4" />
       </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-[12px] font-bold leading-4 text-[#292D35]">MRP Planning Agent</p>
+        <p className="text-[11px] leading-4 text-[#6B7280]">{summary}</p>
+      </div>
+      {actionCount > 0 && (
+        <button
+          type="button"
+          onClick={onShowAction}
+          className="shrink-0 h-[26px] px-3 rounded-full border border-[#E5E7EB] bg-white text-[11px] font-semibold text-[#B91C1C] hover:bg-red-50 cursor-pointer transition-colors"
+        >
+          Show {actionCount} needing action
+        </button>
+      )}
+      {onDismiss && (
+        <button
+          type="button"
+          onClick={onDismiss}
+          className="shrink-0 p-1 text-[#777777] hover:text-gray-900 cursor-pointer"
+          aria-label="Dismiss agent summary"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+      )}
     </div>
   );
 }

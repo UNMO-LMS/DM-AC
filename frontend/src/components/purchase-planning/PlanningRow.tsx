@@ -24,35 +24,37 @@ export function PlanningRow({
     <tr
       onClick={onSelect}
       className={`cursor-pointer transition-colors ${
-        selected ? "bg-red-50/70" : "hover:bg-gray-50"
+        selected ? "bg-red-50/70" : "hover:bg-[#FAFAFB]"
       }`}
     >
-      <td className="px-4 py-3 align-top">
+      <td className="pl-5 pr-2 py-2 align-middle">
         <PlanningItemCell line={line} />
       </td>
-      <td className="px-4 py-3 text-sm text-gray-700">{fmtQty(line.totalRequiredQty)}</td>
-      <td className="px-4 py-3 text-sm text-gray-700">{fmtQty(line.onHandQty)}</td>
-      <td className="px-4 py-3 text-sm text-gray-700">{fmtQty(line.incomingQty)}</td>
-      <td className="px-4 py-3 text-sm font-semibold text-gray-900">{fmtQty(line.netRequiredQty)}</td>
-      <td className="px-4 py-3">
+      <td className="px-2 py-2 text-center text-[12px] tabular-nums text-[#424650]">{fmtQty(line.totalRequiredQty)}</td>
+      <td className="px-2 py-2 text-center text-[12px] tabular-nums text-[#626873]">{fmtQty(line.onHandQty)}</td>
+      <td className={`px-2 py-2 text-center text-[12px] tabular-nums ${line.incomingQty > 0 ? "text-[#DC2626]" : "text-[#626873]"}`}>
+        {fmtQty(line.incomingQty)}
+      </td>
+      <td className="px-2 py-2 text-center text-[12px] font-medium tabular-nums text-[#C00000]">{fmtQty(line.netRequiredQty)}</td>
+      <td className="px-2 py-2 text-center">
         {distinctSoCount > 0 ? (
           <SalesOrderCountBadge count={distinctSoCount} orders={line.linkedSalesOrders} />
         ) : (
           <span className="text-xs text-gray-400">—</span>
         )}
       </td>
-      <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+      <td className="px-2 py-2 text-center" onClick={(e) => e.stopPropagation()}>
         {line.netRequiredQty <= 0 ? (
-          <span className="text-green-600 text-xs font-semibold">Covered</span>
+          <span className="inline-flex items-center justify-center h-6 px-2.5 rounded-full text-[11px] font-semibold whitespace-nowrap border border-[#86EFAC] bg-[#F0FDF4] text-[#16A34A]">Covered</span>
         ) : line.procurementAction === "manufacture" ? (
-          <span className="text-purple-700 text-xs font-semibold bg-purple-50 border border-purple-100 px-3 py-1.5 rounded-full whitespace-nowrap">
+          <span className="inline-flex items-center justify-center h-6 px-2.5 rounded-full text-[11px] font-semibold whitespace-nowrap border border-purple-100 bg-purple-50 text-purple-700">
             Plan production
           </span>
         ) : line.isBatchable ? (
           <button
             type="button"
             onClick={() => openPlanningPurchaseOrderDraft(line)}
-            className="bg-amber-50 text-amber-800 border border-amber-200 text-xs px-3 py-1.5 rounded-full font-semibold hover:bg-amber-100 transition-colors whitespace-nowrap"
+            className="inline-flex items-center justify-center h-6 px-2.5 rounded-full text-[11px] font-semibold whitespace-nowrap bg-[#A90000] text-white hover:bg-[#850000] cursor-pointer transition-colors"
           >
             Batch {distinctSoCount} orders →
           </button>
@@ -60,7 +62,7 @@ export function PlanningRow({
           <button
             type="button"
             onClick={() => isPurchase ? openPlanningPurchaseOrderDraft(line) : undefined}
-            className="bg-[#A00000] text-white text-xs px-3 py-1.5 rounded-full font-semibold hover:bg-[#800000] transition-colors whitespace-nowrap"
+            className="inline-flex items-center justify-center h-6 px-2.5 rounded-full text-[11px] font-semibold whitespace-nowrap bg-[#A90000] text-white hover:bg-[#850000] cursor-pointer transition-colors"
           >
             Create PO
           </button>

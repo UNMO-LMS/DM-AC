@@ -19,7 +19,7 @@ export function SalesOrderCountBadge({
           e.stopPropagation();
           setOpen((v) => !v);
         }}
-        className="text-xs font-semibold text-[#A00000] bg-red-50 border border-red-100 px-2.5 py-1 rounded-full hover:bg-red-100 transition-colors"
+        className="text-[11px] font-semibold text-[#A33A3A] bg-[#FDE2E2] px-2.5 py-[3px] rounded-[10px] hover:bg-[#FBD0D0] cursor-pointer transition-colors"
       >
         {count} SO{count === 1 ? "" : "s"}
       </button>
