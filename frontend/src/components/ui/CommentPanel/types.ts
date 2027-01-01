@@ -52,6 +52,12 @@ export interface CommentNode {
 }
 
 export interface CommentPanelProps {
+  /** Vendor preview page: Activity header ma close (x) button */
+  onClose?: () => void;
+  /** Custom loading block (skeleton) */
+  loadingState?: import("react").ReactNode;
+  /** Custom "No comments yet" block */
+  emptyState?: import("react").ReactNode;
   entityId: number | string;
   /** e.g. "customer" — used to build the API payload key (`${entityType}Id`). */
   entityType: string;

@@ -108,7 +108,6 @@ export const DashboardOverview: React.FC = () => {
 
   // Entity preview modal states
   const [previewCustomerId, setPreviewCustomerId] = useState<number | null>(null);
-  const [previewVendorId, setPreviewVendorId] = useState<number | null>(null);
 
   const handleOpenCustomerPreview = async (id?: number | null, name?: string) => {
     if (id) {
@@ -150,7 +149,7 @@ export const DashboardOverview: React.FC = () => {
 
   const handleOpenVendorPreview = async (id?: number | null, name?: string) => {
     if (id) {
-      setPreviewVendorId(id);
+      navigate(`/vendors/view/${id}`);
       return;
     }
     if (!name || name === "—") return;
@@ -162,7 +161,7 @@ export const DashboardOverview: React.FC = () => {
         v.name?.toLowerCase() === name.toLowerCase()
       ) || vendors[0];
       if (matched?.id) {
-        setPreviewVendorId(matched.id);
+        navigate(`/vendors/view/${matched.id}`);
         return;
       }
     } catch {
@@ -177,7 +176,7 @@ export const DashboardOverview: React.FC = () => {
         v.name?.toLowerCase().includes(name.toLowerCase())
       );
       if (matched?.id) {
-        setPreviewVendorId(matched.id);
+        navigate(`/vendors/view/${matched.id}`);
         return;
       }
     } catch {
@@ -831,34 +830,6 @@ export const DashboardOverview: React.FC = () => {
             { label: "Shipping Address", key: "shippingAddress" },
             { label: "Payment Terms", key: "paymentTerms" },
             { label: "Notes", key: "notes" },
-          ]}
-        />
-      )}
-
-      {previewVendorId && (
-        <EntityPreviewModal
-          entityId={previewVendorId}
-          entityName="Vendor"
-          onClose={() => setPreviewVendorId(null)}
-          onEdit={() => {
-            const vid = previewVendorId;
-            setPreviewVendorId(null);
-            navigate(`/vendors/edit/${vid}`);
-          }}
-          editUrl={`/vendors/edit/${previewVendorId}`}
-          fetchUrl={`/api/vendors/${previewVendorId}`}
-          dataKey="vendor"
-          topFields={[
-            { label: "Vendor Name", key: "vendorName" },
-            { label: "Phone Number", key: "phoneNo" },
-            { label: "Email", key: "emailAddress" },
-            { label: "Shipping Method", key: "shippingMethod" },
-          ]}
-          bottomFields={[
-            { label: "Billing Address", key: "billingAddress" },
-            { label: "Shipping Address", key: "shippingAddress" },
-            { label: "Payment Terms", key: "paymentTerms" },
-            { label: "Speciality", key: "speciality" },
           ]}
         />
       )}

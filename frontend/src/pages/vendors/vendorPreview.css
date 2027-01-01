@@ -1,0 +1,23 @@
+/* change2: Vendor Preview animations + shimmer */
+@keyframes vp-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes vp-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vp-zoom { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes vp-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* "backwards": animation khatam hone ke baad transform baqi nahi rehta */
+.vp-rise { animation: vp-rise 360ms ease-out backwards; }
+.vp-fade { animation: vp-fade 200ms ease-out backwards; }
+.vp-zoom { animation: vp-zoom 220ms ease-out backwards; }
+.vp-lift { transition: box-shadow 180ms ease, transform 180ms ease, border-color 180ms ease; }
+.vp-lift:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(17, 24, 39, 0.08); }
+.vp-bone {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #eceef1 25%, #f8f9fa 50%, #eceef1 75%);
+  background-size: 200% 100%;
+  animation: vp-shimmer 1.2s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vp-rise, .vp-fade, .vp-zoom, .vp-bone { animation: none; }
+  .vp-lift, .vp-lift:hover { transition: none; transform: none; }
+}

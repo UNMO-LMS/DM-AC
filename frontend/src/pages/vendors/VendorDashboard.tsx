@@ -19,7 +19,6 @@ import {
 import type { ManagementKpiCardItem } from "../../components/dashboard/ManagementKpiCards";
 import { calculateTrendData } from "../../lib/trendUtils";
 import { HoverProfileCard } from "../../components/ui/HoverProfileCard";
-import { EntityPreviewModal } from "../../components/modals/EntityPreviewModal";
 import { useVendors, VENDOR_STATUS_FILTERS } from "../../hooks/useVendors";
 import { vendorService } from "../../api/vendorService";
 import type { Vendor } from "../../types/vendor.types";
@@ -72,9 +71,8 @@ const isCreatedThisMonth = (iso?: string | null) => {
 
 export const VendorDashboard: React.FC = () => {
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const { loading, error, stats: statsData, vendors, refetch } = useVendors();
-  const [previewVendorId, setPreviewVendorId] = useState<number | null>(null);
   const [activeFilter, setActiveFilter] = useState("all");
   const [hoveredId, setHoveredId] = useState<number | null>(null);
   const [fetchingXero, setFetchingXero] = useState(false);
@@ -90,8 +88,9 @@ export const VendorDashboard: React.FC = () => {
 
   useEffect(() => {
     const previewId = searchParams.get("preview");
-    if (previewId) setPreviewVendorId(Number(previewId));
-  }, [searchParams]);
+    // Purane ?preview= links (header search waghera) ab preview page par jate hain
+    if (previewId && Number(previewId)) navigate(`/vendors/view/${Number(previewId)}`, { replace: true });
+  }, [searchParams, navigate]);
 
   const openCard = (id: number) => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
@@ -333,7 +332,7 @@ export const VendorDashboard: React.FC = () => {
               profilePicture={v.profilePicture}
               avatarColor={getAvatarColor(v.vendorName || "Vendor")}
               status={v.status ?? undefined}
-              viewPath={`/vendors/?preview=${v.id}`}
+              viewPath={`/vendors/view/${v.id}`}
               onMouseEnter={() => openCard(v.id)}
               onMouseLeave={scheduleCloseCard}
               fields={[
@@ -435,7 +434,7 @@ export const VendorDashboard: React.FC = () => {
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              setPreviewVendorId(v.id);
+              navigate(`/vendors/view/${v.id}`);
             }}
             className="p-1.5 rounded-md text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors cursor-pointer"
             title="Preview"
@@ -554,44 +553,11 @@ export const VendorDashboard: React.FC = () => {
         data={sortedVendors}
         columns={columns}
         getRowKey={(v) => v.id}
-        onRowClick={(v) => setPreviewVendorId(v.id)}
+        onRowClick={(v) => navigate(`/vendors/view/${v.id}`)}
         pageSize={12}
         emptyTitle="No vendors found"
         emptyDescription="Try clearing your search term or selecting a different status."
       />
-
-      {previewVendorId && (
-        <EntityPreviewModal
-          entityId={previewVendorId}
-          entityName="Vendor"
-          onClose={() => {
-            setPreviewVendorId(null);
-            searchParams.delete("preview");
-            setSearchParams(searchParams);
-          }}
-          onEdit={() => {
-            setPreviewVendorId(null);
-            searchParams.delete("preview");
-            setSearchParams(searchParams);
-            navigate(`/vendors/edit/${previewVendorId}`);
-          }}
-          editUrl={`/vendors/edit/${previewVendorId}`}
-          fetchUrl={`/api/vendors/${previewVendorId}`}
-          dataKey="vendor"
-          topFields={[
-            { label: "Vendor Name", key: "vendorName" },
-            { label: "Phone Number", key: "phoneNo" },
-            { label: "Email", key: "emailAddress" },
-            { label: "Shipping Method", key: "shippingMethod" },
-          ]}
-          bottomFields={[
-            { label: "Billing Address", key: "billingAddress" },
-            { label: "Shipping Address", key: "shippingAddress" },
-            { label: "Payment Terms", key: "paymentTerms" },
-            { label: "Speciality", key: "speciality" },
-          ]}
-        />
-      )}
     </DashboardLayout>
   );
 };

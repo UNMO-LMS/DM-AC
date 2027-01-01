@@ -13,7 +13,7 @@ import {
   restrictInternalNoteInput,
 } from "../../../lib/internalNoteLimits";
 import toast from "react-hot-toast";
-import { ThumbsUp, ThumbsDown } from "lucide-react";
+import { ThumbsUp, ThumbsDown, X } from "lucide-react";
 
 // draft-mode (change1)
 const EMPTY_DRAFTS: string[] = [];
@@ -143,7 +143,7 @@ function canonicalReactionNoteType(
   return entityKind;
 }
 
-export const CommentPanel = forwardRef<CommentPanelHandle, CommentPanelProps>(({ entityId, entityType, onCountChange, variant = "default", readOnly = false, draftMode = false, draftComments, onDraftCommentsChange, draftReactions, onDraftReactionsChange, richSidebar = false, draftFiles, onDraftFilesChange }, ref) => {
+export const CommentPanel = forwardRef<CommentPanelHandle, CommentPanelProps>(({ entityId, entityType, onCountChange, variant = "default", readOnly = false, draftMode = false, draftComments, onDraftCommentsChange, draftReactions, onDraftReactionsChange, richSidebar = false, draftFiles, onDraftFilesChange, onClose, emptyState, loadingState }, ref) => {
   const isSidebar = variant === "sidebar";
   const isDraft = draftMode; // draft-mode (change1)
   const entityKind = String(entityType || "").trim().toLowerCase();
@@ -764,6 +764,7 @@ const tree = useMemo(() => {
         <div style={{ padding: "16px 20px", borderBottom: "0.5px solid #F3F4F6" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <h3 style={{ fontSize: 14, fontWeight: 600, margin: 0, color: "#111827" }}>Activity</h3>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as "newest" | "oldest")}
@@ -780,6 +781,18 @@ const tree = useMemo(() => {
               <option value="newest">Newest first</option>
               <option value="oldest">Oldest first</option>
             </select>
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close activity"
+                title="Close activity"
+                style={{ display: "inline-flex", background: "none", border: "none", padding: 2, cursor: "pointer", color: "#777777" }}
+              >
+                <X size={14} />
+              </button>
+            )}
+            </div>
           </div>
         </div>
       )}
@@ -789,14 +802,14 @@ const tree = useMemo(() => {
         style={isSidebar ? undefined : { flex: 1, overflowY: "auto", padding: "16px 20px", minHeight: 0 }}
       >
         {loading ? (
-          <p
+          loadingState ?? <p
             className={isSidebar ? "text-center text-[12px] text-[#9ca3af] py-4 m-0" : undefined}
             style={isSidebar ? undefined : { color: "#9CA3AF", fontSize: 13, textAlign: "center", marginTop: 40 }}
           >
             Loading…
           </p>
         ) : tree.length === 0 ? (
-          <p
+          emptyState ?? <p
             className={isSidebar ? "text-center text-[12px] text-[#9ca3af] py-2 m-0" : undefined}
             style={isSidebar ? undefined : { color: "#9CA3AF", fontSize: 13, textAlign: "center", marginTop: 40 }}
           >

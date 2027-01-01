@@ -8,6 +8,8 @@ import siLogoCollapsed from "./assets/si-logo-collapsed.png";
 const CustomerDashboard = lazy(() => import("./pages/customers/CustomerDashboard").then((m) => ({ default: m.CustomerDashboard })));
 const CustomerForm = lazy(() => import("./pages/customers/CustomerForm").then((m) => ({ default: m.CustomerForm })));
 const VendorDashboard = lazy(() => import("./pages/vendors/VendorDashboard").then((m) => ({ default: m.VendorDashboard })));
+const VendorPreviewPage = lazy(() => import("./pages/vendors/VendorPreviewPage").then((m) => ({ default: m.VendorPreviewPage })));
+import { VendorPreviewSkeleton } from "./pages/vendors/VendorPreviewSkeleton";
 const VendorForm = lazy(() => import("./pages/vendors/VendorForm").then((m) => ({ default: m.VendorForm })));
 const VendorNdaReviewPage = lazy(() => import("./pages/vendors/VendorNdaReviewPage").then((m) => ({ default: m.VendorNdaReviewPage })));
 const VendorNdaPublicPage = lazy(() => import("./pages/vendorNda/VendorNdaPublicPage").then((m) => ({ default: m.VendorNdaPublicPage })));
@@ -144,6 +146,7 @@ function AppRoutes() {
       routeTitle("/customers", "Customers") ||
       routeTitle("/vendors/add", "Add Vendor") ||
       routeTitle("/vendors/edit", "Edit Vendor") ||
+      routeTitle("/vendors/view", "Vendor Preview") ||
       routeTitle("/vendors", "Vendors") ||
       routeTitle("/quotations/add", "Create Quotation") ||
       routeTitle("/quotations/edit", "Edit Quotation") ||
@@ -261,6 +264,11 @@ function AppRoutes() {
         <Route path="/vendors" element={<VendorDashboard />} />
         <Route path="/vendors/list" element={<Navigate to="/vendors" replace />} />
         <Route path="/vendors/add" element={<RemountByParam Component={VendorForm} />} />
+        <Route path="/vendors/view/:id" element={
+          <Suspense fallback={<VendorPreviewSkeleton />}>
+            <RemountByParam Component={VendorPreviewPage} />
+          </Suspense>
+        } />
         <Route path="/vendors/edit/:id/nda-review" element={<VendorNdaReviewPage />} />
         <Route path="/vendors/edit/:id" element={<RemountByParam Component={VendorForm} />} />
 
