@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, CircleHelp, Compass, RefreshCw, Search } from "lucide-react";
+import { CircleHelp, Compass, RefreshCw } from "lucide-react";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { TagGatedSection } from "../../components/shared/TagGatedSection";
 import { PlanningKpiCards, type PlanningKpi } from "../../components/purchase-planning/PlanningKpiCards";
 import { NotificationBellButton } from "../../components/notifications/NotificationBellButton";
 import { purchasePlanningService } from "../../api/purchasePlanningService";
 import type { DemandAggregationStats, DemandLine, PlanningFilter } from "../../types/purchasePlanning.types";
-import { PlanningRow } from "../../components/purchase-planning/PlanningRow";
+import { PlanningTable } from "../../components/purchase-planning/PlanningTable";
 import { PlanningDetailPanel } from "../../components/purchase-planning/PlanningDetailPanel";
 import { PlanningAgentGuide } from "../../components/purchase-planning/PlanningAgentGuide";
 import { PlanningTypeLegend } from "../../components/purchase-planning/PlanningTypeLegend";
@@ -51,16 +51,6 @@ const REFRESH_MS = 60_000;
 const HEADER_BTN =
   "inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[#E5E7EB] bg-white text-[12px] font-semibold text-[#424650] hover:bg-gray-50 disabled:opacity-50 cursor-pointer transition-colors";
 
-const COLUMNS: { label: string; width: string }[] = [
-  { label: "Material", width: "34%" },
-  { label: "Total Required", width: "12%" },
-  { label: "On Hand", width: "9%" },
-  { label: "Incoming", width: "10%" },
-  { label: "Net Required", width: "12%" },
-  { label: "Sales Orders", width: "10%" },
-  { label: "Action", width: "13%" },
-];
-
 function applyFilter(lines: DemandLine[], filter: PlanningFilter): DemandLine[] {
   switch (filter) {
     case "purchase":
@@ -89,8 +79,7 @@ export const PurchasePlanning: React.FC = () => {
   const [liveRefresh, setLiveRefresh] = useState(true);
   const [batchWindowDays, setBatchWindowDays] = useState(90);
   const [showLegend, setShowLegend] = useState(false);
-  const [search, setSearch] = useState("");
-  const [netSort, setNetSort] = useState<"desc" | "asc">("desc");
+  const [panelAnim, setPanelAnim] = useState<"opening" | "closing" | null>(null);
 
   const { startTour } = useFormTutorial(purchasePlanningTutorial);
 
@@ -124,13 +113,30 @@ export const PurchasePlanning: React.FC = () => {
     return () => window.clearInterval(id);
   }, [liveRefresh, load]);
 
-  const filteredLines = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const direction = netSort === "desc" ? -1 : 1;
-    return applyFilter(demandLines, filter)
-      .filter((l) => !q || `${l.itemName} ${l.itemSubtitle ?? ""} ${l.itemType ?? ""}`.toLowerCase().includes(q))
-      .sort((a, b) => direction * (a.netRequiredQty - b.netRequiredQty));
-  }, [demandLines, filter, search, netSort]);
+  const filteredLines = useMemo(
+    () => [...applyFilter(demandLines, filter)].sort((a, b) => b.netRequiredQty - a.netRequiredQty),
+    [demandLines, filter]
+  );
+
+  // Items page jaisa panel open / close animation
+  useEffect(() => {
+    if (!panelAnim) return;
+    const timer = window.setTimeout(
+      () => {
+        if (panelAnim === "closing") setSelectedItemId(null);
+        setPanelAnim(null);
+      },
+      panelAnim === "closing" ? 240 : 340
+    );
+    return () => window.clearTimeout(timer);
+  }, [panelAnim]);
+
+  const closePanel = () => setPanelAnim("closing");
+  const toggleItem = (id: number) => {
+    if (selectedItemId === id) return closePanel();
+    setPanelAnim(selectedItemId == null ? "opening" : null);
+    setSelectedItemId(id);
+  };
 
   const selectedLine = useMemo(
     () =>
@@ -271,111 +277,46 @@ export const PurchasePlanning: React.FC = () => {
           </div>
         ) : (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex max-w-full">
               <PlanningFilterTabs
                 tabs={FILTER_TABS.map((tab) => ({ ...tab, count: applyFilter(demandLines, tab.id).length }))}
                 active={filter}
                 onSelect={selectFilter}
               />
-              <label className="flex items-center gap-2 h-9 w-full sm:w-[260px] px-2.5 rounded-[9px] border border-[#E5E7EB] bg-white focus-within:border-[#A90000]/50 transition-colors duration-150">
-                <Search className="w-3.5 h-3.5 shrink-0 text-[#858B95]" />
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setSelectedItemId(null);
-                  }}
-                  placeholder="Search material, SKU, or spec..."
-                  aria-label="Search materials"
-                  className="w-full min-w-0 p-0 border-0 bg-transparent text-[12px] text-[#30343B] placeholder:text-[#858B95] focus:ring-0 focus:outline-none"
-                />
-              </label>
             </div>
 
-            <div className="flex flex-col lg:flex-row gap-3 min-h-0 items-stretch lg:items-start">
+            <div className="items-fp pp-fp">
               <div
                 data-tutorial="pp-table"
-                className="w-full lg:flex-1 min-w-0 bg-white rounded-xl border border-[#E5E7EB] shadow-[0_4px_16px_rgba(16,24,40,0.06)] overflow-hidden"
+                className={`fp-split flex w-full min-w-0 items-stretch rounded-[10px] border border-[#E8E8E8] bg-white ${
+                  selectedLine ? "pp-split" : ""
+                } ${panelAnim ? `fp-panel-${panelAnim}` : ""}`}
               >
-                {filteredLines.length === 0 ? (
-                  <p className="p-8 text-center text-gray-500 text-sm">No items match this filter or search.</p>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[940px] table-fixed">
-                      <colgroup>
-                        {COLUMNS.map((c) => (
-                          <col key={c.label} style={{ width: c.width }} />
-                        ))}
-                      </colgroup>
-                      <thead className="bg-[#FAFAFB] border-b border-[#E5E7EB]">
-                        <tr>
-                          {COLUMNS.map((c, i) => {
-                            const isNet = c.label === "Net Required";
-                            const SortIcon = netSort === "desc" ? ArrowDown : ArrowUp;
-                            return (
-                              <th
-                                key={c.label}
-                                aria-sort={isNet ? (netSort === "desc" ? "descending" : "ascending") : undefined}
-                                className={`h-11 px-3 text-[11px] font-semibold uppercase tracking-[0.4px] ${
-                                  i === 0 ? "text-left pl-5" : i <= 4 ? "text-right" : "text-center"
-                                } ${isNet ? "text-[#B91C1C]" : "text-[#626772]"}`}
-                              >
-                                {isNet ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => setNetSort((v) => (v === "desc" ? "asc" : "desc"))}
-                                    className="inline-flex items-center gap-1 uppercase font-bold cursor-pointer"
-                                  >
-                                    {c.label}
-                                    <SortIcon className="w-3 h-3" />
-                                  </button>
-                                ) : (
-                                  c.label
-                                )}
-                              </th>
-                            );
-                          })}
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#F0F1F3]">
-                        {filteredLines.map((line) => (
-                          <PlanningRow
-                            key={line.itemId}
-                            line={line}
-                            selected={selectedItemId === line.itemId}
-                            onSelect={() =>
-                              setSelectedItemId((prev) => (prev === line.itemId ? null : line.itemId))
-                            }
-                          />
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
+                <div className="fp-list flex min-w-0 flex-1 flex-col overflow-hidden rounded-[10px]">
+                  <PlanningTable
+                    lines={filteredLines}
+                    selectedId={selectedLine?.itemId ?? null}
+                    onRowClick={toggleItem}
+                  />
+                </div>
+                {selectedLine ? (
+                  <PlanningDetailPanel
+                    key={selectedLine.itemId}
+                    line={selectedLine}
+                    onClose={closePanel}
+                    onPrev={filteredLines.length > 1 ? () => navigateItem(-1) : undefined}
+                    onNext={filteredLines.length > 1 ? () => navigateItem(1) : undefined}
+                    positionLabel={`${selectedIndex + 1} of ${filteredLines.length}`}
+                  />
+                ) : null}
               </div>
-
-              {selectedLine ? (
-                <PlanningDetailPanel
-                  line={selectedLine}
-                  onClose={() => setSelectedItemId(null)}
-                  onPrev={filteredLines.length > 1 ? () => navigateItem(-1) : undefined}
-                  onNext={filteredLines.length > 1 ? () => navigateItem(1) : undefined}
-                  positionLabel={`${selectedIndex + 1} of ${filteredLines.length}`}
-                />
-              ) : (
+              {selectedLine ? null : (
                 <div data-tutorial="pp-detail" className="sr-only" aria-hidden>
                   Detail panel
                 </div>
               )}
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-[#737983]">
-              <span>
-                Showing {filteredLines.length} of {demandLines.length} materials · Sorted by Net Required (
-                {netSort === "desc" ? "highest" : "lowest"} first)
-              </span>
-              <span className="font-mono">Window: {batchWindowDays} days</span>
-            </div>
+            <div className="px-1 text-right text-[11px] font-mono text-[#737983]">Window: {batchWindowDays} days</div>
           </>
         )}
         </div>

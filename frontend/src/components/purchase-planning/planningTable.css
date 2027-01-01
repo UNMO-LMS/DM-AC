@@ -1,0 +1,23 @@
+/* Purchase Planning: items page ka table style, columns apne */
+.items-fp.pp-fp { background: transparent; }
+.items-fp.pp-fp > div { padding: 0; }
+.items-fp.pp-fp .fp-list th:nth-child(n) { width: auto !important; }
+.items-fp.pp-fp .fp-list th.pp-c-name { width: 30% !important; }
+.items-fp.pp-fp .fp-list th.pp-c-type { width: 15% !important; }
+.items-fp.pp-fp .fp-list th.pp-c-action { width: 13% !important; }
+.items-fp.pp-fp .fp-split table { min-width: 960px; }
+.items-fp.pp-fp .fp-split.pp-split table { min-width: 520px; }
+.items-fp.pp-fp .pp-split th.pp-c-name { width: 42% !important; }
+.items-fp.pp-fp .pp-split th.pp-c-action { width: 24% !important; }
+.items-fp.pp-fp .fp-list td.pp-c-name > div { justify-content: space-between; }
+.items-fp.pp-fp .fp-list td:last-child svg { transform: none; width: 14px; height: 14px; }
+.items-fp.pp-fp .fp-list td:last-child button:hover { background: #850000; border-radius: 999px; }
+.items-fp.pp-fp .pp-panel h3 { font-size: 13px !important; }
+@media (min-width: 1280px) {
+  .items-fp.pp-fp .pp-panel { position: sticky; top: 12px; align-self: flex-start; max-height: calc(100vh - 24px); }
+}
+.items-fp .fp-panel-opening > .pp-panel { animation: panelIn 320ms var(--ui-ease) backwards; }
+.items-fp .fp-panel-closing > .pp-panel { animation: panelOut 240ms ease-in forwards; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .items-fp .fp-split > .pp-panel { animation-duration: 1ms; }
+}
