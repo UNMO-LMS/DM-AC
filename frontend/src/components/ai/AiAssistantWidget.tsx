@@ -36,6 +36,7 @@ import { SupportChatList, saveSupportChat, type SupportChat } from "./supportCha
 import { EmojiPicker, FileThumb, SupportTyping, withDayDividers } from "./supportChatUi";
 import { AskAiButton, ModeSwitch, SupportSuggestions } from "./supportSwitch";
 import { AiWelcome, SelectionMenu, TypedReply } from "./aiShowcase";
+import { ChatSkeleton, ListSkeleton, ProgressBar, type Opening } from "./openSkeleton";
 import { api } from "../../lib/api";
 import systemIcon from "../../assets/system-icon.png";
 import dogAvatar from "../../assets/avatars/avatar-2.png";
@@ -49,6 +50,8 @@ const LAUNCHER_SIZE = 56;
 const RECENT_LIMIT = 10;
 /** Minimum time the typing indicator stays visible (fast-path replies still feel conversational). */
 const TYPING_INDICATOR_MIN_MS = 650;
+/** Short shimmer on New Chat, so the click is answered at once without a flicker. */
+const NEW_CHAT_SHIMMER_MS = 400;
 
 function waitForMinTypingDuration(startedAt: number): Promise<void> {
   const remaining = TYPING_INDICATOR_MIN_MS - (Date.now() - startedAt);
@@ -401,6 +404,13 @@ export const AiAssistantWidget: React.FC = () => {
     return stored && isValidAiSessionId(stored) ? stored : "";
   });
   const [sessionReady, setSessionReady] = useState(false);
+  /** Which placeholder is on screen. The ref ignores results from an older click. */
+  const [opening, setOpening] = useState<Opening>("");
+  const openSeqRef = useRef(0);
+  const beginOpening = (kind: Opening) => {
+    setOpening(kind);
+    return ++openSeqRef.current;
+  };
 
   // Live Support Mode integration
   const [supportMode, setSupportMode] = useState(false);
@@ -437,6 +447,7 @@ export const AiAssistantWidget: React.FC = () => {
   const connectToSupport = (initialPrompt?: string) => {
     setAttachedFile(null);
     if (chatFileInputRef.current) chatFileInputRef.current.value = "";
+    beginOpening("");
     setSupportMode(true);
     const infoMsg: ChatMessage = {
       role: "system",
@@ -523,6 +534,8 @@ export const AiAssistantWidget: React.FC = () => {
     }
 
     void refreshRecentSessions();
+    openSeqRef.current++;
+    setOpening("");
     setActiveSessionId("");
     localStorage.removeItem(SESSION_KEY);
     setMessages([]);
@@ -624,14 +637,20 @@ export const AiAssistantWidget: React.FC = () => {
     setMessages([]);
     setSupportConversationId(chat.id);
     setSupportTicketClosed(!!chat.ended);
-    const res = await supportApiService.getMessages(chat.id, user?.email);
-    if (res.ok) {
+    const seq = beginOpening("support");
+    const res = await supportApiService.getMessages(chat.id, user?.email).catch(() => null);
+    if (seq !== openSeqRef.current) return;
+    setOpening("");
+    if (res?.ok) {
       setMessages(res.messages.filter((m) => m.senderType !== "system").map(toThreadMessage));
     }
   };
 
   const startSupportChat = async () => {
-    const ok = await supportApiService.resetConversation(user?.email);
+    const seq = beginOpening("support");
+    const ok = await supportApiService.resetConversation(user?.email).catch(() => false);
+    if (seq !== openSeqRef.current) return;
+    setOpening("");
     const note: ChatMessage = {
       role: "system",
       content: ok
@@ -652,6 +671,10 @@ export const AiAssistantWidget: React.FC = () => {
   };
 
   const startNewChat = async () => {
+    const seq = beginOpening("welcome");
+    window.setTimeout(() => {
+      if (seq === openSeqRef.current) setOpening("");
+    }, NEW_CHAT_SHIMMER_MS);
     setActiveSessionId("");
     setSupportMode(false);
     setSupportConversationId(null);
@@ -665,9 +688,12 @@ export const AiAssistantWidget: React.FC = () => {
 
   const loadServerSession = async (sessionId: string) => {
     if (!isValidAiSessionId(sessionId)) return;
+    const seq = beginOpening("chat");
     setActiveSessionId(sessionId);
     localStorage.setItem(SESSION_KEY, sessionId);
-    const result = await aiService.getSession(sessionId);
+    const result = await aiService.getSession(sessionId).catch(() => null);
+    if (seq !== openSeqRef.current) return;
+    setOpening("");
     if (result) {
       const loaded: ChatMessage[] = result.messages.map((h) => {
         const content = String(h.content ?? "");
@@ -773,6 +799,7 @@ export const AiAssistantWidget: React.FC = () => {
   const sendMessage = async (rawText: string, forceAi = false) => {
     const text = rawText.trim();
     if ((!text && !attachedFile) || sending || uploadingAttachment) return;
+    setOpening("");
     const currentTime = formatCurrentTime();
     const nowIso = new Date().toISOString();
     setInput("");
@@ -967,6 +994,7 @@ export const AiAssistantWidget: React.FC = () => {
   askAiRef.current = (question) => void sendMessage(question, true);
 
   const send = () => {
+    if (opening === "chat" || opening === "support") return;
     void sendMessage(input);
   };
 
@@ -1200,6 +1228,8 @@ export const AiAssistantWidget: React.FC = () => {
                 </div>
               </div>
 
+              {sessionsLoading && !supportMode && <ProgressBar />}
+
               {selectMode && (
                 <div className="px-3.5 pb-2 flex items-center gap-2">
                   <button
@@ -1246,11 +1276,8 @@ export const AiAssistantWidget: React.FC = () => {
                 />
               )}
               <div className={`flex-1 overflow-y-auto px-2 pb-2 space-y-1 custom-red-scrollbar ${supportMode ? "hidden" : ""}`}>
-                {sessionsLoading ? (
-                  <div className="flex items-center justify-center py-6 text-gray-400 gap-1.5 text-xs">
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    Loading…
-                  </div>
+                {sessionsLoading && recentSessions.length === 0 ? (
+                  <ListSkeleton />
                 ) : filteredSessions.length === 0 ? (
                   <div className="px-2 py-4 text-xs text-gray-400 text-center">
                     No previous chats
@@ -1491,6 +1518,8 @@ export const AiAssistantWidget: React.FC = () => {
             </div>
 
             {/* Messages Scroll Container */}
+            <div className="relative flex-1 min-h-0 flex flex-col">
+            {opening && <ChatSkeleton kind={opening} />}
             <div
               ref={scrollRef}
               className={`flex-1 overflow-y-auto pl-2 pr-3 py-3 space-y-4 ${
@@ -1525,7 +1554,7 @@ export const AiAssistantWidget: React.FC = () => {
               )}
 
               {/* Empty State Welcome */}
-              {messages.length === 0 && !supportMode && (
+              {messages.length === 0 && !supportMode && !opening && (
                 <AiWelcome
                   name={firstName}
                   disabled={!sessionReady || composerBusy}
@@ -1902,6 +1931,7 @@ export const AiAssistantWidget: React.FC = () => {
                   Sending to support…
                 </div>
               )}
+            </div>
             </div>
 
             {/* Bottom Figma Composer with Auto-Expanding Textarea */}

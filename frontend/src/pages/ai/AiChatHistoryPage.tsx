@@ -88,13 +88,11 @@ export const AiChatHistoryPage: React.FC = () => {
     navigate("/dashboard");
   };
 
+  // The widget creates the session with the first message, so there is nothing to wait for here
   const startNew = async () => {
-    const created = await aiService.createSession();
-    if (created?.id) {
-      localStorage.setItem("ai_active_session_id_v2", created.id);
-      localStorage.setItem("ai_open_widget_v1", "1");
-      navigate("/dashboard");
-    }
+    localStorage.removeItem("ai_active_session_id_v2");
+    localStorage.setItem("ai_open_widget_v1", "1");
+    navigate("/dashboard");
   };
 
   const clearAll = async () => {
