@@ -180,8 +180,8 @@ export const VendorPreviewPage: React.FC = () => {
 
   return (
     <DashboardLayout hideHeader>
-      <div className="min-h-full bg-[#F8F9FB]">
-        <header className="sticky top-0 z-20 flex h-[44px] items-center justify-between gap-3 border-b border-[#E5E7EB] bg-white pl-[26px] pr-[17px]">
+      <div className="vp-page min-h-full bg-[#F8F9FB]">
+        <header className="sticky top-0 z-20 flex h-[44px] items-center justify-between gap-3 border-b border-[#E5E7EB] bg-white pl-3 pr-2.5 sm:pl-[26px] sm:pr-[17px]">
           <div className="flex min-w-0 items-center">
             <button
               type="button"
@@ -203,7 +203,7 @@ export const VendorPreviewPage: React.FC = () => {
                 className={`inline-flex h-[27px] items-center gap-1.5 rounded-[5px] border border-[#E5E7EB] bg-white px-3 text-[11px] font-semibold text-[#444444] hover:bg-gray-50 transition-colors cursor-pointer ${FOCUS}`}
               >
                 <MessageSquare size={12} />
-                Show activity
+                <span className="vp-btn-label">Show activity</span>
               </button>
             )}
             <Link
@@ -226,12 +226,9 @@ export const VendorPreviewPage: React.FC = () => {
             </Link>
           </div>
         ) : (
-          <div
-            className={`grid grid-cols-1 items-start gap-[18px] px-[17px] pt-[22px] pb-28 ${
-              activityOpen ? "md:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,66.5fr)_minmax(0,33.5fr)]" : ""
-            }`}
-          >
-            <div className="flex min-w-0 flex-col gap-[13px]">
+          <div className="vp-body">
+          <div className={`vp-grid ${activityOpen ? "vp-with-activity" : ""}`}>
+            <div className="vp-left flex min-w-0 flex-col gap-[13px]">
               <section className={`vp-rise ${CARD}`} style={{ animationDelay: "0ms" }}>
                 <div className={CARD_HEADER}>
                   <h2 className={CARD_TITLE}>Vendor Overview</h2>
@@ -244,7 +241,7 @@ export const VendorPreviewPage: React.FC = () => {
                       className="h-14 w-14 shrink-0 rounded-full border border-[#E8E8E8] object-cover"
                     />
                   )}
-                  <div className="grid flex-1 grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="vp-fields">
                     <Field label="Vendor Name" value={vendor.vendorName} />
                     <Field label="Phone Number" value={vendor.phoneNo} />
                     <Field label="Email" value={vendor.emailAddress} />
@@ -268,7 +265,7 @@ export const VendorPreviewPage: React.FC = () => {
                     return (
                       <div
                         key={i}
-                        className="flex flex-col gap-3 border-t border-[#F0F0F0] px-[18px] py-[18px] first:border-t-0 sm:flex-row sm:items-center sm:justify-between"
+                        className="vp-contact border-t border-[#F0F0F0] px-[18px] py-[18px] first:border-t-0"
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
                           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FCE5E7] text-[11px] font-semibold text-[#8B2631]">
@@ -293,7 +290,7 @@ export const VendorPreviewPage: React.FC = () => {
                 <div className={CARD_HEADER}>
                   <h2 className={CARD_TITLE}>Addresses</h2>
                 </div>
-                <div className="grid grid-cols-1 gap-3 p-[18px] sm:grid-cols-2">
+                <div className="vp-pair p-[18px]">
                   <AddressPanel title="Billing Address" icon={<MapPin size={12} />} text={vendor.billingAddress} />
                   <AddressPanel title="Shipping Address" icon={<Truck size={12} />} text={vendor.shippingAddress} />
                 </div>
@@ -382,6 +379,7 @@ export const VendorPreviewPage: React.FC = () => {
                 }
               />
             </aside>
+          </div>
           </div>
         )}
       </div>

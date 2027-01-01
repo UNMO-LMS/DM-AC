@@ -9,6 +9,7 @@ const CustomerDashboard = lazy(() => import("./pages/customers/CustomerDashboard
 const CustomerForm = lazy(() => import("./pages/customers/CustomerForm").then((m) => ({ default: m.CustomerForm })));
 const VendorDashboard = lazy(() => import("./pages/vendors/VendorDashboard").then((m) => ({ default: m.VendorDashboard })));
 const VendorPreviewPage = lazy(() => import("./pages/vendors/VendorPreviewPage").then((m) => ({ default: m.VendorPreviewPage })));
+import { VendorListSkeleton } from "./pages/vendors/VendorListSkeleton";
 import { VendorPreviewSkeleton } from "./pages/vendors/VendorPreviewSkeleton";
 const VendorForm = lazy(() => import("./pages/vendors/VendorForm").then((m) => ({ default: m.VendorForm })));
 const VendorNdaReviewPage = lazy(() => import("./pages/vendors/VendorNdaReviewPage").then((m) => ({ default: m.VendorNdaReviewPage })));
@@ -261,7 +262,7 @@ function AppRoutes() {
         <Route path="/customers/edit/:id" element={<RemountByParam Component={CustomerForm} />} />
 
         {/* Vendors Module */}
-        <Route path="/vendors" element={<VendorDashboard />} />
+        <Route path="/vendors" element={<Suspense fallback={<VendorListSkeleton />}><VendorDashboard /></Suspense>} />
         <Route path="/vendors/list" element={<Navigate to="/vendors" replace />} />
         <Route path="/vendors/add" element={<RemountByParam Component={VendorForm} />} />
         <Route path="/vendors/view/:id" element={

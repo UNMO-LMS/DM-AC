@@ -21,3 +21,44 @@
   .vp-rise, .vp-fade, .vp-zoom, .vp-bone { animation: none; }
   .vp-lift, .vp-lift:hover { transition: none; transform: none; }
 }
+
+/* change3: sidebar ke saath page ka smooth slide (sirf Vendor Preview; baqi app jaisa tha waisa) */
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  :root:root .dash-content:not(.dash-content--fs):has(.vp-page) {
+    transition: padding-left var(--sb-duration) var(--sb-ease) 0s;
+  }
+}
+
+/* change3: layout screen ki nahi, page ki available width dekhta hai (sidebar khula ho ya band) */
+.vp-body { container: vp-body / inline-size; }
+.vp-grid { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 18px; padding: 22px 17px 112px; }
+.vp-left { container: vp-left / inline-size; }
+.vp-fields { display: grid; flex: 1; min-width: 0; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.vp-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.vp-contact { display: flex; flex-direction: column; gap: 12px; }
+
+@container vp-body (min-width: 760px) {
+  .vp-grid.vp-with-activity { grid-template-columns: minmax(0, 66.5fr) minmax(280px, 33.5fr); }
+}
+@container vp-left (min-width: 360px) {
+  .vp-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container vp-left (min-width: 560px) {
+  .vp-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .vp-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vp-contact { flex-direction: row; align-items: center; justify-content: space-between; }
+}
+@media (max-width: 640px) {
+  .vp-grid { padding-left: 10px; padding-right: 10px; gap: 13px; }
+  .vp-btn-label { display: none; }
+}
+
+/* change4: Vendor Management table hover + page fade */
+.vl-page { animation: vp-fade 260ms ease-out backwards; }
+.vl-page tbody td { transition: background-color 150ms ease, box-shadow 150ms ease; }
+.vl-page tbody tr.group:hover td { background-color: #fff5f5; }
+.vl-page tbody tr.group:hover td:first-child { box-shadow: inset 3px 0 0 #a8000a; }
+@media (prefers-reduced-motion: reduce) {
+  .vl-page { animation: none; }
+  .vl-page tbody td { transition: none; }
+}

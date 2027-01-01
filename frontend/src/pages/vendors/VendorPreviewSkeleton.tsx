@@ -28,14 +28,11 @@ export const CommentsSkeleton: React.FC = () => (
 );
 
 export const VendorPreviewSkeletonBody: React.FC = () => (
-  <div
-    role="status"
-    aria-label="Loading vendor"
-    className="grid grid-cols-1 items-start gap-[18px] px-[17px] pt-[22px] pb-6 md:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,66.5fr)_minmax(0,33.5fr)]"
-  >
-    <div className="flex min-w-0 flex-col gap-[13px]">
+  <div className="vp-body" role="status" aria-label="Loading vendor">
+  <div className="vp-grid vp-with-activity">
+    <div className="vp-left flex min-w-0 flex-col gap-[13px]">
       <Card>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="vp-fields">
           {Array.from({ length: 6 }, (_, i) => (
             <div key={i} className="flex flex-col gap-2">
               <Bone className="h-2.5 w-20" />
@@ -51,7 +48,7 @@ export const VendorPreviewSkeletonBody: React.FC = () => (
         </div>
       </Card>
       <Card>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="vp-pair">
           <Bone className="h-[76px] !rounded-[9px]" />
           <Bone className="h-[76px] !rounded-[9px]" />
         </div>
@@ -64,12 +61,13 @@ export const VendorPreviewSkeletonBody: React.FC = () => (
       <CommentsSkeleton />
     </div>
   </div>
+  </div>
 );
 
 /** Page ka code (lazy chunk) load hote waqt ka poora placeholder */
 export const VendorPreviewSkeleton: React.FC = () => (
   <DashboardLayout hideHeader>
-  <div className="min-h-full bg-[#F8F9FB]">
+  <div className="vp-page min-h-full bg-[#F8F9FB]">
     <div className="flex h-[44px] items-center justify-between border-b border-[#E5E7EB] bg-white pl-[26px] pr-[17px]">
       <Bone className="h-4 w-40" />
       <Bone className="h-[27px] w-[100px]" />

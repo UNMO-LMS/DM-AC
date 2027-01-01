@@ -35,6 +35,8 @@ import { getInitials } from "../../lib/entityColor";
 import { getAvatarColor } from "../../lib/tableConfig";
 import { VendorNdaBadge } from "../../components/vendors/VendorNdaBadge";
 import { fetchVendorNdaEnabled } from "../../api/vendorNdaService";
+import { VendorListSkeleton } from "./VendorListSkeleton";
+import "./vendorPreview.css";
 
 const leadTimeOf = (v: Vendor) => v.leadTimeDays ?? v.lead_time_days ?? null;
 
@@ -177,15 +179,7 @@ export const VendorDashboard: React.FC = () => {
     return (v.status || "").toLowerCase() === filterValue.toLowerCase();
   }, []);
 
-  if (loading) {
-    return (
-      <DashboardLayout hideHeader>
-        <div className="flex items-center justify-center h-full min-h-[60vh] p-12">
-          <div className="animate-spin rounded-full h-11 w-11 border-b-2 border-[#9E0000]" />
-        </div>
-      </DashboardLayout>
-    );
-  }
+  if (loading) return <VendorListSkeleton />;
 
   if (error || !statsData) {
     return (
@@ -535,6 +529,7 @@ export const VendorDashboard: React.FC = () => {
 
   return (
     <DashboardLayout hideHeader>
+      <div className="vl-page">
       <ManagementListShell
         title="Vendor Management"
         primaryActionLabel="New Vendor"
@@ -558,6 +553,7 @@ export const VendorDashboard: React.FC = () => {
         emptyTitle="No vendors found"
         emptyDescription="Try clearing your search term or selecting a different status."
       />
+      </div>
     </DashboardLayout>
   );
 };
