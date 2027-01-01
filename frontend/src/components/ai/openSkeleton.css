@@ -1,9 +1,9 @@
 .os-panel { position: absolute; inset: 0; z-index: 5; overflow: hidden; --os-base: rgba(139,0,0,.09); --os-shine: rgba(255,255,255,.75); background: #f8f3ec; }
-.os-panel.os-welcome { --os-base: rgba(139,92,246,.16); --os-shine: rgba(192,132,252,.35); background: #05000f; }
+.os-panel.os-welcome { --os-base: rgba(185,28,28,.16); --os-shine: rgba(248,113,113,.35); background: #140203; }
 .os-panel.os-support { --os-base: rgba(5,150,105,.12); background: #ecfdf5; }
 .os-bar { position: relative; height: 3px; flex-shrink: 0; overflow: hidden; background: rgba(139,0,0,.14); }
 .os-bar::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%;
-  background: linear-gradient(90deg, #8b0000, #a855f7); animation: os-run 1s ease-in-out infinite; }
+  background: linear-gradient(90deg, #8b0000, #c81e1e); animation: os-run 1s ease-in-out infinite; }
 .os-bar.os-support { background: rgba(5,150,105,.16); }
 .os-bar.os-support::after { background: linear-gradient(90deg, #047857, #14b8a6); }
 .os-block { position: relative; display: block; overflow: hidden; border-radius: 8px; background: var(--os-base, rgba(139,0,0,.09)); }
@@ -31,3 +31,4 @@
 @keyframes os-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 @keyframes os-shine { to { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .os-block::after { display: none; } .os-bar::after { animation: none; width: 100%; opacity: .6; } }
+.os-list-support { --os-base: rgba(5,150,105,.14); }

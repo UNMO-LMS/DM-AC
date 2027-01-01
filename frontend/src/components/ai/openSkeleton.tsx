@@ -34,9 +34,9 @@ export function ChatSkeleton({ kind }: { kind: Exclude<Opening, ""> }) {
   );
 }
 
-export function ListSkeleton() {
+export function ListSkeleton({ support }: { support?: boolean }) {
   return (
-    <div className="os-list" role="status" aria-label="Loading chats">
+    <div className={`os-list ${support ? "os-list-support" : ""}`} role="status" aria-label="Loading chats">
       {[0, 1, 2, 3].map((row) => (
         <div key={row} className="os-row">
           <i className="os-block os-dot" />
