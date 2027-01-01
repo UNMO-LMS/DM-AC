@@ -7,6 +7,7 @@ import { TagGatedSection } from "../../components/shared/TagGatedSection";
 import { NotificationBellButton } from "../../components/notifications/NotificationBellButton";
 import { useCurrentUser } from "../../hooks/useCurrentUser";
 import { supportApiService } from "../../api/supportApiService";
+import { TicketThread } from "../../components/support/TicketThread";
 import type { SupportTicketSummary } from "../../api/supportApiService";
 import { supportCssVars, supportSize, supportTheme } from "../../theme/supportTokens";
 
@@ -32,6 +33,7 @@ export const SupportPage: React.FC = () => {
   const message = Form.useWatch("message", form) ?? "";
 
   const [view, setView] = useState<View>("new");
+  const [openTicket, setOpenTicket] = useState<number | null>(null);
   const [history, setHistory] = useState<SupportTicketSummary[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -250,6 +252,10 @@ export const SupportPage: React.FC = () => {
                           <p className="mt-2 text-[10px] text-[var(--sp-secondary)]">
                             Last updated {new Date(ticket.updatedAt).toLocaleDateString()}, ticket #{ticket.id}
                           </p>
+                          <Button size="small" className="!mt-2" onClick={() => setOpenTicket(openTicket === ticket.id ? null : ticket.id)}>
+                            {openTicket === ticket.id ? "Hide conversation" : "View conversation"}
+                          </Button>
+                          {openTicket === ticket.id && <TicketThread ticketId={ticket.id} />}
                         </div>
                       ))}
                     </div>

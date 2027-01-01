@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { io, Socket } from "socket.io-client";
 import { useChatOptional } from "../../contexts/ChatContext";
 import { useCurrentUser } from "../../hooks/useCurrentUser";
 import {
@@ -32,6 +31,7 @@ import {
   type AiChatSessionSummary,
 } from "../../api/aiService";
 import { supportApiService } from "../../api/supportApiService";
+import { useSupportSync } from "./useSupportSync";
 import { api } from "../../lib/api";
 import systemIcon from "../../assets/system-icon.png";
 import dogAvatar from "../../assets/avatars/avatar-2.png";
@@ -399,72 +399,20 @@ export const AiAssistantWidget: React.FC = () => {
   // Live Support Mode integration
   const [supportMode, setSupportMode] = useState(false);
   const [supportConversationId, setSupportConversationId] = useState<number | null>(null);
-  const [, setKnownSupportMessageIds] = useState<Set<number>>(() => new Set());
   const [supportTicketClosed, setSupportTicketClosed] = useState(false);
-  const socketRef = useRef<Socket | null>(null);
 
   // Attachment state for Live Support chat
   const [attachedFile, setAttachedFile] = useState<File | null>(null);
   const chatFileInputRef = useRef<HTMLInputElement>(null);
 
-  // Real-time Support System Integration (Socket.io)
-  useEffect(() => {
-    if (!open || (!supportMode && !supportConversationId)) {
-      if (socketRef.current) {
-        socketRef.current.disconnect();
-        socketRef.current = null;
-      }
-      return;
-    }
-
-    if (!socketRef.current && supportConversationId) {
-      // Connect directly to the proxy path which will forward to support-system backend
-      const socket = io("/", {
-        path: "/api/support-system/socket.io", // Requires proxy to forward this path properly or we can connect directly to backend. 
-      }); 
-      socketRef.current = socket;
-
-      socket.on("connect", () => {
-        socket.emit("join_conversation", supportConversationId);
-      });
-
-      socket.on("new_message", (m: any) => {
-        if (m.senderType !== "user" && m.senderType !== "system") {
-          setKnownSupportMessageIds((prev) => {
-            if (prev.has(m.id)) return prev;
-            const next = new Set(prev);
-            next.add(m.id);
-            const newMsg: ChatMessage = {
-              id: `support-${m.id}`,
-              role: "support",
-              senderName: m.senderName || "Support Specialist",
-              content: m.message || m.body || "",
-              timestamp: m.createdAt
-                ? new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-                : formatCurrentTime(),
-              createdAt: m.createdAt || new Date().toISOString(),
-              fileUrl: m.fileUrl
-                ? (m.fileUrl.startsWith("http") ? m.fileUrl : `/api/support-system${m.fileUrl.startsWith("/") ? "" : "/"}${m.fileUrl}`)
-                : m.attachmentPath
-                ? (m.attachmentPath.startsWith("http") ? m.attachmentPath : `/api/support-system${m.attachmentPath.startsWith("/") ? "" : "/"}${m.attachmentPath}`)
-                : null,
-              fileName: m.fileName || m.attachmentName || null,
-            };
-            setMessages((prevMsgs) => [...prevMsgs, newMsg]);
-            return next;
-          });
-        }
-      });
-
-      socket.on("conversation_closed", () => {
-        setSupportTicketClosed(true);
-      });
-    }
-
-    return () => {
-      // Cleanup on unmount handled by outer block
-    };
-  }, [open, supportMode, supportConversationId]);
+  useSupportSync({
+    active: open && supportMode && !supportTicketClosed,
+    conversationId: supportConversationId,
+    email: user?.email,
+    setConversationId: setSupportConversationId,
+    setMessages,
+    setClosed: setSupportTicketClosed,
+  });
 
   const connectToSupport = (initialPrompt?: string) => {
     setAttachedFile(null);
@@ -488,10 +436,6 @@ export const AiAssistantWidget: React.FC = () => {
     setSupportMode(false);
     setSupportConversationId(null);
     setSupportTicketClosed(false);
-    if (socketRef.current) {
-      socketRef.current.disconnect();
-      socketRef.current = null;
-    }
     const infoMsg: ChatMessage = {
       role: "system",
       content: "Switched back to AmpraCore AI Assistant.",
@@ -642,6 +586,7 @@ export const AiAssistantWidget: React.FC = () => {
     setActiveSessionId("");
     setSupportMode(false);
     setSupportConversationId(null);
+    setSupportTicketClosed(false);
     localStorage.removeItem(SESSION_KEY);
     setMessages([]);
     setInput("");
