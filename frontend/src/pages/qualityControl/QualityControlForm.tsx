@@ -377,19 +377,30 @@ export const QualityControlForm: React.FC = () => {
       <UnsavedChangesGuard isDirty={isDirty} />
       <form onSubmit={handleSubmit} onChangeCapture={() => setIsDirty(true)}>
         <div className="qci-page">
-          <div className="qci-wrap px-4 sm:px-6 pt-4 sm:pt-5">
           <QualityInspectionHeader
             title={isEdit ? `Edit Quality Inspection · ${inspectionNumber}` : "New Quality Inspection"}
-            currentCrumb={isEdit ? "Edit Inspection" : "New Inspection"}
+            onBack={() => navigate("/quality-control")}
             actions={
-              isEdit ? (
-                <button type="button" onClick={() => toast("Edit History Modal triggered (Mock)")} className="qci-history">
-                  <History className="w-4 h-4" /> View Edit History
+              <>
+                {isEdit && (
+                  <button type="button" onClick={() => toast("Edit History Modal triggered (Mock)")} className="qci-btn qci-btn--neutral">
+                    <History className="w-3 h-3" /> View Edit History
+                  </button>
+                )}
+                <span className="qci-status"><StatusPill status={status} /></span>
+                <span className="qci-tour"><FormTourButton onClick={startTour} /></span>
+                <button type="button" onClick={() => navigate("/quality-control")} className="qci-btn qci-btn--neutral">
+                  Cancel
                 </button>
-              ) : undefined
+                <button type="submit" disabled={saving} className="qci-btn qci-btn--primary">
+                  {saving && <Loader2 className="w-3 h-3 animate-spin" />}
+                  {saving ? "Saving…" : "Save"}
+                </button>
+              </>
             }
           />
-          <div className="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-4 items-start">
+          <div className="qci-wrap">
+          <div className="qci-layout">
             <div className="qci-main">
           <TagGatedSection entityType="quality_control" sectionKey="qc_item_info" entityId={isEdit && id ? Number(id) : null}>
           <div className="qci-stack">
@@ -402,19 +413,6 @@ export const QualityControlForm: React.FC = () => {
             sectionHelp={help["qcsec-item"]}
             bodyClassName="p-5"
             className="qci-card"
-            headerActions={
-              <div className="qci-actions">
-                <span className="qci-status"><StatusPill status={status} /></span>
-                <FormTourButton onClick={startTour} />
-                <button type="button" onClick={() => navigate("/quality-control")} className="qci-btn qci-btn--neutral">
-                  Cancel
-                </button>
-                <button type="submit" disabled={saving} className="qci-btn qci-btn--primary">
-                  {saving && <Loader2 className="w-4 h-4 animate-spin" />}
-                  {saving ? "Saving…" : "Save"}
-                </button>
-              </div>
-            }
           >
             <div className="qci-grid">
               <div className="relative qci-search" data-tutorial="qc-field-item">
@@ -540,7 +538,7 @@ export const QualityControlForm: React.FC = () => {
           </TagGatedSection>
             </div>
 
-            <aside className="space-y-4 xl:sticky xl:top-4">
+            <aside className="qci-side">
               <div id="section-relations" data-tutorial="qcsec-relations" className="bg-white border border-[#e6e4e2] rounded-[20px] p-4">
                 <div className="flex items-center gap-2 mb-2.5">
                   <FileSearch className="w-4 h-4 text-[#A00000]" />
@@ -614,7 +612,7 @@ export const QualityControlForm: React.FC = () => {
               </div>
             </aside>
 
-            <div className="qci-footer xl:col-start-1" data-tutorial="qc-save">
+            <div className="qci-footer" data-tutorial="qc-save">
               <div>
                 <p className="qci-footer-note"><span className="text-red-500">*</span> Required fields marked with *</p>
                 {inspectorMissing && (
