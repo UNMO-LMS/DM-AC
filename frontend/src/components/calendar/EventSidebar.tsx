@@ -76,7 +76,10 @@ type Action = { label: string; icon?: typeof User; variant: ButtonProps["variant
 
 function actionsOf(ev: CalendarEvent, p: Props): Action[] {
   if (p.readOnly) return [];
-  if (ev.linkedEntityType || ev.linkedPO) return [{ label: "Open order details", icon: ExternalLink, variant: "primary", run: () => p.onEdit(ev) }];
+  if (ev.linkedEntityType || ev.linkedPO) {
+    const isDoneEvent = ev.isCompleted || (ev.statusOverride || ev.status)?.toLowerCase() === "completed";
+    return isDoneEvent ? [] : [{ label: "Open order details", icon: ExternalLink, variant: "primary", run: () => p.onEdit(ev) }];
+  }
   const leave = ev.type === "absence" || Boolean(ev.machinistAbsenceId);
   const list: (Action | false)[] = [
     !ev.isCompleted && { label: "Edit details", variant: "primary", run: () => p.onEdit(ev) },
