@@ -56,15 +56,16 @@ const SECTION_META: Record<string, { Icon: LucideIcon; topic: string }> = {
   financeLegal: { Icon: Landmark, topic: "finance and legal" },
 };
 
-const CARD = "bg-white border border-[#E5E5E5] rounded-xl shadow-[0_1px_3px_rgba(0,0,0,0.04)] overflow-hidden";
-const LABEL = "block text-[11px] font-semibold uppercase tracking-wider text-[#777777] mb-1";
+const CARD = "bg-white border border-[#E5E7EB] rounded-[12px] overflow-hidden";
+const LABEL = "block text-[10px] font-semibold uppercase tracking-[0.3px] text-[#666666] mb-2";
 const CONTROL =
-  "w-full h-[32px] px-2.5 py-0 text-[13px] font-normal text-[#252525] placeholder:text-[#999999] bg-white border border-[#E5E5E5] rounded-lg outline-none transition focus:border-[#A8000A] focus:ring-2 focus:ring-[#A8000A]/15";
+  "w-full h-[30px] px-[9px] py-0 text-[11px] font-normal text-[#333333] placeholder:text-[#999999] bg-white border border-[#E5E5E5] rounded-lg outline-none transition focus:border-[#A80008] focus:ring-2 focus:ring-[#A80008]/15";
 
 export const ContractReviewTemplateBuilder: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [applyToIncomplete, setApplyToIncomplete] = useState(false);
+  const [dropIndex, setDropIndex] = useState<number | null>(null);
   const [activeKey, setActiveKey] = useState<keyof TemplateSchema>("technicalReview");
   const [draggedItem, setDraggedItem] = useState<{ sectionKey: keyof TemplateSchema; index: number } | null>(null);
 
@@ -205,32 +206,32 @@ export const ContractReviewTemplateBuilder: React.FC = () => {
 
   return (
     <DashboardLayout hideHeader>
-      <div className="min-h-screen min-w-0 bg-[#FAFAFA] text-[#252525]" style={{ fontFamily: "Inter, Arial, sans-serif" }}>
-        <header className="flex items-center justify-between gap-3 h-12 px-5 bg-white border-b border-[#E5E5E5]">
-          <h1 className="text-[17px] font-semibold truncate">Contract Template</h1>
+      <div className="min-h-screen min-w-0 bg-[#FAFBFC] text-[#252525]" style={{ fontFamily: "Inter, Arial, sans-serif" }}>
+        <header className="flex items-center justify-between gap-3 h-[45px] pl-[19px] pr-4 bg-white border-b border-[#EAEAEA]">
+          <h1 className="text-[17px] font-bold truncate">Contract Template</h1>
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={handleSave}
               disabled={loading || saving}
-              className="h-8 px-3.5 rounded-[9px] border border-[#E5E5E5] bg-[#F3F4F6] text-[12px] font-semibold text-[#252525] hover:bg-[#E9EAEE] disabled:opacity-50 cursor-pointer transition-colors duration-150"
+              className="h-[27px] min-w-[89px] px-3 rounded-[9px] bg-[#A80008] text-[11px] font-semibold text-white hover:bg-[#8A0007] disabled:opacity-50 cursor-pointer transition-colors duration-150"
             >
               {saving ? "Saving..." : "Save Template"}
             </button>
-            <NotificationBellButton className="[&>button]:h-8 [&>button]:w-8" />
+            <NotificationBellButton className="[&>button]:h-[27px] [&>button]:w-[27px] [&>button]:rounded-[9px]" />
           </div>
         </header>
 
-        <div className="grid grid-cols-1 md:grid-cols-[250px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)] items-start gap-4 p-4">
-          <aside className="space-y-4 min-w-0">
-            <div className={CARD}>
-              <div className="flex items-center justify-between gap-2 px-4 h-11 border-b border-[#E5E5E5]">
-                <h2 className="text-[13px] font-semibold">Review Sections</h2>
-                <span className="text-[11px] text-[#777777]">
+        <div className="grid grid-cols-1 md:grid-cols-[250px_minmax(0,1fr)] xl:grid-cols-[330px_minmax(0,1fr)] items-start gap-[18px] p-[18px]">
+          <aside className="space-y-3 min-w-0">
+            <div className={`${CARD} !rounded-[11px] p-[7px]`}>
+              <div className="flex items-center justify-between gap-2 px-[9px] h-7 mb-2">
+                <h2 className="text-[11px] font-semibold">Review Sections</h2>
+                <span className="text-[10px] text-[#777777]">
                   {totalFields} field{totalFields === 1 ? "" : "s"}
                 </span>
               </div>
-              <nav className="py-1">
+              <nav>
                 {entries.map(([key, item]) => {
                   const active = key === sectionKey;
                   const Icon = SECTION_META[key]?.Icon ?? ClipboardList;
@@ -240,15 +241,15 @@ export const ContractReviewTemplateBuilder: React.FC = () => {
                       type="button"
                       aria-current={active ? "true" : undefined}
                       onClick={() => setActiveKey(key)}
-                      className={`w-full flex items-center gap-2.5 min-h-[43px] px-4 py-2 text-left text-[12.5px] font-medium cursor-pointer transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#A8000A]/40 ${
-                        active ? "bg-[#FFF0F1] text-[#A8000A]" : "bg-white text-[#252525] hover:bg-[#FAFAFA]"
+                      className={`w-full flex items-center gap-2.5 min-h-[38px] px-[9px] py-1.5 rounded-lg text-left text-[12px] font-medium cursor-pointer transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#A80008]/40 ${
+                        active ? "bg-[#FFF0F1] text-[#292929]" : "text-[#333333] hover:bg-[#FFF5F5]"
                       }`}
                     >
-                      <Icon className="w-3.5 h-3.5 shrink-0" />
+                      <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? "text-[#A80008]" : "text-[#555555]"}`} />
                       <span className="flex-1 min-w-0">{item.title}</span>
                       <span
-                        className={`inline-flex items-center justify-center h-5 min-w-[20px] px-1.5 rounded-full text-[11px] font-semibold tabular-nums ${
-                          active ? "bg-[#A8000A] text-white" : "bg-[#F0F0F0] text-[#777777]"
+                        className={`inline-flex items-center justify-center h-4 min-w-[16px] px-1 rounded-full text-[9px] font-semibold tabular-nums ${
+                          active ? "bg-[#A80008] text-white" : "bg-[#F0F0F0] text-[#777777]"
                         }`}
                       >
                         {item.fields.length}
@@ -259,25 +260,25 @@ export const ContractReviewTemplateBuilder: React.FC = () => {
               </nav>
             </div>
 
-            <div className={`${CARD} p-4`}>
-              <h2 className="text-[12px] font-semibold uppercase tracking-wide mb-2.5">Rollout Scope</h2>
+            <div className={`${CARD} !rounded-[10px] p-3`}>
+              <h2 className="text-[10px] font-semibold uppercase tracking-[0.4px] text-[#666666] mb-2">Rollout Scope</h2>
               <label className="flex items-start gap-2.5 cursor-pointer">
                 <input
                   type="checkbox"
-                  className="mt-0.5 w-4 h-4 shrink-0 accent-[#A8000A]"
+                  className="mt-0.5 w-[13px] h-[13px] shrink-0 accent-[#A80008]"
                   checked={applyToIncomplete}
                   onChange={(e) => setApplyToIncomplete(e.target.checked)}
                 />
-                <span className="text-[12px] leading-[17px]">Apply this new template to all currently incomplete Contract Reviews</span>
+                <span className="text-[12px] leading-4 text-[#333333]">Apply this new template to all currently incomplete Contract Reviews</span>
               </label>
             </div>
           </aside>
 
           <section className={CARD}>
-            <div className="flex items-center justify-between gap-3 min-h-[58px] px-[18px] py-2 bg-[#FFF3F3] border-b border-[#E5E5E5]">
+            <div className="flex items-center justify-between gap-3 min-h-[58px] px-[18px] py-3 bg-[#FFF2F3] border-b border-[#F0E5E6]">
               <div className="min-w-0">
-                <h2 className="text-[15px] font-bold leading-5">{section.title}</h2>
-                <p className="text-[11.5px] text-[#777777]">
+                <h2 className="text-[14px] font-bold leading-[18px]">{section.title}</h2>
+                <p className="mt-[3px] text-[11px] leading-[14px] text-[#777777]">
                   Configure {SECTION_META[sectionKey]?.topic ?? "review"} sign-off questions, tolerances, and conditional routing hints.
                 </p>
               </div>
@@ -285,13 +286,13 @@ export const ContractReviewTemplateBuilder: React.FC = () => {
                 type="button"
                 onClick={() => handleAddField(sectionKey)}
                 disabled={loading}
-                className="shrink-0 inline-flex items-center justify-center gap-1 h-[30px] px-3 rounded-[9px] bg-[#A8000A] text-[12px] font-semibold text-white hover:bg-[#8A0008] disabled:opacity-50 cursor-pointer transition-colors duration-150"
+                className="shrink-0 inline-flex items-center justify-center gap-1 h-[27px] min-w-[80px] px-2.5 rounded-[9px] bg-[#A80008] text-[11px] font-semibold text-white hover:bg-[#8A0007] disabled:opacity-50 cursor-pointer transition-colors duration-150"
               >
                 <Plus className="w-3.5 h-3.5" /> Add Field
               </button>
             </div>
 
-            <div className="p-4 space-y-3">
+            <div className="p-[18px] space-y-3">
               {loading ? (
                 <p className="py-6 text-center text-[12px] text-[#777777]">Loading template...</p>
               ) : section.fields.length === 0 ? (
@@ -303,11 +304,25 @@ export const ContractReviewTemplateBuilder: React.FC = () => {
                   <div
                     key={field.id}
                     id={field.id}
-                    onDragOver={handleDragOver}
-                    onDrop={() => handleDrop(sectionKey, index)}
-                    className="p-4 bg-white border border-[#E5E5E5] rounded-[10px] space-y-3 transition-colors duration-150 hover:border-[#A8000A]/30"
+                    onDragOver={(e) => {
+                      handleDragOver(e);
+                      if (draggedItem?.sectionKey === sectionKey) setDropIndex(index);
+                    }}
+                    onDragEnd={() => {
+                      setDraggedItem(null);
+                      setDropIndex(null);
+                    }}
+                    onDrop={() => {
+                      handleDrop(sectionKey, index);
+                      setDropIndex(null);
+                    }}
+                    className={`p-3 bg-white border rounded-[11px] space-y-2.5 transition duration-150 ${
+                      dropIndex === index && draggedItem?.index !== index
+                        ? "border-[#A80008] ring-2 ring-[#A80008]/15"
+                        : "border-[#E8E8E8]"
+                    } ${draggedItem?.sectionKey === sectionKey && draggedItem.index === index ? "opacity-50" : ""}`}
                   >
-                    <div className="flex items-center justify-between gap-2 text-[#999999]">
+                    <div className="flex items-center justify-between gap-2 text-[#666666]">
                       <div className="flex items-center gap-1">
                         <div
                           draggable
@@ -315,33 +330,33 @@ export const ContractReviewTemplateBuilder: React.FC = () => {
                           className="cursor-grab active:cursor-grabbing p-0.5 hover:text-[#252525]"
                           title="Drag to reorder"
                         >
-                          <GripVertical className="w-4 h-4" />
+                          <GripVertical className="w-3 h-3" />
                         </div>
                         <button
                           type="button"
                           disabled={index === 0}
                           onClick={() => handleMoveField(sectionKey, index, "up")}
-                          className="p-0.5 rounded hover:text-[#A8000A] hover:bg-[#FFF0F1] disabled:opacity-25 cursor-pointer disabled:cursor-default"
+                          className="p-0.5 rounded hover:text-[#A80008] hover:bg-[#FFF0F1] disabled:opacity-25 cursor-pointer disabled:cursor-default"
                           title="Move Up"
                         >
-                          <ChevronUp className="w-3.5 h-3.5" />
+                          <ChevronUp className="w-3 h-3" />
                         </button>
                         <button
                           type="button"
                           disabled={index === section.fields.length - 1}
                           onClick={() => handleMoveField(sectionKey, index, "down")}
-                          className="p-0.5 rounded hover:text-[#A8000A] hover:bg-[#FFF0F1] disabled:opacity-25 cursor-pointer disabled:cursor-default"
+                          className="p-0.5 rounded hover:text-[#A80008] hover:bg-[#FFF0F1] disabled:opacity-25 cursor-pointer disabled:cursor-default"
                           title="Move Down"
                         >
-                          <ChevronDown className="w-3.5 h-3.5" />
+                          <ChevronDown className="w-3 h-3" />
                         </button>
                       </div>
                       <button
                         type="button"
                         onClick={() => handleRemoveField(sectionKey, field.id)}
-                        className="inline-flex items-center gap-1 px-1.5 py-1 rounded-md text-[12px] hover:text-[#A8000A] hover:bg-[#FFF0F1] cursor-pointer"
+                        className="inline-flex items-center gap-1 px-1.5 py-1 rounded-md text-[10px] font-medium transition-colors duration-150 hover:text-[#A80008] hover:bg-[#FFF0F1] cursor-pointer"
                       >
-                        <Trash2 className="w-3.5 h-3.5" /> Remove
+                        <Trash2 className="w-3 h-3" /> Remove
                       </button>
                     </div>
 
@@ -383,27 +398,27 @@ export const ContractReviewTemplateBuilder: React.FC = () => {
 
                     {(field.type === "yes_no" || field.type === "yes_no_na") && (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <label className="block p-2.5 rounded-[10px] bg-[#DCFCE7]">
-                          <span className={`${LABEL} flex items-center gap-1.5 !text-[#15803D]`}>
+                        <label className="block p-2.5 rounded-[9px] bg-[#DCFCE7]">
+                          <span className={`${LABEL} flex items-center gap-1.5 !text-[#15803D] !mb-1.5`}>
                             <CheckCircle2 className="w-3.5 h-3.5" /> Action if Yes
                           </span>
                           <input
                             type="text"
                             value={field.actionIfYes || ""}
                             onChange={(e) => handleUpdateField(sectionKey, field.id, { actionIfYes: e.target.value })}
-                            className={CONTROL}
+                            className={`${CONTROL} !h-[25px]`}
                             placeholder="Hint when Yes is selected"
                           />
                         </label>
-                        <label className="block p-2.5 rounded-[10px] bg-[#F3F4F6]">
-                          <span className={`${LABEL} flex items-center gap-1.5`}>
+                        <label className="block p-2.5 rounded-[9px] bg-[#F1F1F1]">
+                          <span className={`${LABEL} flex items-center gap-1.5 !mb-1.5`}>
                             <XCircle className="w-3.5 h-3.5" /> Action if No
                           </span>
                           <input
                             type="text"
                             value={field.actionIfNo || ""}
                             onChange={(e) => handleUpdateField(sectionKey, field.id, { actionIfNo: e.target.value })}
-                            className={CONTROL}
+                            className={`${CONTROL} !h-[25px]`}
                             placeholder="Hint when No is selected"
                           />
                         </label>
