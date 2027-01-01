@@ -35,6 +35,7 @@ import { toThreadMessage, useSupportSync } from "./useSupportSync";
 import { SupportChatList, saveSupportChat, type SupportChat } from "./supportChats";
 import { EmojiPicker, FileThumb, SupportTyping, withDayDividers } from "./supportChatUi";
 import { AskAiButton, ModeSwitch, SupportSuggestions } from "./supportSwitch";
+import { AiWelcome, SelectionMenu, TypedReply } from "./aiShowcase";
 import { api } from "../../lib/api";
 import systemIcon from "../../assets/system-icon.png";
 import dogAvatar from "../../assets/avatars/avatar-2.png";
@@ -96,6 +97,8 @@ interface ChatMessage {
   createdAt?: string;
   structuredCard?: StructuredCardData;
   showSupportConnectAction?: boolean;
+  /** New AI reply that should be typed out. */
+  animate?: boolean;
   quickReplies?: { label: string; value: string }[];
   feedback?: "thumbs_up" | "thumbs_down" | null;
   confidenceScore?: number | null;
@@ -564,6 +567,15 @@ export const AiAssistantWidget: React.FC = () => {
     }
   }, [messages, sending, adminTyping]);
 
+  /** Filled further down, once sendMessage exists. */
+  const askAiRef = useRef<(question: string) => void>(() => {});
+
+  useEffect(() => {
+    if (!pendingAiQuestion || supportMode || !sessionReady) return;
+    setPendingAiQuestion("");
+    askAiRef.current(pendingAiQuestion);
+  }, [pendingAiQuestion, supportMode, sessionReady]);
+
   const firstName = (status?.userName || "").trim().split(/\s+/)[0] || "there";
 
   const isNativeFullScreen = typeof document !== "undefined" && !!document.fullscreenElement;
@@ -928,6 +940,7 @@ export const AiAssistantWidget: React.FC = () => {
         feedback: res.feedback || null,
         confidenceScore: res.confidenceScore != null ? Number(res.confidenceScore) : null,
         content: replyText,
+        animate: true,
         timestamp: formatCurrentTime(),
         createdAt: new Date().toISOString(),
         structuredCard: card || undefined,
@@ -950,11 +963,7 @@ export const AiAssistantWidget: React.FC = () => {
     }
   };
 
-  useEffect(() => {
-    if (!pendingAiQuestion || supportMode || !sessionReady) return;
-    setPendingAiQuestion("");
-    void sendMessage(pendingAiQuestion, true);
-  }, [pendingAiQuestion, supportMode, sessionReady]);
+  askAiRef.current = (question) => void sendMessage(question, true);
 
   const send = () => {
     void sendMessage(input);
@@ -1515,7 +1524,15 @@ export const AiAssistantWidget: React.FC = () => {
               )}
 
               {/* Empty State Welcome */}
-              {messages.length === 0 && (
+              {messages.length === 0 && !supportMode && (
+                <AiWelcome
+                  name={firstName}
+                  disabled={!sessionReady || composerBusy}
+                  onAsk={(question) => void sendMessage(question, true)}
+                />
+              )}
+
+              {messages.length === 0 && supportMode && (
                 <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm text-sm text-gray-700 space-y-2">
                   <p className="font-semibold text-gray-900">Hello {firstName}!</p>
                   <p>How can I assist you with your orders, jobs, inventory, or customers today?</p>
@@ -1709,6 +1726,8 @@ export const AiAssistantWidget: React.FC = () => {
                             </div>
                           </div>
                         </div>
+                      ) : m.animate ? (
+                        <TypedReply text={m.content} render={renderContent} scrollRef={scrollRef} />
                       ) : (
                         <div dangerouslySetInnerHTML={{ __html: renderContent(m.content) }} />
                       )}
@@ -1853,6 +1872,18 @@ export const AiAssistantWidget: React.FC = () => {
               )}
 
               {supportMode && adminTyping && !supportTicketClosed && <SupportTyping />}
+
+              {!supportMode && (
+                <SelectionMenu
+                  containerRef={scrollRef}
+                  disabled={!sessionReady || composerBusy}
+                  onAsk={(question) => void sendMessage(question, true)}
+                  onQuote={(quote) => {
+                    setInput(quote);
+                    textareaRef.current?.focus();
+                  }}
+                />
+              )}
 
               {/* AI typing indicator — never shown while uploading to Live Support */}
               {sending && !supportMode && (

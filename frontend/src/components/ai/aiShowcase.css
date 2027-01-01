@@ -1,0 +1,48 @@
+.as-hero { position: relative; overflow: hidden; isolation: isolate; padding: 18px 14px 14px; border-radius: 20px; text-align: center;
+  color: #fff; background: radial-gradient(120% 90% at 50% 0%, #6d1024 0%, #2a0a1c 55%, #10060f 100%);
+  border: 1px solid rgba(255,255,255,.1); box-shadow: 0 12px 30px -14px rgba(76,5,25,.7); }
+.as-hero::before { content: ""; position: absolute; z-index: -1; left: 50%; top: -90px; width: 260px; height: 180px; margin-left: -130px;
+  background: radial-gradient(closest-side, rgba(236,72,153,.45), transparent); animation: as-glow 4s ease-in-out infinite alternate; }
+.as-stars { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.as-stars i { position: absolute; left: 0; top: 0; width: 1px; height: 1px; border-radius: 50%;
+  box-shadow: 30px 40px #fff, 95px 180px #fff, 160px 90px #fff, 220px 260px #fff, 300px 30px #fff, 340px 200px #fff, 60px 300px #fff, 260px 140px #fff;
+  animation: as-rise 14s linear infinite; }
+.as-stars i:nth-child(2) { width: 2px; height: 2px; opacity: .6; animation-duration: 22s; animation-delay: -9s; }
+.as-stars i:nth-child(3) { opacity: .5; left: 45px; animation-duration: 18s; animation-delay: -4s; }
+.as-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 10px; font-weight: 600;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); }
+.as-title { margin-top: 10px; font-size: 20px; font-weight: 700;
+  background: linear-gradient(90deg, #fff 20%, #f9a8d4 40%, #c4b5fd 55%, #fff 75%); background-size: 250% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: as-shine 5s linear infinite; }
+.as-sub { margin-top: 2px; font-size: 12px; color: rgba(255,255,255,.65); }
+.as-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+.as-card { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 108px; padding: 10px 6px; border-radius: 14px;
+  background: linear-gradient(rgba(255,255,255,.09), rgba(255,255,255,.02)); border: 1px solid rgba(255,255,255,.12);
+  transition: transform .2s cubic-bezier(.22,1,.36,1), border-color .2s, background .2s;
+  animation: as-in .6s cubic-bezier(.6,.6,0,1) backwards; }
+.as-card:nth-child(2) { animation-delay: .07s; }
+.as-card:nth-child(3) { animation-delay: .14s; }
+.as-card:nth-child(4) { animation-delay: .21s; }
+.as-card:nth-child(5) { animation-delay: .28s; }
+.as-card:hover:not(:disabled) { transform: translateY(-3px); border-color: rgba(249,168,212,.6); background: rgba(255,255,255,.12); }
+.as-card:disabled { opacity: .5; }
+.as-card-icon { color: #f9a8d4; margin-bottom: 3px; }
+.as-card-title { font-size: 11px; font-weight: 700; color: #fff; }
+.as-card-note { font-size: 10px; color: rgba(255,255,255,.55); }
+.as-typing::after { content: ""; display: inline-block; width: 7px; height: 13px; margin-left: 2px; vertical-align: -2px;
+  border-radius: 2px; background: linear-gradient(#ec4899, #8b0000); }
+.as-menu { position: fixed; z-index: 200; display: flex; gap: 2px; padding: 4px; border-radius: 12px; transform: translateX(-50%);
+  background: #17101c; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 12px 30px -8px rgba(0,0,0,.55);
+  animation: as-menu-in .35s cubic-bezier(.6,.6,0,1); }
+.as-menu button { display: inline-flex; align-items: center; gap: 5px; padding: 6px 8px; border-radius: 8px; font-size: 11px;
+  font-weight: 600; color: #f3f4f6; white-space: nowrap; }
+.as-menu button:hover:not(:disabled) { background: rgba(255,255,255,.1); }
+.as-menu button:disabled { opacity: .45; }
+@keyframes as-rise { from { transform: translateY(0); } to { transform: translateY(-340px); } }
+@keyframes as-glow { from { opacity: .6; } to { opacity: 1; } }
+@keyframes as-shine { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+@keyframes as-in { from { opacity: 0; transform: translateY(25px) scale(.8); } }
+@keyframes as-menu-in { from { opacity: 0; transform: translateX(-50%) translateY(25px) scale(.4); } }
+@media (prefers-reduced-motion: reduce) {
+  .as-hero::before, .as-stars i, .as-title, .as-card, .as-menu { animation: none; }
+}
