@@ -17,6 +17,8 @@ import { GrnItemsEditor } from "../../components/goodsReceived/GrnItemsEditor";
 import { GrnAttachmentList } from "../../components/goodsReceived/GrnAttachmentList";
 import { SearchableEmployeeSelect } from "../../components/shared/SearchableEmployeeSelect";
 import { useEmployees } from "../../hooks/useEmployees";
+import { FormFieldLabel } from "../../components/forms/FormFieldLabel";
+import { GrnSelectField, GRN_FIELD_CLASS } from "../../components/goodsReceived/GrnSelectField";
 import { loadGrnModalDraft, resolveGrnItemLabel, resolveGrnSourceLabel, validateGrnItems, isReceivedPoStatus, grnHasPendingQty } from "../../lib/grnFormUtils";
 import type { GrnItemDraft } from "../../types/goodsReceipt.types";
 import type { PurchaseOrder } from "../../types/purchaseOrder.types";
@@ -422,26 +424,27 @@ export const GoodsReceivedForm: React.FC = () => {
             title="Receipt Details"
             subtitle={isFreeIssue ? "Free Issue GRN header" : "GRN header information"}
           >
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 [&_input:read-only]:bg-gray-50 [&_textarea:disabled]:bg-gray-50">
               {!isEdit && !isFreeIssue && (
                 <div className="sm:col-span-2 lg:col-span-4">
-                  <label className="block text-sm font-semibold text-gray-700 mb-1">Purchase Order</label>
-                  <select
-                    required
-                    value={poId ?? ""}
-                    disabled={formLocked}
-                    onChange={(e) => handlePoChange(e.target.value)}
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm focus:border-[#A00000] focus:outline-none focus:ring-2 focus:ring-[#A00000]/10 disabled:bg-gray-50"
-                  >
-                    <option value="">Select purchase order...</option>
-                    {purchaseOrders
-                      .filter((po) => !isReceivedPoStatus(String(po.status || "")))
-                      .map((po) => (
-                      <option key={po.id} value={po.id}>
-                        {po.poNumber || `PO-${po.id}`} — {po.vendor?.vendorName || "No vendor"}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="flex flex-col gap-1.5">
+                    <FormFieldLabel label="Purchase Order" required />
+                    <GrnSelectField
+                      value={poId ? String(poId) : ""}
+                      disabled={formLocked}
+                      placeholder="Select purchase order..."
+                      options={purchaseOrders
+                        .filter((po) => !isReceivedPoStatus(String(po.status || "")))
+                        .map((po) => ({
+                          value: String(po.id),
+                          label: `${po.poNumber || `PO-${po.id}`} - ${po.vendor?.vendorName || "No vendor"}`,
+                        }))}
+                      onChange={(v) => {
+                        handlePoChange(v);
+                        markDirty();
+                      }}
+                    />
+                  </div>
                 </div>
               )}
               <FormInput
@@ -479,13 +482,15 @@ export const GoodsReceivedForm: React.FC = () => {
                 required
                 disabled={formLocked}
               />
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Received By</label>
+              <div className="flex flex-col gap-1.5">
+                <FormFieldLabel label="Received By" />
                 <SearchableEmployeeSelect
                   employees={employees}
                   loading={employeesLoading}
                   value={receivedBy}
                   disabled={formLocked}
+                  dropdownPortal
+                  triggerClassName={GRN_FIELD_CLASS}
                   onChange={(name) => {
                     setReceivedBy(name);
                     markDirty();
@@ -501,27 +506,17 @@ export const GoodsReceivedForm: React.FC = () => {
                 required
                 disabled={formLocked}
               />
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Status</label>
-                <select
-                  value={
-                    String(status || "").toLowerCase().includes("partial")
-                      ? "Partially Received"
-                      : "Received"
-                  }
+              <div className="flex flex-col gap-1.5">
+                <FormFieldLabel label="Status" />
+                <GrnSelectField
+                  value={String(status || "").toLowerCase().includes("partial") ? "Partially Received" : "Received"}
                   disabled={formLocked}
-                  onChange={(e) => {
-                    setStatus(e.target.value);
+                  options={GRN_STATUSES.map((s) => ({ value: s, label: s }))}
+                  onChange={(v) => {
+                    setStatus(v);
                     markDirty();
                   }}
-                  className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm focus:border-[#A00000] focus:outline-none bg-white disabled:bg-gray-50 disabled:text-gray-500"
-                >
-                  {GRN_STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
               <FormInput
                 label="LOT Number"
@@ -541,27 +536,35 @@ export const GoodsReceivedForm: React.FC = () => {
             </div>
           </FormSection>
 
-          <FormSection
-            icon={<Package className="w-5 h-5 text-gray-600" />}
-            title="Items Received"
-            subtitle={
-              isFreeIssue
-                ? "Customer-supplied BOM / material lines for this job"
-                : "Line-level quantities and quality"
-            }
-          >
+          <div className="bg-white rounded-xl border-2 border-gray-300 shadow-md overflow-hidden">
+            <div className="px-3.5 py-2.5 min-h-[57px] flex flex-wrap items-center justify-between gap-2 border-b border-[rgba(160,0,0,0.12)] bg-[linear-gradient(90deg,rgba(160,0,0,0.09)_0%,rgba(160,0,0,0.03)_100%)]">
+              <div className="flex items-center gap-2">
+                <Package className="w-5 h-5 text-[#A00000]" />
+                <div>
+                  <h3 className="text-[16px] leading-6 font-semibold text-[#0F172A]">Items Received</h3>
+                  <p className="text-xs text-gray-500">
+                    {isFreeIssue ? "Customer-supplied BOM / material lines for this job" : "Line-level quantities and quality"}
+                  </p>
+                </div>
+              </div>
+              <span className="text-sm font-semibold text-[#0F172A]">Total: {items.length}</span>
+            </div>
             <GrnItemsEditor
               items={items}
-              onChange={setItems}
+              onChange={(next) => {
+                setItems(next);
+                markDirty();
+              }}
+              ledger
               readOnly={formLocked}
               lockReceivedQty={false}
             />
             {isFreeIssue && items.length === 0 && (
-              <p className="mt-3 text-sm text-amber-700 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2">
+              <p className="m-3 text-sm text-amber-700 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2">
                 No material lines on this Free Issue GRN. Receive again from the Job after a BOM is set on the catalog item so components are listed.
               </p>
             )}
-          </FormSection>
+          </div>
 
           <FormSection
             icon={<Paperclip className="w-5 h-5 text-gray-600" />}

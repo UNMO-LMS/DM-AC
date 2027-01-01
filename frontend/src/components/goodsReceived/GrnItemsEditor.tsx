@@ -2,6 +2,9 @@ import React from "react";
 import type { GrnItemDraft } from "../../types/goodsReceipt.types";
 import { grnLineHasAcceptRejectDetail, grnLinePendingQty, grnLineRejectedQty } from "../../lib/grnFormUtils";
 
+import { GrnLedgerFooter, GrnLedgerHead, useGrnLedger } from "./GrnLedger";
+import { GrnSelectField } from "./GrnSelectField";
+
 const QUALITY_OPTIONS = ["Good", "Damaged", "Rejected", "Partial"];
 
 interface Props {
@@ -14,6 +17,8 @@ interface Props {
   lockReceivedQty?: boolean;
   /** Responsive display mode: "table" (default) or "cards" (for right rail panels matching Figma). */
   layout?: "table" | "cards";
+  /** Transaction Ledger style table (sorting + pager). */
+  ledger?: boolean;
 }
 
 export const GrnItemsEditor: React.FC<Props> = ({
@@ -23,7 +28,9 @@ export const GrnItemsEditor: React.FC<Props> = ({
   allowExpectedDateEdit = false,
   lockReceivedQty = false,
   layout = "table",
+  ledger = false,
 }) => {
+  const grid = useGrnLedger(items, ledger);
   const showPrevReceived = items.some((it) => (it.previousReceivedQty ?? 0) > 0);
   const showAcceptRejectCols = readOnly
     ? items.some((it) => grnLineHasAcceptRejectDetail(it))
@@ -264,8 +271,12 @@ export const GrnItemsEditor: React.FC<Props> = ({
     `w-20 rounded-lg border px-2 py-1 text-right text-sm focus:outline-none ${extra}`;
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-gray-200">
-      <table className="min-w-full text-sm">
+    <div className={ledger ? "" : "rounded-xl border border-gray-200"}>
+      <div className="overflow-x-auto">
+      <table className={`min-w-full text-sm ${ledger ? "[&_td]:border-r [&_td]:border-slate-200 [&_td:last-child]:border-r-0 [&_td_input]:h-9" : ""}`}>
+        {ledger ? (
+          <GrnLedgerHead ledger={grid} showPrev={showPrevReceived} showAccept={showAcceptRejectCols} />
+        ) : (
         <thead>
           <tr className="bg-gray-50 border-b border-gray-200">
             <th className="px-3 py-2.5 text-left text-xs font-bold uppercase text-gray-500">Item</th>
@@ -290,8 +301,9 @@ export const GrnItemsEditor: React.FC<Props> = ({
             <th className="px-3 py-2.5 text-left text-xs font-bold uppercase text-gray-500 min-w-[140px]">Notes</th>
           </tr>
         </thead>
+        )}
         <tbody className="divide-y divide-gray-100">
-          {items.map((item, idx) => {
+          {grid.viewRows.map(({ item, idx }) => {
             const pending = grnLinePendingQty(item);
             const displayRejected = grnLineRejectedQty(
               item.receivedQty,
@@ -307,7 +319,7 @@ export const GrnItemsEditor: React.FC<Props> = ({
             const qtyLocked = receivedQtyLocked(item);
 
             return (
-              <tr key={`${item.poItemId}-${idx}`} className="bg-white">
+              <tr key={`${item.poItemId}-${idx}`} className={ledger ? "hover:bg-slate-50" : "bg-white"}>
                 <td className="px-3 py-3 font-semibold text-gray-900">
                   <div>{item.itemLabel}</div>
                   {item.poOrderedQty != null && item.poOrderedQty !== item.orderedQty ? (
@@ -427,6 +439,16 @@ export const GrnItemsEditor: React.FC<Props> = ({
                   </>
                 ) : null}
                 <td className="px-3 py-3">
+                  {ledger ? (
+                    <GrnSelectField
+                      compact
+                      ariaLabel="Quality"
+                      disabled={readOnly}
+                      value={item.qualityStatus || "Good"}
+                      options={QUALITY_OPTIONS.map((q) => ({ value: q, label: q }))}
+                      onChange={(v) => updateItem(idx, { qualityStatus: v })}
+                    />
+                  ) : (
                   <select
                     disabled={readOnly}
                     className={`w-full rounded-lg border px-2 py-1.5 text-sm focus:outline-none ${readOnly
@@ -442,6 +464,7 @@ export const GrnItemsEditor: React.FC<Props> = ({
                       </option>
                     ))}
                   </select>
+                  )}
                 </td>
                 <td className="px-3 py-3">
                   <input
@@ -482,6 +505,8 @@ export const GrnItemsEditor: React.FC<Props> = ({
           })}
         </tbody>
       </table>
+      </div>
+      {ledger ? <GrnLedgerFooter ledger={grid} /> : null}
     </div>
   );
 };

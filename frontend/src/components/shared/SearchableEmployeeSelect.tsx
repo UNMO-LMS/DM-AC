@@ -16,6 +16,8 @@ export interface SearchableEmployeeSelectProps {
   /** Prefer portal inside modals / overflow-hidden parents. */
   dropdownPortal?: boolean;
   loading?: boolean;
+  /** Override trigger styling so it matches form inputs. */
+  triggerClassName?: string;
 }
 
 export const SearchableEmployeeSelect: React.FC<SearchableEmployeeSelectProps> = ({
@@ -28,6 +30,7 @@ export const SearchableEmployeeSelect: React.FC<SearchableEmployeeSelectProps> =
   allowClear = true,
   dropdownPortal = false,
   loading = false,
+  triggerClassName,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -204,7 +207,7 @@ export const SearchableEmployeeSelect: React.FC<SearchableEmployeeSelectProps> =
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen((prev) => !prev)}
-        className="w-full flex items-center justify-between gap-2 h-[42px] px-3 rounded-xl border border-gray-200 bg-white text-left text-sm transition-all cursor-pointer shadow-sm hover:bg-gray-50/60 hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#A00000]/20 focus:border-[#A00000] disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-gray-50"
+        className={triggerClassName ?? "w-full flex items-center justify-between gap-2 h-[42px] px-3 rounded-xl border border-gray-200 bg-white text-left text-sm transition-all cursor-pointer shadow-sm hover:bg-gray-50/60 hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#A00000]/20 focus:border-[#A00000] disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-gray-50"}
       >
         <span className={`truncate ${displayLabel ? "text-gray-900 font-medium" : "text-gray-400"}`}>
           {displayLabel || placeholder}
