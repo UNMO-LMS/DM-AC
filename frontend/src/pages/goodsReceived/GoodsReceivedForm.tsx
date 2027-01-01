@@ -1,27 +1,28 @@
 import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { FileText, Package, Paperclip, Save } from "lucide-react";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { UnsavedChangesGuard } from "../../components/ui/UnsavedChangesGuard";
-import { FormInput } from "../../components/forms/FormInput";
-import { FormTextarea } from "../../components/forms/FormTextarea";
-import { FormSection } from "../../components/forms/FormSection";
-import { FormHeroShell } from "../../components/forms/FormHeroShell";
 import { TagGatedSection } from "../../components/shared/TagGatedSection";
 import { showSuccessToast } from "../../components/ui/CustomToast";
 import { goodsReceiptService } from "../../api/goodsReceiptService";
 import { purchaseOrderService } from "../../api/purchaseOrderService";
 import { GrnItemsEditor } from "../../components/goodsReceived/GrnItemsEditor";
 import { GrnAttachmentList } from "../../components/goodsReceived/GrnAttachmentList";
-import { SearchableEmployeeSelect } from "../../components/shared/SearchableEmployeeSelect";
 import { useEmployees } from "../../hooks/useEmployees";
-import { FormFieldLabel } from "../../components/forms/FormFieldLabel";
-import { GrnSelectField, GRN_FIELD_CLASS } from "../../components/goodsReceived/GrnSelectField";
 import { loadGrnModalDraft, resolveGrnItemLabel, resolveGrnSourceLabel, validateGrnItems, isReceivedPoStatus, grnHasPendingQty } from "../../lib/grnFormUtils";
 import type { GrnItemDraft } from "../../types/goodsReceipt.types";
 import type { PurchaseOrder } from "../../types/purchaseOrder.types";
+
+import { QuotationDesignProvider } from "../../components/quotations/design/QuotationDesignProvider";
+import { QuotationCollapsibleCardHeader } from "../../components/quotations/QuotationCollapsibleCardHeader";
+import { CardIcon } from "../../components/quotations/design/CardIcon";
+import { QInput, QTextArea } from "../../components/quotations/design/QField";
+import { QReadOnlyField } from "../../components/quotations/design/QCatalogFields";
+import { QDatePicker } from "../../components/quotations/design/QDatePicker";
+import { QuotationFieldSelect } from "../../components/quotations/QuotationFieldSelect";
+import { ShinyButton } from "../../components/ui/shiny-button";
 
 const GRN_STATUSES = ["Partially Received", "Received"];
 
@@ -30,6 +31,28 @@ const localYmd = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
+function GrnCard({ icon, title, children }: { icon: "details" | "attachments" | "records"; title: string; children: React.ReactNode }) {
+  const [collapsed, setCollapsed] = useState(false);
+  return (
+    <div className="q-quotation-card relative min-w-0">
+      <QuotationCollapsibleCardHeader
+        collapsed={collapsed}
+        onToggle={() => setCollapsed((c) => !c)}
+        ariaLabel={`${collapsed ? "Expand" : "Collapse"} ${title}`}
+      >
+        <h2 className="q-card-title">
+          <CardIcon name={icon} />
+          {title}
+        </h2>
+      </QuotationCollapsibleCardHeader>
+      <div className={`q-quotation-card__body-wrap ${collapsed ? "q-quotation-card__body-wrap--collapsed" : ""}`}>
+        <div className="q-quotation-card__body-inner">
+          <div className="q-quotation-card__body space-y-[14px]">{children}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
 export const GoodsReceivedForm: React.FC = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -327,6 +350,10 @@ export const GoodsReceivedForm: React.FC = () => {
       );
       return;
     }
+    if (!grnNumber.trim() || !receivedDate) {
+      toast.error("GRN Number and Received Date are required");
+      return;
+    }
     if (!poId) {
       toast.error("Please select a purchase order");
       return;
@@ -394,45 +421,54 @@ export const GoodsReceivedForm: React.FC = () => {
   return (
     <DashboardLayout hideHeader>
       <UnsavedChangesGuard isDirty={isDirty} isDirtyRef={isDirtyRef} />
-      <FormHeroShell
-        breadcrumbs={[
-          { label: "DASHBOARD", href: "/customers" },
-          { label: "GOODS RECEIVED", href: "/goods-received" },
-        ]}
-        title={isEdit ? grnNumber || "Edit Goods Receipt" : "Log Goods Receipt"}
-        subtitle={
-          isFreeIssue
-            ? "Customer free-issue material receipt (not linked to a purchase order)"
-            : poFullyReceived
-              ? `View only · PO fully received · ${poNumber}`
-              : isEdit
-                ? `Editing receipt · ${poNumber}`
-                : "Record inbound items against a purchase order"
-        }
-        historyEntityType={isEdit ? "goods_receipt" : undefined}
-        historyEntityId={isEdit && id ? Number(id) : undefined}
-      >
+      <QuotationDesignProvider>
         <TagGatedSection entityType="goods_receipt" sectionKey="grn_details" entityId={id ? Number(id) : null}>
-        <form onSubmit={handleSubmit} className="space-y-6" onChangeCapture={markDirty}>
-          {poFullyReceived ? (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 font-medium">
-              This purchase order is fully received and locked. Viewing is allowed; no further edits.
-            </div>
-          ) : null}
-          <FormSection
-            icon={<FileText className="w-5 h-5 text-gray-600" />}
-            title="Receipt Details"
-            subtitle={isFreeIssue ? "Free Issue GRN header" : "GRN header information"}
-          >
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 [&_input:read-only]:bg-gray-50 [&_textarea:disabled]:bg-gray-50">
-              {!isEdit && !isFreeIssue && (
-                <div className="sm:col-span-2 lg:col-span-4">
-                  <div className="flex flex-col gap-1.5">
-                    <FormFieldLabel label="Purchase Order" required />
-                    <GrnSelectField
+          <form id="quotation-form" onSubmit={handleSubmit} onChangeCapture={markDirty} noValidate>
+            <div className="w-full px-3 sm:px-6 pt-3 pb-4 sm:pt-4 sm:pb-5 max-w-full overflow-x-clip">
+              <div className="sticky top-0 z-30 -mx-3 sm:-mx-6 px-3 sm:px-6 pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-[#e2e8f0] bg-[#F8FAFC]/95 backdrop-blur-sm">
+                <div className="min-w-0">
+                  <h1 className="q-page-title truncate">{isEdit ? grnNumber || "Goods Receipt" : "Create Goods Receipt"}</h1>
+                  <p className="text-[12px] text-slate-500 m-0">
+                    {isFreeIssue
+                      ? "Customer free-issue material receipt"
+                      : poFullyReceived
+                        ? `View only · PO fully received · ${poNumber}`
+                        : isEdit
+                          ? `Editing receipt · ${poNumber}`
+                          : "Record inbound items against a purchase order"}
+                  </p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => navigate("/goods-received")}
+                    className="text-[13px] font-semibold text-slate-600 hover:text-[#A00000]"
+                  >
+                    {formLocked ? "Close" : "Cancel"}
+                  </button>
+                  {!formLocked && (
+                    <ShinyButton type="submit" form="quotation-form" loading={saving} disabled={saving || !poId}>
+                      {isEdit ? "Update Receipt" : "Create Goods Receipt"}
+                    </ShinyButton>
+                  )}
+                </div>
+              </div>
+
+              {poFullyReceived ? (
+                <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 font-medium">
+                  This purchase order is fully received and locked. Viewing is allowed; no further edits.
+                </div>
+              ) : null}
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                <GrnCard icon="details" title="Details">
+                  {!isEdit && !isFreeIssue && (
+                    <QuotationFieldSelect
+                      label="Purchase Order"
+                      required
                       value={poId ? String(poId) : ""}
                       disabled={formLocked}
-                      placeholder="Select purchase order..."
+                      placeholder="Select purchase order"
                       options={purchaseOrders
                         .filter((po) => !isReceivedPoStatus(String(po.status || "")))
                         .map((po) => ({
@@ -444,182 +480,110 @@ export const GoodsReceivedForm: React.FC = () => {
                         markDirty();
                       }}
                     />
+                  )}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-[14px]">
+                    <QReadOnlyField
+                      id="grn-party"
+                      label={isFreeIssue || isBlankPo ? "Customer Name" : "Vendor Name"}
+                      value={isFreeIssue || isBlankPo ? customerName : vendorName}
+                    />
+                    {(isEdit || isFreeIssue || isBlankPo) && (
+                      <QReadOnlyField id="grn-po" label="Purchase Order" value={isFreeIssue && !isBlankPo ? "" : poNumber} />
+                    )}
+                    <QReadOnlyField
+                      id="grn-source"
+                      label="Source"
+                      value={resolveGrnSourceLabel({
+                        isFreeIssue: isFreeIssue && !isBlankPo,
+                        grnNumber,
+                        poId,
+                        poType,
+                        isBlankPo,
+                        ownershipSource: sourceOwnership,
+                      })}
+                    />
+                    <QInput id="grn-number" label="GRN Number" required value={grnNumber} disabled={formLocked} onChange={setGrnNumber} />
+                    <QuotationFieldSelect
+                      label="Received By"
+                      value={receivedBy}
+                      disabled={formLocked || employeesLoading}
+                      placeholder="Select employee"
+                      clearable
+                      options={Array.from(new Set([...employees.map((e) => e.fullName), receivedBy].filter(Boolean))).map(
+                        (name) => ({ value: name, label: name })
+                      )}
+                      onChange={(name) => {
+                        setReceivedBy(name);
+                        markDirty();
+                      }}
+                    />
+                    <QDatePicker
+                      label="Received Date"
+                      required
+                      value={String(receivedDate || "").slice(0, 10)}
+                      readOnly={formLocked}
+                      onChange={(v) => {
+                        setReceivedDate(v);
+                        markDirty();
+                      }}
+                    />
+                    <QuotationFieldSelect
+                      label="Status"
+                      value={String(status || "").toLowerCase().includes("partial") ? "Partially Received" : "Received"}
+                      disabled={formLocked}
+                      statusField
+                      options={GRN_STATUSES.map((s) => ({ value: s, label: s }))}
+                      onChange={(v) => {
+                        setStatus(v);
+                        markDirty();
+                      }}
+                    />
+                    <QInput id="grn-lot" label="LOT Number" value={lotNumber} disabled={formLocked} onChange={setLotNumber} />
                   </div>
-                </div>
-              )}
-              <FormInput
-                label={isFreeIssue || isBlankPo ? "Customer Name" : "Vendor Name"}
-                value={
-                  isFreeIssue || isBlankPo
-                    ? customerName || "—"
-                    : vendorName || "—"
-                }
-                readOnly
-              />
-              {(isEdit || isFreeIssue || isBlankPo) && (
-                <FormInput
-                  label="Purchase Order"
-                  value={isFreeIssue && !isBlankPo ? "—" : poNumber || "—"}
-                  readOnly
-                />
-              )}
-              <FormInput
-                label="Source"
-                value={resolveGrnSourceLabel({
-                  isFreeIssue: isFreeIssue && !isBlankPo,
-                  grnNumber,
-                  poId,
-                  poType,
-                  isBlankPo,
-                  ownershipSource: sourceOwnership,
-                })}
-                readOnly
-              />
-              <FormInput
-                label="GRN Number"
-                value={grnNumber}
-                onChange={(e) => setGrnNumber(e.target.value)}
-                required
-                disabled={formLocked}
-              />
-              <div className="flex flex-col gap-1.5">
-                <FormFieldLabel label="Received By" />
-                <SearchableEmployeeSelect
-                  employees={employees}
-                  loading={employeesLoading}
-                  value={receivedBy}
-                  disabled={formLocked}
-                  dropdownPortal
-                  triggerClassName={GRN_FIELD_CLASS}
-                  onChange={(name) => {
-                    setReceivedBy(name);
-                    markDirty();
-                  }}
-                  placeholder="Search employee…"
-                />
-              </div>
-              <FormInput
-                label="Received Date"
-                type="date"
-                value={receivedDate}
-                onChange={(e) => setReceivedDate(e.target.value)}
-                required
-                disabled={formLocked}
-              />
-              <div className="flex flex-col gap-1.5">
-                <FormFieldLabel label="Status" />
-                <GrnSelectField
-                  value={String(status || "").toLowerCase().includes("partial") ? "Partially Received" : "Received"}
-                  disabled={formLocked}
-                  options={GRN_STATUSES.map((s) => ({ value: s, label: s }))}
-                  onChange={(v) => {
-                    setStatus(v);
-                    markDirty();
-                  }}
-                />
-              </div>
-              <FormInput
-                label="LOT Number"
-                value={lotNumber}
-                onChange={(e) => setLotNumber(e.target.value)}
-                disabled={formLocked}
-              />
-              <div className="sm:col-span-2 lg:col-span-4">
-                <FormTextarea
-                  label="Notes"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  rows={2}
-                  disabled={formLocked}
-                />
-              </div>
-            </div>
-          </FormSection>
+                  <QTextArea id="grn-notes" label="Notes" value={notes} disabled={formLocked} onChange={setNotes} />
+                </GrnCard>
 
-          <div className="bg-white rounded-xl border-2 border-gray-300 shadow-md overflow-hidden">
-            <div className="px-3.5 py-2.5 min-h-[57px] flex flex-wrap items-center justify-between gap-2 border-b border-[rgba(160,0,0,0.12)] bg-[linear-gradient(90deg,rgba(160,0,0,0.09)_0%,rgba(160,0,0,0.03)_100%)]">
-              <div className="flex items-center gap-2">
-                <Package className="w-5 h-5 text-[#A00000]" />
-                <div>
-                  <h3 className="text-[16px] leading-6 font-semibold text-[#0F172A]">Items Received</h3>
-                  <p className="text-xs text-gray-500">
-                    {isFreeIssue ? "Customer-supplied BOM / material lines for this job" : "Line-level quantities and quality"}
+                <GrnCard icon="attachments" title="File Attachments">
+                  {!formLocked ? (
+                    <label className="flex flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-slate-300 px-4 py-8 text-center cursor-pointer hover:border-[#A00000] hover:bg-red-50/40">
+                      <input type="file" className="hidden" disabled={uploading} onChange={handleAttachmentUpload} />
+                      <span className="text-sm font-semibold text-slate-700">{uploading ? "Uploading..." : "+ Add Attachment"}</span>
+                      <span className="text-xs text-slate-500">Supporting documents</span>
+                    </label>
+                  ) : null}
+                  {isFreeIssue ? (
+                    <p className="text-xs text-gray-500">Attachments for Free Issue receipts are managed from the Job receive flow.</p>
+                  ) : null}
+                  <p className="text-sm text-gray-500 m-0">
+                    {attachments.length > 0 ? `${attachments.length} file(s) attached` : "No files attached"}
                   </p>
-                </div>
+                  <GrnAttachmentList attachments={attachments} poId={poId} readOnly={formLocked} onRemove={handleRemoveAttachment} />
+                </GrnCard>
               </div>
-              <span className="text-sm font-semibold text-[#0F172A]">Total: {items.length}</span>
-            </div>
-            <GrnItemsEditor
-              items={items}
-              onChange={(next) => {
-                setItems(next);
-                markDirty();
-              }}
-              ledger
-              readOnly={formLocked}
-              lockReceivedQty={false}
-            />
-            {isFreeIssue && items.length === 0 && (
-              <p className="m-3 text-sm text-amber-700 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2">
-                No material lines on this Free Issue GRN. Receive again from the Job after a BOM is set on the catalog item so components are listed.
-              </p>
-            )}
-          </div>
 
-          <FormSection
-            icon={<Paperclip className="w-5 h-5 text-gray-600" />}
-            title="Attachments"
-            subtitle="Supporting documents"
-          >
-            <div className="flex flex-wrap items-center gap-3">
-              {!formLocked ? (
-                <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 cursor-pointer hover:bg-gray-50">
-                  <input
-                    type="file"
-                    className="hidden"
-                    disabled={uploading}
-                    onChange={handleAttachmentUpload}
+              <div className="mt-6">
+                <GrnCard icon="records" title={`Items Received (${items.length})`}>
+                  <GrnItemsEditor
+                    items={items}
+                    onChange={(next) => {
+                      setItems(next);
+                      markDirty();
+                    }}
+                    ledger
+                    readOnly={formLocked}
+                    lockReceivedQty={false}
                   />
-                  {uploading ? "Uploading..." : "+ Add Attachment"}
-                </label>
-              ) : null}
-              {isFreeIssue ? (
-                <p className="text-xs text-gray-500">Attachments for Free Issue receipts are managed from the Job receive flow.</p>
-              ) : null}
-              {attachments.length > 0 && (
-                <span className="text-sm text-gray-500">{attachments.length} file(s) attached</span>
-              )}
+                  {isFreeIssue && items.length === 0 && (
+                    <p className="text-sm text-amber-700 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2">
+                      No material lines on this Free Issue GRN. Receive again from the Job after a BOM is set on the catalog item so components are listed.
+                    </p>
+                  )}
+                </GrnCard>
+              </div>
             </div>
-            <GrnAttachmentList
-              attachments={attachments}
-              poId={poId}
-              readOnly={formLocked}
-              onRemove={handleRemoveAttachment}
-            />
-          </FormSection>
-
-          <div className="flex justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => navigate("/goods-received")}
-              className="px-5 py-2.5 rounded-full border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50"
-            >
-              {formLocked ? "Close" : "Cancel"}
-            </button>
-            {!formLocked && (
-              <button
-                type="submit"
-                disabled={saving || !poId}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#A00000] text-white text-sm font-semibold hover:bg-[#8A0E1A] disabled:opacity-50"
-              >
-                <Save className="w-4 h-4" />
-                {saving ? "Saving..." : isEdit ? "Update Receipt" : "Save Goods Receive"}
-              </button>
-            )}
-          </div>
-        </form>
+          </form>
         </TagGatedSection>
-      </FormHeroShell>
+      </QuotationDesignProvider>
     </DashboardLayout>
   );
 };
