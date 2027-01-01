@@ -1,3 +1,4 @@
+import { PageSkeleton } from "../../components/ui/PageSkeleton";
 import React, { useEffect, useState } from "react";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { NotificationBellButton } from "../../components/notifications/NotificationBellButton";
@@ -203,6 +204,14 @@ export const ContractReviewTemplateBuilder: React.FC = () => {
   const sectionKey = schema[activeKey] ? activeKey : entries[0][0];
   const section = schema[sectionKey];
   const totalFields = entries.reduce((sum, [, s]) => sum + s.fields.length, 0);
+
+  if (loading) {
+    return (
+      <DashboardLayout hideHeader>
+        <PageSkeleton />
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout hideHeader>

@@ -56,6 +56,18 @@ export const ContractList: React.FC = () => {
   const partCoverFallback = useContractPartCoverFallback(contracts);
   const { user } = useCurrentUser();
   const [activeFilter, setActiveFilter] = useState("all");
+  const [switching, setSwitching] = useState(false);
+
+  useEffect(() => {
+    if (!switching) return;
+    const timer = window.setTimeout(() => setSwitching(false), 550);
+    return () => window.clearTimeout(timer);
+  }, [switching, activeFilter]);
+
+  const changeFilter = (id: string) => {
+    if (id !== activeFilter) setSwitching(true);
+    setActiveFilter(id);
+  };
 
   useEffect(() => {
     if (location.pathname === "/contracts" || location.pathname === "/contracts/") {
@@ -361,12 +373,13 @@ export const ContractList: React.FC = () => {
         }
         kpiCards={kpiCards}
         activeKpiId={activeFilter}
-        onKpiSelect={(id) => setActiveFilter(id)}
+        onKpiSelect={changeFilter}
         searchPlaceholder="Search contract, customer, part..."
         searchPredicate={searchPredicate}
         statusOptions={STATUS_OPTIONS}
         activeStatus={activeFilter}
-        onStatusChange={setActiveFilter}
+        onStatusChange={changeFilter}
+        tableLoading={switching}
         statusPredicate={statusPredicate}
         data={sortedContracts}
         columns={columns}
