@@ -239,19 +239,15 @@ app.use(cookieParser());
 const supportSystemTarget = process.env.SUPPORT_SYSTEM_URL || "http://localhost:4500";
 const supportApiKey = process.env.SUPPORT_API_KEY || "COMPANY_A_SECRET_KEY";
 
-app.use(
-  "/api/support-system",
-  ...apiAuth,
-  createProxyMiddleware({
+const supportProxy = createProxyMiddleware({
     target: supportSystemTarget,
     changeOrigin: true,
-    ws: true,
     pathRewrite: { "^/api/support-system": "/api" },
     onProxyReq: (proxyReq) => {
       proxyReq.setHeader("Authorization", `Bearer ${supportApiKey}`);
     },
-  })
-);
+});
+app.use("/api/support-system", ...apiAuth, supportProxy);
 
 // QuickBooks webhook: must receive raw body for signature verification (register before express.json)
 app.post(
@@ -585,6 +581,7 @@ app.use((req, res, next) => {
 app.use("/app/assets", express.static(path.join(__dirname, "..", "public", "assets")));
 
 // Serve the NEW React Frontend under /app
+let viteUpgradeProxy: ReturnType<typeof createProxyMiddleware> | undefined;
 const reactShellAuth = [requireAuth];
 if (process.env.NODE_ENV !== "production") {
   // Detect the actual Vite port — Vite may shift to 5174/5175 if 5173 is busy.
@@ -596,8 +593,8 @@ if (process.env.NODE_ENV !== "production") {
   const viteProxy = createProxyMiddleware({
     target: viteTarget,
     changeOrigin: true,
-    ws: true,
   });
+  viteUpgradeProxy = viteProxy;
 
   // Register Vite internal asset paths WITHOUT auth FIRST, so they are never intercepted
   // by the /app auth middleware. With Vite base="/app", these all live under /app/@...
@@ -1085,7 +1082,7 @@ AppDataSource.initialize()
       });
     }
 
-    app.listen(PORT, () => {
+    const server = app.listen(PORT, () => {
       console.log(`🚀 Server running at http://localhost:${PORT}`);
 
       if (isAiEnabled()) {
@@ -1102,6 +1099,18 @@ AppDataSource.initialize()
             console.log("[AI] Warm-up failed (Ollama may not be running):", err?.message || err);
           }
         }, 3000);
+      }
+    });
+
+    // WS-UPGRADE-ROUTER: each WebSocket goes to one proxy only
+    server.on("upgrade", (req, socket, head) => {
+      const url = req.url || "";
+      if (url.startsWith("/api/support-system")) {
+        supportProxy.upgrade?.(req as any, socket as any, head);
+      } else if (viteUpgradeProxy) {
+        viteUpgradeProxy.upgrade?.(req as any, socket as any, head);
+      } else {
+        socket.destroy();
       }
     });
   })
