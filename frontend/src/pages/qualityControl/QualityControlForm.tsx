@@ -11,7 +11,8 @@ import { employeeService } from "../../api/employeeService";
 import { newChecklistItem, newQualityTest, newQualityNcr } from "../../components/quality/qualityDefaults";
 import { FormSection } from "../../components/forms/FormSection";
 import { TagGatedSection } from "../../components/shared/TagGatedSection";
-import { FormInput, FormSelect, FormTextarea } from "../../components/quality/QcFields";
+import { FormInput, FormSelect, FormTextarea, qcDirty } from "../../components/quality/QcFields";
+import { QcItemPicker } from "../../components/quality/QcItemPicker";
 import { QuotationDesignProvider } from "../../components/quotations/design/QuotationDesignProvider";
 import { qualityService } from "../../api/qualityService";
 import { purchaseOrderService } from "../../api/purchaseOrderService";
@@ -100,8 +101,6 @@ export const QualityControlForm: React.FC = () => {
   const [correctiveActions, setCorrectiveActions] = useState("");
 
   // Autocomplete States
-  const [itemSuggestions, setItemSuggestions] = useState<any[]>([]);
-  const [showItemSuggestions, setShowItemSuggestions] = useState(false);
   
   const [poSuggestions, setPoSuggestions] = useState<any[]>([]);
   const [showPoSuggestions, setShowPoSuggestions] = useState(false);
@@ -200,20 +199,6 @@ export const QualityControlForm: React.FC = () => {
     })();
     return () => { cancelled = true; };
   }, [id, isEdit]);
-
-  // Handle Item Number Search
-  useEffect(() => {
-    if (!itemNumber.trim() || !showItemSuggestions) {
-      setItemSuggestions([]);
-      return;
-    }
-    const t = setTimeout(async () => {
-      try {
-        setItemSuggestions(await purchaseOrderService.searchItems(itemNumber.trim()));
-      } catch { setItemSuggestions([]); }
-    }, 250);
-    return () => clearTimeout(t);
-  }, [itemNumber, showItemSuggestions]);
 
   // Handle PO Search
   useEffect(() => {
@@ -321,6 +306,8 @@ export const QualityControlForm: React.FC = () => {
     attachments: files,
   });
 
+  qcDirty.mark = () => setIsDirty(true);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSavingRef.current) return;
@@ -414,17 +401,16 @@ export const QualityControlForm: React.FC = () => {
             className="qci-card"
           >
             <div className="qci-grid">
-              <div className="relative qci-search" data-tutorial="qc-field-item">
-                <FormInput label="Item Number" compact value={itemNumber} help={help["qc-field-item"]} onChange={(e) => { setItemNumber(e.target.value); setShowItemSuggestions(true); }} onFocus={() => setShowItemSuggestions(true)} onBlur={() => setTimeout(() => setShowItemSuggestions(false), 200)} placeholder="Search item…" />
-                {showItemSuggestions && itemSuggestions.length > 0 && (
-                  <div className="qci-menu">
-                    {itemSuggestions.map((cat) => (
-                      <button key={cat.id} type="button" className="w-full text-left px-3 py-2 hover:bg-gray-50 text-sm" onMouseDown={(e) => { e.preventDefault(); setItemNumber(cat.itemId || cat.itemNumber || String(cat.id)); setItemDescription(cat.itemName || cat.itemTitle || ""); setShowItemSuggestions(false); }}>
-                        {cat.itemName || cat.itemTitle} — {cat.itemId || cat.itemNumber}
-                      </button>
-                    ))}
-                  </div>
-                )}
+              <div data-tutorial="qc-field-item">
+                <QcItemPicker
+                  value={itemNumber}
+                  help={help["qc-field-item"]}
+                  onPick={(code, name) => {
+                    setItemNumber(code);
+                    if (name !== null) setItemDescription(name);
+                    setIsDirty(true);
+                  }}
+                />
               </div>
               <div className="relative" data-tutorial="qc-field-batch">
                 <FormInput label="Batch Number" compact value={batchNumber} help={help["qc-field-batch"]} onChange={(e) => { setBatchNumber(e.target.value); setShowBatchSuggestions(true); }} onFocus={() => setShowBatchSuggestions(true)} onBlur={() => setTimeout(() => setShowBatchSuggestions(false), 200)} />

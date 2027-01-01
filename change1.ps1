@@ -1,127 +1,202 @@
-# change6.ps1 - Loading text/spinner ki jagah page layout wala shimmer. FRONTEND ONLY.
-# Code2 folder se:  powershell -ExecutionPolicy Bypass -File .\change6.ps1
+# change7.ps1 - Item Number dropdown + chhota black "i" tooltip. FRONTEND ONLY. (change5 ke baad)
+# Code2 folder se:  powershell -ExecutionPolicy Bypass -File .\change7.ps1
 $ErrorActionPreference = "Stop"
+function Stop-Patch($m) { Write-Host "STOP: $m (kuch change nahi hua)." -ForegroundColor Red; exit 1 }
 $root = (Get-Location).Path
-$src = Join-Path $root "frontend\src"
-if (-not (Test-Path -LiteralPath (Join-Path $src "components\ui\v-skeleton-12-utils\skeleton.tsx"))) {
-  Write-Host "STOP: Code2 folder se chalayen (Skeleton component nahi mila)." -ForegroundColor Red; exit 1
-}
 $utf8 = New-Object System.Text.UTF8Encoding($false)
-$backup = Join-Path $root (".patch-backup\change6-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
+$form = "frontend\src\pages\qualityControl\QualityControlForm.tsx"
+$fields = "frontend\src\components\quality\QcFields.tsx"
+$help = "frontend\src\components\ui\FieldHelpHover.tsx"
+$picker = "frontend\src\components\quality\QcItemPicker.tsx"
+$text = @{}; $crlf = @{}
+foreach ($f in @($form, $fields, $help)) {
+  $p = Join-Path $root $f
+  if (-not (Test-Path -LiteralPath $p)) { Stop-Patch "File nahi mili: $f" }
+  $raw = [System.IO.File]::ReadAllText($p)
+  $crlf[$f] = $raw.Contains("`r`n"); $text[$f] = $raw.Replace("`r`n", "`n")
+}
+if (Test-Path -LiteralPath (Join-Path $root $picker)) { Write-Host "Yeh change pehle se laga hua hai." -ForegroundColor Yellow; exit 0 }
 
-$component = @'
-import React from "react";
-import { useLocation } from "react-router-dom";
-import { Skeleton } from "@/components/ui/v-skeleton-12-utils/skeleton";
+function Edit($file, $pattern, $new) {
+  $m = [regex]::Matches($text[$file], $pattern)
+  if ($m.Count -ne 1) { Stop-Patch "Code match nahi hua: $file  [$pattern]" }
+  $text[$file] = $text[$file].Remove($m[0].Index, $m[0].Length).Insert($m[0].Index, $new.Replace("`r`n", "`n"))
+}
+function Swap($file, $old, $new) { Edit $file ([regex]::Escape($old)) $new }
 
-const card = "rounded-xl border border-slate-200 bg-white";
-const many = (n: number) => Array.from({ length: n }, (_, i) => i);
+# --- Form
+Swap $form 'import { FormInput, FormSelect, FormTextarea } from "../../components/quality/QcFields";' ('import { FormInput, FormSelect, FormTextarea, qcDirty } from "../../components/quality/QcFields";' + "`n" + 'import { QcItemPicker } from "../../components/quality/QcItemPicker";')
+Edit $form '  const \[itemSuggestions, setItemSuggestions\][^\n]*\n' ''
+Edit $form '  const \[showItemSuggestions, setShowItemSuggestions\][^\n]*\n' ''
+Edit $form '  // Handle Item Number Search\n[\s\S]*?(?=  // Handle PO Search)' ''
+Swap $form '  const handleSubmit' "  qcDirty.mark = () => setIsDirty(true);`n`n  const handleSubmit"
+$use = @'
+<div data-tutorial="qc-field-item">
+                <QcItemPicker
+                  value={itemNumber}
+                  help={help["qc-field-item"]}
+                  onPick={(code, name) => {
+                    setItemNumber(code);
+                    if (name !== null) setItemDescription(name);
+                    setIsDirty(true);
+                  }}
+                />
+              </div>
+              
+'@
+Edit $form '<div className="relative qci-search" data-tutorial="qc-field-item">[\s\S]*?(?=<div className="relative" data-tutorial="qc-field-batch">)' $use
 
-const ListLayout = () => (
-  <>
-    <div className="flex items-center justify-between gap-3">
-      <Skeleton className="h-8 w-56" />
-      <div className="flex gap-3">
-        <Skeleton className="h-10 w-28 rounded-lg" />
-        <Skeleton className="h-10 w-28 rounded-lg" />
-      </div>
-    </div>
-    <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-      {many(5).map((i) => (
-        <div key={i} className={`${card} space-y-3 p-4`}>
-          <Skeleton className="h-3.5 w-20" />
-          <Skeleton className="h-7 w-10" />
-          <Skeleton className="h-10 w-full" />
+# --- Dropdown/date change par bhi "unsaved changes" warning chale
+Swap $fields 'type Common = {' "export const qcDirty = { mark: () => {} };`n`ntype Common = {"
+Swap $fields 'onChange={(iso) => onChange(' 'onChange={(iso) => (qcDirty.mark(), onChange)('
+Swap $fields 'onChange={(v) => onChange(v)}' 'onChange={(v) => { qcDirty.mark(); onChange(v); }}'
+Swap $fields 'value ? () => onChange("") : undefined' 'value ? () => { qcDirty.mark(); onChange(""); } : undefined'
+
+# --- Tooltip: sirf Quality Inspection page par black
+Swap $help 'const [hovering, setHovering] = useState(false);' "const [hovering, setHovering] = useState(false);`n  const [dark, setDark] = useState(false);"
+Swap $help '    updatePosition();' "    setDark(Boolean(triggerRef.current?.closest(`".qci-page`")));`n    updatePosition();"
+$tip = @'
+{open &&
+        dark &&
+        createPortal(
+          <div
+            role="tooltip"
+            onMouseEnter={cancelHide}
+            onMouseLeave={scheduleHide}
+            style={{
+              position: "absolute",
+              top: coords.top,
+              left: coords.left,
+              maxWidth: 240,
+              zIndex: 9999,
+              transform: coords.flip ? "translateY(-100%)" : undefined,
+            }}
+            className="rounded-md bg-black px-2.5 py-1.5 text-[11px] leading-snug text-white shadow-lg"
+          >
+            {text}
+          </div>,
+          document.body
+        )}
+
+      {open &&
+        !dark &&
+        createPortal(
+'@
+Edit $help '\{open &&\s*createPortal\(' $tip
+
+$pickerCode = @'
+import React, { useEffect, useRef, useState } from "react";
+import { AnimatedSelect, type AnimatedSelectOption } from "../quotations/design/AnimatedSelect";
+import { QFieldShell } from "../quotations/design/QField";
+import { FieldHelpHover } from "../ui/FieldHelpHover";
+import { purchaseOrderService } from "../../api/purchaseOrderService";
+import { api } from "../../lib/api";
+
+type Props = {
+  value: string;
+  help?: string;
+  /** name is null when the person keeps their own typed text. */
+  onPick: (code: string, name: string | null) => void;
+};
+
+const codeOf = (item: any) => String(item.itemId || item.itemNumber || item.id);
+const nameOf = (item: any) => String(item.itemName || item.itemTitle || "");
+
+/** Item picker that opens on click, like the Customer field on Create Quotation. */
+export const QcItemPicker: React.FC<Props> = ({ value, help, onPick }) => {
+  const [open, setOpen] = useState(false);
+  const [term, setTerm] = useState("");
+  const [items, setItems] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+  const run = useRef(0);
+
+  useEffect(() => {
+    if (!open) return;
+    const current = ++run.current;
+    const query = term.trim();
+    setLoading(true);
+    const timer = window.setTimeout(async () => {
+      try {
+        let list: any[];
+        if (query) {
+          list = await purchaseOrderService.searchItems(query);
+        } else {
+          // The search endpoint returns nothing for an empty query.
+          const res = await api.get("/api/items");
+          list = Array.isArray(res.data) ? res.data : (res.data?.items ?? []);
+        }
+        if (current === run.current) setItems(list.slice(0, 50));
+      } catch {
+        if (current === run.current) setItems([]);
+      } finally {
+        if (current === run.current) setLoading(false);
+      }
+    }, query ? 250 : 0);
+    return () => window.clearTimeout(timer);
+  }, [open, term]);
+
+  const typed = term.trim();
+  const options: AnimatedSelectOption[] = items.map((item) => ({
+    value: codeOf(item),
+    label: codeOf(item),
+    render: (
+      <div className="q-opt-customer">
+        <div className="min-w-0">
+          <div className="q-opt-customer__name">{nameOf(item) || codeOf(item)}</div>
+          <div className="q-opt-customer__sub">{codeOf(item)}</div>
         </div>
-      ))}
-    </div>
-    <div className="flex gap-3">
-      <Skeleton className="h-11 flex-1 rounded-lg" />
-      <Skeleton className="h-11 w-36 rounded-lg" />
-    </div>
-    <div className={`${card} divide-y divide-slate-100`}>
-      {many(7).map((row) => (
-        <div key={row} className="grid grid-cols-4 gap-6 px-5 py-4 md:grid-cols-7">
-          {many(7).map((col) => (
-            <Skeleton key={col} className={`h-4 ${col > 3 ? "hidden md:block" : ""}`} />
-          ))}
-        </div>
-      ))}
-    </div>
-  </>
-);
-
-const Card = ({ fields }: { fields: number }) => (
-  <div className={`${card} space-y-4 p-4`}>
-    <Skeleton className="h-4 w-40" />
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      {many(fields).map((i) => (
-        <Skeleton key={i} className="h-11 w-full rounded-lg" />
-      ))}
-    </div>
-  </div>
-);
-
-const FormLayout = () => (
-  <>
-    <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-4">
-      <Skeleton className="h-8 w-56" />
-      <Skeleton className="h-10 w-40 rounded-lg" />
-    </div>
-    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
-      <div className="space-y-6">
-        <Card fields={8} />
-        <Card fields={4} />
       </div>
-      <div className="space-y-6">
-        <Card fields={6} />
-        <Card fields={2} />
-      </div>
-    </div>
-  </>
-);
+    ),
+  }));
+  if (typed && !loading && !options.some((o) => o.value === typed)) {
+    options.push({ value: typed, label: `Use "${typed}"` });
+  }
 
-/** Loading placeholder that follows the layout of the current route. */
-export const PageSkeleton: React.FC<{ standalone?: boolean }> = ({ standalone }) => {
-  const { pathname } = useLocation();
-  const isForm = /\/(create|add|new|edit|view|preview)(\/|$)|\/\d+(\/|$)/.test(pathname);
-  const page = (
-    <div className="w-full min-w-0 flex-1 space-y-5 self-start px-3 py-5 sm:px-6" role="status" aria-busy="true" aria-label="Page loading">
-      {isForm ? <FormLayout /> : <ListLayout />}
-    </div>
-  );
-  if (!standalone) return page;
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      <div className="hidden w-16 shrink-0 bg-black md:block" />
-      {page}
-    </div>
+    <QFieldShell
+      label={
+        <>
+          <span>Item Number</span>
+          {help ? <FieldHelpHover text={help} label="Item Number" /> : null}
+        </>
+      }
+    >
+      <AnimatedSelect
+        ariaLabel="Item Number"
+        value={value || undefined}
+        valueLabel={value}
+        options={options}
+        placeholder="Search item"
+        searchable
+        filterLocal={false}
+        searchValue={term}
+        onSearchChange={setTerm}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) setTerm("");
+        }}
+        loading={loading}
+        emptyText="No items found"
+        onClear={value ? () => onPick("", null) : undefined}
+        itemHeight={46}
+        minPanelWidth={0}
+        onChange={(code) => {
+          const item = items.find((i) => codeOf(i) === code);
+          onPick(code, item ? nameOf(item) : null);
+        }}
+      />
+    </QFieldShell>
   );
 };
 '@
-[System.IO.File]::WriteAllText((Join-Path $src "components\ui\PageSkeleton.tsx"), $component, $utf8)
 
-# Sirf full-page loading blocks: bara container jisme sirf spinner ya "Loading..." text ho
-$block = '<div className="(?=[^"]*\bflex\b|[^"]*\bgrid\b)(?=[^"]*(?:min-h-|\bh-64\b|\bh-96\b|\bh-full\b|\bpy-(?:16|20|24|32)\b))[^"]*">(?:\s*<(?:div|Loader2) className="[^"]*animate-spin[^"]*"\s*/>|\s*<(?:p|span)[^<>]*>[^<>{}]*Loading[^<>{}]*</(?:p|span)>|\s*Loading[^<>{}]*)+\s*</div>'
-
-$files = @(Get-ChildItem -Path (Join-Path $src "pages") -Recurse -Filter *.tsx) + @(Get-Item (Join-Path $src "App.tsx"))
-$count = 0
-foreach ($f in $files) {
-  $text = [System.IO.File]::ReadAllText($f.FullName)
-  if (-not [regex]::IsMatch($text, $block)) { continue }
-  $tag = "<PageSkeleton />"
-  if ($f.Name -eq "App.tsx") { $tag = "<PageSkeleton standalone />" }
-  $new = [regex]::Replace($text, $block, $tag)
-  if (-not $new.Contains("components/ui/PageSkeleton")) {
-    $nl = "`n"; if ($text.Contains("`r`n")) { $nl = "`r`n" }
-    $new = 'import { PageSkeleton } from "@/components/ui/PageSkeleton";' + $nl + $new
-  }
-  $rel = $f.FullName.Substring($root.Length + 1)
-  $copy = Join-Path $backup $rel
-  New-Item -ItemType Directory -Force -Path (Split-Path $copy) | Out-Null
-  Copy-Item -LiteralPath $f.FullName -Destination $copy
-  [System.IO.File]::WriteAllText($f.FullName, $new, $utf8)
-  Write-Host "Updated: $rel" -ForegroundColor Green
-  $count++
+$backup = Join-Path $root (".patch-backup\change7-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
+New-Item -ItemType Directory -Force -Path $backup | Out-Null
+foreach ($f in @($form, $fields, $help)) {
+  Copy-Item -LiteralPath (Join-Path $root $f) -Destination $backup
+  $out = $text[$f]; if ($crlf[$f]) { $out = $out.Replace("`n", "`r`n") }
+  [System.IO.File]::WriteAllText((Join-Path $root $f), $out, $utf8)
+  Write-Host "Updated: $f" -ForegroundColor Green
 }
-Write-Host "Done. $count file(s) badli. Backup: $backup"
+[System.IO.File]::WriteAllText((Join-Path $root $picker), $pickerCode.Replace("`r`n", "`n"), $utf8)
+Write-Host "Created: $picker`nDone. Backup: $backup" -ForegroundColor Green

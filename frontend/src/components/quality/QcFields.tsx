@@ -8,6 +8,8 @@ import { FieldHelpHover } from "../ui/FieldHelpHover";
 
 /* Quality Inspection fields, built from the Create Quotation field components. */
 
+export const qcDirty = { mark: () => {} };
+
 type Common = {
   label: string;
   help?: string;
@@ -43,7 +45,7 @@ export const FormInput: React.FC<FormInputProps> = ({
         labelExtra={help ? <FieldHelpHover text={help} label={label} /> : null}
         required={required}
         value={String(value ?? "")}
-        onChange={(iso) => onChange({ target: { value: iso } } as React.ChangeEvent<HTMLInputElement>)}
+        onChange={(iso) => (qcDirty.mark(), onChange)({ target: { value: iso } } as React.ChangeEvent<HTMLInputElement>)}
       />
     ) : (
       <QInput
@@ -82,8 +84,8 @@ export const FormSelect: React.FC<FormSelectProps> = ({
         valueLabel={value || undefined}
         options={options.map((o) => ({ value: o, label: o }))}
         placeholder={placeholder ?? "Select"}
-        onChange={(v) => onChange(v)}
-        onClear={placeholder && value ? () => onChange("") : undefined}
+        onChange={(v) => { qcDirty.mark(); onChange(v); }}
+        onClear={placeholder && value ? () => { qcDirty.mark(); onChange(""); } : undefined}
       />
     </QFieldShell>
   </div>

@@ -15,6 +15,7 @@ export function FieldHelpHover({ text, label }: FieldHelpHoverProps) {
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [open, setOpen] = useState(false);
   const [hovering, setHovering] = useState(false);
+  const [dark, setDark] = useState(false);
   const [coords, setCoords] = useState({ top: 0, left: 0, flip: false });
 
   const updatePosition = useCallback(() => {
@@ -35,6 +36,7 @@ export function FieldHelpHover({ text, label }: FieldHelpHoverProps) {
 
   const show = useCallback(() => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
+    setDark(Boolean(triggerRef.current?.closest(".qci-page")));
     updatePosition();
     setOpen(true);
   }, [updatePosition]);
@@ -83,6 +85,29 @@ export function FieldHelpHover({ text, label }: FieldHelpHoverProps) {
       </span>
 
       {open &&
+        dark &&
+        createPortal(
+          <div
+            role="tooltip"
+            onMouseEnter={cancelHide}
+            onMouseLeave={scheduleHide}
+            style={{
+              position: "absolute",
+              top: coords.top,
+              left: coords.left,
+              maxWidth: 240,
+              zIndex: 9999,
+              transform: coords.flip ? "translateY(-100%)" : undefined,
+            }}
+            className="rounded-md bg-black px-2.5 py-1.5 text-[11px] leading-snug text-white shadow-lg"
+          >
+            {text}
+          </div>,
+          document.body
+        )}
+
+      {open &&
+        !dark &&
         createPortal(
           <div
             ref={panelRef}
