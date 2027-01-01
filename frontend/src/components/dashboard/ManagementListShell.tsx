@@ -58,6 +58,8 @@ interface ManagementListShellProps<T> {
   disableCsvDatePrompt?: boolean;
   /** Optional extra controls rendered in the top-right action bar before Export. */
   headerExtra?: React.ReactNode;
+  /** Title ke neeche alag controls row; is ke sath top-right actions wrap nahi hote. */
+  toolbar?: React.ReactNode;
 
   /** 5 interactive KPI sparkline filter cards (used when customTopSection is omitted). */
   kpiCards?: ManagementKpiCardItem[];
@@ -115,6 +117,7 @@ export function ManagementListShell<T>({
   getExportDate,
   disableCsvDatePrompt = false,
   headerExtra,
+  toolbar,
   kpiCards,
   activeKpiId,
   onKpiSelect,
@@ -207,7 +210,7 @@ export function ManagementListShell<T>({
     <div className="w-full min-w-0 max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-7 py-5 flex flex-col gap-4">
       {/* Top Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className={toolbar ? "min-w-0 flex-1 basis-[280px]" : undefined}>
           <h1 className="text-[22px] sm:text-[24px] font-bold text-[#111827] tracking-tight leading-tight">
             {title}
           </h1>
@@ -218,7 +221,7 @@ export function ManagementListShell<T>({
 
         <div className="flex items-center gap-2.5">
           {headerExtra}
-          <NotificationBellButton />
+          <NotificationBellButton className={toolbar ? "[&>button]:border-0 [&>button]:bg-transparent [&>button]:shadow-none" : ""} />
           {onExport && (
             <div ref={exportMenuRef} className="relative">
               <button
@@ -287,6 +290,8 @@ export function ManagementListShell<T>({
           )}
         </div>
       </div>
+
+      {toolbar}
 
       {/* Top Analytics / KPI Section */}
       {customTopSection ? (

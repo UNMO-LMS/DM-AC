@@ -30,16 +30,25 @@ export function useIntegrations(provider: IntegrationProvider, entity: Integrati
       setQuickbooksStatus(qb as any);
       setXeroStatus(xr as any);
 
+      setMappings([]);
       const list = await integrationService.listMappings(provider, entity);
-      const rows = (list as any)[entity] ?? [];
+      const rows = ((list as any)[entity] ?? [])
+        .filter((r: any) => r.external_id)
+        .map((r: any) => ({
+          ...r,
+          // negative id = purana auto link, is ka mapping record nahi hota
+          id: r.map_id ?? r.id ?? -r.mrp_id,
+          entity_type: entity.slice(0, -1),
+          provider,
+        }));
       setMappings(rows);
 
+      setExternal([]);
       if (entity === "items") setExternal(await integrationService.listExternalItems(provider));
       if (entity === "vendors") setExternal(await integrationService.listExternalVendors(provider));
       if (entity === "customers") setExternal(await integrationService.listExternalCustomers(provider));
     } catch (err: any) {
       setError(err?.response?.data?.error || err?.response?.data?.message || err?.message || "Failed to load integrations");
-      setMappings([]);
       setExternal([]);
     } finally {
       setLoading(false);

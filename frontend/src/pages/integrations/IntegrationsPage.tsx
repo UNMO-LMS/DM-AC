@@ -60,6 +60,14 @@ export const IntegrationsPage: React.FC = () => {
     refetch,
   } = useIntegrations(provider, entity);
 
+  // Card / dropdown se type chuno to wahi tab bhi khule, warna table khali rehta
+  const selectFilter = (value: string) => {
+    if (value === "item") setEntity("items");
+    if (value === "vendor") setEntity("vendors");
+    if (value === "customer") setEntity("customers");
+    setActiveFilter(value);
+  };
+
   const providerStatus = provider === "xero" ? xeroStatus : quickbooksStatus;
   const connectedCount = providerStatus?.connections?.length ?? 0;
 
@@ -154,6 +162,7 @@ export const IntegrationsPage: React.FC = () => {
   const columns: ManagementTableColumn<MappingRow>[] = [
     {
       header: "MRP Name",
+      sortValue: (r) => r.mrp_name || "",
       className: "min-w-[200px]",
       cell: (r) => (
         <span className="font-semibold text-[#111827] text-[13px]">
@@ -163,6 +172,7 @@ export const IntegrationsPage: React.FC = () => {
     },
     {
       header: "MRP Code",
+      sortValue: (r) => r.mrp_code || String(r.mrp_id),
       className: "w-[140px] whitespace-nowrap",
       cell: (r) => (
         <span className="font-semibold text-[#9E0000] text-[13px]">
@@ -172,6 +182,7 @@ export const IntegrationsPage: React.FC = () => {
     },
     {
       header: "Type",
+      sortValue: (r) => r.entity_type,
       className: "w-[120px] whitespace-nowrap",
       cell: (r) => (
         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 capitalize">
@@ -181,6 +192,7 @@ export const IntegrationsPage: React.FC = () => {
     },
     {
       header: "Linked External",
+      sortValue: (r) => r.external_name || r.external_id,
       className: "min-w-[190px]",
       cell: (r) => (
         <span className="text-[13px] font-medium text-gray-700">
@@ -190,6 +202,7 @@ export const IntegrationsPage: React.FC = () => {
     },
     {
       header: "Provider",
+      sortValue: (r) => r.provider,
       className: "w-[120px] whitespace-nowrap",
       cell: (r) => (
         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-sky-50 text-sky-700 uppercase">
@@ -205,7 +218,8 @@ export const IntegrationsPage: React.FC = () => {
         <div className="flex items-center justify-center">
           <button
             type="button"
-            title="Remove mapping"
+            title={r.id > 0 ? "Remove mapping" : "Auto link - remove available nahi"}
+            disabled={r.id <= 0}
             aria-label="Remove mapping"
             onClick={(e) => {
               e.stopPropagation();
@@ -229,7 +243,7 @@ export const IntegrationsPage: React.FC = () => {
                 },
               });
             }}
-            className="p-1.5 rounded-md text-gray-500 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+            className="p-1.5 rounded-md text-gray-500 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer disabled:opacity-30 disabled:pointer-events-none"
           >
             <Trash2 className="w-4 h-4" />
           </button>
@@ -266,7 +280,19 @@ export const IntegrationsPage: React.FC = () => {
     );
   }
 
-  const headerControls = (
+  const refreshButton = (
+    <button
+      type="button"
+      onClick={() => refetch()}
+      title="Refresh integrations"
+      aria-label="Refresh integrations"
+      className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 hover:text-[#9E0000] cursor-pointer"
+    >
+      <RefreshCw className="w-4 h-4" />
+    </button>
+  );
+
+  const toolbarControls = (
     <div className="flex flex-wrap items-center gap-2">
       <div className="inline-flex items-center rounded-lg bg-gray-100 p-0.5 border border-gray-200/80">
         {PROVIDERS.map((p) => (
@@ -290,7 +316,10 @@ export const IntegrationsPage: React.FC = () => {
           <button
             key={t.key}
             type="button"
-            onClick={() => setEntity(t.key)}
+            onClick={() => {
+              setEntity(t.key);
+              setActiveFilter("all");
+            }}
             className={`h-8 px-2.5 rounded-md text-[12.5px] font-semibold transition-all cursor-pointer ${
               entity === t.key
                 ? "bg-white text-gray-900 shadow-xs"
@@ -320,16 +349,6 @@ export const IntegrationsPage: React.FC = () => {
         className="h-9 px-3 rounded-lg border border-gray-200 bg-white text-[13px] font-semibold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer disabled:opacity-50"
       >
         Test
-      </button>
-
-      <button
-        type="button"
-        onClick={() => refetch()}
-        title="Refresh integrations"
-        className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-gray-200 bg-white text-[13px] font-semibold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
-      >
-        <RefreshCw className="w-3.5 h-3.5 text-gray-500" />
-        Refresh
       </button>
 
       {provider === "xero" && (
@@ -374,7 +393,8 @@ export const IntegrationsPage: React.FC = () => {
             ? `${subtitleParts.join(" · ")} · Notice: ${error}`
             : subtitleParts.join(" · ")
         }
-        headerExtra={headerControls}
+        headerExtra={refreshButton}
+        toolbar={toolbarControls}
         primaryActionLabel={
           provider === "xero"
             ? xeroStatus?.oauthLive
@@ -408,19 +428,20 @@ export const IntegrationsPage: React.FC = () => {
         kpiCards={kpiCards}
         activeKpiId={activeFilter}
         onKpiSelect={(id) => {
-          if (id === "oauth") return;
-          setActiveFilter(id);
+          // External Rows / Realms / OAuth sirf info cards hain
+          if (id === "all") setActiveFilter("all");
+          if (id === "item") selectFilter("item");
         }}
         searchPlaceholder="Search mappings..."
         searchPredicate={searchPredicate}
         statusOptions={STATUS_OPTIONS}
         activeStatus={activeFilter}
-        onStatusChange={setActiveFilter}
+        onStatusChange={selectFilter}
         statusPredicate={statusPredicate}
         data={mappings}
         columns={columns}
         getRowKey={(r) => r.id}
-        pageSize={12}
+        ledgerStyle
         emptyTitle={error ? "External sync unavailable" : "No entity mappings found"}
         emptyDescription={
           error

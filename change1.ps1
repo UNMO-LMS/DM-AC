@@ -1,183 +1,190 @@
-# change3.ps1 - Attachment isi page par overlay viewer mein + header ka "A-circumflex" text fix
-# Run:  powershell -ExecutionPolicy Bypass -File .\change3.ps1
-# Undo: powershell -ExecutionPolicy Bypass -File .\change3.ps1 -Undo
+# change4.ps1 - Accounting Integrations: ledger table, top-right actions, icon buttons, Items Linked fix
+# Run:  powershell -ExecutionPolicy Bypass -File .\change4.ps1
+# Undo: powershell -ExecutionPolicy Bypass -File .\change4.ps1 -Undo
 param([switch]$Undo)
 $ErrorActionPreference = 'Stop'
 
 $root = if (Test-Path (Join-Path $PSScriptRoot 'frontend\src')) { $PSScriptRoot } else { (Get-Location).Path }
 $src = Join-Path $root 'frontend/src'
-$list = Join-Path $src 'components/goodsReceived/GrnAttachmentList.tsx'
-$view = Join-Path $src 'components/goodsReceived/GrnAttachmentViewer.tsx'
-$form = Join-Path $src 'pages/goodsReceived/GoodsReceivedForm.tsx'
-if (-not (Test-Path $list)) { throw 'GrnAttachmentList.tsx nahi mila. Script ko Code2 folder mein rakho.' }
-$bk = Join-Path $root '.patch-backup/grn-viewer'
-$utf8 = New-Object System.Text.UTF8Encoding($false)
+$page  = 'pages/integrations/IntegrationsPage.tsx'
+$hook  = 'hooks/useIntegrations.ts'
+$shell = 'components/dashboard/ManagementListShell.tsx'
+if (-not (Test-Path (Join-Path $src $page))) { throw 'IntegrationsPage.tsx nahi mila. Script ko Code2 folder mein rakho.' }
+$bk = Join-Path $root '.patch-backup/integrations'
 
 if ($Undo) {
   if (-not (Test-Path $bk)) { throw 'Koi backup nahi mila.' }
-  Copy-Item (Join-Path $bk 'GrnAttachmentList.tsx') $list -Force
-  Copy-Item (Join-Path $bk 'GoodsReceivedForm.tsx') $form -Force
-  Remove-Item $view -ErrorAction SilentlyContinue
+  foreach ($f in $page, $hook, $shell) { Copy-Item (Join-Path $bk (Split-Path $f -Leaf)) (Join-Path $src $f) -Force }
   Remove-Item $bk -Recurse -Force
   Write-Host 'Undo ho gaya.' -ForegroundColor Yellow; return
 }
-if (Test-Path $view) { Write-Host 'Patch pehle se applied hai.' -ForegroundColor Yellow; return }
 
-$code = [IO.File]::ReadAllText($list)
-if (-not $code.Contains('export const GrnAttachmentList')) { throw 'Anchor nahi mila.' }
+$content = @{}; $crlf = @{}
+foreach ($f in $page, $hook, $shell) {
+  $raw = [IO.File]::ReadAllText((Join-Path $src $f))
+  $crlf[$f] = $raw.Contains("`r`n")
+  $content[$f] = $raw.Replace("`r`n", "`n")
+}
+if ($content[$page].Contains('selectFilter')) { Write-Host 'Patch pehle se applied hai.' -ForegroundColor Yellow; return }
 
-# ---- Module 1: overlay viewer (tabs ke sath) ----
-$viewer = @'
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
-import { Download, Paperclip, X } from "lucide-react";
-
-export interface ViewerFile {
-  name: string;
-  url: string;
+function Edit($file, $old, $new) {
+  $old = $old.Replace("`r`n", "`n"); $new = $new.Replace("`r`n", "`n")
+  $n = ($content[$file].Split([string[]]@($old), [StringSplitOptions]::None)).Count - 1
+  if ($n -ne 1) { throw "Anchor $n dafa mila ($file): $old" }
+  $content[$file] = $content[$file].Replace($old, $new)
 }
 
-const TYPES: Record<string, string> = {
-  pdf: "application/pdf",
-  png: "image/png",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  gif: "image/gif",
-  webp: "image/webp",
-  txt: "text/plain",
-  csv: "text/plain",
-};
-
-export function GrnAttachmentViewer({ files, start, onClose }: { files: ViewerFile[]; start: number; onClose: () => void }) {
-  const [active, setActive] = useState(start);
-  const [blobUrl, setBlobUrl] = useState("");
-  const [error, setError] = useState(false);
-  const file = files[active] ?? files[0];
-  const type = TYPES[file.name.split(".").pop()?.toLowerCase() ?? ""];
-
-  // Blob URL: server "download" header bheje tab bhi file yahin preview hoti hai
-  useEffect(() => {
-    let url = "";
-    let cancelled = false;
-    setBlobUrl("");
-    setError(false);
-    fetch(file.url, { credentials: "include" })
-      .then((r) => {
-        if (!r.ok) throw new Error(String(r.status));
-        return r.blob();
-      })
-      .then((b) => {
-        if (cancelled) return;
-        url = URL.createObjectURL(type ? new Blob([b], { type }) : b);
-        setBlobUrl(url);
-      })
-      .catch(() => {
-        if (!cancelled) setError(true);
-      });
-    return () => {
-      cancelled = true;
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [file.url, type]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.stopPropagation();
-      onClose();
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [onClose]);
-
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 p-3 sm:p-6"
-      onMouseDown={(e) => e.stopPropagation()}
-      onClick={(e) => {
-        e.stopPropagation();
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div role="dialog" aria-modal="true" aria-label={file.name} className="flex h-full w-full max-w-6xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
-        <div className="flex items-end gap-1 bg-slate-200 px-2 pt-2">
-          <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto">
-            {files.map((f, i) => (
-              <button
-                key={f.url}
-                type="button"
-                onClick={() => setActive(i)}
-                title={f.name}
-                className={`flex max-w-[240px] shrink-0 items-center gap-2 rounded-t-lg px-3 py-2 text-xs font-semibold ${i === active ? "bg-white text-[#A00000]" : "text-slate-600 hover:bg-slate-100"}`}
-              >
-                <Paperclip className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{f.name}</span>
-              </button>
-            ))}
-          </div>
-          {blobUrl ? (
-            <a href={blobUrl} download={file.name} title="Download" className="mb-1 rounded-lg p-2 text-slate-600 hover:bg-white">
-              <Download className="h-4 w-4" />
-            </a>
-          ) : null}
-          <button type="button" onClick={onClose} aria-label="Close" className="mb-1 rounded-lg p-2 text-slate-600 hover:bg-white">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        <div className="flex min-h-0 flex-1 items-center justify-center bg-slate-100">
-          {error ? (
-            <p className="text-sm text-red-600">File load nahi ho saki.</p>
-          ) : !blobUrl ? (
-            <p className="text-sm text-slate-500">Loading...</p>
-          ) : !type ? (
-            <a href={blobUrl} download={file.name} className="rounded-lg bg-[#A00000] px-4 py-2 text-sm font-semibold text-white">
-              Preview available nahi, download karein
-            </a>
-          ) : type.startsWith("image/") ? (
-            <img src={blobUrl} alt={file.name} className="max-h-full max-w-full object-contain" />
-          ) : (
-            <iframe src={blobUrl} title={file.name} className="h-full w-full border-0 bg-white" />
-          )}
-        </div>
-      </div>
-    </div>,
-    document.body
-  );
-}
+# ===== Module 1: data fix (Items Linked) =====
+# Backend sab records bhejta hai (map_id, status) - sirf linked rakho aur type/provider add karo.
+# Xero ki external list fail ho to bhi local links table mein rahein.
+Edit $hook @'
+      const rows = (list as any)[entity] ?? [];
+      setMappings(rows);
+'@ @'
+      const rows = ((list as any)[entity] ?? [])
+        .filter((r: any) => r.external_id)
+        .map((r: any) => ({
+          ...r,
+          // negative id = purana auto link, is ka mapping record nahi hota
+          id: r.map_id ?? r.id ?? -r.mrp_id,
+          entity_type: entity.slice(0, -1),
+          provider,
+        }));
+      setMappings(rows);
 '@
+Edit $hook @'
+      if (entity === "items") setExternal(await integrationService.listExternalItems(provider));
+'@ @'
+      setExternal([]);
+      if (entity === "items") setExternal(await integrationService.listExternalItems(provider));
+'@
+Edit $hook @'
+      setMappings([]);
+      setExternal([]);
+    } finally {
+'@ @'
+      setExternal([]);
+    } finally {
+'@
+# Local list fail ho (tab switch) to purani rows na dikhen
+Edit $hook "      const list = await integrationService.listMappings(provider, entity);" @'
+      setMappings([]);
+      const list = await integrationService.listMappings(provider, entity);
+'@.TrimEnd("`r", "`n")
 
-# ---- Module 2: list ke links -> viewer buttons ----
-$new = $code.Replace("`r`n", "`n")
-$new = [regex]::Replace($new, '<a\s+href=\{url\}\s+target="_blank"\s+rel="noreferrer"\s+className="flex items-center gap-2\.5 min-w-0 flex-1 group"', "<button`n              type=`"button`"`n              onClick={() => setOpenIndex(index)}`n              className=`"flex items-center gap-2.5 min-w-0 flex-1 group text-left`"")
-$new = [regex]::Replace($new, '<a\s+href=\{url\}\s+target="_blank"\s+rel="noreferrer"\s+download=\{filename\}', "<button`n                type=`"button`"`n                onClick={() => setOpenIndex(index)}")
-$new = [regex]::Replace($new, '(</span>\s*)</a>(\s*<div className="flex items-center gap-2 shrink-0">)', '$1</button>$2')
-$new = [regex]::Replace($new, 'View / Download(\s*)</a>', 'View$1</button>')
-$new = $new.Replace('const url = formatGrnAttachmentUrl(a, poId);' + "`n", '')
-$new = $new.Replace("import React from `"react`";", "import React, { useState } from `"react`";`nimport { GrnAttachmentViewer } from `"./GrnAttachmentViewer`";")
-$new = $new.Replace("}) => {`n  if (!attachments", "}) => {`n  const [openIndex, setOpenIndex] = useState<number | null>(null);`n`n  if (!attachments")
-$end = "      })}`n    </div>"
-$open = @'
-      })}
-      {openIndex !== null && (
-        <GrnAttachmentViewer
-          files={attachments.map((a) => ({ name: a.split("/").pop() || a, url: formatGrnAttachmentUrl(a, poId) }))}
-          start={openIndex}
-          onClose={() => setOpenIndex(null)}
-        />
-      )}
-    </div>
-'@.Replace("`r`n", "`n").TrimEnd("`n")
-$new = $new.Replace($end, $open)
-if ($new.Contains('target="_blank"') -or -not $new.Contains('<GrnAttachmentViewer') -or -not $new.Contains('const [openIndex')) { throw 'GrnAttachmentList expected shape mein nahi, kuch write nahi hua.' }
+# ===== Module 2: shell - toolbar row + icon bell (baqi pages par asar nahi) =====
+Edit $shell '  headerExtra?: React.ReactNode;' @'
+  headerExtra?: React.ReactNode;
+  /** Title ke neeche alag controls row; is ke sath top-right actions wrap nahi hote. */
+  toolbar?: React.ReactNode;
+'@
+Edit $shell "  headerExtra,`n  kpiCards," "  headerExtra,`n  toolbar,`n  kpiCards,"
+Edit $shell @'
+        <div>
+          <h1 className="text-[22px]
+'@.TrimEnd("`r", "`n") @'
+        <div className={toolbar ? "min-w-0 flex-1 basis-[280px]" : undefined}>
+          <h1 className="text-[22px]
+'@.TrimEnd("`r", "`n")
+Edit $shell '<NotificationBellButton />' '<NotificationBellButton className={toolbar ? "[&>button]:border-0 [&>button]:bg-transparent [&>button]:shadow-none" : ""} />'
+Edit $shell "      {/* Top Analytics / KPI Section */}" @'
+      {toolbar}
 
-# ---- Module 3: header ka kharab text (encoding) ----
-$f = [IO.File]::ReadAllText($form)
-$bad = [string][char]0x00C2 + [char]0x00B7
-$f2 = $f.Replace($bad, [string][char]0x00B7)
+      {/* Top Analytics / KPI Section */}
+'@.TrimEnd("`r", "`n")
 
+# ===== Module 3: page - filters =====
+Edit $page '  const providerStatus = provider ===' @'
+  // Card / dropdown se type chuno to wahi tab bhi khule, warna table khali rehta
+  const selectFilter = (value: string) => {
+    if (value === "item") setEntity("items");
+    if (value === "vendor") setEntity("vendors");
+    if (value === "customer") setEntity("customers");
+    setActiveFilter(value);
+  };
+
+  const providerStatus = provider ===
+'@.TrimEnd("`r", "`n")
+Edit $page 'onClick={() => setEntity(t.key)}' @'
+onClick={() => {
+              setEntity(t.key);
+              setActiveFilter("all");
+            }}
+'@.TrimEnd("`r", "`n")
+Edit $page @'
+        onKpiSelect={(id) => {
+          if (id === "oauth") return;
+          setActiveFilter(id);
+        }}
+'@ @'
+        onKpiSelect={(id) => {
+          // External Rows / Realms / OAuth sirf info cards hain
+          if (id === "all") setActiveFilter("all");
+          if (id === "item") selectFilter("item");
+        }}
+'@
+Edit $page 'onStatusChange={setActiveFilter}' 'onStatusChange={selectFilter}'
+
+# ===== Module 4: page - ledger table =====
+Edit $page '        pageSize={12}' "        ledgerStyle"
+Edit $page 'header: "MRP Name",
+      className' 'header: "MRP Name",
+      sortValue: (r) => r.mrp_name || "",
+      className'
+Edit $page 'header: "MRP Code",
+      className' 'header: "MRP Code",
+      sortValue: (r) => r.mrp_code || String(r.mrp_id),
+      className'
+Edit $page 'header: "Type",
+      className' 'header: "Type",
+      sortValue: (r) => r.entity_type,
+      className'
+Edit $page 'header: "Linked External",
+      className' 'header: "Linked External",
+      sortValue: (r) => r.external_name || r.external_id,
+      className'
+Edit $page 'header: "Provider",
+      className' 'header: "Provider",
+      sortValue: (r) => r.provider,
+      className'
+Edit $page '            title="Remove mapping"' @'
+            title={r.id > 0 ? "Remove mapping" : "Auto link - remove available nahi"}
+            disabled={r.id <= 0}
+'@.TrimEnd("`r", "`n")
+Edit $page 'hover:bg-red-50 transition-colors cursor-pointer"' 'hover:bg-red-50 transition-colors cursor-pointer disabled:opacity-30 disabled:pointer-events-none"'
+
+# ===== Module 5: page - top bar =====
+Edit $page @'
+  const headerControls = (
+    <div className="flex flex-wrap items-center gap-2">
+'@ @'
+  const refreshButton = (
+    <button
+      type="button"
+      onClick={() => refetch()}
+      title="Refresh integrations"
+      aria-label="Refresh integrations"
+      className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 hover:text-[#9E0000] cursor-pointer"
+    >
+      <RefreshCw className="w-4 h-4" />
+    </button>
+  );
+
+  const toolbarControls = (
+    <div className="flex flex-wrap items-center gap-2">
+'@
+$m = [regex]::Matches($content[$page], '\s*<button\s+type="button"\s+onClick=\{\(\) => refetch\(\)\}\s+title="Refresh integrations"\s+className="inline-flex items-center gap-1\.5[\s\S]*?</button>')
+if ($m.Count -ne 1) { throw 'Refresh button anchor nahi mila.' }
+$content[$page] = $content[$page].Remove($m[0].Index, $m[0].Length)
+Edit $page 'headerExtra={headerControls}' "headerExtra={refreshButton}`n        toolbar={toolbarControls}"
+
+# ===== Sab anchors OK: backup + write =====
 New-Item -ItemType Directory -Force $bk | Out-Null
-Copy-Item $list, $form $bk -Force
-[IO.File]::WriteAllText($list, $new, $utf8)
-[IO.File]::WriteAllText($view, $viewer, $utf8)
-[IO.File]::WriteAllText($form, $f2, $utf8)
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+foreach ($f in $page, $hook, $shell) {
+  Copy-Item (Join-Path $src $f) $bk -Force
+  $out = $content[$f]; if ($crlf[$f]) { $out = $out.Replace("`n", "`r`n") }
+  [IO.File]::WriteAllText((Join-Path $src $f), $out, $utf8)
+  Write-Host "Updated  $f" -ForegroundColor Green
+}
 Write-Host "Done. Backup: $bk" -ForegroundColor Green
