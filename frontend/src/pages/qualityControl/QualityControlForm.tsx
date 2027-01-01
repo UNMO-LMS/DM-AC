@@ -1,10 +1,13 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { AlertCircle, Package, ListChecks, FileSearch, AlertTriangle, FileText, History, MessageSquare, RotateCcw, ChevronDown } from "lucide-react";
+import { AlertCircle, Package, ListChecks, FileSearch, AlertTriangle, FileText, History, MessageSquare, RotateCcw, ChevronDown, FlaskConical, Plus, Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { UnsavedChangesGuard } from "../../components/ui/UnsavedChangesGuard";
-import { FormHeroShell, heroPillClass } from "../../components/forms/FormHeroShell";
+import { QualityInspectionHeader } from "./QualityInspectionHeader";
+import "./qualityInspectionForm.css";
+import { employeeService } from "../../api/employeeService";
+import { newChecklistItem, newQualityTest, newQualityNcr } from "../../components/quality/qualityDefaults";
 import { FormSection } from "../../components/forms/FormSection";
 import { TagGatedSection } from "../../components/shared/TagGatedSection";
 import { FormInput } from "../../components/forms/FormInput";
@@ -50,6 +53,9 @@ export const QualityControlForm: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const isSavingRef = React.useRef(false);
+  const [showInspectorError, setShowInspectorError] = useState(false);
+  const [employeeNames, setEmployeeNames] = useState<string[] | null>(null);
+  const [showInspectorSuggestions, setShowInspectorSuggestions] = useState(false);
 
   // Section 1: Item Information
   const [itemNumber, setItemNumber] = useState("");
@@ -265,6 +271,22 @@ export const QualityControlForm: React.FC = () => {
     setLotSuggestions(filtered.slice(0, 10));
   }, [lotNumber, showLotSuggestions, allInspections]);
 
+  // Employees sirf tab load hote hain jab Inspector field par focus ho. Typing free-text hi rehti hai.
+  const openInspectorSuggestions = async () => {
+    setShowInspectorSuggestions(true);
+    if (employeeNames !== null) return;
+    try {
+      const employees = await employeeService.getAll();
+      setEmployeeNames(Array.from(new Set(employees.map((p) => p.fullName).filter(Boolean))));
+    } catch {
+      setEmployeeNames([]);
+    }
+  };
+  const inspectorMatches = (employeeNames ?? [])
+    .filter((n) => n.toLowerCase().includes(inspectorName.trim().toLowerCase()) && n !== inspectorName)
+    .slice(0, 10);
+  const inspectorMissing = !inspectorName.trim();
+
   const buildPayload = (): QualityInspectionPayload => ({
     inspection_number: inspectionNumber.trim(),
     inspection_type: inspectionType,
@@ -303,6 +325,7 @@ export const QualityControlForm: React.FC = () => {
     e.preventDefault();
     if (isSavingRef.current) return;
     if (!inspectorName.trim()) {
+      setShowInspectorError(true);
       toast.error("Inspector name is required");
       return;
     }
@@ -353,27 +376,23 @@ export const QualityControlForm: React.FC = () => {
       <TutorialChoicePopup stepCount={stepCount} entityLabel="recording a quality inspection" />
       <UnsavedChangesGuard isDirty={isDirty} />
       <form onSubmit={handleSubmit} onChangeCapture={() => setIsDirty(true)}>
-        <FormHeroShell
-          breadcrumbs={[
-            { label: "Dashboard", href: "/dashboard" },
-            { label: "Quality Control", href: "/quality-control" },
-            { label: isEdit ? "Edit Inspection" : "New Inspection" },
-          ]}
-          title={isEdit ? `Edit Quality Inspection · ${inspectionNumber}` : "New Quality Inspection"}
-          subtitle="Record comprehensive inspection details, checklists, and test results"
-          historyEntityType={isEdit ? "quality_inspection" : undefined}
-          historyEntityId={isEdit && id ? Number(id) : undefined}
-          headerActions={
-            isEdit ? (
-              <button type="button" onClick={() => toast("Edit History Modal triggered (Mock)")} className={heroPillClass + " flex items-center gap-2"}>
-                <History className="w-4 h-4" /> View Edit History
-              </button>
-            ) : undefined
-          }
-        >
+        <div className="qci-page">
+          <div className="qci-wrap px-4 sm:px-6 pt-4 sm:pt-5">
+          <QualityInspectionHeader
+            title={isEdit ? `Edit Quality Inspection · ${inspectionNumber}` : "New Quality Inspection"}
+            currentCrumb={isEdit ? "Edit Inspection" : "New Inspection"}
+            actions={
+              isEdit ? (
+                <button type="button" onClick={() => toast("Edit History Modal triggered (Mock)")} className="qci-history">
+                  <History className="w-4 h-4" /> View Edit History
+                </button>
+              ) : undefined
+            }
+          />
           <div className="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-4 items-start">
-            <div className="min-w-0 space-y-4">
-          <TagGatedSection entityType="quality_control" sectionKey="qc_item_info" entityId={isEdit && id ? Number(id) : null} className="space-y-4">
+            <div className="qci-main">
+          <TagGatedSection entityType="quality_control" sectionKey="qc_item_info" entityId={isEdit && id ? Number(id) : null}>
+          <div className="qci-stack">
           <FormSection
             id="section-item"
             dataTutorial="qcsec-item"
@@ -382,24 +401,26 @@ export const QualityControlForm: React.FC = () => {
             subtitle="Item details and inspection parameters"
             sectionHelp={help["qcsec-item"]}
             bodyClassName="p-5"
+            className="qci-card"
             headerActions={
-              <>
+              <div className="qci-actions">
+                <span className="qci-status"><StatusPill status={status} /></span>
                 <FormTourButton onClick={startTour} />
-                <button type="button" onClick={() => navigate("/quality-control")} className="px-6 py-2 text-[15px] font-medium text-gray-700 bg-white border border-gray-100 rounded-full hover:bg-gray-50 transition-colors">
+                <button type="button" onClick={() => navigate("/quality-control")} className="qci-btn qci-btn--neutral">
                   Cancel
                 </button>
-                <button type="submit" disabled={saving} style={{ boxShadow: "0px 0px 11px 4px #FF1111 inset" }} className="px-8 py-2 text-[15px] font-medium text-white bg-[#A00000] rounded-full hover:bg-[#8A0000] transition-colors disabled:opacity-50">
+                <button type="submit" disabled={saving} className="qci-btn qci-btn--primary">
+                  {saving && <Loader2 className="w-4 h-4 animate-spin" />}
                   {saving ? "Saving…" : "Save"}
                 </button>
-                <StatusPill status={status} />
-              </>
+              </div>
             }
           >
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-x-4 md:gap-y-3">
-              <div className="relative" data-tutorial="qc-field-item">
+            <div className="qci-grid">
+              <div className="relative qci-search" data-tutorial="qc-field-item">
                 <FormInput label="Item Number" compact value={itemNumber} help={help["qc-field-item"]} onChange={(e) => { setItemNumber(e.target.value); setShowItemSuggestions(true); }} onFocus={() => setShowItemSuggestions(true)} onBlur={() => setTimeout(() => setShowItemSuggestions(false), 200)} placeholder="Search item…" />
                 {showItemSuggestions && itemSuggestions.length > 0 && (
-                  <div className="absolute z-50 mt-1 w-full bg-white border border-[#e6e4e2] rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                  <div className="qci-menu">
                     {itemSuggestions.map((cat) => (
                       <button key={cat.id} type="button" className="w-full text-left px-3 py-2 hover:bg-gray-50 text-sm" onMouseDown={(e) => { e.preventDefault(); setItemNumber(cat.itemId || cat.itemNumber || String(cat.id)); setItemDescription(cat.itemName || cat.itemTitle || ""); setShowItemSuggestions(false); }}>
                         {cat.itemName || cat.itemTitle} — {cat.itemId || cat.itemNumber}
@@ -411,7 +432,7 @@ export const QualityControlForm: React.FC = () => {
               <div className="relative" data-tutorial="qc-field-batch">
                 <FormInput label="Batch Number" compact value={batchNumber} help={help["qc-field-batch"]} onChange={(e) => { setBatchNumber(e.target.value); setShowBatchSuggestions(true); }} onFocus={() => setShowBatchSuggestions(true)} onBlur={() => setTimeout(() => setShowBatchSuggestions(false), 200)} />
                 {showBatchSuggestions && batchSuggestions.length > 0 && (
-                  <div className="absolute z-50 mt-1 w-full bg-white border rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                  <div className="qci-menu">
                     {batchSuggestions.map((b) => (
                       <button key={b} type="button" className="w-full text-left px-3 py-2 hover:bg-gray-50 text-sm" onMouseDown={(e) => { e.preventDefault(); setBatchNumber(b); setShowBatchSuggestions(false); }}>{b}</button>
                     ))}
@@ -421,7 +442,7 @@ export const QualityControlForm: React.FC = () => {
               <div className="relative" data-tutorial="qc-field-lot">
                 <FormInput label="Lot Number" compact value={lotNumber} help={help["qc-field-lot"]} onChange={(e) => { setLotNumber(e.target.value); setShowLotSuggestions(true); }} onFocus={() => setShowLotSuggestions(true)} onBlur={() => setTimeout(() => setShowLotSuggestions(false), 200)} />
                 {showLotSuggestions && lotSuggestions.length > 0 && (
-                  <div className="absolute z-50 mt-1 w-full bg-white border rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                  <div className="qci-menu">
                     {lotSuggestions.map((l) => (
                       <button key={l} type="button" className="w-full text-left px-3 py-2 hover:bg-gray-50 text-sm" onMouseDown={(e) => { e.preventDefault(); setLotNumber(l); setShowLotSuggestions(false); }}>{l}</button>
                     ))}
@@ -432,8 +453,15 @@ export const QualityControlForm: React.FC = () => {
               <FormSelect label="Inspection Type" compact value={inspectionType} onChange={setInspectionType} options={INSPECTION_TYPES} help={help["qc-field-inspection-type"]} dataTutorial="qc-field-inspection-type" />
               <FormSelect label="Status" compact value={status} onChange={setStatus} options={STATUS_OPTIONS} help={help["qc-field-status"]} dataTutorial="qc-field-status" />
               <FormSelect label="Priority" compact value={priority} onChange={setPriority} options={PRIORITY_OPTIONS} help={help["qc-field-priority"]} dataTutorial="qc-field-priority" />
-              <div data-tutorial="qc-field-inspector">
-                <FormInput label="Inspector Name" compact value={inspectorName} help={help["qc-field-inspector"]} onChange={(e) => setInspectorName(e.target.value)} required />
+              <div className="relative qci-search" data-tutorial="qc-field-inspector">
+                <FormInput label="Inspector Name" compact value={inspectorName} help={help["qc-field-inspector"]} placeholder="Search employee…" autoComplete="off" onChange={(e) => { setInspectorName(e.target.value); setShowInspectorSuggestions(true); }} onFocus={() => void openInspectorSuggestions()} onBlur={() => setTimeout(() => setShowInspectorSuggestions(false), 200)} onInvalid={() => setShowInspectorError(true)} error={showInspectorError && inspectorMissing ? "Inspector name is required" : undefined} required />
+                {showInspectorSuggestions && inspectorMatches.length > 0 && (
+                  <div className="qci-menu">
+                    {inspectorMatches.map((n) => (
+                      <button key={n} type="button" onMouseDown={(e) => { e.preventDefault(); setInspectorName(n); setIsDirty(true); setShowInspectorSuggestions(false); }}>{n}</button>
+                    ))}
+                  </div>
+                )}
               </div>
               <FormInput label="Inspection Date" compact type="date" value={inspectionDate} help={help["qc-field-inspection-date"]} dataTutorial="qc-field-inspection-date" onChange={(e) => setInspectionDate(e.target.value)} />
               <FormInput label="Scheduled Date" compact type="date" value={scheduledDate} help={help["qc-field-scheduled-date"]} dataTutorial="qc-field-scheduled-date" onChange={(e) => setScheduledDate(e.target.value)} />
@@ -447,8 +475,8 @@ export const QualityControlForm: React.FC = () => {
               <FormInput label="Critical Defects" compact type="number" value={criticalDefects} help={help["qc-field-critical-defects"]} dataTutorial="qc-field-critical-defects" onChange={(e) => setCriticalDefects(e.target.value)} />
               <FormInput label="Major Defects" compact type="number" value={majorDefects} help={help["qc-field-major-defects"]} dataTutorial="qc-field-major-defects" onChange={(e) => setMajorDefects(e.target.value)} />
               <FormInput label="Minor Defects" compact type="number" value={minorDefects} help={help["qc-field-minor-defects"]} dataTutorial="qc-field-minor-defects" onChange={(e) => setMinorDefects(e.target.value)} />
-              <div className="md:col-span-3">
-                <FormTextarea label="Item Description" compact value={itemDescription} help={help["qc-field-item-description"]} dataTutorial="qc-field-item-description" onChange={(e) => setItemDescription(e.target.value)} rows={2} />
+              <div className="qci-full">
+                <FormTextarea label="Item Description" compact value={itemDescription} help={help["qc-field-item-description"]} dataTutorial="qc-field-item-description" onChange={(e) => setItemDescription(e.target.value)} rows={3} placeholder="Describe the item being inspected…" />
               </div>
             </div>
           </FormSection>
@@ -460,6 +488,13 @@ export const QualityControlForm: React.FC = () => {
             title="Inspection Checklist"
             subtitle="Step-by-step checks and verifications"
             sectionHelp={help["qcsec-checklist"]}
+            className="qci-card"
+            bodyClassName="p-5"
+            headerActions={
+              <button type="button" onClick={() => setChecklistItems((list) => [...list, newChecklistItem()])} className="qci-btn qci-btn--soft">
+                <Plus className="w-4 h-4" /> Add Additional Item
+              </button>
+            }
           >
             <QualityChecklistEditor items={checklistItems} onChange={setChecklistItems} />
           </FormSection>
@@ -468,10 +503,17 @@ export const QualityControlForm: React.FC = () => {
           <FormSection
             id="section-tests"
             dataTutorial="qcsec-tests"
-            icon={<FileSearch className="w-5 h-5 text-gray-600" />}
+            icon={<FlaskConical className="w-5 h-5 text-gray-600" />}
             title="Test Results"
             subtitle="Quantitative and qualitative testing metrics"
             sectionHelp={help["qcsec-tests"]}
+            className="qci-card"
+            bodyClassName="p-5"
+            headerActions={
+              <button type="button" onClick={() => setTests((list) => [...list, newQualityTest()])} className="qci-btn qci-btn--soft">
+                <Plus className="w-4 h-4" /> Add Additional Item
+              </button>
+            }
           >
             <QualityTestEditor tests={tests} onChange={setTests} />
           </FormSection>
@@ -484,9 +526,17 @@ export const QualityControlForm: React.FC = () => {
             title="Non-Conformances (NCR)"
             subtitle="Record and track defects or failed requirements"
             sectionHelp={help["qcsec-ncrs"]}
+            className="qci-card"
+            bodyClassName="p-5"
+            headerActions={
+              <button type="button" onClick={() => setNcrs((list) => [...list, newQualityNcr()])} className="qci-btn qci-btn--soft">
+                <Plus className="w-4 h-4" /> Add Non-Conformance
+              </button>
+            }
           >
             <QualityNcrEditor ncrs={ncrs} onChange={setNcrs} />
           </FormSection>
+          </div>
           </TagGatedSection>
             </div>
 
@@ -563,25 +613,30 @@ export const QualityControlForm: React.FC = () => {
                 </div>
               </div>
             </aside>
+
+            <div className="qci-footer xl:col-start-1" data-tutorial="qc-save">
+              <div>
+                <p className="qci-footer-note"><span className="text-red-500">*</span> Required fields marked with *</p>
+                {inspectorMissing && (
+                  <p role="status" className={`qci-footer-warn ${showInspectorError ? "is-error" : ""}`}>
+                    <AlertCircle className="w-3.5 h-3.5" /> Inspector name is required before saving
+                  </p>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <button type="button" onClick={() => navigate("/quality-control")} className="qci-btn qci-btn--neutral">
+                  <RotateCcw className="w-4 h-4" /> Cancel
+                </button>
+                <button type="submit" disabled={saving} className="qci-btn qci-btn--primary">
+                  {saving && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {saving ? "Saving…" : isEdit ? "Save Inspection →" : "Create Inspection →"}
+                </button>
+              </div>
+            </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between pt-2 pb-8 gap-4 mt-4 bg-[#F8FAFC]" data-tutorial="qc-save">
-            <div className="w-full sm:flex-1 order-3 sm:order-1 flex items-center justify-start">
-              <div className="text-[12px] text-gray-500 hidden sm:flex"><span className="text-red-500">*</span> Required fields marked with *</div>
-            </div>
-            <div className="flex items-center justify-center gap-2 text-[13px] font-medium text-gray-300 order-1 sm:order-2 sm:flex-1">
-              <AlertCircle className="w-4 h-4" /> Inspector name is required before saving
-            </div>
-            <div className="w-full sm:flex-1 flex justify-center sm:justify-end gap-3 order-2 sm:order-3">
-              <button type="button" onClick={() => navigate("/quality-control")} className="flex items-center gap-2 px-6 py-2.5 rounded-lg bg-white border border-gray-200 text-gray-700 text-sm font-bold hover:bg-gray-50">
-                <RotateCcw className="w-4 h-4" /> Cancel
-              </button>
-              <button type="submit" disabled={saving} className="flex items-center gap-2 px-8 py-2.5 rounded-lg bg-[#A00000] text-white text-sm font-bold disabled:opacity-50">
-                {saving ? "Saving…" : isEdit ? "Save Inspection →" : "Create Inspection →"}
-              </button>
-            </div>
           </div>
-        </FormHeroShell>
+        </div>
       </form>
     </>
   );
