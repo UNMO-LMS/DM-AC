@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React from "react";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { EmployeeDetailView } from "../../components/employees/EmployeeDetailView";
@@ -9,9 +10,7 @@ export const ProfilePage: React.FC = () => {
   if (loading) {
     return (
       <DashboardLayout hideHeader>
-        <div className="flex items-center justify-center h-full p-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#A00000]" />
-        </div>
+        <PageSkeleton />
       </DashboardLayout>
     );
   }

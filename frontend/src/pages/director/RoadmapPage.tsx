@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import toast from "react-hot-toast";
@@ -167,9 +168,7 @@ export const RoadmapPage: React.FC = () => {
   if (userLoading) {
     return (
       <DashboardLayout hideHeader>
-        <div className="flex justify-center py-20">
-          <Loader2 className="w-8 h-8 animate-spin text-[#A00000]" />
-        </div>
+        <PageSkeleton />
       </DashboardLayout>
     );
   }
@@ -194,9 +193,7 @@ export const RoadmapPage: React.FC = () => {
         </div>
 
         {loading ? (
-          <div className="flex justify-center py-16">
-            <Loader2 className="w-8 h-8 animate-spin text-[#A00000]" />
-          </div>
+          <PageSkeleton />
         ) : (
           <div className="flex flex-col lg:flex-row gap-6">
             {/* Left: role list — scales to any number of roles */}

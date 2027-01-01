@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { PublicVendorSignature } from "../../components/vendorNda/PublicVendorSignature";
@@ -336,9 +337,7 @@ export const VendorNdaPublicPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-        <p className="text-gray-600">Loading…</p>
-      </div>
+      <PageSkeleton />
     );
   }
 

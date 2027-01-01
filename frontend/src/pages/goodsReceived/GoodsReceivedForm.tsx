@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { FileText, Package, Paperclip, Save } from "lucide-react";
@@ -383,9 +384,7 @@ export const GoodsReceivedForm: React.FC = () => {
   if (initialLoading) {
     return (
       <DashboardLayout hideHeader>
-        <div className="flex items-center justify-center h-full p-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#A00000]" />
-        </div>
+        <PageSkeleton />
       </DashboardLayout>
     );
   }

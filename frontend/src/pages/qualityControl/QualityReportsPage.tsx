@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useCallback, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
@@ -103,9 +104,7 @@ export const QualityReportsPage: React.FC = () => {
   if (loading) {
     return (
       <DashboardLayout hideHeader>
-        <div className="flex items-center justify-center h-full min-h-[60vh] p-12">
-          <div className="animate-spin rounded-full h-11 w-11 border-b-2 border-[#9E0000]" />
-        </div>
+        <PageSkeleton />
       </DashboardLayout>
     );
   }

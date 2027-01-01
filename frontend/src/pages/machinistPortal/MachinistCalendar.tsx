@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
@@ -25,9 +26,7 @@ export const MachinistCalendar: React.FC = () => {
 
   if (!authChecked || !userId) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC]">
-        <Loader2 className="w-8 h-8 text-[#A00000] animate-spin" />
-      </div>
+      <PageSkeleton />
     );
   }
 

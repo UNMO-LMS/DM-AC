@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { MessageSquare, UserPlus, X } from "lucide-react";
@@ -616,9 +617,7 @@ export const CustomerForm: React.FC = () => {
             </div>
 
             {initialLoading ? (
-              <div className="flex items-center justify-center min-h-[55vh]">
-                <div className="animate-spin rounded-full h-11 w-11 border-b-2 border-[#A00000]" />
-              </div>
+              <PageSkeleton />
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start w-full max-w-full">
                 {/* LEFT COLUMN: Details -> File Attachments -> Linked Items (Edit only) */}

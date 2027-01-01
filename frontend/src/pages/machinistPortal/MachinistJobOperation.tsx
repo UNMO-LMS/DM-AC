@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -941,9 +942,7 @@ export const MachinistJobOperation: React.FC = () => {
   if (loading || !assignment) {
     return (
       <MachinistLayout title={`Operation Details (Job ${assignment?.job?.job_number || `#${assignment?.job?.id || assignment?.job_id}`})`} hideTopBar>
-        <div className="flex items-center justify-center h-full p-16">
-          <Loader2 className="w-10 h-10 text-[#A00000] animate-spin" />
-        </div>
+        <PageSkeleton />
       </MachinistLayout>
     );
   }

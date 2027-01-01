@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Phone, Mail, Pencil, Trash2, AlertTriangle } from "lucide-react";
@@ -198,9 +199,7 @@ export const QuotationDashboard: React.FC = () => {
   if (loading) {
     return (
       <DashboardLayout hideHeader>
-        <div className="flex items-center justify-center h-full min-h-[60vh] p-12">
-          <div className="animate-spin rounded-full h-11 w-11 border-b-2 border-[#9E0000]" />
-        </div>
+        <PageSkeleton />
       </DashboardLayout>
     );
   }

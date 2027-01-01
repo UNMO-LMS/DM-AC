@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -307,9 +308,7 @@ export const Scheduling: React.FC<{ variant?: SchedulingPageVariant }> = ({ vari
 
   if (loading) {
     const loader = (
-      <div className="flex items-center justify-center h-full min-h-[50vh] p-12">
-        <Loader2 className="w-10 h-10 text-[#A00000] animate-spin" />
-      </div>
+      <PageSkeleton />
     );
     return isLiveBoard ? <div className="min-h-screen bg-[#F8F9FA]">{loader}</div> : <DashboardLayout hideHeader>{loader}</DashboardLayout>;
   }

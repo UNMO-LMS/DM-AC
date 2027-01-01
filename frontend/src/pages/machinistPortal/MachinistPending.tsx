@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Loader2, Lock, ChevronRight, Boxes } from "lucide-react";
@@ -79,9 +80,7 @@ export const MachinistPending: React.FC = () => {
 
   if (!authChecked) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC]">
-        <Loader2 className="w-8 h-8 text-[#A00000] animate-spin" />
-      </div>
+      <PageSkeleton />
     );
   }
 
@@ -120,7 +119,7 @@ export const MachinistPending: React.FC = () => {
           )}
         </div>
         {loading ? (
-          <div className="flex justify-center py-16"><Loader2 className="w-8 h-8 text-[#A00000] animate-spin" /></div>
+          <PageSkeleton />
         ) : error ? (
           <div className="bg-red-50 text-red-700 p-4 rounded-xl text-sm">
             {error}

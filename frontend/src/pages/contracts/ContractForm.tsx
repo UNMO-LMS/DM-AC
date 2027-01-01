@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -736,9 +737,7 @@ export const ContractForm: React.FC = () => {
   if (loading) {
     return (
       <DashboardLayout hideHeader>
-        <div className="flex items-center justify-center h-full p-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#A00000]" />
-        </div>
+        <PageSkeleton />
       </DashboardLayout>
     );
   }

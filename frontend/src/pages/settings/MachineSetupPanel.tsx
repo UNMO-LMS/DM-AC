@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ChevronDown, Loader2, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import toast from "react-hot-toast";
@@ -232,9 +233,7 @@ export const MachineSetupPanel: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-20">
-        <Loader2 className="w-8 h-8 animate-spin text-[#A00000]" />
-      </div>
+      <PageSkeleton />
     );
   }
 

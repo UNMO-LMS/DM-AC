@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -470,9 +471,7 @@ export const MachineDetailPage: React.FC = () => {
   if (loading) {
     return (
       <DashboardLayout hideHeader>
-        <div className="flex items-center justify-center h-full p-12">
-          <Loader2 className="w-10 h-10 text-[#A00000] animate-spin" />
-        </div>
+        <PageSkeleton />
       </DashboardLayout>
     );
   }

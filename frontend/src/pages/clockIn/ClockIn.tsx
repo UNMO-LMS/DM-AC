@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate } from "react-router-dom";
 import toast from "react-hot-toast";
@@ -578,10 +579,7 @@ export const ClockIn: React.FC = () => {
   const renderContent = () => {
     if (deviceMode === "loading") {
       return (
-        <div className="min-h-[calc(100vh-140px)] flex flex-col items-center justify-center p-6 gap-3">
-          <div className="w-8 h-8 rounded-full border-2 border-gray-200 border-t-[#9E0000] animate-spin" />
-          <p className="text-[13px] text-gray-500 font-medium">Loading Time Clock…</p>
-        </div>
+        <PageSkeleton />
       );
     }
 

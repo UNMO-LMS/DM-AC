@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -206,10 +207,7 @@ export const AiChatHistoryPage: React.FC = () => {
 
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
           {loading ? (
-            <div className="flex items-center justify-center py-16 text-gray-400 gap-2">
-              <Loader2 className="w-5 h-5 animate-spin" />
-              Loading…
-            </div>
+            <PageSkeleton />
           ) : sessions.length === 0 ? (
             <div className="py-16 text-center text-gray-400 text-sm">
               No chat history yet. Start a conversation from AmpraCore AI.

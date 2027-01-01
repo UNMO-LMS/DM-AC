@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useEffect, useState } from "react";
 import {
   FileCheck,
@@ -328,10 +329,7 @@ export const MachinistFirstOffTab: React.FC = () => {
 
         {/* List of First-Off Inspections */}
         {loading ? (
-          <div className="py-24 flex flex-col items-center justify-center text-gray-400 bg-white rounded-2xl border border-gray-200">
-            <Loader2 className="w-8 h-8 animate-spin text-amber-500 mb-2" />
-            <span className="text-sm font-medium">Loading First-Off inspection queue...</span>
-          </div>
+          <PageSkeleton />
         ) : filtered.length === 0 ? (
           <div className="py-20 flex flex-col items-center justify-center text-center bg-white rounded-2xl border border-gray-200 p-6">
             <div className="w-14 h-14 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mb-3">

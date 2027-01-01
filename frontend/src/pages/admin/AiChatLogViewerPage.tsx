@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
@@ -487,12 +488,7 @@ export const AiChatLogViewerPage: React.FC = () => {
         {/* Table Card */}
         <div className="bg-white rounded-[12px] border border-gray-200/90 shadow-[0_1px_2px_rgba(16,24,40,0.03)] overflow-hidden">
           {loading ? (
-            <div className="flex flex-col items-center justify-center py-20 text-gray-500 gap-3">
-              <Loader2 className="w-7 h-7 animate-spin text-[#9E0000]" />
-              <span className="text-[13px] font-medium">
-                Loading user questions & feedback logs…
-              </span>
-            </div>
+            <PageSkeleton />
           ) : rows.length === 0 ? (
             <div className="py-16 px-4 text-center">
               <Bot className="w-10 h-10 text-gray-300 mx-auto mb-2" />

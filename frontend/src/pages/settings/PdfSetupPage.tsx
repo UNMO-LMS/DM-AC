@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useEffect, useState, useRef } from "react";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import {
@@ -381,10 +382,7 @@ export const PdfSetupPage: React.FC<{ embedded?: boolean }> = ({ embedded = fals
             </div>
 
             {loading || !template ? (
-              <div className="py-20 flex flex-col items-center justify-center text-gray-400">
-                <Loader2 className="w-8 h-8 animate-spin text-[#BF0B1B] mb-2" />
-                <span className="text-sm font-medium">Loading document setup...</span>
-              </div>
+              <PageSkeleton />
             ) : (
               <div className="flex flex-col gap-4 mt-2">
                 {/* Tab: General Document Info */}

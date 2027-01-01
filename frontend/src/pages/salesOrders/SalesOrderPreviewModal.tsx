@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useEffect, useMemo, useState } from "react";
 import { Download, FileText, X } from "lucide-react";
 import toast from "react-hot-toast";
@@ -193,9 +194,7 @@ export const SalesOrderPreviewModal: React.FC<Props> = ({
 
         <div className="overflow-y-auto p-4 sm:p-6 md:p-8 flex-1 min-h-0">
           {loading ? (
-            <div className="flex items-center justify-center min-h-[50vh]">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#A00000]" />
-            </div>
+            <PageSkeleton />
           ) : !order || !fin || !quoteLike ? (
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
               <div className="text-lg font-semibold text-gray-900 mb-2">Preview not available</div>

@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -811,9 +812,7 @@ export const EmployeeAttendancePage: React.FC = () => {
 
             <div className="overflow-y-auto p-5 space-y-4">
               {detailLoading ? (
-                <div className="flex justify-center py-16">
-                  <Loader2 className="w-8 h-8 animate-spin text-[#9E0000]" />
-                </div>
+                <PageSkeleton />
               ) : detailError ? (
                 <div className="py-10 text-center text-sm text-red-600">{detailError}</div>
               ) : detail ? (

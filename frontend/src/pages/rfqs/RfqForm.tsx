@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -1011,7 +1012,7 @@ export const RfqForm: React.FC = () => {
   if (initialLoading) {
     return (
       <DashboardLayout hideHeader>
-        <div className="flex items-center justify-center h-64 text-gray-500">Loading RFQ Form...</div>
+        <PageSkeleton />
       </DashboardLayout>
     );
   }

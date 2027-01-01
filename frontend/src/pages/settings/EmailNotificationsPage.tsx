@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -695,10 +696,7 @@ export const EmailNotificationsPage: React.FC = () => {
 
         {/* Loading state */}
         {loading && (
-          <div className="flex items-center justify-center gap-3 rounded-2xl border border-gray-200/80 bg-white py-16 text-sm font-medium text-gray-500 shadow-2xs">
-            <Loader2 className="h-5 w-5 animate-spin text-[#A00000]" />
-            Loading email policies & recipient configurations…
-          </div>
+          <PageSkeleton />
         )}
 
         {/* Error state */}

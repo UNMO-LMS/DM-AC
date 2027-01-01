@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import MailCompose from "./pages/mail/MailCompose";
 import { openPagesOnBoard } from "./lib/embedBoard";
 import { useState, useCallback, useEffect, lazy, Suspense } from "react";
@@ -250,7 +251,7 @@ function AppRoutes() {
           custom: { duration: 3200 },
         }}
       />
-      <Suspense fallback={<div className="min-h-screen grid place-items-center text-sm text-slate-500">Loading...</div>}>
+      <Suspense fallback={<PageSkeleton standalone />}>
       <Routes>
         {/* Dashboard Overview */}
         <Route path="/dashboard" element={<DashboardOverview />} />

@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell } from "recharts";
@@ -119,7 +120,7 @@ export const MachinistProfile: React.FC = () => {
   if (loading || portalLoading) {
     return (
       <MachinistLayout title="My Profile" counts={statusCounts || { ready: 0, running: 0, pending: 0, complete: 0 }} countsPending={portalLoading}>
-        <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 text-[#A00000] animate-spin" /></div>
+        <PageSkeleton />
       </MachinistLayout>
     );
   }

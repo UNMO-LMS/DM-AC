@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { AlertTriangle, ArrowLeft, CheckCircle2, Download, FileText, Loader2 } from "lucide-react";
@@ -324,10 +325,7 @@ export const JobNcrCreatePage: React.FC = () => {
         )}
 
         {loadingJob ? (
-          <div className="flex items-center justify-center py-20 text-sm text-slate-500 gap-2">
-            <Loader2 className="w-4 h-4 animate-spin" />
-            Loading job details...
-          </div>
+          <PageSkeleton />
         ) : (
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
             {/* LEFT: NCR Form */}

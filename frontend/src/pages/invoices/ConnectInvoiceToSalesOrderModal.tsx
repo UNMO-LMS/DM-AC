@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useEffect, useState } from "react";
 import { Plus, Search, X } from "lucide-react";
 import toast from "react-hot-toast";
@@ -134,9 +135,7 @@ export const ConnectInvoiceToSalesOrderModal: React.FC<Props> = ({
 
         <div className="flex-1 overflow-y-auto min-h-[240px]">
           {loading ? (
-            <div className="flex justify-center items-center py-16">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#A00000]" />
-            </div>
+            <PageSkeleton />
           ) : orders.length === 0 ? (
             <p className="text-center text-sm text-gray-500 py-12">No sales orders found</p>
           ) : (
