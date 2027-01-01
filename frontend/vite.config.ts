@@ -116,6 +116,14 @@ export default defineConfig({
     port: 5173,
     strictPort: true,   // fail fast if 5173 is taken — prevents silent port shifts that break the backend proxy
     proxy: {
+      // Local dev only: Live Support goes straight to the local support-system (port 4500).
+      // Must stay above '/api', the first match wins.
+      '/api/support-system': {
+        target: process.env.VITE_SUPPORT_PROXY || 'http://localhost:4500',
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/api\/support-system/, '/api'),
+        headers: { Authorization: `Bearer ${process.env.VITE_SUPPORT_KEY || 'COMPANY_A_SECRET_KEY'}` },
+      },
       '/api': {
         target: process.env.VITE_API_PROXY || 'http://localhost:4000',
         changeOrigin: true,

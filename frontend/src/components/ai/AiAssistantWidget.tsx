@@ -582,6 +582,27 @@ export const AiAssistantWidget: React.FC = () => {
     }
   };
 
+  const startSupportChat = async () => {
+    const ok = await supportApiService.resetConversation(user?.email);
+    const note: ChatMessage = {
+      role: "system",
+      content: ok
+        ? "New support chat started. Send your message and our team will reply here."
+        : "Could not start a new support chat. Please check that the support system is running.",
+      timestamp: formatCurrentTime(),
+      createdAt: new Date().toISOString(),
+    };
+    if (!ok) {
+      setMessages((prev) => [...prev, note]);
+      return;
+    }
+    setSupportConversationId(null);
+    setSupportTicketClosed(false);
+    setAttachedFile(null);
+    setInput("");
+    setMessages([note]);
+  };
+
   const startNewChat = async () => {
     setActiveSessionId("");
     setSupportMode(false);
@@ -1014,7 +1035,7 @@ export const AiAssistantWidget: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() => void startNewChat()}
+                  onClick={() => void (supportMode ? startSupportChat() : startNewChat())}
                   className="w-full flex items-center gap-2.5 px-1 py-1.5 text-left text-sm font-medium text-gray-900 hover:opacity-80 transition-opacity"
                 >
                   <span className="w-5 h-5 shrink-0 overflow-hidden flex items-center justify-center">
@@ -1364,7 +1385,7 @@ export const AiAssistantWidget: React.FC = () => {
                 {!sidebarOpen && (
                   <button
                     type="button"
-                    onClick={() => void startNewChat()}
+                    onClick={() => void (supportMode ? startSupportChat() : startNewChat())}
                     className="p-1.5 rounded-full hover:bg-white/20 transition-colors text-white shrink-0"
                     title="New chat"
                   >
