@@ -47,32 +47,32 @@
 .qci-page .qci-card > div:first-child > div:first-child > div > div:first-child:not(:only-child), .qci-page .qci-side > div > div:first-child > svg { display: none; }
 .qci-page .qci-card > div:first-child .flex-col > div + div { display: none; }
 
-/* Labels aur fields */
-.qci-page label, .qci-page .qci-label { font-size: 9.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; color: #666; }
+/* Labels aur fields. Form ke fields Create Quotation ki styling lete hain; neeche ke rules sirf row editors ke liye. */
+.qci-page label:not(.q-f__label), .qci-page .qci-label { font-size: 9.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; color: #666; }
 .qci-label { display: block; margin-bottom: 4px; }
-.qci-page [role="button"][aria-label^="Help"] { width: 15px; height: 15px; border-width: 1px; }
-.qci-page [role="button"][aria-label^="Help"] svg { width: 9px; height: 9px; }
-.qci-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.qci-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
 .qci-full { grid-column: 1 / -1; }
 @container qci (min-width: 360px) { .qci-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container qci (min-width: 560px) { .qci-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.qci-page .qci-grid > *, .qci-page .qci-side .flex-col { gap: 4px; }
-.qci-page .qci-grid input, .qci-page .qci-grid select, .qci-page .qci-grid textarea, .qci-page .qci-side input:not([type="file"]), .qci-page .qci-side select, .qci-page .qci-side textarea, .qci-page .qci-control {
+.qci-page .qci-control {
   width: 100%; border: 1px solid #e5e7eb; border-radius: 5px; background-color: #fff; padding: 0 9px; font-size: 11px; font-weight: 600; color: #252525; outline: none; transition: border-color 150ms ease, box-shadow 150ms ease;
 }
-.qci-page .qci-grid input, .qci-page .qci-grid select, .qci-page .qci-side input:not([type="file"]), .qci-page .qci-side select, .qci-page input.qci-control, .qci-page select.qci-control { height: 32px; }
-.qci-page textarea { min-height: 64px; padding: 8px 9px !important; resize: vertical; }
-.qci-page input::placeholder, .qci-page textarea::placeholder { font-weight: 400; color: #999; }
-.qci-page input:focus, .qci-page select:focus, .qci-page textarea:focus { border-color: #a8000a !important; box-shadow: 0 0 0 2px rgba(168, 0, 10, 0.15); }
-.qci-page .qci-grid input[aria-invalid="true"] { border-color: #dc2626; background-color: #fff8f8; }
-.qci-page .qci-grid [aria-invalid="true"] + span { font-size: 10px; }
-.qci-page .qci-search input {
-  padding-left: 28px; background-repeat: no-repeat; background-position: 9px center;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999999' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E");
-}
+.qci-page input.qci-control, .qci-page select.qci-control { height: 32px; }
+.qci-page textarea:not(.ant-input) { min-height: 64px; padding: 8px 9px; resize: vertical; }
+.qci-page .qci-control::placeholder { font-weight: 400; color: #999; }
+.qci-page .qci-control:focus { border-color: #a8000a; box-shadow: 0 0 0 2px rgba(168, 0, 10, 0.15); }
+.qci-search-icon { width: 13px; height: 13px; color: #64748b; }
+#quotation-form#quotation-form.qci-page { padding-bottom: 0; }
+
+/* Simple "i" help icon */
+.qci-page [role="button"][aria-label^="Help"] { width: 14px; height: 14px; margin-left: 4px; vertical-align: -3px; pointer-events: auto; border: 0; background: none; box-shadow: none; color: #94a3b8; }
+.qci-page [role="button"][aria-label^="Help"]:hover, .qci-page [role="button"][aria-label^="Help"]:focus-visible { color: #a00000; }
+.qci-page [role="button"][aria-label^="Help"] svg { width: 12px; height: 12px; stroke-width: 2; }
+
+/* Search suggestions: quotation dropdown jaisa */
 .qci-menu { position: absolute; z-index: 50; top: 100%; margin-top: 4px; width: 100%; max-height: 192px; overflow-y: auto; border: 1px solid #e8e8e8; border-radius: 9px; background: #fff; box-shadow: 0 6px 16px rgba(17, 24, 39, 0.08); transform-origin: top; animation: qci-pop 140ms ease-out; }
-.qci-menu button { display: block; width: 100%; padding: 7px 10px; text-align: left; font-size: 11px; }
-.qci-menu button:hover { background: #fff1f2; }
+.qci-menu button { display: block; width: 100%; min-height: 36px; padding: 7px 12px; text-align: left; font-size: 13px; color: #0f172a; }
+.qci-menu button:hover { background: #fdf0f0; color: #a00000; }
 
 /* Documents drop zone */
 .qci-page .qci-side .border-dashed, .qci-page .qci-side .border-dashed * { font-size: 11px; }
@@ -127,7 +127,7 @@
   .qci-head { padding: 6px 10px; }
   .qci-layout { padding-left: 10px; padding-right: 10px; gap: 13px; }
   /* iOS focus zoom se bachne ke liye */
-  .qci-page .qci-grid input, .qci-page .qci-grid select, .qci-page .qci-grid textarea, .qci-page .qci-side input, .qci-page .qci-side select, .qci-page .qci-side textarea, .qci-page .qci-control { font-size: 16px; }
+  .qci-page .qci-control { font-size: 16px; }
 }
 
 @keyframes qci-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }

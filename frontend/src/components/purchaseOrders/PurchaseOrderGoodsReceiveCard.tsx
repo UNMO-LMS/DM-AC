@@ -27,6 +27,7 @@ type Props = {
   defaultCollapsed?: boolean;
   /** Bump to reload the GRN list. */
   refreshKey?: number;
+  expandKey?: number;
   panel?: PoGrnPanelState;
   onPanelChange?: (next: PoGrnPanelState) => void;
   onCreateGrn?: () => void;
@@ -47,6 +48,7 @@ export const PurchaseOrderGoodsReceiveCard: React.FC<Props> = ({
   canCreateGrn = true,
   defaultCollapsed = false,
   refreshKey = 0,
+  expandKey = 0,
   panel = { open: false },
   onPanelChange,
   onCreateGrn,
@@ -59,6 +61,10 @@ export const PurchaseOrderGoodsReceiveCard: React.FC<Props> = ({
   useEffect(() => {
     if (attentionRequired) setCollapsed(false);
   }, [attentionRequired]);
+
+  useEffect(() => {
+    if (expandKey > 0) setCollapsed(false);
+  }, [expandKey]);
 
   useEffect(() => {
     if (panel.open) setCollapsed(false);

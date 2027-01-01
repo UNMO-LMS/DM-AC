@@ -7,6 +7,8 @@ import "./date-picker.css";
 
 type Props = {
   label: string;
+  /** Extra content after the label, e.g. a help icon. */
+  labelExtra?: React.ReactNode;
   /** yyyy-mm-dd or "" */
   value: string;
   readOnly?: boolean;
@@ -82,7 +84,7 @@ function ChevronDownIcon() {
 }
 
 /** Quotation date field: label inside the box, HeroUI-style segments + animated calendar popover. */
-export function QDatePicker({ label, value, readOnly = false, onChange, hasError = false, errorText, required = false, min }: Props) {
+export function QDatePicker({ label, value, readOnly = false, onChange, hasError = false, errorText, required = false, min, labelExtra }: Props) {
   const parsed = parseIso(value);
   const today = useMemo(() => {
     const t = new Date();
@@ -323,7 +325,7 @@ export function QDatePicker({ label, value, readOnly = false, onChange, hasError
   );
 
   return (
-    <QFieldShell label={label} required={required} error={hasError ? errorText || "Missing field" : undefined}>
+    <QFieldShell label={labelExtra ? <><span>{label}</span>{labelExtra}</> : label} required={required} error={hasError ? errorText || "Missing field" : undefined}>
       <div
         ref={triggerRef}
         className={cx(

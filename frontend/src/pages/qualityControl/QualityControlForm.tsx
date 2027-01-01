@@ -10,8 +10,8 @@ import { employeeService } from "../../api/employeeService";
 import { newChecklistItem, newQualityTest, newQualityNcr } from "../../components/quality/qualityDefaults";
 import { FormSection } from "../../components/forms/FormSection";
 import { TagGatedSection } from "../../components/shared/TagGatedSection";
-import { FormInput } from "../../components/forms/FormInput";
-import { FormTextarea } from "../../components/forms/FormTextarea";
+import { FormInput, FormSelect, FormTextarea } from "../../components/quality/QcFields";
+import { QuotationDesignProvider } from "../../components/quotations/design/QuotationDesignProvider";
 import { qualityService } from "../../api/qualityService";
 import { purchaseOrderService } from "../../api/purchaseOrderService";
 import { salesOrderService } from "../../api/salesOrderService";
@@ -27,7 +27,6 @@ import { FormTourButton } from "../../components/tutorial/FormTourButton";
 import { useFormTutorial } from "../../components/tutorial/useFormTutorial";
 import { buildHelpMap } from "../../lib/tutorials/entityForm.tutorial";
 import { qualityControlFormTutorial } from "../../lib/tutorials/transactionForms.tutorial";
-import { FormSelect } from "../../components/forms/FormSelect";
 
 const INSPECTION_TYPES = ["Incoming", "In-Process", "Final", "Outgoing"];
 const STATUS_OPTIONS = ["Draft", "Pending", "In Progress", "Passed", "Failed", "Rejected"];
@@ -375,8 +374,9 @@ export const QualityControlForm: React.FC = () => {
     <>
       <TutorialChoicePopup stepCount={stepCount} entityLabel="recording a quality inspection" />
       <UnsavedChangesGuard isDirty={isDirty} />
+      <QuotationDesignProvider>
       <form onSubmit={handleSubmit} onChangeCapture={() => setIsDirty(true)}>
-        <div className="qci-page">
+        <div id="quotation-form" className="qci-page">
           <QualityInspectionHeader
             title={isEdit ? `Edit Quality Inspection · ${inspectionNumber}` : "New Quality Inspection"}
             onBack={() => navigate("/quality-control")}
@@ -636,6 +636,7 @@ export const QualityControlForm: React.FC = () => {
           </div>
         </div>
       </form>
+      </QuotationDesignProvider>
     </>
   );
 

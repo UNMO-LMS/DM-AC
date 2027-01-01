@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { AlertCircle, CloudUpload, Link2, PackageCheck } from "lucide-react";
+import { AlertCircle, CloudUpload, Link2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { isValidPhoneNumber } from "../../components/forms/PhoneInput";
@@ -25,6 +25,7 @@ import { PurchaseOrderRequiredDocsCard } from "../../components/purchaseOrders/P
 import { PurchaseOrderLineInspector } from "../../components/purchaseOrders/PurchaseOrderLineInspector";
 import { PurchaseOrderAssociatedRecordsCard } from "../../components/purchaseOrders/PurchaseOrderAssociatedRecordsCard";
 import { PurchaseOrderGoodsReceiveCard } from "../../components/purchaseOrders/PurchaseOrderGoodsReceiveCard";
+import { PurchaseOrderLockedBanner } from "../../components/purchaseOrders/PurchaseOrderLockedBanner";
 import { GrnModal } from "../../components/goodsReceived/GrnModal";
 import type { AssociatedRecordItem } from "../../components/quotations/QuotationAssociatedRecordsCard";
 import { preventFormFileDrop } from "../../hooks/useFileDropzone";
@@ -281,6 +282,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
     grnId?: number | null;
   }>({ open: false, mode: "first" });
   const [grnRefreshKey, setGrnRefreshKey] = useState(0);
+  const [grnExpandKey, setGrnExpandKey] = useState(0);
   const [selectedLineIndex, setSelectedLineIndex] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<QuotationTab>("details");
   const location = useLocation();
@@ -2235,7 +2237,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
               isEdit ? (
                 <span>
                   Editing Purchase Order · {poNumber || (id ? `PO-${id}` : "")}
-                  {isPoLocked ? " · Fully received · locked" : ""}
+                  {isPoLocked ? " · Locked" : ""}
                 </span>
               ) : undefined
             }
@@ -2330,15 +2332,18 @@ const PurchaseOrderFormScreen: React.FC = () => {
           {activeTab === "details" || activeTab === "history" ? (
             <>
               {isPoLocked ? (
-                <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 flex items-start gap-2.5">
-                  <PackageCheck className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-sm font-semibold text-emerald-900 m-0">Fully received — locked</p>
-                    <p className="text-xs text-emerald-800 mt-0.5 m-0">
-                      This purchase order can no longer be edited. You can still view goods receipts.
-                    </p>
-                  </div>
-                </div>
+                <PurchaseOrderLockedBanner
+                  orderedUnits={orderedUnitsTotal}
+                  acceptedUnits={acceptedUnitsTotal}
+                  rejectedUnits={rejectedUnitsTotal}
+                  receiptCount={grnListCount}
+                  onViewReceipts={() => {
+                    setGrnExpandKey((k) => k + 1);
+                    document
+                      .getElementById("posec-goods-receive")
+                      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                />
               ) : null}
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start w-full max-w-full">
@@ -2570,7 +2575,8 @@ const PurchaseOrderFormScreen: React.FC = () => {
 
                       {isEdit && id && isReceivedOrPartial ? (
                         <TagGate sectionKey="po_receiving" label="Goods Receive">
-                        <PurchaseOrderGoodsReceiveCard
+                        <div id="posec-goods-receive" className="scroll-mt-24">
+<PurchaseOrderGoodsReceiveCard
                           poId={Number(id)}
                           poNumber={poNumber}
                           poStatus={status}
@@ -2584,7 +2590,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
                           }
                           defaultCollapsed={!goodsReceiveNeedsAttention}
                           attentionRequired={goodsReceiveNeedsAttention}
-                          refreshKey={grnRefreshKey}
+                          refreshKey={grnRefreshKey} expandKey={grnExpandKey}
                           panel={
                             grnModal.open
                               ? { open: true, mode: grnModal.mode, grnId: grnModal.grnId }
@@ -2599,6 +2605,7 @@ const PurchaseOrderFormScreen: React.FC = () => {
                           }}
                           onCreateGrn={() => openGrnModal(hasAnyGrn ? "new" : "first")}
                         />
+</div>
                         </TagGate>
                       ) : null}
 
