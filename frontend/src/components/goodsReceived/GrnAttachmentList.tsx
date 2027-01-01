@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { GrnAttachmentViewer } from "./GrnAttachmentViewer";
+import React from "react";
+import { openAttachmentWindow } from "./openAttachmentWindow";
 import { ExternalLink, Paperclip, Trash2 } from "lucide-react";
 
 interface Props {
@@ -28,8 +28,6 @@ export const GrnAttachmentList: React.FC<Props> = ({
   readOnly = false,
   onRemove,
 }) => {
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
-
   if (!attachments || attachments.length === 0) {
     return readOnly ? <p className="text-sm text-gray-500">No attachments uploaded.</p> : null;
   }
@@ -46,7 +44,7 @@ export const GrnAttachmentList: React.FC<Props> = ({
           >
             <button
               type="button"
-              onClick={() => setOpenIndex(index)}
+              onClick={() => openAttachmentWindow(formatGrnAttachmentUrl(a, poId), filename)}
               className="flex items-center gap-2.5 min-w-0 flex-1 group text-left"
               title={`Click to view/download ${filename}`}
             >
@@ -58,7 +56,7 @@ export const GrnAttachmentList: React.FC<Props> = ({
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => setOpenIndex(index)}
+                onClick={() => openAttachmentWindow(formatGrnAttachmentUrl(a, poId), filename)}
                 className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg border border-blue-200 transition-colors"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -78,13 +76,6 @@ export const GrnAttachmentList: React.FC<Props> = ({
           </div>
         );
       })}
-      {openIndex !== null && (
-        <GrnAttachmentViewer
-          files={attachments.map((a) => ({ name: a.split("/").pop() || a, url: formatGrnAttachmentUrl(a, poId) }))}
-          start={openIndex}
-          onClose={() => setOpenIndex(null)}
-        />
-      )}
     </div>
   );
 };
