@@ -83,6 +83,13 @@ export const PurchasePlanning: React.FC = () => {
 
   const { startTour } = useFormTutorial(purchasePlanningTutorial);
 
+  const [switching, setSwitching] = useState(false);
+  useEffect(() => {
+    if (!switching) return;
+    const timer = window.setTimeout(() => setSwitching(false), 550);
+    return () => window.clearTimeout(timer);
+  }, [switching, filter]);
+
   const load = useCallback(
     async (silent = false) => {
       if (!silent) setLoading(true);
@@ -166,6 +173,7 @@ export const PurchasePlanning: React.FC = () => {
   };
 
   const selectFilter = (id: PlanningFilter) => {
+    if (id !== filter) setSwitching(true);
     setFilter(id);
     setSelectedItemId(null);
   };
@@ -259,7 +267,7 @@ export const PurchasePlanning: React.FC = () => {
         {loading && demandLines.length === 0 ? (
           <PlanningKpiSkeleton />
         ) : (
-          <PlanningKpiCards cards={kpiCards} activeId={filter} onSelect={selectFilter} />
+          <PlanningKpiCards cards={kpiCards} lines={demandLines} activeId={filter} onSelect={selectFilter} />
         )}
 
         {loading && demandLines.length === 0 ? (
@@ -285,6 +293,8 @@ export const PurchasePlanning: React.FC = () => {
               />
             </div>
 
+            {switching ? <PlanningTableSkeleton tabs={false} /> : null}
+            <div className={switching ? "hidden" : "space-y-3"}>
             <div className="items-fp pp-fp">
               <div
                 data-tutorial="pp-table"
@@ -317,6 +327,7 @@ export const PurchasePlanning: React.FC = () => {
               )}
             </div>
             <div className="px-1 text-right text-[11px] font-mono text-[#737983]">Window: {batchWindowDays} days</div>
+            </div>
           </>
         )}
         </div>

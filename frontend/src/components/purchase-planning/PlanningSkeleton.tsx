@@ -11,9 +11,9 @@ const CARDS = [
 /** KPI cards jaisi shakal wala shimmer. */
 export function PlanningKpiSkeleton() {
   return (
-    <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-5 gap-2" aria-hidden>
+    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3.5" aria-hidden>
       {CARDS.map((tone) => (
-        <div key={tone} className={`flex items-start justify-between gap-2 min-h-[66px] rounded-[9px] px-3 py-2 ${tone}`}>
+        <div key={tone} className={`flex items-start justify-between gap-2 min-h-[124px] rounded-[12px] px-4 py-3.5 ${tone}`}>
           <div className="space-y-2.5 pt-0.5">
             {bar("h-2.5 w-24")}
             {bar("h-5 w-9")}
@@ -26,11 +26,11 @@ export function PlanningKpiSkeleton() {
 }
 
 /** Tabs, toolbar, table aur pagination ki jagah same layout ka shimmer. */
-export function PlanningTableSkeleton() {
+export function PlanningTableSkeleton({ tabs = true }: { tabs?: boolean }) {
   const columns = "grid grid-cols-[30%_15%_9%_8%_8%_9%_8%_13%] items-center";
   return (
     <div className="space-y-3" role="status" aria-busy="true" aria-label="Loading purchase planning">
-      <div className="flex w-fit max-w-full gap-1 overflow-hidden rounded-xl bg-[#EEEEF1] p-1">
+      <div className={`${tabs ? "flex" : "hidden"} w-fit max-w-full gap-1 overflow-hidden rounded-xl bg-[#EEEEF1] p-1`}>
         {["w-16", "w-24", "w-28", "w-24", "w-24"].map((w, i) => (
           <span key={i} className={`ui-shimmer block h-8 rounded-lg ${w}`} />
         ))}

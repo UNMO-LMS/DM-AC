@@ -1,4 +1,5 @@
-import type { PlanningFilter } from "../../types/purchasePlanning.types";
+import { ManagementKpiCards } from "../dashboard/ManagementKpiCards";
+import type { DemandLine, PlanningFilter } from "../../types/purchasePlanning.types";
 
 export interface PlanningKpi {
   id: PlanningFilter;
@@ -8,54 +9,57 @@ export interface PlanningKpi {
   tone: "primary" | "purchase" | "manufacture" | "action" | "batch";
 }
 
-const TONES: Record<PlanningKpi["tone"], { card: string; value: string; title: string }> = {
-  primary: { card: "bg-[#A90000] ring-[#A90000]", value: "text-white", title: "text-white/90" },
-  purchase: { card: "bg-[#EFF6FF] ring-[#2563EB]", value: "text-[#2563EB]", title: "text-[#315AA8]" },
-  manufacture: { card: "bg-[#F5F3FF] ring-[#7C3AED]", value: "text-[#7C3AED]", title: "text-[#7041B9]" },
-  action: { card: "bg-[#FEF2F2] ring-[#DC2626]", value: "text-[#DC2626]", title: "text-[#B91C1C]" },
-  batch: { card: "bg-[#FFFBEB] ring-[#B45309]", value: "text-[#B45309]", title: "text-[#A16207]" },
+const ACCENTS: Record<PlanningKpi["tone"], string> = {
+  primary: "#A00000",
+  purchase: "#2563EB",
+  manufacture: "#7C3AED",
+  action: "#DC2626",
+  batch: "#B45309",
 };
+
+const MATCH: Record<PlanningFilter, (l: DemandLine) => boolean> = {
+  all: () => true,
+  purchase: (l) => l.procurementAction === "purchase",
+  manufacture: (l) => l.procurementAction === "manufacture",
+  batchable: (l) => l.isBatchable && l.netRequiredQty > 0,
+  shortfall: (l) => l.netRequiredQty > 0,
+};
+
+const monthsOf = (l: DemandLine) => l.linkedSalesOrders.map((o) => (o.requiredByDate ?? "").slice(0, 7)).filter(Boolean);
 
 export function PlanningKpiCards({
   cards,
+  lines,
   activeId,
   onSelect,
 }: {
   cards: PlanningKpi[];
+  lines: DemandLine[];
   activeId: PlanningFilter;
   onSelect: (id: PlanningFilter) => void;
 }) {
+  // Graph: har required-by month mein kitne materials chahiye (aakhri 6 months)
+  const months = [...new Set(lines.flatMap(monthsOf))].sort().slice(-6);
+
   return (
-    <div data-tutorial="pp-stats" className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-5 gap-2">
-      {cards.map((card) => {
-        const tone = TONES[card.tone];
-        const active = card.id === activeId;
-        return (
-          <button
-            key={card.id}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onSelect(card.id)}
-            className={`flex items-start justify-between gap-2 min-h-[66px] rounded-[9px] px-3 py-2 text-left cursor-pointer transition hover:brightness-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 ${tone.card} ${
-              active ? "ring-2 ring-offset-1" : ""
-            }`}
-          >
-            <span className="min-w-0">
-              <span className={`block text-[11px] font-semibold leading-[14px] ${tone.title}`}>{card.label}</span>
-              <span className={`block mt-0.5 text-[20px] font-bold leading-[25px] tracking-[-0.5px] tabular-nums ${tone.value}`}>
-                {card.count.toLocaleString("en-GB")}
-              </span>
-            </span>
-            <span
-              className={`shrink-0 text-right text-[11px] font-medium leading-[14px] tabular-nums ${
-                card.tone === "primary" ? "text-white" : "text-[#555B66]"
-              }`}
-            >
-              {card.meta}
-            </span>
-          </button>
-        );
-      })}
+    <div data-tutorial="pp-stats">
+      <ManagementKpiCards
+        activeId={activeId}
+        onSelect={(id) => onSelect(id as PlanningFilter)}
+        cards={cards.map((card) => {
+          const matched = lines.filter(MATCH[card.id]);
+          return {
+            id: card.id,
+            label: card.label,
+            count: card.count,
+            amount: card.meta,
+            changePercent:
+              card.id === "all" || lines.length === 0 ? null : `${Math.round((matched.length / lines.length) * 100)}% of total`,
+            sparklineData: [0, ...months.map((m) => matched.filter((l) => monthsOf(l).includes(m)).length), 0],
+            accentColor: ACCENTS[card.tone],
+          };
+        })}
+      />
     </div>
   );
 }
