@@ -7,7 +7,6 @@ import {
   ChevronRight,
   Clock,
   Eye,
-  Loader2,
   Palmtree,
   RefreshCw,
   X,

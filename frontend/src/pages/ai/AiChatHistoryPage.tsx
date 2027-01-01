@@ -4,7 +4,6 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   ChevronLeft,
   ChevronRight,
-  Loader2,
   MessageSquare,
   MoreVertical,
   PlusCircle,

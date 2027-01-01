@@ -1,7 +1,7 @@
 import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Loader2, Save, AlertCircle } from "lucide-react";
+import { ArrowLeft, Save, AlertCircle } from "lucide-react";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { TagGatedSection } from "../../components/shared/TagGatedSection";

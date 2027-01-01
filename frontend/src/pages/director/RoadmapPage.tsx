@@ -8,7 +8,6 @@ import {
   Calendar,
   FileSignature,
   LayoutTemplate,
-  Loader2,
   Map as MapIcon,
   MessageSquare,
   Package,

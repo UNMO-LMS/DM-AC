@@ -1,7 +1,6 @@
 import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Loader2 } from "lucide-react";
 import { CalendarView } from "../calendar/CalendarView";
 
 export const MachinistCalendar: React.FC = () => {

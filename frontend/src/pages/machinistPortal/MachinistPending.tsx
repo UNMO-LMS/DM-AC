@@ -1,7 +1,7 @@
 import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Loader2, Lock, ChevronRight, Boxes } from "lucide-react";
+import { Lock, ChevronRight, Boxes } from "lucide-react";
 import { MachinistLayout } from "../../components/machinist/MachinistLayout";
 import { useMachinistPortal } from "../../hooks/useMachinistPortal";
 import type { MachinistAssignment } from "../../types/machinist.types";

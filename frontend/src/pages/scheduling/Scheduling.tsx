@@ -7,7 +7,6 @@ import {
   ChevronUp,
   Cpu,
   FileText,
-  Loader2,
   Maximize2,
   Minimize2,
   PanelRight,
