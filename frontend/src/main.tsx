@@ -11,10 +11,12 @@ import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 import { preloadDashboardBg } from './lib/dashboardBg'
 import { initNativeDatePickerClickOutsideGuard } from './lib/nativeDatePicker'
 import { initNumberInputWheelGuard } from './lib/numberInputWheelGuard'
+import { installAttachmentLinkHandler } from './lib/openAttachmentWindow'
 
 preloadDashboardBg()
 initNativeDatePickerClickOutsideGuard()
 initNumberInputWheelGuard()
+installAttachmentLinkHandler()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

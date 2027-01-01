@@ -1,3 +1,4 @@
+import { openAttachmentWindow } from "../../lib/openAttachmentWindow";
 import { AppSelect } from "../../components/ui/app-combobox";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -1953,7 +1954,7 @@ export const QuotationItemsCanvas: React.FC<Props> = ({
                   </a>
                   <button
                     type="button"
-                    onClick={() => window.open(lineDocument.startsWith("/") ? lineDocument : `/${lineDocument}`, "_blank")}
+                    onClick={() => openAttachmentWindow(lineDocument.startsWith("/") ? lineDocument : `/${lineDocument}`, lineDocument.split("/").pop() || "Attachment")}
                     className="text-[12px] font-semibold text-gray-900 truncate max-w-[120px] hover:text-[#A00000] text-left"
                     title={lineDocumentName || lineDocument}
                   >

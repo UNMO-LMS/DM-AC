@@ -1,3 +1,4 @@
+import { openAttachmentWindow } from "../../lib/openAttachmentWindow";
 import React, { useMemo, useRef, useState } from "react";
 import { ArrowLeft, ExternalLink, Plus, Upload, X } from "lucide-react";
 import { Switch } from "antd";
@@ -28,7 +29,7 @@ const fileLabel = (f: { name?: string; path: string }) =>
 const openFile = (path: string) => {
   const url = normalizeUploadPath(path);
   if (!url) return;
-  window.open(url, "_blank", "noopener,noreferrer");
+  openAttachmentWindow(url, path.split("/").pop() || "Attachment");
 };
 
 function htmlToMarkers(html: string): string {

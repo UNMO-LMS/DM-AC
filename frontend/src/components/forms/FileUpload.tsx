@@ -1,3 +1,4 @@
+import { openAttachmentWindow } from "../../lib/openAttachmentWindow";
 import React, { useRef } from "react";
 import { UploadCloud, CheckCircle2, X } from "lucide-react";
 import toast from "react-hot-toast";
@@ -138,7 +139,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
                 <div>
                   <div
                     className="text-[14px] font-semibold text-gray-900 truncate max-w-[300px] hover:text-[#A00000] cursor-pointer"
-                    onClick={() => window.open(f.preview, "_blank")}
+                    onClick={() => openAttachmentWindow(f.preview, f.file.name)}
                   >
                     {f.file.name}
                   </div>

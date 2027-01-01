@@ -1,3 +1,4 @@
+import { openAttachmentWindow } from "../../lib/openAttachmentWindow";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ExternalLink, FileText, Loader2, Paperclip, Plus } from "lucide-react";
 import { Tooltip, Typography } from "antd";
@@ -259,15 +260,14 @@ export const QuotationItemAttachmentsField: React.FC<Props> = ({
                     </Typography.Text>
                   </Tooltip>
                 ) : null}
-                <a
-                  href={selectedPath}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <button
+                  type="button"
+                  onClick={() => openAttachmentWindow(selectedPath, selected.name)}
                   className="q-item-attachments__preview-open"
                 >
-                  Open in new tab
+                  View
                   <ExternalLink className="w-3 h-3" />
-                </a>
+                </button>
               </div>
               <div className="q-item-attachments__preview-body">
                 {selectedIsPdf ? (
@@ -289,14 +289,13 @@ export const QuotationItemAttachmentsField: React.FC<Props> = ({
                   <div className="q-item-attachments__preview-fallback">
                     <FileText className="w-8 h-8 text-gray-300" />
                     <p>Preview not available for this file type.</p>
-                    <a
-                      href={selectedPath}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                    <button
+                      type="button"
+                      onClick={() => openAttachmentWindow(selectedPath, selected.name)}
                       className="text-[#8B0000] hover:underline text-[10px]"
                     >
                       Download / open file
-                    </a>
+                    </button>
                   </div>
                 )}
               </div>

@@ -21,7 +21,6 @@ import {
 } from "../../components/dashboard/ManagementListShell";
 import { ManagementKpiCards, type ManagementKpiCardItem } from "../../components/dashboard/ManagementKpiCards";
 import { NotificationBellButton } from "../../components/notifications/NotificationBellButton";
-import { PageSkeleton } from "../../components/ui/Skeleton";
 import { showConfirmModal } from "../../components/ui/ConfirmModal";
 import { showSuccessToast } from "../../components/ui/CustomToast";
 import { EmployeeAvatar } from "../../components/shared/EmployeeAvatar";

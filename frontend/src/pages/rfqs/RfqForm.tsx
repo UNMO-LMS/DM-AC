@@ -1,3 +1,4 @@
+import { openAttachmentWindow } from "../../lib/openAttachmentWindow";
 import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -2154,11 +2155,7 @@ export const RfqForm: React.FC = () => {
                                 type="button"
                                 className="q-qe__tile-thumb"
                                 onClick={() =>
-                                  window.open(
-                                    f.path.startsWith("/") ? f.path : `/${f.path}`,
-                                    "_blank",
-                                    "noopener,noreferrer"
-                                  )
+                                  openAttachmentWindow(f.path.startsWith("/") ? f.path : `/${f.path}`, f.name || f.path.split("/").pop() || "Attachment")
                                 }
                               >
                                 <ExternalLink size={16} aria-hidden />
@@ -2201,11 +2198,7 @@ export const RfqForm: React.FC = () => {
                                     className="q-qe__open"
                                     aria-label={`Open ${label}`}
                                     onClick={() =>
-                                      window.open(
-                                        f.path.startsWith("/") ? f.path : `/${f.path}`,
-                                        "_blank",
-                                        "noopener,noreferrer"
-                                      )
+                                      openAttachmentWindow(f.path.startsWith("/") ? f.path : `/${f.path}`, f.name || f.path.split("/").pop() || "Attachment")
                                     }
                                   >
                                     <ExternalLink size={13} aria-hidden />

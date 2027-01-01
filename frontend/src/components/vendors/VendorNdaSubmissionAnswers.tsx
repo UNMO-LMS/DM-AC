@@ -1,5 +1,5 @@
+import { openAttachmentWindow } from "../../lib/openAttachmentWindow";
 import React from "react";
-import toast from "react-hot-toast";
 import {
   formatVendorNdaAnswerValue,
   VENDOR_NDA_ANSWER_FIELDS,
@@ -103,18 +103,13 @@ export const VendorNdaSubmissionAnswers: React.FC<Props> = ({
 }) => {
   const data = answers || {};
 
-  const openAttachment = async (storageKey: string) => {
+  const openAttachment = (storageKey: string) => {
     if (!vendorId) return;
-    try {
-      const res = await api.get(`/api/vendors/${vendorId}/nda/attachments`, {
-        params: { key: storageKey },
-        responseType: "blob",
-      });
-      const url = URL.createObjectURL(res.data);
-      window.open(url, "_blank", "noopener,noreferrer");
-    } catch {
-      toast.error("Could not open attachment");
-    }
+    openAttachmentWindow(
+      async () =>
+        (await api.get(`/api/vendors/${vendorId}/nda/attachments`, { params: { key: storageKey }, responseType: "blob" })).data,
+      storageKey.split("/").pop() || "Attachment",
+    );
   };
 
   if (compact) {
@@ -171,7 +166,7 @@ export const VendorNdaSubmissionAnswers: React.FC<Props> = ({
                     <button
                       type="button"
                       className="text-sm text-[#A00000] font-medium hover:underline text-left"
-                      onClick={() => void openAttachment(f.storageKey!)}
+                      onClick={() => openAttachment(f.storageKey!)}
                     >
                       {f.originalName || f.storageKey}
                     </button>
@@ -248,7 +243,7 @@ export const VendorNdaSubmissionAnswers: React.FC<Props> = ({
                         <button
                           type="button"
                           className="text-sm text-[#A00000] font-medium hover:underline"
-                          onClick={() => void openAttachment(f.storageKey!)}
+                          onClick={() => openAttachment(f.storageKey!)}
                         >
                           {f.originalName || f.storageKey}
                         </button>

@@ -1,3 +1,4 @@
+import { openAttachmentWindow } from "../../lib/openAttachmentWindow";
 import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
@@ -213,17 +214,11 @@ export const VendorNdaPanel: React.FC<Props> = ({ vendor, vendorNdaEnabled, onVe
                   <button
                     type="button"
                     className="text-sm text-[#A00000] font-semibold underline"
-                    onClick={async () => {
-                      try {
-                        const res = await api.get(`/api/vendors/${vendor.id}/nda/signed-pdf`, {
-                          responseType: "blob",
-                        });
-                        const url = URL.createObjectURL(res.data);
-                        window.open(url, "_blank", "noopener,noreferrer");
-                      } catch {
-                        toast.error("Could not open signed PDF");
-                      }
-                    }}
+                    onClick={() =>
+                        openAttachmentWindow(
+                          async () => (await api.get(`/api/vendors/${vendor.id}/nda/signed-pdf`, { responseType: "blob" })).data,
+                          "Signed-NDA.pdf",
+                        )}
                   >
                     View signed PDF
                   </button>
@@ -265,18 +260,12 @@ export const VendorNdaPanel: React.FC<Props> = ({ vendor, vendorNdaEnabled, onVe
                               <button
                                 type="button"
                                 className="text-xs text-[#A00000] font-medium hover:underline text-left"
-                                onClick={async () => {
-                                  try {
-                                    const res = await api.get(
-                                      `/api/vendors/${vendor.id}/nda/attachments`,
-                                      { params: { key: f.storageKey }, responseType: "blob" }
-                                    );
-                                    const url = URL.createObjectURL(res.data);
-                                    window.open(url, "_blank", "noopener,noreferrer");
-                                  } catch {
-                                    toast.error("Could not open attachment");
-                                  }
-                                }}
+                                onClick={() =>
+                                    openAttachmentWindow(
+                                      async () =>
+                                        (await api.get(`/api/vendors/${vendor.id}/nda/attachments`, { params: { key: f.storageKey }, responseType: "blob" })).data,
+                                      f.originalName || f.storageKey || "Attachment",
+                                    )}
                               >
                                 {f.originalName || f.storageKey}
                               </button>

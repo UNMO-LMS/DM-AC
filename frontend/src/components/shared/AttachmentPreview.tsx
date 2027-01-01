@@ -1,3 +1,4 @@
+import { openAttachmentWindow } from "../../lib/openAttachmentWindow";
 import React, { useMemo, useRef, useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { FileText } from "lucide-react";
@@ -259,7 +260,7 @@ export const AttachmentPreview: React.FC<AttachmentPreviewProps> = ({
             return;
         }
         if (!resolvedPath) return;
-        window.open(resolvedPath, "_blank", "noopener,noreferrer");
+        openAttachmentWindow(resolvedPath, label);
     };
 
     const handleKeyDown = (e: React.KeyboardEvent) => {

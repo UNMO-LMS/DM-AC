@@ -1,3 +1,4 @@
+import { openAttachmentWindow } from "../../lib/openAttachmentWindow";
 import React, { useRef, useState } from "react";
 import { ArrowLeft, ExternalLink, Plus, Upload, X } from "lucide-react";
 import toast from "react-hot-toast";
@@ -103,7 +104,7 @@ export const PurchaseOrderEmailScreen: React.FC<PurchaseOrderEmailScreenProps> =
     }
   };
 
-  const openPath = (path: string) => window.open(path.startsWith("/") ? path : `/${path}`, "_blank", "noopener,noreferrer");
+  const openPath = (path: string, name: string) => openAttachmentWindow(path.startsWith("/") ? path : `/${path}`, name);
   const autoPdfName = `PurchaseOrder-${poNumber}.pdf`;
 
   const field = (id: string, label: string, value: string, onChange: (v: string) => void, type = "text", placeholder = "") => (
@@ -195,7 +196,7 @@ export const PurchaseOrderEmailScreen: React.FC<PurchaseOrderEmailScreenProps> =
                   <button type="button" className="q-qe__tile-remove" aria-label={`Remove ${customPdf.name}`} onClick={() => setCustomPdf(null)}>
                     <X size={12} aria-hidden />
                   </button>
-                  <button type="button" className="q-qe__tile-thumb" aria-label={`Open ${customPdf.name}`} onClick={() => window.open(URL.createObjectURL(customPdf), "_blank")}>
+                  <button type="button" className="q-qe__tile-thumb" aria-label={`Open ${customPdf.name}`} onClick={() => openAttachmentWindow(URL.createObjectURL(customPdf), customPdf.name)}>
                     <ExternalLink size={16} aria-hidden />
                   </button>
                   <span className="q-qe__tile-name" title={customPdf.name}>{customPdf.name}</span>
@@ -216,7 +217,7 @@ export const PurchaseOrderEmailScreen: React.FC<PurchaseOrderEmailScreenProps> =
                 <span className="q-qe__type">PO PDF</span>
                 <span className="q-qe__doc" title={autoPdfName}>{customPdf ? <s>{autoPdfName}</s> : autoPdfName}</span>
                 <span className="q-qe__row-actions">
-                  <button type="button" className="q-qe__open" aria-label="Open PO PDF" onClick={() => openPath(`/api/purchase-order/${purchaseOrderId}/pdf`)}>
+                  <button type="button" className="q-qe__open" aria-label="Open PO PDF" onClick={() => openPath(`/api/purchase-order/${purchaseOrderId}/pdf`, autoPdfName)}>
                     <ExternalLink size={13} aria-hidden />
                   </button>
                 </span>
@@ -228,7 +229,7 @@ export const PurchaseOrderEmailScreen: React.FC<PurchaseOrderEmailScreenProps> =
                     <span className="q-qe__type">Not sent</span>
                     <span className="q-qe__doc" title={label}>{label}</span>
                     <span className="q-qe__row-actions">
-                      <button type="button" className="q-qe__open" aria-label={`Open ${label}`} onClick={() => openPath(f.path)}>
+                      <button type="button" className="q-qe__open" aria-label={`Open ${label}`} onClick={() => openPath(f.path, label)}>
                         <ExternalLink size={13} aria-hidden />
                       </button>
                     </span>

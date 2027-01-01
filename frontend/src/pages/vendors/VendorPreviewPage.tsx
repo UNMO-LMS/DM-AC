@@ -1,3 +1,4 @@
+import { openAttachmentWindow } from "../../lib/openAttachmentWindow";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
@@ -106,12 +107,13 @@ export const VendorPreviewPage: React.FC = () => {
 
   /** Comment attachments ke links bhi naye tab ki jagah overlay ma */
   const openCommentFile = (e: React.MouseEvent) => {
+    if (e.defaultPrevented) return;
     const link = (e.target as HTMLElement).closest?.("a[href]");
     const url = link?.getAttribute("href") || "";
     if (!url.includes("uploads/")) return;
     e.preventDefault();
     const name = (link?.querySelector("img")?.alt || link?.textContent || url.split("/").pop() || "Attachment").trim();
-    setViewer({ files: [{ url, name }], index: 0 });
+    openAttachmentWindow(url, name);
   };
 
   const loadVendor = useCallback(async () => {
@@ -335,7 +337,7 @@ export const VendorPreviewPage: React.FC = () => {
                       <button
                         key={attachments[i]}
                         type="button"
-                        onClick={() => setViewer({ files, index: i })}
+                        onClick={() => openAttachmentWindow(file.url, file.name)}
                         aria-label={`View ${file.name}`}
                         className={`vp-lift block w-full rounded-[9px] border border-[#E5E5E5] bg-white p-2 text-left cursor-pointer ${FOCUS}`}
                       >

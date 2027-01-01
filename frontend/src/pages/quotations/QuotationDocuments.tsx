@@ -1,3 +1,4 @@
+import { openAttachmentWindow } from "../../lib/openAttachmentWindow";
 import React, { useCallback, useRef, useState } from "react";
 import { UploadCloud, X, Star } from "lucide-react";
 import toast from "react-hot-toast";
@@ -54,7 +55,7 @@ const fileName = (path: string) => path.split("/").pop() || path;
 const openUploadedFile = (path: string) => {
   const url = normalizeUploadPath(path);
   if (!url) return;
-  window.open(url, "_blank", "noopener,noreferrer");
+  openAttachmentWindow(url, path.split("/").pop() || "Attachment");
 };
 
 const normalizePath = (p: string) => p.trim().replace(/\\/g, "/");
